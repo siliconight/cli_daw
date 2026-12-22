@@ -20,7 +20,7 @@ from typing import Any
 import mido
 import numpy as np
 
-from . import meter, surge, uhe
+from . import meter, recorded, sfizz, surge, uhe
 from .catalog import Catalog
 from .errors import BLOCKED, DawError
 from .files import app_home, save_own_json, sha256
@@ -122,15 +122,16 @@ def wheel_adds_vibrato(sound: Sound) -> bool:
     return bool(re.search(r"\b(MW|ModW|Mod ?Wheel)\s*[=-]\s*vibrato\b", note, re.I))
 
 
+WRITTEN = {"kick": 36, "snare": 60, "hat": 60, "perc": 60}  # the key the composer writes for each drum
 PITCH = {"bass": (38,), "lead": (74,), "keys": (69,), "pad": (53, 57, 60, 64), "texture": (57, 64)}
 _PPQ, _SECONDS = 1000, {"pad": 4.0, "texture": 4.0, "kick": 1.2, "snare": 1.2, "hat": 1.2, "perc": 1.2}
 
 
-def _fixture(role: str, path: Path) -> None:
+def _fixture(role: str, path: Path, notes: tuple[int, ...] = ()) -> None:
     """A loud note or chord, then a quiet one. Drums get two hits. 1 tick is 1 ms at 60 BPM."""
     drum, slow = role in DRUMS, role in ("pad", "texture")
     first, second, end = (0, 600, 100) if drum else (0, 2800, 2200) if slow else (0, 1500, 1000)
-    notes = PITCH.get(role, (36 if role == "kick" else 60,))
+    notes = notes or PITCH.get(role) or (WRITTEN[role],)
     events = [(at + (length if off else 0), off, p, v) for at, length, v in ((first, end, 100), (second, end // 3, 50))
               for p in notes for off in (0, 1)]
     track, now = mido.MidiTrack([mido.MetaMessage("set_tempo", tempo=1_000_000)]), 0
@@ -142,7 +143,7 @@ def _fixture(role: str, path: Path) -> None:
     file.save(path)
 
 
-def analyze(audio: np.ndarray, role: str, rate: int = 48000) -> dict[str, Any]:
+def analyze(audio: np.ndarray, role: str, rate: int = 48000, notes: tuple[int, ...] = ()) -> dict[str, Any]:
     """Level, attack, sustain, tone, width, tuning and velocity response of the fixture."""
     drum, slow = role in DRUMS, role in ("pad", "texture")
     first, second, held = (0, 0.6, 0.5) if drum else (0, 2.8, 2.2) if slow else (0, 1.5, 1.0)
@@ -164,7 +165,7 @@ def analyze(audio: np.ndarray, role: str, rate: int = 48000) -> dict[str, Any]:
         mono = body.sum(1) * np.hanning(len(body))
         power, freq = np.abs(np.fft.rfft(mono, size)) ** 2, np.fft.rfftfreq(size, 1 / rate)
         near = np.zeros(len(freq), bool)
-        for pitch in PITCH[role]:
+        for pitch in notes or PITCH[role]:
             for root in (440 * 2 ** ((pitch - 69) / 12) * m for m in (0.25, 0.5, 1)):
                 partials = np.maximum(1, np.round(freq / root))
                 close = np.abs(1200 * np.log2(np.maximum(freq, 1) / (root * partials))) < 40
@@ -204,6 +205,31 @@ def find_presets(folders: list[Path]) -> list[Path]:
     return sorted(set(found))
 
 
+def _recorded_jobs() -> list[tuple[Path, str, Sound]]:
+    """Recorded instruments. Each key of a drum is a sound of its own: a rim, a slap, an open tone."""
+    jobs = []
+    for item in recorded.instruments():
+        digest, keys = sha256(item["path"]), recorded.keys(item["path"])
+        sound = {"synth": f"Recorded {item['family'].lower()}", "name": item["name"], "roles": item["roles"],
+                 "tags": sorted({"recorded", *item["tags"]}), "recorded": item["id"], "license": item["license"]}
+        if item["roles"] and item["roles"][0] in DRUMS:
+            for key in keys[:16]:
+                name = f"{item['name']} {keys.index(key) + 1}" if len(keys) > 1 else item["name"]
+                jobs.append((item["path"], hashlib.sha256(f"{digest}:{key}".encode()).hexdigest(), {**sound, "name": name, "note": key}))
+        elif item["roles"] and keys:
+            jobs.append((item["path"], digest, {**sound, "keys": keys}))
+    return jobs
+
+
+def shift_into(keys: list[int], pitches: set[int], margin: int = 0) -> int | None:
+    """The octave shift that puts every pitch on a key the instrument has. None if there is none."""
+    known = set(keys)
+    for shift in (0, 12, -12):
+        if all(p + shift + m in known for p in pitches for m in (-margin, 0, margin)):
+            return shift
+    return None
+
+
 def scan(folders: list[Path], *, limit: int | None = None, workers: int = 6,
          say: Callable[[str], None] = lambda _: None) -> dict[str, Any]:
     """Play every usable preset through its real synth and measure it. Known sounds are skipped."""
@@ -219,25 +245,42 @@ def scan(folders: list[Path], *, limit: int | None = None, workers: int = 6,
             if known and known["file"] == str(path) and set(known["measured"]) >= set(sound["roles"]):
                 continue
             jobs.append((path, digest, sound))
+    if sfizz.PLUGIN_NAME in ready:
+        jobs += [j for j in _recorded_jobs() if (known := library["sounds"].get(j[1])) is None
+                 or known["file"] != str(j[0]) or set(known["measured"]) | set(known.get("unfit", ())) < set(j[2]["roles"])]
     jobs = jobs[:limit]
     failed = 0
 
     def measure(job: tuple[Path, str, Sound]) -> tuple[str, Sound | None]:
         path, digest, sound = job
-        measured = {}
+        measured, unfit = {}, []
         for role in sound["roles"]:
+            notes, play = (), {"patch": path}
+            if "recorded" in sound:
+                play = {"sfz": path, "sounds": recorded.root()}
+                shift = 0 if "note" in sound else shift_into(sound["keys"], set(PITCH[role]))
+                if shift is None:
+                    unfit.append(role)
+                    continue
+                notes = (sound["note"],) if "note" in sound else tuple(p + shift for p in PITCH[role])
+            song = work / (f"{role}-{'-'.join(map(str, notes))}.mid" if notes else f"{role}.mid")
+            if notes:
+                song = song.with_name(f"{digest[:20]}-{song.name}")
+                _fixture(role, song, notes)
             out = work / f"{digest[:20]}-{role}.wav"
             try:
-                render_test.render(sound["synth"], work / f"{role}.mid", out, patch=path,
+                render_test.render(sfizz.PLUGIN_NAME if "recorded" in sound else sound["synth"], song, out, **play,
                                    seconds=_SECONDS.get(role, 2.2), sample_format="float32")
-                measured[role] = analyze(meter.read_float(out), role)
+                measured[role] = analyze(meter.read_float(out), role, notes=notes)
             except DawError:
                 return digest, None
             finally:
                 out.unlink(missing_ok=True)
                 out.with_name(out.name + ".json").unlink(missing_ok=True)
         license = "Included with Surge XT" if sound["synth"] == surge.PLUGIN_NAME else f"Included with {sound['synth']}"
-        return digest, {**sound, "file": str(path), "license": license, "measured": measured,
+        if unfit:
+            sound = {**sound, "unfit": unfit}
+        return digest, {"license": license, **sound, "file": str(path), "measured": measured,
                         "problems": {r: p for r, m in measured.items() if (p := problem(r, m))}}
 
     with tempfile.TemporaryDirectory(prefix="cli-daw-sounds-") as folder:
@@ -327,12 +370,15 @@ def _suits(role: str, m: dict[str, Any]) -> float:
 
 def rank(library: dict[str, Any], role: str, *, mood: list[str] | None = None, style: list[str] | None = None,
          avoid: list[str] | None = None, beside: list[Sound] | None = None, exclude: set[str] | None = None,
-         synths: list[str] | None = None, used: dict[str, int] | None = None) -> list[Sound]:
+         synths: list[str] | None = None, used: dict[str, int] | None = None,
+         pitches: set[int] | None = None, real: bool | None = None) -> list[Sound]:
     """Usable sounds for a role, best first, each with its score and the reasons.
 
     `avoid` words are strict: a sound with that tag is left out. `beside` are sounds already chosen,
     so a sound that differs from them scores higher. `used` counts the sounds each synth already
     plays. Every synth has a flavor of its own, so a song that leans on one sounds like one.
+    `pitches` are the notes to be played, because a real instrument has a range. `real` asks for
+    only recordings (True) or only synths (False).
     """
     if role not in ROLES:
         raise DawError("role_unknown", f"There is no role '{role}'.", f"Choose from: {', '.join(ROLES)}.")
@@ -343,6 +389,13 @@ def rank(library: dict[str, Any], role: str, *, mood: list[str] | None = None, s
         tags = tags_of(sound)
         if sound["id"] in (exclude or ()) or (synths and sound["synth"] not in synths) or tags & set(avoid or ()):
             continue
+        if real is not None and real != ("recorded" in sound):
+            continue
+        if pitches and "keys" in sound:
+            shift = shift_into(sound["keys"], pitches, margin=2)
+            if shift is None:
+                continue
+            sound["shift"] = shift
         near = [difference(sound, other) for other in beside or []]
         response = sound["m"]["velocity"]
         parts = {"mood": _fit(tags, mood or []), "role": _suits(role, sound["m"]), "style": _fit(tags, style or []),
@@ -356,16 +409,21 @@ def rank(library: dict[str, Any], role: str, *, mood: list[str] | None = None, s
     return result
 
 
-def choose(library: dict[str, Any], role: str, count: int, seed: str, **wishes: Any) -> list[Sound]:
-    """Pick layers for one part: good fits that differ from each other. The same seed picks the same."""
+def choose(library: dict[str, Any], role: str, count: int, seed: str, *, real: list[bool] | None = None,
+           **wishes: Any) -> list[Sound]:
+    """Pick layers for one part: good fits that differ from each other. The same seed picks the same.
+
+    `real` says which layers should be recordings. A layer takes the other kind if nothing fits.
+    """
     chance = random.Random(int.from_bytes(hashlib.sha256(seed.encode()).digest()[:8], "big"))
     picked: list[Sound] = []
-    for _ in range(count):
+    for i in range(count):
         used = dict(wishes.get("used") or {})
         for s in picked:
             used[s["synth"]] = used.get(s["synth"], 0) + 1
-        best = rank(library, role, **{**wishes, "used": used, "beside": [*(wishes.get("beside") or []), *picked],
-                                      "exclude": {*(wishes.get("exclude") or ()), *(s["id"] for s in picked)}})
+        wanted = {**wishes, "used": used, "beside": [*(wishes.get("beside") or []), *picked],
+                  "exclude": {*(wishes.get("exclude") or ()), *(s["id"] for s in picked)}}
+        best = (rank(library, role, **wanted, real=real[i]) if real else []) or rank(library, role, **wanted)
         if not best:
             break
         # Layers of one part come from different synths, as long as there are enough of them.

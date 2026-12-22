@@ -7,9 +7,10 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from . import airwindows, midi, uhe
+from . import airwindows, midi, recorded, sfizz, uhe
 from .catalog import Catalog
 from .errors import IO, DawError
+from .files import sha256
 from .project import Project
 from .song import MASTER, PLAYABLE, Song, clip_events, find, find_clip, invalid, new_id
 from .timeline import Timeline
@@ -63,6 +64,14 @@ def plugin_spec(project: Project, name: str, *, patch: Path | None = None, state
     if parameters:
         spec["parameters"] = parameters
     return spec
+
+
+def recorded_spec(name: str) -> dict[str, Any]:
+    """An installed recorded instrument, played by sfizz."""
+    found, spec = recorded.lookup(name), Catalog().lookup(sfizz.PLUGIN_NAME)[2]
+    return {"plugin": {k: spec[k] for k in ("class_id", "name", "vendor", "version")},
+            "recorded": {"id": found["id"], "name": found["name"], "sha256": sha256(found["path"]),
+                         "license": found["license"], "source": found["source"]}}
 
 
 def airwindows_spec(project: Project, effect: str, settings: dict[str, float] | None = None) -> dict[str, Any]:

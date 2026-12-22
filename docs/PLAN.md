@@ -146,8 +146,8 @@ straight line across each bar instead of ducking on every kick. `daw pump` picks
 the starting point for each role in 3.5a, and composed songs use a driven strip by default.
 
 **Status, 2026-12-22.** 3.1 to 3.4 and 3.6 to 3.8 are built and tested, except for the listening
-comparison in 3.4. Still open: pack certification and sfizz sounds in projects (3.5), and the
-gate (3.9).
+comparison in 3.4. Recorded instruments now play in projects (3.5). Still open: pack certification (3.5),
+and the gate (3.9).
 
 **First listening, 2026-12-22** (one listener, the project owner; no scores given yet):
 
@@ -156,12 +156,13 @@ gate (3.9).
   part now come from different synths, and each further use of the same synth counts against it.
 - Blind comparison of stiff and expressive playing: no preference. **3.4 has not passed.** Next try:
   wider dynamics, tone that opens and closes with the phrase, and sounds that respond to touch.
-- More synths can only go so far. Sampled, organic instruments (sfizz, 3.5) are the next step for
-  variety, and orchestral writing depends on them.
+- More synths can only go so far, so 77 recorded instruments were added: strings, brass, winds,
+  mallets, plucked, keys and drums, all CC0 and played by sfizz. `daw recorded install` fetches the
+  exact files that were reviewed. Each template says how likely each layer is to be real.
 
 **From the owner's composition guide.** Added: named drum grooves, the signature chord of each mode, different
 groupings for 5/8 and 7/8, a second instrument that answers the melody, and a rest before the
-peak. Waiting for sampled instruments: orchestral roles and scoring to picture. The guide's
+peak. Now possible with recorded instruments, but not built: orchestral roles and scoring to picture. The guide's
 layered cues that react to game events belong with the [FX route](fx-plan.md).
 
 **Repeatable parallel rendering.** The engine plays different plugins at the same time, but

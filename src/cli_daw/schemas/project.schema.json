@@ -612,6 +612,9 @@
        }
       }
      }
+    },
+    "recorded": {
+     "$ref": "#/$defs/recorded"
     }
    }
   },
@@ -1455,11 +1458,26 @@
      "maximum": 1
     },
     "groove": {
-     "enum": ["lazy", "sparse", "four", "backbeat", "boom-bap", "half-time", "one-drop", "funk", "two-step"]
+     "enum": [
+      "lazy",
+      "sparse",
+      "four",
+      "backbeat",
+      "boom-bap",
+      "half-time",
+      "one-drop",
+      "funk",
+      "two-step"
+     ]
     },
     "grouping": {
      "type": "array",
-     "items": {"enum": [2, 3]},
+     "items": {
+      "enum": [
+       2,
+       3
+      ]
+     },
      "minItems": 1,
      "maxItems": 7
     },
@@ -1586,6 +1604,14 @@
         "type": "string",
         "maxLength": 100
        }
+      },
+      "recorded": {
+       "enum": [
+        "none",
+        "some",
+        "all"
+       ],
+       "description": "How many layers play recordings of real instruments"
       }
      }
     },
@@ -1631,6 +1657,40 @@
      "type": "number",
      "minimum": 0,
      "maximum": 1
+    }
+   }
+  },
+  "recorded": {
+   "type": "object",
+   "description": "A recorded instrument from the installed library. The recordings stay outside the project",
+   "required": [
+    "id",
+    "name",
+    "sha256",
+    "license",
+    "source"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "id": {
+     "type": "string",
+     "maxLength": 300
+    },
+    "name": {
+     "type": "string",
+     "maxLength": 200
+    },
+    "sha256": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$"
+    },
+    "license": {
+     "type": "string",
+     "maxLength": 200
+    },
+    "source": {
+     "type": "string",
+     "maxLength": 200
     }
    }
   }

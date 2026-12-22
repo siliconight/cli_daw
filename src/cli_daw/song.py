@@ -91,6 +91,8 @@ def validate(song: Song) -> None:
             for lane in plugin.get("automation", []):
                 _increasing(lane["points"], f"Automation on '{node['id']}'")
             state = plugin.get("state")
+            if state and "recorded" in plugin:
+                raise invalid(f"'{node['id']}' cannot have both a recorded instrument and plugin settings.")
             if state:
                 if split_safe(state["file"]) is None or not state["file"].startswith("plugin-state/"):
                     raise DawError("path_unsafe", f"The settings of '{node['id']}' point outside the project.")

@@ -72,3 +72,31 @@ def test_missing_sample_is_silent_not_a_substitute(play, tmp_path):
     sfz = instrument(tmp_path / "a", 440)
     (tmp_path / "a" / "samples" / "tone.wav").unlink()
     assert np.abs(play("x.wav", "--sfz", sfz)).max() == 0
+
+
+def test_a_project_plays_a_recorded_instrument(daw, home, tmp_path, monkeypatch):
+    """The sample folder is shared with the plugin only for the export, and exports repeat exactly."""
+    from cli_daw import recorded
+    assert daw("plugins", "approve", SFIZZ)[0] == 0
+    instrument(tmp_path / "real" / "Lib", 440)
+    monkeypatch.setattr(recorded, "pack", lambda: {"sources": [{
+        "id": "Lib", "title": "Test", "license": "CC0-1.0", "files": [],
+        "instruments": [{"file": "tone.sfz", "name": "Tone", "family": "Winds", "roles": ["lead"], "tags": []}]}]})
+    (home / "recorded.json").write_text('{"folder": "%s"}' % (tmp_path / "real").as_posix())
+    song = tmp_path / "song"
+
+    def run(*args):
+        code, out = daw(*args)
+        assert code == 0, out
+        return out["result"]
+    run("init", song, "--bars", 2)
+    run("track", "add", song, "tone", "--recorded", "Tone")
+    midi = tmp_path / "in.mid"
+    from mido import Message, MidiFile, MidiTrack
+    file = MidiFile(ticks_per_beat=960)
+    file.tracks.append(MidiTrack([Message("note_on", note=69, velocity=100, time=0), Message("note_off", note=69, time=3840)]))
+    file.save(midi)
+    run("clip", song, "tone", midi, "--origin", "user-authored")
+    first, second = run("bounce", song), run("bounce", song)
+    assert first["files"][0]["sha256"] == second["files"][0]["sha256"]
+    assert abs(pitch(read_wav(Path(first["folder"]) / "master.wav")[:RATE]) - 440) < 2

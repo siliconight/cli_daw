@@ -11,6 +11,13 @@ Exact versions and hashes are pinned in `deps.json` and `pyproject.toml`.
 | jsonschema | 4.26.0 | MIT | Checking projects | Python dependency |
 | NumPy | 2.5.5 | BSD-3-Clause | Audio import and stem checks | Python dependency |
 
+Downloaded only when the user asks, with `daw recorded install`:
+
+| Content | Version | License | Used for | Distributed |
+|---|---|---|---|---|
+| VSCO 2 Community Edition, Versilian Studios | commit 6dd651d | CC0-1.0 | Recorded instruments | No |
+| Versilian Community Sample Library, Versilian Studios | commit dfcf4a4 | CC0-1.0 | Recorded instruments | No |
+
 VST is a trademark of Steinberg Media Technologies GmbH.
 
 No third-party plugins, presets or samples are included in this repository.

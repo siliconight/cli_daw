@@ -1,0 +1,192 @@
+"""Recorded instruments: free sample libraries that sfizz plays, downloaded only when asked.
+
+The pack lists every file with its size and Git fingerprint, taken at a fixed commit, so what is
+installed is exactly what was reviewed.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import shutil
+import urllib.error
+import urllib.parse
+import urllib.request
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
+from functools import lru_cache
+from pathlib import Path, PurePosixPath
+from typing import Any
+
+from .. import sfizz
+from ..errors import BLOCKED, IO, DawError
+from ..files import app_home, save_own_json, sha256, staging_name
+
+HOST = "https://raw.githubusercontent.com"
+NOTES = {"c": 0, "d": 2, "e": 4, "f": 5, "g": 7, "a": 9, "b": 11}
+
+
+@lru_cache
+def pack() -> dict[str, Any]:
+    return json.loads((Path(__file__).parent / "pack.json").read_text(encoding="utf-8"))
+
+
+def _setting() -> Path:
+    return app_home() / "recorded.json"
+
+
+def root() -> Path | None:
+    """The folder with the installed instruments, or None."""
+    try:
+        folder = Path(json.loads(_setting().read_text(encoding="utf-8"))["folder"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    return folder if folder.is_dir() else None
+
+
+def plan(dest: Path | None = None) -> dict[str, Any]:
+    folder = (dest or root() or app_home() / "recorded").absolute()
+    return {"folder": str(folder), "sources": [
+        {"title": s["title"], "maker": s["maker"], "from": f"github.com/{s['repo']}", "commit": s["commit"],
+         "license": s["license"], "files": len(s["files"]), "bytes": sum(f[1] for f in s["files"]),
+         "instruments": [i["name"] for i in s["instruments"]]} for s in pack()["sources"]]}
+
+
+def _target(folder: Path, source: str, path: str) -> Path:
+    parts = PurePosixPath(path).parts
+    if not parts or path.startswith("/") or any(p in ("..", ".") or re.search(r'[<>:"|?*\\\x00-\x1f]', p) for p in parts):
+        raise DawError("pack_invalid", "The list of instruments is damaged.", "Reinstall CLI DAW.", BLOCKED)
+    return folder / source / Path(*parts)
+
+
+def fingerprint(data: bytes) -> str:
+    """The name Git gives to a file with this content."""
+    return hashlib.sha1(b"blob %d\0" % len(data) + data, usedforsecurity=False).hexdigest()
+
+
+def _fetch(url: str, size: int) -> bytes:
+    with urllib.request.urlopen(url, timeout=60) as response:  # noqa: S310 (always HOST)
+        if not response.geturl().startswith(HOST + "/"):
+            raise DawError("download_failed", "The download was sent to another site.", "Nothing was saved.", BLOCKED)
+        return response.read(size + 1)
+
+
+def install(dest: Path | None = None, *, say: Callable[[str], None] = lambda _: None, workers: int = 8,
+            fetch: Callable[[str, int], bytes] = _fetch) -> dict[str, Any]:
+    """Download what is missing. Running it again continues where it stopped."""
+    folder = Path(plan(dest)["folder"])
+    if folder.exists():
+        sfizz.sound_folder(folder)
+    jobs = []
+    for source in pack()["sources"]:
+        for path, size, digest in source["files"]:
+            target = _target(folder, source["id"], path)
+            if not (target.is_file() and target.stat().st_size == size):
+                url = f"{HOST}/{source['repo']}/{source['commit']}/{urllib.parse.quote(path)}"
+                jobs.append((url, target, size, digest))
+    folder.mkdir(parents=True, exist_ok=True)
+    needed = sum(j[2] for j in jobs)
+    if shutil.disk_usage(folder).free < needed * 1.05 + 100_000_000:
+        raise DawError("disk_full", f"The instruments need {needed / 1e9:.1f} GB free on {folder.anchor}",
+                       "Free some space, or choose another folder with --dest.", IO)
+
+    def get(job: tuple[str, Path, int, str]) -> int:
+        url, target, size, digest = job
+        for attempt in range(3):
+            try:
+                data = fetch(url, size)
+                break
+            except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+                if attempt == 2:
+                    raise DawError("download_failed", "The download failed.",
+                                   "Check the internet connection and run the command again. It continues where it stopped.",
+                                   IO) from e
+        if len(data) != size or fingerprint(data) != digest:
+            raise DawError("hash_mismatch", f"{target.name} is not the file that was reviewed.",
+                           "It was not saved. The publisher may have changed it.", BLOCKED)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        staged = staging_name(target)
+        try:
+            staged.write_bytes(data)
+            staged.replace(target)
+        finally:
+            staged.unlink(missing_ok=True)
+        return size
+
+    done, shown = 0, 0
+    pool = ThreadPoolExecutor(workers)
+    try:
+        for size in pool.map(get, jobs):
+            done += size
+            if done * 20 // max(1, needed) > shown:
+                shown = done * 20 // needed
+                say(f"Downloaded {done / 1e6:.0f} of {needed / 1e6:.0f} MB.")
+    finally:
+        pool.shutdown(cancel_futures=True)
+    save_own_json(_setting(), {"folder": str(folder)})
+    return {"folder": str(folder), "downloaded_files": len(jobs), "downloaded_bytes": needed}
+
+
+# Using them
+
+def instruments() -> list[dict[str, Any]]:
+    """Installed instruments, with their full paths."""
+    folder = root()
+    if not folder:
+        return []
+    found = [{**i, "id": f"{s['id']}/{i['file']}", "license": s["license"], "source": s["title"],
+              "path": _target(folder, s["id"], i["file"])} for s in pack()["sources"] for i in s["instruments"]]
+    return [i for i in found if i["path"].is_file()]
+
+
+def find_file(song_name: str, wanted: dict[str, Any]) -> Path:
+    """The installed file for an instrument that a song uses, checked against what the song recorded."""
+    found = next((i for i in instruments() if i["id"] == wanted["id"]), None)
+    if not found:
+        raise DawError("recorded_missing", f"'{song_name}' plays the recorded instrument '{wanted['name']}', which is not installed.",
+                       "Install the recorded instruments with 'daw recorded install'.", BLOCKED)
+    if sha256(found["path"]) != wanted["sha256"]:
+        raise DawError("file_changed", f"The recorded instrument '{wanted['name']}' has changed since the song was made.",
+                       "Delete its file and run 'daw recorded install' to get the original back.", IO)
+    return found["path"]
+
+
+def lookup(name: str) -> dict[str, Any]:
+    """Find an installed instrument by its ID or its name."""
+    known = instruments()
+    if not known:
+        raise DawError("recorded_missing", "The recorded instruments are not installed.",
+                       "See what they are with 'daw recorded plan', then use 'daw recorded install'.", BLOCKED)
+    found = [i for i in known if name == i["id"] or name.lower() == i["name"].lower()]
+    if not found:
+        raise DawError("not_found", f"There is no recorded instrument named '{name}'.", "List them with 'daw recorded list'.")
+    return found[0]
+
+
+def _key(text: str) -> int:
+    if re.fullmatch(r"-?\d+", text):
+        return int(text)
+    found = re.fullmatch(r"([a-gA-G])([#b]?)(-?\d)", text)
+    return NOTES[found[1].lower()] + {"#": 1, "b": -1, "": 0}[found[2]] + 12 * (int(found[3]) + 1) if found else -1
+
+
+def keys(path: Path) -> list[int]:
+    """Every MIDI key the instrument answers to."""
+    text = re.sub(r"//.*", "", path.read_text(encoding="utf-8", errors="replace"))
+    found: set[int] = set()
+    shared: dict[str, str] = {}
+    group: dict[str, str] = {}
+    for header, body in re.findall(r"<(\w+)>([^<]*)", text):
+        settings = dict(re.findall(r"\b(lokey|hikey|key)=(\S+)", body))
+        if both := settings.pop("key", None):
+            settings = {"lokey": both, "hikey": both, **settings}
+        if header in ("global", "master"):
+            shared, group = settings, settings
+        elif header == "group":
+            group = {**shared, **settings}
+        elif header == "region" and "sample=" in body:
+            merged = {**group, **settings}
+            low, high = (_key(merged.get(k, d)) for k, d in (("lokey", "0"), ("hikey", "127")))
+            found |= set(range(max(0, low), min(127, high) + 1))
+    return sorted(found)

@@ -24,6 +24,7 @@ Effects. Without them the song is still made, with a warning.
 | Time | `3 minutes`, `92 bpm`, slow, fast, `7/8` |
 | Key | `D minor`, `F# dorian` |
 | Drum feel | boom-bap, half-time, one-drop, funk, two-step, backbeat, four on the floor (4/4 only) |
+| Instruments | `with real instruments`, acoustic, orchestral, electronic |
 | Leave out | `no drums`, `without bass`, `not aggressive` |
 
 Words that were not used are listed in the result. Names of artists are never imitated.
@@ -50,6 +51,32 @@ Each sound is ranked by mood, fit for the role, style, contrast with the sounds 
 velocity response and level. Its tags come from its maker and from measurements. If nothing fits,
 the command says so and never substitutes something else. New songs leave out the sounds of your
 last three, so songs do not all share one palette.
+
+## Recorded instruments
+
+Synths alone give every song a synthetic flavor. Recordings of real instruments fix that: strings,
+brass, winds, harps, pianos, mallets, hand percussion and drums, 77 instruments in all.
+
+```powershell
+daw recorded plan
+daw recorded install
+daw track add my-song harp --recorded "Folk harp"
+```
+
+`plan` shows the source, license and size, and downloads nothing. `install` fetches 2.2 GB from
+GitHub, checks each file against the reviewed fingerprint, and measures how each instrument
+sounds. If it is interrupted, run it again and it continues. The recordings are from the
+[VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) and the
+[Versilian Community Sample Library](https://github.com/sgossner/VCSL) by Versilian Studios. Both
+are CC0, so you may use them in anything, without credit. [sfizz](https://sfz.tools/sfizz/) plays
+them. Install and approve it like any other plugin.
+
+Composed songs then mix recordings with synths. Each template has its own balance, and the seed
+decides which layers are real. Say `with real instruments` for as many as possible, or `electronic`
+for none. An instrument is only chosen if it can play all the notes of its part.
+
+A project stores the name and fingerprint of each recorded instrument, not the recordings. On
+another computer, install them there first.
 
 ## Originality
 

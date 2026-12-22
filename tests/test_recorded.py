@@ -1,0 +1,181 @@
+"""Recorded instruments: the reviewed list, downloading, ranges and use in songs. Nothing is downloaded here."""
+
+import copy
+import json
+from pathlib import Path
+
+import pytest
+
+from cli_daw import assemble, bounce, brief, compose, edit, recorded, sounds
+from cli_daw.errors import DawError
+from cli_daw.project import Project
+
+SFZ = b"<group> lokey=50 hikey=80\n<region> sample=a/tone.wav pitch_keycenter=60\n"
+
+
+def small_pack(files):
+    return {"id": "recorded", "schema_version": 1, "title": "Test", "sources": [
+        {"id": "Lib", "title": "Test Library", "maker": "Nobody", "repo": "nobody/lib", "commit": "c" * 40, "license": "CC0-1.0",
+         "instruments": [{"file": "Flute.sfz", "name": "Flute", "family": "Winds", "roles": ["lead"], "tags": ["soft"]}],
+         "files": [[name, len(data), recorded.fingerprint(data)] for name, data in files.items()]}]}
+
+
+@pytest.fixture
+def source(home, monkeypatch):
+    """A tiny library behind a stand-in for the internet."""
+    files = {"Flute.sfz": SFZ, "a/tone.wav": b"RIFF" + bytes(200)}
+    monkeypatch.setattr(recorded, "pack", lambda: small_pack(files))
+    asked = []
+
+    def fetch(url, size):
+        asked.append(url)
+        return files[url.split("c" * 40 + "/")[1]]
+    return files, fetch, asked
+
+
+def test_the_shipped_list_is_sound():
+    pack = recorded.pack()
+    for s in pack["sources"]:
+        assert s["license"] == "CC0-1.0" and len(s["commit"]) == 40
+        paths = {f[0] for f in s["files"]}
+        assert len({p.lower() for p in paths}) == len(s["files"])
+        for path in paths:
+            recorded._target(Path("x"), s["id"], path)
+            assert path.lower().endswith((".sfz", ".wav", ".md", ".txt")) or path == "LICENSE", path
+        for i in s["instruments"]:
+            assert i["file"] in paths and set(i["roles"]) <= set(sounds.ROLES)
+    names = [i["name"] for s in pack["sources"] for i in s["instruments"]]
+    assert len(set(names)) == len(names)
+
+
+def test_install_checks_continues_and_remembers(source, tmp_path):
+    files, fetch, asked = source
+    folder = tmp_path / "real"
+    result = recorded.install(folder, fetch=fetch)
+    assert result["downloaded_files"] == 2 and (folder / "Lib/a/tone.wav").read_bytes() == files["a/tone.wav"]
+    assert all(u.startswith("https://raw.githubusercontent.com/nobody/lib/" + "c" * 40) for u in asked)
+    (folder / "Lib/a/tone.wav").unlink()
+    assert recorded.install(fetch=fetch)["downloaded_files"] == 1  # the folder is remembered
+    assert recorded.lookup("flute")["id"] == "Lib/Flute.sfz"
+
+
+def test_a_changed_file_is_never_saved(source, tmp_path):
+    files, fetch, _ = source
+    with pytest.raises(DawError) as e:
+        recorded.install(tmp_path / "real", fetch=lambda url, size: b"x" * size)
+    assert e.value.code == "hash_mismatch"
+    assert not [p for p in (tmp_path / "real").rglob("*") if p.is_file()] and recorded.root() is None
+
+
+@pytest.mark.parametrize("path", ["../x.wav", "/x.wav", "a\\..\\x.wav", "C:x.wav", "a/../../x"])
+def test_paths_outside_the_folder_are_refused(path, tmp_path):
+    with pytest.raises(DawError):
+        recorded._target(tmp_path, "Lib", path)
+
+
+def test_keys_are_read_from_headers(tmp_path):
+    f = tmp_path / "x.sfz"
+    f.write_text("<global> hikey=70\n<group> lokey=c4\n<region> sample=a.wav\n<group>\n<region> sample=b.wav key=40 // key=90\n"
+                 "<region> sample=c.wav lokey=f#2 hikey=43\n")
+    assert recorded.keys(f) == [40, 42, 43, *range(60, 71)]
+
+
+def test_notes_move_by_octaves_into_the_range():
+    keys = list(range(60, 90))
+    assert sounds.shift_into(keys, {62, 80}) == 0
+    assert sounds.shift_into(keys, {50, 70}) == 12
+    assert sounds.shift_into(keys, {30}) is None and sounds.shift_into(keys, {60}, margin=2) == 12
+
+
+# In songs
+
+def add_recordings(library):
+    m = copy.deepcopy(next(s for s in library["sounds"].values() if s["roles"] == ["keys"]))["measured"]["keys"]
+    for n, role in enumerate(("pad", "keys", "lead", "bass", "texture", "perc", "hat", "snare", "kick")):
+        for i in range(2):
+            extra = {"note": 65 + i} if role in sounds.DRUMS else {"keys": list(range(20, 110))}
+            library["sounds"][f"f{n}{i}" + "0" * 61] = {
+                "synth": f"Recorded {n % 3}", "name": f"Real {role} {i}", "roles": [role], "tags": ["recorded"], "file": "x.sfz",
+                "recorded": f"Lib/{role}{i}.sfz", "license": "CC0-1.0", "problems": {}, "measured": {role: m}, **extra}
+    return library
+
+
+@pytest.mark.parametrize("wanted", ["none", "some", "all"])
+def test_songs_mix_recordings_with_synths(wanted):
+    from test_assemble import make_library
+    share = []
+    for seed in range(6):
+        score = compose.write(compose.complete({"template": "trip-hop", "seed": seed, "minutes": 1, "sounds": {"recorded": wanted}}))
+        found = [s for layers in assemble.choose_sounds(score, add_recordings(make_library())).values() for s in layers]
+        share.append(sum("recorded" in s for s in found) / len(found))
+    assert {"none": max(share) == 0, "some": 0.2 < sum(share) / 6 < 0.7, "all": min(share) > 0.6}[wanted]
+
+
+def test_an_instrument_out_of_range_is_not_chosen():
+    from test_assemble import make_library
+    library = add_recordings(make_library())
+    for s in library["sounds"].values():
+        if "keys" in s:
+            s["keys"] = [60, 61]
+    assert not [s for s in sounds.rank(library, "lead", pitches={60, 75}) if "recorded" in s]
+
+
+def test_recorded_drums_play_one_key_and_survive_vary(song, home, monkeypatch, tmp_path):
+    from test_assemble import make_library
+    (home / "sounds.json").write_text(json.dumps(add_recordings(make_library())), encoding="utf-8")
+    monkeypatch.setattr(assemble, "_instrument", lambda project, sound: {"plugin": song.plugin("DawFixtureSynth")})
+    project, _ = assemble.build(tmp_path / "s", {"template": "trip-hop", "seed": 4, "minutes": 0.8, "sounds": {"recorded": "all"}},
+                                balance=False)
+
+    def keys(part):
+        return {n["pitch"] + c.get("transpose", 0) for t in project.song["tracks"] if t["id"] == f"{part}-1"
+                for c in t["clips"] for n in project.song["patterns"][c["pattern"]]["notes"]}
+    assert keys("perc") <= {65, 66} and len(keys("perc")) == 1 and keys("kick") <= {65, 66}
+    assemble.vary(project, "drums")
+    assert len(keys("perc")) == 1
+
+
+def test_words_ask_for_real_instruments():
+    assert brief.read("calm ambient with real instruments")[0]["sounds"] == {"recorded": "all"}
+    assert brief.read("electronic trip-hop")[0]["sounds"] == {"recorded": "none"}
+    assert brief.read("acoustic trip-hop, 1 minute")[1] == []
+
+
+def test_a_song_names_its_recording_and_notices_when_it_is_missing(source, song, daw, tmp_path, monkeypatch):
+    files, fetch, _ = source
+    recorded.install(tmp_path / "real", fetch=fetch)
+    monkeypatch.setattr(edit, "Catalog", lambda: type("C", (), {"lookup": lambda self, name: (0, 0, {"vendor": "", "version": "", **song.plugin("DawFixtureSynth")})})())
+    project = Project.create(tmp_path / "s", edit.new_song("S"))
+    made = copy.deepcopy(project.song)
+    made["tracks"].append({"id": "a", "name": "a", "type": "instrument", "output": "master", "clips": [],
+                           "instrument": edit.recorded_spec("Flute")})
+    project.commit(made, "Add flute")
+    assert str(tmp_path) not in json.dumps(project.song)  # no local paths in the project
+    assert bounce.provenance(project.song)[-1]["license"] == "CC0-1.0"
+    code, out = daw("provenance", tmp_path / "s")
+    assert code == 0 and out["result"]["sources"][-1]["source"] == "Test Library, Flute"
+    wanted = project.song["tracks"][0]["instrument"]["recorded"]
+    path = recorded.find_file("S", wanted)
+    path.write_bytes(SFZ + b"//")
+    with pytest.raises(DawError) as e:
+        recorded.find_file("S", wanted)
+    assert e.value.code == "file_changed"
+    path.unlink()
+    with pytest.raises(DawError) as e:
+        recorded.find_file("S", wanted)
+    assert e.value.code == "recorded_missing"
+
+
+def test_sounds_that_fade_when_played_softly_are_turned_up(song, home, monkeypatch, tmp_path):
+    from test_assemble import make_library
+    gains = {}
+    for response in (2.0, 18.0):
+        library = make_library()
+        for s in library["sounds"].values():
+            if "pad" in s["measured"]:
+                s["measured"]["pad"]["velocity"] = response
+        (home / "sounds.json").write_text(json.dumps(library), encoding="utf-8")
+        monkeypatch.setattr(assemble, "_instrument", lambda project, sound: {"plugin": song.plugin("DawFixtureSynth")})
+        project, _ = assemble.build(tmp_path / str(response), {"template": "ambient", "seed": 1, "minutes": 0.5}, balance=False)
+        gains[response] = next(t["gain_db"] for t in project.song["tracks"] if t["id"] == "pad-1")
+    assert 4 < gains[18.0] - gains[2.0] < 13

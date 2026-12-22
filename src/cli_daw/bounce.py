@@ -15,7 +15,7 @@ from typing import Any
 import mido
 import numpy as np
 
-from . import __version__, engine, midi
+from . import __version__, engine, midi, recorded, sfizz
 from .catalog import Catalog
 from .errors import IO, DawError
 from .files import app_home, promote, sha256
@@ -45,6 +45,7 @@ class _Builder:
         self.plugins: dict[str, dict[str, Any]] = {}
         self.warnings: list[str] = []
         self.raw: dict[str, str] = {}
+        self.shared: set[Path] = set()  # folders with recordings, which plugins may read
 
     def plugin(self, spec: Song) -> dict[str, Any]:
         wanted = spec["plugin"]
@@ -67,6 +68,12 @@ class _Builder:
             if not copy.exists():
                 shutil.copyfile(source, copy)
             result["state" if state["kind"] == "vstpreset" else "component_state"] = str(copy)
+        if wanted := spec.get("recorded"):
+            settings = self.work / f"recorded-{wanted['sha256'][:16]}.state"
+            if not settings.exists():
+                settings.write_bytes(sfizz.sfz_state(recorded.find_file(self.song["name"], wanted)))
+            result["component_state"] = str(settings)
+            self.shared.add(recorded.root())
         return result
 
     def audio(self, asset_id: str) -> str:
@@ -214,7 +221,7 @@ def run(project: Project, *, stems: bool = False, mix: bool = False, with_midi: 
                             for o in outputs]}
             plugins = list(builder.plugins.values())
             report = engine.call("render", request, timeout=max(120.0, end / rate * 20), work=work,
-                                 readable=[Path(p["folder"]) for p in plugins],
+                                 readable=[*(Path(p["folder"]) for p in plugins), *builder.shared],
                                  confined=all(p["confined"] for p in plugins))
             staged.mkdir()
             files = []
@@ -289,6 +296,11 @@ def provenance(song: Song) -> list[dict[str, Any]]:
             if plugin and "state" in plugin:
                 result.append({"kind": "plugin settings", "id": node["id"], "name": plugin["state"].get("name", ""),
                                "sha256": plugin["state"]["sha256"], **plugin["state"]["origin"]})
+            if plugin and "recorded" in plugin:
+                used = plugin["recorded"]
+                result.append({"kind": "recorded instrument", "id": node["id"], "name": used["name"], "file": used["id"],
+                               "sha256": used["sha256"], "category": "approved-library",
+                               "source": f"{used['source']}, {used['name']}", "license": used["license"]})
     return result
 
 

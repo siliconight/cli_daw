@@ -108,6 +108,7 @@
   "perc": 0.8
  },
  "use_drums": true,
+ "recorded": {"pad": [0, 0.3, 0.2], "keys": [0.1, 0.3], "lead": [0, 0.3, 0.1], "counter": [0.4], "snare": [0, 0.3], "perc": [0.4]},
  "layers": {
   "pad": 3,
   "texture": 1,

@@ -64,6 +64,10 @@ def read(text: str) -> tuple[dict[str, Any], list[str]]:
     for name, words in TEMPLATES.items():
         if "template" not in spec and take(rf"\b(?:{words})\b"):
             spec["template"] = name
+    if take(r"\b(?:acoustic|organic|orchestral|(?:with |played on )?(?:real|live|recorded) instruments?)\b"):
+        spec["sounds"] = {"recorded": "all"}
+    elif take(r"\b(?:electronic|all[ -]synths?|only synths|synths only)\b"):
+        spec["sounds"] = {"recorded": "none"}
     mood = [m for m, words in MOODS.items() if take(rf"\b(?:{words})\b")]
     if take(r"\bslow\b") and "bpm" not in spec:
         spec["bpm"] = {"synthwave": 88, "ambient": 56}.get(spec.get("template", ""), 70)

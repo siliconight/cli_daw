@@ -8,7 +8,8 @@ import math
 from pathlib import Path
 from typing import Any
 
-from . import assemble, bounce, brief, compose, edit, originality, production, pulse, sounds
+from . import assemble, bounce, brief, compose, edit, originality, production, pulse, recorded, sfizz, sounds
+from .catalog import Catalog
 from .errors import DawError
 from .project import Project, edited_outside, read_json
 from .render_test import parse_parameters
@@ -113,15 +114,15 @@ def cmd_track(args: argparse.Namespace) -> Any:
     song = copy.deepcopy(project.song)
     if args.action == "add":
         track: dict[str, Any] = {"id": new_id(song, args.id), "name": args.name or args.id, "clips": [], "output": args.output}
-        if args.audio == bool(args.plugin):
-            raise DawError("project_invalid", "Choose either --plugin NAME or --audio.")
+        if args.audio + bool(args.plugin) + bool(args.recorded) != 1:
+            raise DawError("project_invalid", "Choose one of --plugin NAME, --recorded NAME or --audio.")
         track["type"] = "audio" if args.audio else "instrument"
-        if args.plugin:
+        if not args.audio:
             track["instrument"] = plugin_from(project, args)
         song["tracks"].append(track)
         return saved(project, song, f"Add track {track['id']}", id=track["id"])
     track = find(song, args.id, ("tracks",))
-    if args.plugin:
+    if args.plugin or args.recorded:
         track["instrument"] = plugin_from(project, args)
     elif args.param:
         changed = {p["id"]: p for p in parse_parameters(args.param)}
@@ -132,6 +133,10 @@ def cmd_track(args: argparse.Namespace) -> Any:
 
 
 def plugin_from(project: Project, args: argparse.Namespace) -> dict[str, Any]:
+    if getattr(args, "recorded", None):
+        if args.plugin or args.patch or args.state or args.param:
+            raise DawError("invalid_input", "--recorded cannot be combined with --plugin, --patch, --state or --param.")
+        return edit.recorded_spec(args.recorded)
     return edit.plugin_spec(project, args.plugin, patch=Path(args.patch) if args.patch else None,
                             state=Path(args.state) if args.state else None, parameters=parse_parameters(args.param or []),
                             category=args.origin, license=args.license)
@@ -284,9 +289,9 @@ def cmd_compose(args: argparse.Namespace) -> Any:
             wishes[name] = value
     if args.bars is not None:
         wishes.pop("minutes", None)
-    if "sounds" not in wishes and not args.plan:
+    if "exclude" not in wishes.get("sounds", {}) and not args.plan:
         # Recent songs' sounds are left out, so new songs do not all share one palette.
-        wishes["sounds"] = {"exclude": sorted(brief.recent_sounds())}
+        wishes["sounds"] = {**wishes.get("sounds", {}), "exclude": sorted(brief.recent_sounds())}
     notes = [f"Not used: {w}." for w in ignored]
     if args.plan:
         spec = compose.complete(wishes)
@@ -345,6 +350,29 @@ def cmd_presets(args: argparse.Namespace) -> Any:
     return {"sounds": found, "unknown_words": unknown}, [
         f"{s['score']:.2f}  {s['name']} ({s['synth']}): {', '.join(s['tags'])}" for s in found] + [
         f"No measured meaning for '{w}'." for w in unknown] or ["No sound fits. Try fewer words to avoid."]
+
+
+def cmd_recorded(args: argparse.Namespace) -> Any:
+    if args.action == "list":
+        found = [{k: i[k] for k in ("name", "family", "roles", "id")} for i in recorded.instruments()]
+        return {"instruments": found}, [f"{i['name']} ({i['family']}): {', '.join(i['roles']) or 'no part of its own'}" for i in found] or [
+            "None are installed. See what they are with 'daw recorded plan'."]
+    dest = Path(args.dest) if args.dest else None
+    plan = recorded.plan(dest)
+    if args.action == "plan":
+        lines = [f"{s['title']} by {s['maker']}, from {s['from']}\n  {s['files']} files, {s['bytes'] / 1e9:.2f} GB, license {s['license']}\n"
+                 f"  {'; '.join(s['instruments'])}" for s in plan["sources"]]
+        return plan, [*lines, f"They would be saved in {plan['folder']}.", "Nothing was downloaded. To download them: daw recorded install"]
+    def say(text: str) -> None:
+        if not args.json:
+            print(text, flush=True)
+    result = recorded.install(dest, say=say)
+    say("Measuring how they sound.")
+    measured = sounds.scan([], say=say)
+    lines = [f"The recorded instruments are in {result['folder']}.", f"Measured {measured['measured']} sounds."]
+    if not any(c["name"] == sfizz.PLUGIN_NAME for e in Catalog().plugins.values() if e["status"] == "ready" for c in e.get("classes", [])):
+        lines.append("sfizz plays them, and it is not ready yet. Install it, approve it with 'daw plugins approve', then use 'daw presets scan'.")
+    return {**result, "measured": measured}, lines
 
 
 def cmd_lock(args: argparse.Namespace) -> Any:
@@ -472,12 +500,14 @@ def add_commands(commands: Any, common: argparse.ArgumentParser) -> None:
     p = add("add", cmd_track, "add a track", plugin, group=tracks)
     p.add_argument("id")
     p.add_argument("--plugin", help="instrument name or class ID")
+    p.add_argument("--recorded", metavar="NAME", help="a recorded instrument from 'daw recorded list'")
     p.add_argument("--audio", action="store_true", help="a track for recordings")
     p.add_argument("--name")
     p.add_argument("--output", default=MASTER)
     p = add("set", cmd_track, "change a track's level, pan, routing or sound", plugin, mixer, group=tracks)
     p.add_argument("id")
     p.add_argument("--plugin")
+    p.add_argument("--recorded", metavar="NAME")
     p.add_argument("--solo", action=argparse.BooleanOptionalAction)
     p.add_argument("--output")
     buses = group("bus", "add or change buses and returns")
@@ -573,7 +603,7 @@ def add_commands(commands: Any, common: argparse.ArgumentParser) -> None:
     add("originality", cmd_originality, "compare the melodies with known ones")
     library = group("presets", "measure and search your installed sounds")
     p = library.add_parser("scan", parents=[common], help="play and measure every sound in some folders")
-    p.add_argument("folder", nargs="+")
+    p.add_argument("folder", nargs="*", help="recorded instruments are always included")
     p.set_defaults(project_run=cmd_presets)
     p = library.add_parser("search", parents=[common], help="find sounds by role and mood")
     p.add_argument("--role", required=True, choices=list(sounds.ROLES))
@@ -581,6 +611,13 @@ def add_commands(commands: Any, common: argparse.ArgumentParser) -> None:
     p.add_argument("--avoid", action="append", metavar="WORD", help="leave out sounds with this tag")
     p.add_argument("--top", type=int, default=10)
     p.set_defaults(project_run=cmd_presets)
+    real = group("recorded", "recordings of real instruments")
+    for name, help in (("plan", "show what would be downloaded, and its license"), ("install", "download and measure them"),
+                       ("list", "show the installed ones")):
+        p = real.add_parser(name, parents=[common], help=help)
+        p.set_defaults(project_run=cmd_recorded, dest=None)
+        if name != "list":
+            p.add_argument("--dest", metavar="FOLDER", help="where to keep them")
     p = add("arrange", cmd_arrange, "lay patterns out as sections")
     p.add_argument("--spec", required=True)
     p.add_argument("--preview", action="store_true", help="show the result without saving")

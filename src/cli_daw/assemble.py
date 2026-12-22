@@ -53,18 +53,33 @@ def choose_sounds(score: compose.Score, library: dict[str, Any]) -> dict[str, li
         family = [s for p, chosen in result.items() for s in chosen
                   if (p in compose.DRUMS) == (part in compose.DRUMS)]
         used = Counter(s["synth"] for s in family)
-        result[part] = sounds.choose(library, ROLE_OF.get(part, part), base["layers"].get(part, 1), f"{seed}/{part}",
+        count = base["layers"].get(part, 1)
+        pitches = {n.pitch for notes in score.parts[part].values() for n in notes}
+        result[part] = sounds.choose(library, ROLE_OF.get(part, part), count, f"{seed}/{part}", real=_real(score, part, count),
+                                     pitches=pitches if part not in compose.DRUMS else None,
                                      mood=spec["mood"] or base["mood"], style=[*base["style"], *spec.get("style", [])],
                                      avoid=sorted(avoid), beside=family[-4:], used=used, synths=wanted.get("synths"),
                                      exclude={*wanted.get("exclude", []), *(s["id"] for s in family)})
     return result
 
 
+def _real(score: compose.Score, part: str, count: int) -> list[bool]:
+    """Which layers of a part play recordings. Each template has its own chance for each layer."""
+    wanted = score.spec.get("sounds", {}).get("recorded", "some")
+    if wanted != "some":
+        return [wanted == "all"] * count
+    chances = [*score.base["recorded"].get(part, []), 0, 0, 0]
+    rng = compose.chance(score.spec, "sounds", "recorded", part)
+    return [rng.random() < chances[i] for i in range(count)]
+
+
 def _instrument(project: Project, sound: sounds.Sound) -> dict[str, Any]:
     path = Path(sound["file"])
-    if not path.is_file() or sha256(path) != sound["sha256"]:
+    if not path.is_file() or ("note" not in sound and sha256(path) != sound["sha256"]):
         raise DawError("sound_changed", f"The sound '{sound['name']}' is missing or has changed since it was measured.",
                        "Run 'daw presets scan' again.", BLOCKED)
+    if "recorded" in sound:
+        return edit.recorded_spec(sound["recorded"])
     return edit.plugin_spec(project, sound["synth"], patch=path, category="approved-library", license=sound["license"])
 
 
@@ -90,8 +105,12 @@ def patterns(score: compose.Score, parts: list[str] | None = None) -> dict[str, 
     return result
 
 
-def arrangement(score: compose.Score, tracks: dict[str, list[str]], singing: set[str]) -> dict[str, Any]:
-    """The Pulse spec: which layers play in each section, and when they enter."""
+def arrangement(score: compose.Score, tracks: dict[str, list[str]], singing: set[str],
+                shifts: dict[str, int] | None = None) -> dict[str, Any]:
+    """The Pulse spec: which layers play in each section, and when they enter.
+
+    `shifts` move a track's notes to where its recorded instrument has them.
+    """
     sections = []
     for section in score.sections:
         layers = []
@@ -102,13 +121,14 @@ def arrangement(score: compose.Score, tracks: dict[str, list[str]], singing: set
                 needed = ENTRY.get(part, (0, 0.25, 0.6))[i]
                 if section.energy < needed:
                     continue
-                suffix = "-sung" if track in singing else ""
+                suffix = "-sung" if track in singing else "-hits" if part == "perc" and track in (shifts or {}) else ""
                 layer: dict[str, Any] = {"track": track, "pattern": f"{section.id}-{part}{suffix}"}
                 if section.enters.get(part):
                     layer["enter_bar"] = section.enters[part] + 1
                     layer["pattern"] += "-late"
-                if part == "lead" and i == 2:
-                    layer["transpose"] = 12
+                move = (shifts or {}).get(track, 12 if part == "lead" and i == 2 else 0)
+                if move:
+                    layer["transpose"] = move
                 layers.append(layer)
         sections.append({"id": section.id, "name": section.name, "bars": section.bars, "energy": section.energy,
                          "layers": layers})
@@ -126,9 +146,11 @@ def _variants(found: dict[str, dict[str, Any]], form: dict[str, Any], score: com
             wanted = layer["pattern"]
             if wanted in result:
                 continue
-            made = copy.deepcopy(found[wanted.removesuffix("-late").removesuffix("-sung")])
+            made = copy.deepcopy(found[wanted.removesuffix("-late").removesuffix("-sung").removesuffix("-hits")])
             if "-sung" in wanted:
                 made["controllers"] = perform.vibrato(made["notes"], made["length_ticks"])
+            if "-hits" in wanted:
+                made["notes"] = _hits(made["notes"])
             if wanted.endswith("-late"):
                 skip = (layer["enter_bar"] - 1) * score.meter.steps * compose.STEP
                 made["length_ticks"] -= skip
@@ -136,6 +158,18 @@ def _variants(found: dict[str, dict[str, Any]], form: dict[str, Any], score: com
                     if kind in made:
                         made[kind] = [{**e, "tick": e["tick"] - skip} for e in made[kind] if e["tick"] >= skip]
             result[wanted] = made
+    return result
+
+
+def _hits(notes: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The same rhythm on one key, for a recorded drum whose other keys are other sounds."""
+    result: list[dict[str, Any]] = []
+    for n in sorted(notes, key=lambda n: n["tick"]):
+        if result and n["tick"] <= result[-1]["tick"]:
+            continue
+        if result:
+            result[-1]["duration"] = min(result[-1]["duration"], max(1, n["tick"] - result[-1]["tick"] - 1))
+        result.append({**n, "pitch": sounds.WRITTEN["perc"]})
     return result
 
 
@@ -199,7 +233,7 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
     project = Project.create(root, song)
     warnings: list[str] = []
     song = copy.deepcopy(project.song)
-    master, tracks, singing, buses = song["buses"][-1], {}, set(), []
+    master, tracks, singing, shifts, buses = song["buses"][-1], {}, set(), {}, []
 
     def optional(make: Any, without: str) -> Any:
         try:
@@ -212,17 +246,26 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
             return []
 
     say("Loading sounds.")
+    played = patterns(score)
     for part, layers in chosen.items():
         tracks[part] = []
+        touch = [n["velocity"] for name, p in played.items() if name.endswith(f"-{part}") for n in p["notes"]]
+        softer = (100 - sum(touch) / len(touch)) / 50 if touch else 0
         for i, sound in enumerate(layers):
             measured, drum = sound["m"], part in compose.DRUMS
             # Every layer reaches the strip at a similar level, so the strip is driven the same way each time.
             gain = (-4 - measured["peak"] if drum else -21 - measured["lufs"]) - (0, 3, 4)[i]
+            # Sounds are measured at velocity 100. Real instruments lose far more level than synths when played softly.
+            gain += max(-3.0, min(12.0, softer * measured["velocity"]))
             track = {"id": f"{part}-{i + 1}", "name": f"{part}: {sound['name']}"[:200], "type": "instrument",
                      "output": f"{part}-bus", "clips": [], "instrument": _instrument(project, sound),
                      "gain_db": round(max(-40.0, min(24.0, gain)), 1), "pan": PANS[part][i]}
             song["tracks"].append(track)
             tracks[part].append(track["id"])
+            if "note" in sound:
+                shifts[track["id"]] = sound["note"] - sounds.WRITTEN[part]
+            elif "keys" in sound:
+                shifts[track["id"]] = sound["shift"]
             if part in ("lead", "counter") and spec["performance"]["style"] == "expressive" and sounds.wheel_adds_vibrato(sound):
                 singing.add(track["id"])
         bus = {"id": f"{part}-bus", "name": f"{part.capitalize()} group", "output": "master",
@@ -240,8 +283,8 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
         buses.append({"id": "space", "name": "Shared reverb", "output": "master", "gain_db": 0, "inserts": space})
     song["buses"] = [*buses, master]
 
-    form = arrangement(score, tracks, singing)
-    song["patterns"] = _variants(patterns(score), form, score)
+    form = arrangement(score, tracks, singing, shifts)
+    song["patterns"] = _variants(played, form, score)
     song, _ = pulse.arrange(song, form, project.head["revision"])
     _movement(song, score)
     master = song["buses"][-1]
@@ -414,21 +457,28 @@ def vary(project: Project, layer: str, seed: int | None = None) -> dict[str, Any
     if any(p in score.parts for p in compose.PARTS_OF[layer]) and not touched:
         raise DawError("not_found", f"The project has no {layer} part.")
     fresh, count = patterns(score, touched), 0
+    library = {s["recorded"]: s for s in sounds.load(required=False)["sounds"].values() if "recorded" in s}
     for part in touched:
         for track in (t for t in song["tracks"] if t["id"].rpartition("-")[0] == part):
             for clip in track["clips"]:
                 base, late = clip["pattern"].removesuffix("-late"), clip["pattern"].endswith("-late")
-                name = base.removesuffix("-sung")
+                name = base.removesuffix("-sung").removesuffix("-hits")
                 if name not in fresh:
                     continue
                 new, before = copy.deepcopy(fresh[name]), song["patterns"][clip["pattern"]]
                 if base.endswith("-sung"):
                     new["controllers"] = perform.vibrato(new["notes"], new["length_ticks"])
+                if base.endswith("-hits"):
+                    new["notes"] = _hits(new["notes"])
                 skip = new["length_ticks"] - before["length_ticks"] if late else 0
                 for kind in ("notes", "controllers"):
                     if kind in new:
                         new[kind] = [{**e, "tick": e["tick"] - skip} for e in new[kind] if e["tick"] >= skip]
                 new["length_ticks"] -= skip
+                if "keys" in (playing := library.get(track["instrument"].get("recorded", {}).get("id"), {})) and \
+                        sounds.shift_into(playing["keys"], {n["pitch"] + clip.get("transpose", 0) for n in new["notes"]}) != 0:
+                    raise DawError("out_of_range", f"The new notes are outside the range of the {playing['name']}.",
+                                   "Try another seed with --seed.")
                 song["patterns"][clip["pattern"]] = new
                 count += 1
     plan = plan_of(score, {})
