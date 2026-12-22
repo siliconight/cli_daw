@@ -26,6 +26,7 @@ Effects. Without them the song is still made, with a warning.
 | Key | `D minor`, `F# dorian` |
 | Drum feel | boom-bap, half-time, one-drop, funk, two-step, backbeat, four on the floor (4/4 only) |
 | Instruments | `with real instruments`, acoustic, orchestral, electronic |
+| Keys | piano, `earthy piano`, electric piano, wurly, rhodes, pianet |
 | Leave out | `no drums`, `without bass`, `not aggressive` |
 
 Words that were not used are listed in the result. Names of artists are never imitated.
@@ -56,7 +57,7 @@ last three, so songs do not all share one palette.
 ## Recorded instruments
 
 Synths alone give every song a synthetic flavor. Recordings of real instruments fix that: strings,
-brass, winds, harps, pianos, mallets, hand percussion and drums, 77 instruments in all.
+brass, winds, harps, pianos, electric pianos, mallets, hand percussion and drums, 83 instruments in all.
 
 ```powershell
 daw recorded plan
@@ -64,20 +65,34 @@ daw recorded install
 daw track add my-song harp --recorded "Folk harp"
 ```
 
-`plan` shows the source, license and size, and downloads nothing. `install` fetches 2.2 GB from
+`plan` shows the source, license and size, and downloads nothing. `install` fetches 3 GB from
 GitHub, checks each file against the reviewed fingerprint, and measures how each instrument
-sounds. If it is interrupted, run it again and it continues. The recordings are from the
+sounds. If it is interrupted, run it again and it continues. Most recordings are from the
 [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) and the
 [Versilian Community Sample Library](https://github.com/sgossner/VCSL) by Versilian Studios. Both
-are CC0, so you may use them in anything, without credit. [sfizz](https://sfz.tools/sfizz/) plays
+are CC0, so you may use them in anything, without credit. The living room piano is from
+[FreePats](https://github.com/freepats/upright-piano-KW) (CC0), and the Rhodes from
+[Jeff Learman](https://github.com/sfzinstruments/jlearman.jRhodes3d) (no conditions when used in
+music). The Wurlitzer and Pianet are by
+[Greg Sullivan](https://github.com/sfzinstruments/GregSullivan.E-Pianos) under CC BY 3.0, which asks for a
+credit. `daw bounce` shows the credit and saves it as `CREDITS.txt` beside any song that uses them. [sfizz](https://sfz.tools/sfizz/) plays
 them. Install and approve it like any other plugin.
 
-Composed songs then mix recordings with synths. Each template has its own balance, and the seed
-decides which layers are real. Say `with real instruments` for as many as possible, or `electronic`
+Every composed song then mixes recordings with synths, with at least three recorded layers besides
+the drums. Each template has its own balance, and the seed decides which layers are real. Say `with real instruments` for as many as possible, or `electronic`
 for none. An instrument is only chosen if it can play all the notes of its part.
+
+**Pianos** often play the keys. They are played an octave lower than other keys, with a warm channel
+strip that keeps the body and does not add brightness. Unless you ask for another one, the earthy piano is
+one of the two darkest uprights. Electric pianos get their slow tremolo. A piano you name is also mixed a little louder.
 
 A project stores the name and fingerprint of each recorded instrument, not the recordings. On
 another computer, install them there first.
+
+## Reverb
+
+All parts share one reverb, and it stays out of the way of the dry sound. Its wet signal has the lows
+cut below 280 Hz. A predelay of a 1/64 note, 20 to 60 ms, lets each attack be heard first.
 
 ## Originality
 

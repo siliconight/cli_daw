@@ -31,6 +31,10 @@ def _gain(db: float) -> float:
     return round(0.5 + (level / 4 if change > 0 else -level / 2), 4)
 
 
+REVERB_CUT = 280  # Hz
+TREMOLO = {"speed": 0.735, "depth": 0.12}  # for electric pianos
+
+
 def cut_below(hz: float) -> tuple[str, dict[str, float]]:
     return "BiquadHiLo", {"highpass": round(min(1.0, max(0.0, (hz - 20) / 330)), 4)}
 
@@ -51,6 +55,11 @@ ROLES: dict[str, Chain] = {
              eq((500, -2), (2200, 6), (6500, 6)), ("StereoChorus", {"speed": 0.35, "depth": 0.1})],
     "keys": [cut_below(150), ("ButterComp2", {"compress": 0.5}), ("Mackity", {"input": 0.2}),
              eq((350, -4), (3200, 7), (9000, 7))],
+    # Pianos keep their body and their dark top. The preamp adds the weight.
+    "piano": [cut_below(65), ("VariMu", {"intensity": 0.2}), ("Mackity", {"input": 0.2}),
+              eq((220, 2), (1500, -1), (6000, -1))],
+    "electric-piano": [cut_below(80), ("ButterComp2", {"compress": 0.4}), ("Mackity", {"input": 0.26}),
+                       eq((280, 1), (1700, 3), (6000, 0))],
     "bass": [cut_below(32), ("VariMu", {"intensity": 0.25}), ("Mackity", {"input": 0.22}),
              eq((280, -4), (900, 6), (3000, 2))],
     "texture": [cut_below(300), ("VariMu", {"intensity": 0.2}), ("Tube2", {"input": 1.0, "tube": 0.8}),
@@ -63,6 +72,26 @@ ROLES: dict[str, Chain] = {
     "hats": [cut_below(350), ("ButterComp2", {"compress": 0.2}), ("Mackity", {"input": 0.18}),
              eq((500, -3), (2500, -3), (10000, 3))],
 }
+
+
+def reverb(project: Project, bpm: float, decay: float) -> list[dict[str, Any]]:
+    """A shared reverb that leaves room for the dry sound. For a return bus, so it is fully wet.
+
+    The predelay lets each attack be heard before the reverb arrives. It lasts a 1/64 note,
+    from 20 to 60 ms, and the reverb then takes about 35 ms more to build. The low cut keeps the
+    wet sound out of the way of the bass and the body of each part.
+    """
+    wait = min(0.06, max(0.02, 60 / bpm / 16))
+    space = {"id": "reverb", **edit.plugin_spec(project, "Surge XT Effects", parameters=[
+        {"id": 887087884, "value": 0.3666667}, {"id": 720135347, "value": 1.0},  # Reverb 2, only wet
+        {"id": 720135338, "value": round((math.log2(wait) + 8) / 9, 4)}, {"id": 720135340, "value": decay}])}
+    try:
+        effect, settings = cut_below(REVERB_CUT)
+        return [space, {"id": "reverb-low-cut", **edit.airwindows_spec(project, effect, settings)}]
+    except DawError as e:
+        if e.code not in ("plugin_not_found", "plugin_unapproved", "plugin_missing"):
+            raise
+        return [space]
 
 
 def role_inserts(project: Project, target: str, role: str) -> list[dict[str, Any]]:

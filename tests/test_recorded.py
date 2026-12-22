@@ -36,12 +36,12 @@ def source(home, monkeypatch):
 def test_the_shipped_list_is_sound():
     pack = recorded.pack()
     for s in pack["sources"]:
-        assert s["license"] == "CC0-1.0" and len(s["commit"]) == 40
+        assert len(s["commit"]) == 40 and (s["license"].startswith("CC0") or "credit" in s or "free of conditions" in s["license"])
         paths = {f[0] for f in s["files"]}
         assert len({p.lower() for p in paths}) == len(s["files"])
         for path in paths:
             recorded._target(Path("x"), s["id"], path)
-            assert path.lower().endswith((".sfz", ".wav", ".md", ".txt")) or path == "LICENSE", path
+            assert path.lower().endswith((".sfz", ".wav", ".flac", ".md", ".txt")) or path == "LICENSE", path
         for i in s["instruments"]:
             assert i["file"] in paths and set(i["roles"]) <= set(sounds.ROLES)
     names = [i["name"] for s in pack["sources"] for i in s["instruments"]]
@@ -179,3 +179,46 @@ def test_sounds_that_fade_when_played_softly_are_turned_up(song, home, monkeypat
         project, _ = assemble.build(tmp_path / str(response), {"template": "ambient", "seed": 1, "minutes": 0.5}, balance=False)
         gains[response] = next(t["gain_db"] for t in project.song["tracks"] if t["id"] == "pad-1")
     assert 4 < gains[18.0] - gains[2.0] < 13
+
+
+def add_pianos(library):
+    base = copy.deepcopy(next(s for s in library["sounds"].values() if s["roles"] == ["keys"]))
+    for i, (name, tags) in enumerate((("Old upright", ["piano", "earthy-piano"]), ("Bright grand", ["piano"]), ("Wurlitzer", ["electric-piano"]))):
+        library["sounds"][f"e{i}" + "0" * 62] = {**base, "name": name, "tags": ["natural", *tags], "synth": "Recorded pianos",
+                                                 "recorded": f"Lib/{name}.sfz", "keys": list(range(21, 109))}
+    return library
+
+
+def keys_of(seed, **sounds_wish):
+    from test_assemble import make_library
+    score = compose.write(compose.complete({"template": "trip-hop", "seed": seed, "minutes": 1, "sounds": sounds_wish}))
+    return assemble.choose_sounds(score, add_pianos(add_recordings(make_library())))
+
+
+def test_a_named_piano_plays_the_keys_low_even_if_used_lately():
+    for wanted, name in (("Wurlitzer", "Wurlitzer"), ("electric-piano", "Wurlitzer"), ("earthy-piano", "Old upright")):
+        chosen = keys_of(3, keys=wanted, exclude=[f"e{i}" + "0" * 10 for i in range(3)])["keys"]
+        assert chosen[0]["name"] == name and chosen[0]["shift"] == -12
+
+
+def test_every_song_is_a_mix_and_pianos_come_up_often():
+    names = []
+    for seed in range(12):
+        chosen = keys_of(seed)
+        melodic = [s for p, layers in chosen.items() if p not in sounds.DRUMS for s in layers]
+        real = sum("recorded" in s for s in melodic)
+        assert 3 <= real < len(melodic)
+        names.append(chosen["keys"][0]["name"])
+    assert {"Old upright", "Wurlitzer"} <= set(names)
+
+
+def test_an_export_names_the_credit_a_license_asks_for():
+    song = {"tracks": [{"id": "keys", "instrument": {"recorded": {"id": "a/b.sfz", "name": "Wurlitzer", "sha256": "0", "source": "S",
+                                                                  "license": "CC-BY-3.0", "credit": "Samples by A"}}}], "buses": []}
+    assert bounce.credits(song) == ["Samples by A"]
+
+
+def test_words_ask_for_a_piano():
+    for words, name in (("trip-hop with a wurly", "Wurlitzer"), ("ambient, warm piano", "earthy-piano"), ("synthwave, electric piano", "electric-piano")):
+        spec, unused = brief.read(words)
+        assert spec["sounds"] == {"keys": name} and not unused

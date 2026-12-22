@@ -29,6 +29,7 @@ EFFECTS: dict[str, dict[str, float]] = {
     "BiquadHiLo": {"highpass": 0.0, "lowpass": 0.0},  # 0 is off
     "StereoChorus": {"speed": 0.3, "depth": 0.3},
     "Wider": {"width": 0.5, "center": 0.5, "mix": 1.0},  # 0.5 leaves the width alone
+    "Tremolo": {"speed": 0.5, "depth": 1.0},  # speed 0.735 is about 5.5 Hz
     "ADClip8": {"boost": 0.0, "ceiling": 0.883, "mode": 0.0},  # boost covers 0 to 18 dB
 }
 

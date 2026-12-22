@@ -22,6 +22,8 @@ MOODS = {
     "dreamy": "dreamy|dream|floating|hazy", "energetic": "energetic|driving|upbeat", "aggressive": "aggressive|angry|harsh"}
 GROOVES = {"boom-bap": "boom[ -]?bap", "half-time": "half[ -]?time", "one-drop": "one[ -]?drop|reggae|dub", "funk": "funk|funky",
            "two-step": "two[ -]?step|2[ -]?step", "four": "four[ -]on[ -]the[ -]floor", "backbeat": "back ?beat"}
+PIANOS = {"Wurlitzer": "wurl(?:y|ie|i|itzer)s?", "Rhodes": "rhodes", "Pianet": "pianet",
+          "electric-piano": "electric pianos?|e-?pianos?", "earthy-piano": "(?:(?:earthy|warm|felt|real|upright|acoustic) )?pianos?"}
 WITHOUT = {"drums": ("kick", "snare", "hat", "perc"), "melody": ("lead", "counter"), "lead": ("lead", "counter"), "bass": ("bass",),
            "keys": ("keys",), "percussion": ("perc",)}
 SMALL = {"a", "an", "the", "and", "but", "with", "in", "of", "for", "to", "at", "piece", "song", "track", "music", "about", "long",
@@ -64,10 +66,13 @@ def read(text: str) -> tuple[dict[str, Any], list[str]]:
     for name, words in TEMPLATES.items():
         if "template" not in spec and take(rf"\b(?:{words})\b"):
             spec["template"] = name
+    for name, words in PIANOS.items():
+        if "sounds" not in spec and take(rf"\b(?:{words})\b"):
+            spec["sounds"] = {"keys": name}
     if take(r"\b(?:acoustic|organic|orchestral|(?:with |played on )?(?:real|live|recorded) instruments?)\b"):
-        spec["sounds"] = {"recorded": "all"}
+        spec["sounds"] = {**spec.get("sounds", {}), "recorded": "all"}
     elif take(r"\b(?:electronic|all[ -]synths?|only synths|synths only)\b"):
-        spec["sounds"] = {"recorded": "none"}
+        spec["sounds"] = {**spec.get("sounds", {}), "recorded": "none"}
     mood = [m for m, words in MOODS.items() if take(rf"\b(?:{words})\b")]
     if take(r"\bslow\b") and "bpm" not in spec:
         spec["bpm"] = {"synthwave": 88, "ambient": 56}.get(spec.get("template", ""), 70)

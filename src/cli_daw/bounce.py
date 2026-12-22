@@ -269,7 +269,9 @@ def run(project: Project, *, stems: bool = False, mix: bool = False, with_midi: 
             "tracks_left_out": omitted, "nodes": report["nodes"],
             "plugins": [{k: p[k] for k in ("name", "vendor", "version", "class_id", "fingerprint")} for p in plugins],
             "sources": provenance(song), "engine_version": __version__, "os": platform.platform(),
-            "block_size": block_size, "warnings": warnings}
+            "block_size": block_size, "warnings": warnings, "credits": credits(song)}
+        if manifest["credits"]:
+            (staged / "CREDITS.txt").write_text("\n".join(manifest["credits"]) + "\n", encoding="utf-8")
         with (staged / "render_manifest.json").open("x", encoding="utf-8", newline="\n") as f:
             json.dump(manifest, f, indent=2, ensure_ascii=False)
         # The folder gets its real name last, so an interrupted export never looks finished.
@@ -284,7 +286,7 @@ def run(project: Project, *, stems: bool = False, mix: bool = False, with_midi: 
         if staged.exists():
             shutil.rmtree(staged)  # our own unfinished export
     return {"folder": str(target), **{k: manifest[k] for k in ("frames", "sample_rate", "seconds", "files",
-            "stem_residual_dbfs", "tracks_left_out", "warnings")}}
+            "stem_residual_dbfs", "tracks_left_out", "warnings", "credits")}}
 
 
 def provenance(song: Song) -> list[dict[str, Any]]:
@@ -300,8 +302,14 @@ def provenance(song: Song) -> list[dict[str, Any]]:
                 used = plugin["recorded"]
                 result.append({"kind": "recorded instrument", "id": node["id"], "name": used["name"], "file": used["id"],
                                "sha256": used["sha256"], "category": "approved-library",
-                               "source": f"{used['source']}, {used['name']}", "license": used["license"]})
+                               "source": f"{used['source']}, {used['name']}", "license": used["license"],
+                               **({"credit": used["credit"]} if "credit" in used else {})})
     return result
+
+
+def credits(song: Song) -> list[str]:
+    """The credits that licenses ask for when this song is released."""
+    return sorted({i["credit"] for i in provenance(song) if i.get("credit")})
 
 
 def span_of(song: Song, bars: str | None, loop: str | None) -> tuple[tuple[int, int], str]:

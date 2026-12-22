@@ -156,9 +156,11 @@ and the gate (3.9).
   part now come from different synths, and each further use of the same synth counts against it.
 - Blind comparison of stiff and expressive playing: no preference. **3.4 has not passed.** Next try:
   wider dynamics, tone that opens and closes with the phrase, and sounds that respond to touch.
-- More synths can only go so far, so 77 recorded instruments were added: strings, brass, winds,
-  mallets, plucked, keys and drums, all CC0 and played by sfizz. `daw recorded install` fetches the
+- More synths can only go so far, so 83 recorded instruments were added: strings, brass, winds, pianos,
+  mallets, plucked, keys and drums, played by sfizz. The verdict: better. `daw recorded install` fetches the
   exact files that were reviewed. Each template says how likely each layer is to be real.
+- Standing rules from the owner: every song mixes real and synth sounds, pianos are earthy and not too
+  bright, and the reverb's wet signal gets a low cut and a little predelay.
 
 **From the owner's composition guide.** Added: named drum grooves, the signature chord of each mode, different
 groupings for 5/8 and 7/8, a second instrument that answers the melody, and a rest before the

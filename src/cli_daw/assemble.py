@@ -22,20 +22,29 @@ PANS = {"pad": (-0.35, 0.35, 0), "texture": (0, 0.2), "keys": (-0.4, 0.4), "lead
         "bass": (0, 0, 0), "kick": (0, 0), "snare": (0.04, 0), "hat": (-0.2,), "perc": (0.35,)}
 SENDS = {"pad": -9, "texture": -5, "keys": -9, "lead": -8, "counter": -6, "snare": -13, "hat": -19, "perc": -10}
 ENTRY = {"lead": (0, 0.5, 0.85), "kick": (0, 0.7), "snare": (0, 0.6)}  # energy a section needs for each layer
+NO_STRIP = "Airwindows Consolidated is not installed, so the parts are not driven."
+PIANO_DROP = 7  # a synth under a piano is a glow around it, not a second instrument
 LAYER_DROP = (0, 3, 4)  # how far the second and third layers sit under the first, in dB
+REAL_LAYERS = 3  # the fewest recorded layers in a song, not counting drums
 ATTEMPTS = 6
+
+
+def _drop(layers: list[sounds.Sound], i: int) -> int:
+    return PIANO_DROP if i and sounds.piano_of(layers[0]) else LAYER_DROP[i]
 
 
 def _strip(project: Project, part: str, layers: list[sounds.Sound], mood: list[str]) -> list[dict[str, Any]]:
     """The standard strip for the part, adjusted to these sounds and this mood."""
     role = STRIP_OF.get(part, part)
+    piano = sounds.piano_of(layers[0]) if role == "keys" else None
+    role = piano or role
     top = max(max(s["m"]["bands"][3], s["m"]["bands"][4]) for s in layers)
     air = max(-3.0, min(9.0, 4 + (-16 - top) * 0.45))  # dull sounds get more air, bright ones get less
     drive = 0.03 * (len({"gritty", "aggressive", "energetic", "warm"} & set(mood)) - len({"serene", "cold"} & set(mood)))
     chain = []
     for effect, settings in production.ROLES[role]:
         settings = dict(settings)
-        if effect == "Parametric" and part not in ("kick", "bass"):
+        if effect == "Parametric" and part not in ("kick", "bass") and not piano:
             settings["treble"] = production._gain(air)
         if effect == "Mackity":
             settings["input"] = round(max(0.12, min(0.3, settings["input"] + drive)), 3)
@@ -50,13 +59,15 @@ def choose_sounds(score: compose.Score, library: dict[str, Any]) -> dict[str, li
     avoid = {t for word in spec["avoid"] for t in
              ([word] if word not in sounds.WORDS else [k for k, v in sounds.WORDS[word].items() if v >= 1])}
     result: dict[str, list[sounds.Sound]] = {}
+    real = _real(score)
     for part in (p for p in ("pad", "bass", "lead", "keys", "texture", "counter", *compose.DRUMS) if p in score.parts):
         family = [s for p, chosen in result.items() for s in chosen
                   if (p in compose.DRUMS) == (part in compose.DRUMS)]
         used = Counter(s["synth"] for s in family)
         count = base["layers"].get(part, 1)
         pitches = {n.pitch for notes in score.parts[part].values() for n in notes}
-        result[part] = sounds.choose(library, ROLE_OF.get(part, part), count, f"{seed}/{part}", real=_real(score, part, count),
+        result[part] = sounds.choose(library, ROLE_OF.get(part, part), count, f"{seed}/{part}", real=real[part],
+                                     first=_piano(score, real[part][0]) if part == "keys" else None,
                                      pitches=pitches if part not in compose.DRUMS else None,
                                      mood=spec["mood"] or base["mood"], style=[*base["style"], *spec.get("style", [])],
                                      avoid=sorted(avoid), beside=family[-4:], used=used, synths=wanted.get("synths"),
@@ -64,14 +75,38 @@ def choose_sounds(score: compose.Score, library: dict[str, Any]) -> dict[str, li
     return result
 
 
-def _real(score: compose.Score, part: str, count: int) -> list[bool]:
-    """Which layers of a part play recordings. Each template has its own chance for each layer."""
-    wanted = score.spec.get("sounds", {}).get("recorded", "some")
+def _real(score: compose.Score) -> dict[str, list[bool]]:
+    """Which layers play recordings. Each template has its own chance for each layer.
+
+    Every song is a mix: some parts of the band are always real, and the bottom pad stays a synth.
+    """
+    wanted, counts = score.spec.get("sounds", {}).get("recorded", "some"), {p: score.base["layers"].get(p, 1) for p in score.parts}
     if wanted != "some":
-        return [wanted == "all"] * count
-    chances = [*score.base["recorded"].get(part, []), 0, 0, 0]
-    rng = compose.chance(score.spec, "sounds", "recorded", part)
-    return [rng.random() < chances[i] for i in range(count)]
+        return {p: [wanted == "all"] * n for p, n in counts.items()}
+    result = {}
+    for part, count in counts.items():
+        chances = [*score.base["recorded"].get(part, []), 0, 0, 0]
+        rng = compose.chance(score.spec, "sounds", "recorded", part)
+        result[part] = [rng.random() < chances[i] for i in range(count)]
+    for part, i in (("keys", 0), ("counter", 0), ("pad", 1), ("lead", 1), ("texture", 0)):
+        if sum(sum(v) for p, v in result.items() if p not in compose.DRUMS) >= REAL_LAYERS:
+            break
+        if part in result and i < len(result[part]):
+            result[part][i] = True
+    return result
+
+
+def _piano(score: compose.Score, real: bool) -> str | None:
+    """The kind of piano that plays the keys, if any: what the words asked for, or the template's own habit."""
+    wanted = score.spec.get("sounds", {})
+    if "keys" in wanted:
+        return wanted["keys"]
+    if real:
+        at = compose.chance(score.spec, "sounds", "piano").random()
+        for kind, share in score.base["pianos"].items():
+            if (at := at - share) < 0:
+                return kind
+    return None
 
 
 def _instrument(project: Project, sound: sounds.Sound) -> dict[str, Any]:
@@ -255,12 +290,18 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
         for i, sound in enumerate(layers):
             measured, drum = sound["m"], part in compose.DRUMS
             # Every layer reaches the strip at a similar level, so the strip is driven the same way each time.
-            gain = (-4 - measured["peak"] if drum else -21 - measured["lufs"]) - LAYER_DROP[i]
+            gain = (-4 - measured["peak"] if drum else -21 - measured["lufs"]) - _drop(layers, i)
             # Sounds are measured at velocity 100. Real instruments lose far more level than synths when played softly.
             gain += max(-3.0, min(12.0, softer * measured["velocity"]))
             track = {"id": f"{part}-{i + 1}", "name": f"{part}: {sound['name']}"[:200], "type": "instrument",
                      "output": f"{part}-bus", "clips": [], "instrument": _instrument(project, sound),
                      "gain_db": round(max(-40.0, min(24.0, gain)), 1), "pan": PANS[part][i]}
+            if sounds.piano_of(sound):
+                track["pan"] = -0.1  # already wide, and often the center of the song
+            if sounds.piano_of(sound) == "electric-piano":
+                # The slow throb of the built-in tremolo is half of the sound of these pianos.
+                track["inserts"] = optional(lambda: [{"id": f"{track['id']}-tremolo", **edit.airwindows_spec(
+                    project, "Tremolo", production.TREMOLO)}], NO_STRIP)
             song["tracks"].append(track)
             tracks[part].append(track["id"])
             if "note" in sound:
@@ -272,11 +313,10 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
         bus = {"id": f"{part}-bus", "name": f"{part.capitalize()} group", "output": "master",
                "gain_db": round(base["levels"][part] + 17.0, 1),
                "inserts": optional(lambda: _strip(project, part, layers, spec["mood"] or base["mood"]),
-                                   "Airwindows Consolidated is not installed, so the parts are not driven.")}
+                                   NO_STRIP)}
         buses.append(bus)
-    space = optional(lambda: [{"id": "reverb", **edit.plugin_spec(project, "Surge XT Effects", parameters=[
-        {"id": 887087884, "value": 0.3666667}, {"id": 720135347, "value": 1.0},
-        {"id": 720135340, "value": base["reverb"]["decay"]}])}], "Surge XT Effects is not installed, so there is no reverb.")
+    space = optional(lambda: production.reverb(project, spec["bpm"], base["reverb"]["decay"]),
+                     "Surge XT Effects is not installed, so there is no reverb.")
     if space:
         for bus in buses:
             if (send := SENDS.get(bus["id"].removesuffix("-bus"))) is not None:
@@ -292,13 +332,13 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
     master["inserts"] = optional(lambda: [
         {"id": "glue", **edit.airwindows_spec(project, "ButterComp2", {"compress": 0.25})},
         {"id": "limiter", **edit.airwindows_spec(project, "ADClip8", {"boost": 0.2})}],
-        "Airwindows Consolidated is not installed, so the parts are not driven.")
+        NO_STRIP)
     master["gain_db"] = -1 if master["inserts"] else -6
     song["tail"] = {"policy": "append", "seconds": 6}
     song["composition"] = {"schema_version": 1, "spec": spec, "plan": plan_of(score, chosen), "originality": report}
     if balance:
         say("Balancing the levels.")
-        _even(project, song, score)
+        _even(project, song, score, chosen)
         _balance(project, song, score)
     project.commit(song, f"Compose {spec['title']}")
     originality.remember(song["project_id"], song["name"], lead_melodies(song))
@@ -364,7 +404,7 @@ def _listen(project: Project, short: Song, *, stems: bool) -> dict[str, Any]:
         return {"master": meter.read_float(done / "master.wav")}
 
 
-def _even(project: Project, song: Song, score: compose.Score) -> None:
+def _even(project: Project, song: Song, score: compose.Score, chosen: dict[str, list[sounds.Sound]]) -> None:
     """Hear every layer by itself, as it is really played, and set it to its place beside the first one."""
     fullest = max(score.sections, key=lambda s: (s.energy, -s.start))
     late = max((fullest.enters.get(p, 0) for p in score.parts if fullest.id in score.parts[p]), default=0)
@@ -381,7 +421,7 @@ def _even(project: Project, song: Song, score: compose.Score) -> None:
         first = f"{part}-1"
         if number == "1" or level < -60 or loud.get(first, -99) < -60:
             continue
-        goal = loud[first] + tracks[first]["gain_db"] - LAYER_DROP[int(number) - 1]
+        goal = loud[first] + tracks[first]["gain_db"] - _drop(chosen[part], int(number) - 1)
         tracks[name]["gain_db"] = round(max(-40.0, min(24.0, goal - level)), 1)
 
 
@@ -390,6 +430,8 @@ def _balance(project: Project, song: Song, score: compose.Score) -> None:
     goal = score.base["master"]
     levels = dict(score.base["levels"], space=score.base["reverb"]["level"])
     levels["bass"] += 2 * score.base["pump"]  # pumping lowers the average, and it is off during this test
+    if "keys" in score.spec.get("sounds", {}):
+        levels["keys"] += 2.5  # it was asked for by name, so it is a feature
     faders = {b["id"]: b for b in song["buses"]}
     todo, sections = set(score.parts), sorted(score.sections, key=lambda s: (-s.energy, s.start))
     fullest, mix = sections[0], None

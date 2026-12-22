@@ -221,10 +221,22 @@ def _recorded_jobs() -> list[tuple[Path, str, Sound]]:
     return jobs
 
 
-def shift_into(keys: list[int], pitches: set[int], margin: int = 0) -> int | None:
-    """The octave shift that puts every pitch on a key the instrument has. None if there is none."""
+def piano_of(sound: Sound) -> str | None:
+    """Pianos are played lower than other keys and get a channel strip of their own."""
+    return next((kind for kind in ("electric-piano", "piano") if "recorded" in sound and kind in sound["tags"]), None)
+
+
+def _like(sound: Sound, wanted: str) -> bool:
+    return wanted.lower() in sound["tags"] or wanted.lower() in sound["name"].lower()
+
+
+def shift_into(keys: list[int], pitches: set[int], margin: int = 0, low: bool = False) -> int | None:
+    """The octave shift that puts every pitch on a key the instrument has. None if there is none.
+
+    `low` prefers the octave below, where a piano is warm instead of tinkling.
+    """
     known = set(keys)
-    for shift in (0, 12, -12):
+    for shift in (-12, 0, 12) if low else (0, 12, -12):
         if all(p + shift + m in known for p in pitches for m in (-margin, 0, margin)):
             return shift
     return None
@@ -246,7 +258,11 @@ def scan(folders: list[Path], *, limit: int | None = None, workers: int = 6,
                 continue
             jobs.append((path, digest, sound))
     if sfizz.PLUGIN_NAME in ready:
-        jobs += [j for j in _recorded_jobs() if (known := library["sounds"].get(j[1])) is None
+        found = _recorded_jobs()
+        for _, digest, sound in found:  # names and tags can be corrected without playing the sound again
+            if digest in library["sounds"]:
+                library["sounds"][digest].update(sound)
+        jobs += [j for j in found if (known := library["sounds"].get(j[1])) is None
                  or known["file"] != str(j[0]) or set(known["measured"]) | set(known.get("unfit", ())) < set(j[2]["roles"])]
     jobs = jobs[:limit]
     failed = 0
@@ -371,14 +387,14 @@ def _suits(role: str, m: dict[str, Any]) -> float:
 def rank(library: dict[str, Any], role: str, *, mood: list[str] | None = None, style: list[str] | None = None,
          avoid: list[str] | None = None, beside: list[Sound] | None = None, exclude: set[str] | None = None,
          synths: list[str] | None = None, used: dict[str, int] | None = None,
-         pitches: set[int] | None = None, real: bool | None = None) -> list[Sound]:
+         pitches: set[int] | None = None, real: bool | None = None, like: str | None = None) -> list[Sound]:
     """Usable sounds for a role, best first, each with its score and the reasons.
 
     `avoid` words are strict: a sound with that tag is left out. `beside` are sounds already chosen,
     so a sound that differs from them scores higher. `used` counts the sounds each synth already
     plays. Every synth has a flavor of its own, so a song that leans on one sounds like one.
     `pitches` are the notes to be played, because a real instrument has a range. `real` asks for
-    only recordings (True) or only synths (False).
+    only recordings (True) or only synths (False), and `like` for a tag or a name.
     """
     if role not in ROLES:
         raise DawError("role_unknown", f"There is no role '{role}'.", f"Choose from: {', '.join(ROLES)}.")
@@ -389,10 +405,10 @@ def rank(library: dict[str, Any], role: str, *, mood: list[str] | None = None, s
         tags = tags_of(sound)
         if sound["id"] in (exclude or ()) or (synths and sound["synth"] not in synths) or tags & set(avoid or ()):
             continue
-        if real is not None and real != ("recorded" in sound):
+        if real is not None and real != ("recorded" in sound) or like and not _like(sound, like):
             continue
         if pitches and "keys" in sound:
-            shift = shift_into(sound["keys"], pitches, margin=2)
+            shift = shift_into(sound["keys"], pitches, margin=2, low=piano_of(sound) is not None)
             if shift is None:
                 continue
             sound["shift"] = shift
@@ -410,10 +426,11 @@ def rank(library: dict[str, Any], role: str, *, mood: list[str] | None = None, s
 
 
 def choose(library: dict[str, Any], role: str, count: int, seed: str, *, real: list[bool] | None = None,
-           **wishes: Any) -> list[Sound]:
+           first: str | None = None, **wishes: Any) -> list[Sound]:
     """Pick layers for one part: good fits that differ from each other. The same seed picks the same.
 
     `real` says which layers should be recordings. A layer takes the other kind if nothing fits.
+    `first` is a tag or name for the first layer. Earlier songs do not rule it out: a piano is a member of the band.
     """
     chance = random.Random(int.from_bytes(hashlib.sha256(seed.encode()).digest()[:8], "big"))
     picked: list[Sound] = []
@@ -423,7 +440,8 @@ def choose(library: dict[str, Any], role: str, count: int, seed: str, *, real: l
             used[s["synth"]] = used.get(s["synth"], 0) + 1
         wanted = {**wishes, "used": used, "beside": [*(wishes.get("beside") or []), *picked],
                   "exclude": {*(wishes.get("exclude") or ()), *(s["id"] for s in picked)}}
-        best = (rank(library, role, **wanted, real=real[i]) if real else []) or rank(library, role, **wanted)
+        best = rank(library, role, **{**wanted, "exclude": set()}, like=first) if first and not i else []
+        best = best or (rank(library, role, **wanted, real=real[i]) if real else []) or rank(library, role, **wanted)
         if not best:
             break
         # Layers of one part come from different synths, as long as there are enough of them.

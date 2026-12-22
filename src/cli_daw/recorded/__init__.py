@@ -49,7 +49,7 @@ def plan(dest: Path | None = None) -> dict[str, Any]:
     folder = (dest or root() or app_home() / "recorded").absolute()
     return {"folder": str(folder), "sources": [
         {"title": s["title"], "maker": s["maker"], "from": f"github.com/{s['repo']}", "commit": s["commit"],
-         "license": s["license"], "files": len(s["files"]), "bytes": sum(f[1] for f in s["files"]),
+         "license": s["license"], "credit": s.get("credit", ""), "files": len(s["files"]), "bytes": sum(f[1] for f in s["files"]),
          "instruments": [i["name"] for i in s["instruments"]]} for s in pack()["sources"]]}
 
 
@@ -136,6 +136,7 @@ def instruments() -> list[dict[str, Any]]:
     if not folder:
         return []
     found = [{**i, "id": f"{s['id']}/{i['file']}", "license": s["license"], "source": s["title"],
+              **({"credit": s["credit"]} if "credit" in s else {}),
               "path": _target(folder, s["id"], i["file"])} for s in pack()["sources"] for i in s["instruments"]]
     return [i for i in found if i["path"].is_file()]
 

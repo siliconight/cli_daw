@@ -158,7 +158,8 @@ def test_layers_are_levelled_as_they_are_played(studio, tmp_path, monkeypatch):
     # The second pad layer comes out 20 dB weaker than the first, whatever was measured before.
     monkeypatch.setattr(assemble, "_listen", lambda project, short, stems: {
         t["id"]: noise * (0.1 if t["id"] == "pad-2" else 1) for t in short["tracks"]})
-    assemble._even(project, song, compose.write(song["composition"]["spec"]))
+    score = compose.write(song["composition"]["spec"])
+    assemble._even(project, song, score, assemble.choose_sounds(score, make_library()))
     gain = {t["id"]: t["gain_db"] for t in song["tracks"]}
     before = {t["id"]: t["gain_db"] for t in project.song["tracks"]}
     assert gain["pad-1"] == before["pad-1"] and gain["pad-2"] == pytest.approx(gain["pad-1"] - 3 + 20, abs=0.2)

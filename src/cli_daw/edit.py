@@ -71,7 +71,8 @@ def recorded_spec(name: str) -> dict[str, Any]:
     found, spec = recorded.lookup(name), Catalog().lookup(sfizz.PLUGIN_NAME)[2]
     return {"plugin": {k: spec[k] for k in ("class_id", "name", "vendor", "version")},
             "recorded": {"id": found["id"], "name": found["name"], "sha256": sha256(found["path"]),
-                         "license": found["license"], "source": found["source"]}}
+                         "license": found["license"], "source": found["source"],
+                         **({"credit": found["credit"]} if "credit" in found else {})}}
 
 
 def airwindows_spec(project: Project, effect: str, settings: dict[str, float] | None = None) -> dict[str, Any]:

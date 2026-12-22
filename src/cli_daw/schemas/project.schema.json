@@ -1612,6 +1612,11 @@
         "all"
        ],
        "description": "How many layers play recordings of real instruments"
+      },
+      "keys": {
+       "type": "string",
+       "maxLength": 100,
+       "description": "What plays the keys: earthy-piano, piano, electric-piano, or an instrument's name"
       }
      }
     },
@@ -1691,6 +1696,11 @@
     "source": {
      "type": "string",
      "maxLength": 200
+    },
+    "credit": {
+     "type": "string",
+     "maxLength": 500,
+     "description": "The credit the license asks for"
     }
    }
   }
