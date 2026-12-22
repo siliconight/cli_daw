@@ -25,7 +25,7 @@ effect.** The tool picks the sources, layers them, shapes them and checks the re
 
 ```powershell
 daw fx new "heavy footsteps on gravel" --count 12
-daw fx export footsteps --for unity
+daw fx export footsteps --for godot
 ```
 
 What makes this different from a sample library:
@@ -116,12 +116,29 @@ your computer and are never committed to this repository.
 | F5 | `daw fx new` with foley, weapon, weather, vehicle and city recipes | One command gives finished files with no source chosen by the user; a listener names the sound without being told, for at least 8 of 10 |
 | F6 | Seamless loops and ambiences: rain, wind, water, city, engines | No audible seam over 10 repeats; the loop point is stored in the file |
 | F7 | Built-in noise, sweep and impact generators; movement, interface, sci-fi and magic recipes | Same seed gives the same audio; same naming test as F5 |
-| F8 | Game export: mono or stereo WAV, naming rules, peak and loudness targets, a list of files | Files import into one game engine without edits |
+| F8 | Godot export: a folder to drop into a project, as described below | A new Godot 4 project imports it without edits or warnings; loops loop and families vary, checked by running Godot |
 | F9 | Film: place effects against picture by timecode at 23.976 to 30 fps | A hit lands within one sample of its intended time after 10 minutes |
 | F10 | Gate: a 100-gunshot pack, a 30-sound foley pack and a 30-second film scene | Listening scores recorded; blind preference over the raw source sounds |
 
 F1 to F7 build on what exists today; audio clips already play in the engine. F8's loudness
 targets need the meters from 4.2. OGG export needs an encoder, a separate license review.
+
+## Godot first
+
+Godot is the default game engine (project owner's decision, 2026-12-22). Unity and Unreal can
+follow as extra export options. `daw fx export NAME --for godot` writes:
+
+- **WAV files with snake_case names,** such as `footstep_gravel_01.wav`. Mono by default for
+  sounds placed in the world, stereo for ambiences and interface sounds.
+- **Loop points inside the WAV.** Godot's import setting "Detect from WAV" follows them.
+- **One `AudioStreamRandomizer` resource per family.** Assign it to a player node and Godot picks a
+  different variation each time, avoiding the same one twice in a row.
+- **A list of files** with loudness, peak, length and the origin of every source.
+
+Based on Godot's documentation for
+[importing audio](https://docs.godotengine.org/en/stable/tutorials/assets_pipeline/importing_audio_samples.html) and
+[AudioStreamRandomizer](https://docs.godotengine.org/en/stable/classes/class_audiostreamrandomizer.html); not yet
+tried. Testing it needs a copy of Godot, which will be a separate download to approve.
 
 ## Where it fits
 
@@ -131,6 +148,5 @@ tools also give music its risers, drops and impacts. The cost is that the compos
 
 ## Decisions for the project owner
 
-1. **Order:** FX first (F1 to F4), or finish the Phase 3 composer first?
-2. **First customer:** games or film? Games need variations and small files. Film needs timecode.
-3. **Game engine for F8:** Unity, Unreal, Godot or another.
+- **Open:** FX first (F1 to F4), or finish the Phase 3 composer first?
+- **Decided:** Godot is the first game engine, so games come before film.
