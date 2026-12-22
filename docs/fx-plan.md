@@ -15,10 +15,29 @@ Design Document covers music only, so this adds a second product route beside it
 Both use the same engine, synths, layering, driven strip, EQ, project history, undo, safety
 rules and origin records. FX is new commands and recipes on top, not a second engine.
 
+## The core rule: describe it, export it
+
+You say what you need and get finished files. **You never have to choose a synth, a sample or an
+effect.** The tool picks the sources, layers them, shapes them and checks the result.
+
 ```powershell
-daw fx new "heavy stone door" --kind impact --variations 6
-daw fx export doors --for unity
+daw fx new "heavy footsteps on gravel" --count 12
+daw fx export footsteps --for unity
 ```
+
+What makes this different from a sample library:
+
+- **Nothing leaves as a raw sample.** Every sound combines several sources and is reshaped, so
+  your files are not the same ones found in other games.
+- **Recordings and synthesis together.** Recordings bring realism; synths and drive bring weight,
+  movement and endless variation.
+- **Families, not single files.** Ask for 12 or 100, all different and all from the same world.
+- **Easy to change.** "Heavier", "further away" or "wetter" changes the sound you have.
+- **Clear rights.** Every export lists what went into it, with licenses.
+
+`daw fx show` explains how a sound was made, for anyone who wants to look or take over by hand.
+Free wording is understood from Phase 5. Until then, it matches a list of known sounds and words,
+and says so when it has no good match.
 
 ## What a sound is made of
 
@@ -49,7 +68,7 @@ adds weight, movement and tails to recordings. Most finished sounds will use bot
 
 ## 100 gunshots from a few recordings
 
-`daw fx vary` builds a family from a small set of recordings:
+Behind `--count` is a variation maker, which can also be used directly. `daw fx vary` builds a family from a small set of recordings:
 
 ```powershell
 daw fx vary gunshot --from pistols --count 100
@@ -91,7 +110,7 @@ your computer and are never committed to this repository.
 | F2 | Sample library: import, license record, tags, search, automatic splitting of long recordings | A recording of 20 shots becomes 20 clean samples; unlicensed files are refused at export |
 | F3 | Sample shaping: pitch, speed, reverse, trim, fades, envelopes, filter sweeps, panning | Changes land on exact samples and do not depend on block size |
 | F4 | Variations: `daw fx vary`, proven with 100 gunshots and 50 footsteps | No near-duplicates by measurement; loudness matched; a listener accepts at least 9 of 10 |
-| F5 | Foley, weapon, weather, vehicle and city recipes | A listener names the sound without being told, for at least 8 of 10 |
+| F5 | `daw fx new` with foley, weapon, weather, vehicle and city recipes | One command gives finished files with no source chosen by the user; a listener names the sound without being told, for at least 8 of 10 |
 | F6 | Seamless loops and ambiences: rain, wind, water, city, engines | No audible seam over 10 repeats; the loop point is stored in the file |
 | F7 | Built-in noise, sweep and impact generators; movement, interface, sci-fi and magic recipes | Same seed gives the same audio; same naming test as F5 |
 | F8 | Game export: mono or stereo WAV, naming rules, peak and loudness targets, a list of files | Files import into one game engine without edits |
@@ -99,8 +118,7 @@ your computer and are never committed to this repository.
 | F10 | Gate: a 100-gunshot pack, a 30-sound foley pack and a 30-second film scene | Listening scores recorded |
 
 F1 to F7 build on what exists today; audio clips already play in the engine. F8's loudness
-targets need the meters from 4.2. Plain-language requests arrive with Phase 5; until then, you
-choose a kind and settings. OGG export needs an encoder, a separate license review.
+targets need the meters from 4.2. OGG export needs an encoder, a separate license review.
 
 ## Where it fits
 
