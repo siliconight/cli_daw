@@ -1,0 +1,185 @@
+# CLI DAW: execution plan
+
+How the five phases in the Technical Design Document (TDD v1.2) get built, in what
+order, and what evidence closes each one. Section references (§) point to the TDD.
+The TDD stays the authority on requirements; this file is the authority on sequence
+and status.
+
+**Status:** planning complete, no code yet. Next: milestone 1.1.
+
+## Approach
+
+1. **Build a thin working path first, then widen it.** Every milestone ends with
+   something that runs from the command line.
+2. **Settle the riskiest unknowns in Phase 1.** Three questions could change the
+   design, so they are answered before anything is built on top of them:
+   - Can we load a chosen factory sound without opening the plugin's window?
+   - Can a real plugin run inside a restricted Windows process?
+   - Is offline rendering of the chosen plugins repeatable enough to test?
+3. **One engine, one project model.** Playback, preview, stems and final export all
+   go through the same C++ block renderer. Stems are tapped in the same pass as the
+   mix, because plugins with random modulation would not add up across separate passes.
+4. **Python decides, C++ performs.** Python owns the CLI, composition, Pulse, sound
+   selection and mix decisions. C++ owns plugins, timing, audio, metering and devices.
+5. **The security and rights rules arrive with the feature they protect**, not at
+   the end (§8.9, §10.6).
+6. **A gate closes on recorded evidence.** Code existing, or a command exiting 0,
+   does not close a phase.
+
+## Technical decisions
+
+| Area | Choice | Why |
+|---|---|---|
+| Plugin hosting | Steinberg VST3 SDK 3.8.1, pinned by commit | MIT licensed; includes hosting helpers |
+| Engine | C++20, CMake, MSVC 2022 x64 | First certification target is Windows x64 |
+| Audio device | miniaudio (WASAPI) | Public domain or MIT-0; one file; confirmed or replaced in 4.1 |
+| Loudness | libebur128, checked against EBU vectors | MIT; avoids a homemade meter |
+| CLI and music logic | Python 3.11+, `jsonschema`, `mido`, `numpy` | Small, permissively licensed set |
+| MIDI files | `mido` for import/export only | The native scheduler stays authoritative |
+| CLI to engine | Versioned JSON over stdin/stdout, logs on stderr | §4.3; named pipe added in Phase 4 for live sessions |
+| Tests | CTest, pytest, GitHub Actions on Windows | Our own fixture plugins run in CI; vendor plugins run on the reference PC |
+| Large files | SDK, build tree, sample content and caches live outside the repo in a configurable folder | Keeps the repo small and allows another drive |
+
+**One change from §11:** Python modules live in one package, `src/cli_daw/`
+(`composition`, `pulse`, `performance`, `security`, and so on), instead of as
+top-level folders. Generic top-level names would collide with other packages once
+installed. The module boundaries stay the same.
+
+## Phase 1: a real plugin makes real audio
+
+| # | Milestone | Done when |
+|---|---|---|
+| 1.1 | Skeleton: CMake, Python CLI, JSON worker protocol, CI, dependency and license inventory | `daw doctor` runs locally and CI is green |
+| 1.2 | Fixture plugins: deterministic synth, gain effect, fixed-latency effect, and deliberate crash and hang plugins | They build and pass the SDK validator (the crash/hang pair excepted) |
+| 1.3 | Host and offline renderer: load, buses, events, state, streaming WAV writer | 10 s at 48 kHz is exactly 480,000 frames; note onsets within 1 sample; no NaN/Inf |
+| 1.4 | Scanner and catalog: approval, fingerprint, separate process, timeout, quarantine | A crash or hang is quarantined and the CLI survives; a changed binary is blocked |
+| 1.5 | Bootstrap: plan/apply, pinned SHA-256, consent, safe extraction, resume | Bad hash, declined license and path-escape tests all stop cleanly |
+| 1.6 | **Spike: loading sounds without a window** | Three Surge XT factory patches and one sfizz SFZ load by state, sound different, and survive reload |
+| 1.7 | **Spike: process confinement** (AppContainer, job limits) | Written decision with exactly what is enforced and what access remains |
+| 1.8 | Gate: real instrument, real effect, recorded evidence | You hear a real synth through a real effect; all §7 Phase 1 checks recorded |
+
+**Early finding on 1.6.** Published source suggests both target instruments can be
+driven by state alone. Surge XT saves and restores its raw patch data as plugin
+state, and sfizz stores the SFZ file path in its state. That is from reading code,
+not from a test. If the spike fails, the fallback is a one-time guided setup per
+sound with a captured state, which would shrink the automatic sound library.
+
+**First plugin pair:** Surge XT 1.3.4, plus one effect chosen in 1.5 by license
+terms, headless behavior and installation effort. ChowMatrix (BSD-3) is the first
+to try. The Surge XT and sfizz releases checked carry no GitHub-provided digest, so
+we record and pin our own SHA-256 after review.
+
+## Phase 2: a working multitrack studio
+
+| # | Milestone | Done when |
+|---|---|---|
+| 2.1 | File safety layer: scoped paths, staged writes, locks, recovery | Kill-during-save, full-disk and path-escape tests keep the last good revision |
+| 2.2 | Project schema v1, stable IDs, revisions, migrations, safe-open | Save, reopen and edit one clip; everything else has identical hashes |
+| 2.3 | Timeline: tempo/meter maps, MIDI and audio clips, automation | No drift over 48 bars; stable ordering of simultaneous events |
+| 2.4 | Mixer graph: inserts, faders, pan, sends, returns, buses, latency compensation | Impulse test aligned within 1 sample, including through a return |
+| 2.5 | Export: master, mix, stems, MIDI, manifest | Float stems sum to the premaster with residual at or below -90 dBFS |
+| 2.6 | CLI editing, undo, section preview, backup/recover | Transpose one clip, preview it and undo it with no side effects |
+| 2.7 | Pulse contracts (ArrangementSpec, LoopSpec) and origin ledger | Repeated clip lands on exact samples; unknown-source assets are refused |
+| 2.8 | Gate: hand-written 48-bar piece at 64 BPM | Exactly 8,640,000 frames; at least 3 instruments and a shared effect return |
+
+2.1 comes first because every later feature writes files through it.
+
+## Phase 3: composer, arranger, performer
+
+| # | Milestone | Done when |
+|---|---|---|
+| 3.1 | CompositionSpec and PerformanceSpec schemas; seed and lock rules | Same spec, seed and catalog gives the same project; locks hold |
+| 3.2 | Harmony, voice leading, motif, bass, drums, long-range form | Structure checks pass in 4/4 and in one of 6/8 or 7/8 |
+| 3.3 | Pulse arranger: sections, repeats, variation, loops | Rearranging a section leaves its motif and locked parts untouched |
+| 3.4 | Performance: phrasing, velocity, groove, controllers by instrument family | Expressive version preferred to rigid at matched loudness |
+| 3.5 | Free studio pack: every mandatory role certified | Each role has a patch rated 4/5 or better; synth roles have 3 or more patches |
+| 3.6 | Sound search: tags, measured features, ranking, negative traits | Stable ranking; no invented sounds; missing roles reported honestly |
+| 3.7 | Symbolic originality check | Transposed and tempo-changed copies caught; shared generic chords not flagged |
+| 3.8 | Ambient and one contrasting template; schema-only planner fixture | Guided `daw compose` works with no AI model |
+| 3.9 | Gate: 3-minute atmospheric track, contrasting piece, odd-meter piece | Listening scores recorded on the §9.4 rubric |
+
+3.2 to 3.4 need only Phase 2. 3.5 needs only Phase 1, so pack certification can
+start early; it includes license review and listening, which cannot be hurried.
+
+## Phase 4: production quality
+
+| # | Milestone | Done when |
+|---|---|---|
+| 4.1 | Device playback: real-time callback, ramped start, safe stop | 3 minutes at 512 frames with zero underruns on the reference PC |
+| 4.2 | Metering: peak, true peak, RMS, LUFS, spectrum, stereo | Matches reference vectors within tolerance |
+| 4.3 | Advanced routing: sidechain, parallel, multi-output, smoothing | A kick measurably ducks a bass through a certified compressor |
+| 4.4 | Automatic mix and master with bounded corrections | Fixes a seeded clipping/masking fault without touching the arrangement |
+| 4.5 | Session: loop, seek, A/B, audition, undo | Three sounds auditioned on one part with no stuck notes |
+| 4.6 | Cache and freeze | Cached output matches an uncached render; correct invalidation |
+| 4.7 | Pulse audio: analyze, cut, smooth, release, loop export | Exact loop length and clean seam after repeats |
+| 4.8 | Critique reports, reference traits, rendered-audio originality check | Measured facts kept separate from opinion; a reused sample is caught |
+| 4.9 | Gate | §7 Phase 4 checks recorded, including before/after listening |
+
+4.2 comes before 4.4: automatic mixing is only as good as its meters.
+
+**Known gap to resolve:** no no-account plugin has been confirmed to offer a working
+sidechain input. If none passes in 4.3, the feature is reported as unavailable in the
+default pack and offered only through an optional account-based pack.
+
+## Phase 5: plain language, then release
+
+| # | Milestone | Done when |
+|---|---|---|
+| 5.1 | Planner interface and first provider, typed output, cost limits | Malformed output, outage and timeout leave the project unchanged |
+| 5.2 | `daw compose "..."` from start to finish | One command gives a mixed, mastered, checked preview |
+| 5.3 | `daw revise`, preview, apply, compare, undo | "Softer drums" changes only drums |
+| 5.4 | Hostile prompt and metadata tests; artist and song abstraction | No unauthorized file, network, install or lock change |
+| 5.5 | Minimal StudioProfile | Explicit requests always override the profile |
+| 5.6 | Guided setup, repair, offline mode, update and rollback | Clean Windows machine to first sound |
+| 5.7 | Full benchmark: 12 briefs, 3 seeds each | At least 29 of 36 pass, and at least 2 of 3 seeds for every brief |
+| 5.8 | Optional: Pressor export, cue families | Ships only if its own tests pass; never blocks release |
+| 5.9 | Signed release and novice test | At least 4 of 5 novices finish unaided |
+
+The benchmark harness starts in Phase 3 with a few briefs, so 5.7 confirms quality
+instead of discovering it.
+
+## What needs a person
+
+Software alone cannot close these. The related gate stays open, or is marked
+provisional, until they happen.
+
+| Needed | For | By |
+|---|---|---|
+| Choose the project license (TDD proposes Apache-2.0) | Anyone else's right to use the code | Before outside contributions or a release |
+| Accept each plugin's license and approve its install | Bootstrap; never accepted automatically | 1.5 |
+| Listen and rate | Every phase gate | 1.8 onward |
+| Ratify quality thresholds before measuring | Honest benchmark | 3.9 |
+| Choose the first AI provider and a spending limit | Natural-language mode | 5.1 |
+| Second musician or producer reviewer | Otherwise scores are labeled provisional | 5.7 |
+| Code-signing certificate | Signed release | 5.9 |
+| Five novice testers and a clean Windows machine | Novice gate | 5.9 |
+
+## Biggest risks
+
+| Risk | Early signal | Response |
+|---|---|---|
+| Sounds cannot be chosen without a window | 1.6 | Captured states; smaller curated library |
+| Restricted process breaks real plugins | 1.7 | Document remaining access and ask for explicit trust; make no strict-isolation claim |
+| Music is correct but dull | 3.4, 3.9 | Reopen composition or performance work before adding features |
+| Free pack leaves a role uncovered | 3.5 | Report the gap; certify another candidate |
+| Automatic mixing makes things worse | 4.4 | Matched-level comparison with bypass; prefer doing less |
+| Scope growth | Any | Optional items (5.8) are cut first |
+
+## Version control
+
+- `main` always builds and passes its tests. Each milestone is pushed when it is
+  done, in small commits.
+- A closed gate is tagged `phase-1` to `phase-5`, with evidence in
+  `docs/evidence/phase-N.md`: commands, expected and actual results, versions, hashes,
+  listening notes and open defects.
+- This file's status line and the table below are updated in the same push.
+- Never committed: vendor plugins, sample libraries, vendor presets, credentials,
+  personal paths, or audio whose rights do not allow it.
+
+| Phase | Status | Evidence |
+|---|---|---|
+| 1. Real instrument proof | Not started | |
+| 2. Multitrack foundation | Not started | |
+| 3. Composition and sounds | Not started | |
+| 4. Production quality | Not started | |
+| 5. Plain language and release | Not started | |

@@ -1,0 +1,20 @@
+# Build and tooling
+/build/
+/out/
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+
+# Local settings and secrets
+.env
+.claude/settings.local.json
+
+# Third-party binaries and content are never committed
+*.vst3
+*.dll
+*.exe
+/third_party/downloads/
+
+# Rendered audio (approved fixtures are added explicitly)
+*.wav
