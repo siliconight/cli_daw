@@ -106,6 +106,7 @@ def cmd_render_test(args: argparse.Namespace) -> tuple[Any, int]:
         rate=args.rate, block_size=args.block_size, sample_format=args.format,
         parameters=args.param, effect_parameters=args.effect_param,
         state=Path(args.state) if args.state else None, patch=Path(args.patch) if args.patch else None,
+        sfz=Path(args.sfz) if args.sfz else None, sounds=Path(args.sounds) if args.sounds else None,
         save_state=Path(args.save_state) if args.save_state else None)
     if not args.json:
         peak = "silent" if result["silent"] else f"peak {result['peak_dbfs']:.1f} dBFS"
@@ -231,6 +232,9 @@ def build_parser() -> argparse.ArgumentParser:
     render.add_argument("--param", action="append", metavar="ID=VALUE")
     render.add_argument("--effect-param", action="append", metavar="ID=VALUE")
     render.add_argument("--patch", help="start from a Surge XT .fxp patch")
+    render.add_argument("--sfz", help="play an SFZ instrument with sfizz")
+    render.add_argument("--sounds", metavar="FOLDER",
+                        help="folder of samples the plugin may read (default: the SFZ file's folder)")
     render.add_argument("--state", help="start from saved plugin settings")
     render.add_argument("--save-state", help="save the plugin settings to a new file")
     render.set_defaults(run=cmd_render_test)

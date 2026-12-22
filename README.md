@@ -4,7 +4,7 @@ A command-line recording studio for Windows. The goal: describe a piece of music
 plain language and get a real, editable multitrack project, performed by real VST3
 instruments and exported as a master, mix, stems and MIDI.
 
-**Status: Phase 1 of 5, in development.** Today it can install the free Surge XT synth,
+**Status: Phase 1 of 5 done, in development.** Today it can install the free Surge XT synth,
 load its sounds, and render a MIDI file through it and its effects to a WAV. There is no
 installer yet. See the [execution plan](docs/PLAN.md) for progress.
 
@@ -33,7 +33,8 @@ daw render-test --plugin "Surge XT" --midi examples/chords.mid --out chords.wav
 ```
 
 `daw setup` shows what it will download and asks you to accept each license. Add
-`--patch FILE.fxp` to `render-test` to choose a Surge XT sound, and `--json` to any command
+`--patch FILE.fxp` to `render-test` to choose a Surge XT sound, or use `--plugin sfizz --sfz FILE.sfz`
+to play a sampled instrument if you have installed sfizz. Add `--json` to any command
 for machine-readable output. To use a plugin you installed yourself, run
 `daw plugins scan`, then `daw plugins approve PATH`.
 

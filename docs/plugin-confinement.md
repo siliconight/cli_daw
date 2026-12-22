@@ -1,7 +1,7 @@
 # Plugin confinement
 
 **Decision (milestone 1.7):** plugins run in a Windows AppContainer inside a job object
-by default. Surge XT 1.3.4 and Surge XT Effects 1.3.4 load, render, and save and
+by default. Surge XT 1.3.4, Surge XT Effects 1.3.4 and sfizz 1.2.3 load, render, and save and
 restore settings this way.
 
 | Action by a plugin | Confined (default) | `--trusted` |
@@ -27,8 +27,13 @@ that it can detect access. The memory limit is set but has no test yet.
 - A plugin that needs more than this fails with a clear error. You can then choose
   `daw plugins approve PATH --trusted`.
 
+- To play an SFZ instrument, its folder is shared read-only too. `daw` refuses to share a
+  whole drive, your user folder, or folders like Documents and Downloads.
+
 ## What remains possible
 
+- Shared folders stay shared after a render, so any confined plugin run later can also
+  read those sounds and plugins.
 - A confined plugin can still read what Windows lets every AppContainer read, including
   Windows itself and most of Program Files.
 - It shares your desktop session, so this does not defend against attacks on Windows

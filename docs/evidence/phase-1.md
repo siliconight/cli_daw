@@ -1,10 +1,12 @@
 # Phase 1 evidence
 
-**Gate: open.** Only the sfizz part of milestone 1.6 is left.
+**Gate: closed, provisional.** Every check passes on the development PC. The design asks
+for a clean Windows machine, which has not been available; that check moves to 5.9.
 
 Recorded 2026-12-22 on Windows 10 Pro 10.0.19045, Ryzen 7 3700X, 16 GB RAM, with
 VST3 SDK 3.8.1. Reproduce with `python scripts/dev.py all`. Tests marked "real" also need
-Surge XT, installed with `daw bootstrap` into the work folder's `studio` folder; CI skips them.
+Surge XT, installed with `daw bootstrap` into the work folder's `studio` folder, and sfizz
+in the standard VST3 folder; CI skips them.
 
 ## Results
 
@@ -58,7 +60,28 @@ engine loads it directly. Average difference over 25 frequency bands:
 **Watch the level.** The bass patch tested peaked at +1.2 dBFS on a five-note chord, so
 gain staging has to measure each patch.
 
-**sfizz: not tested yet.**
+**sfizz 1.2.3: works, confined.** The engine loads settings that name an SFZ file, built by
+`src/cli_daw/sfizz.py`. `tests/integration/test_sfizz.py` checks this with samples it generates:
+
+| Check | Result |
+|---|---|
+| Two instruments play their own pitches, 440 and 660 Hz | Pass, within 2 Hz |
+| A key an octave up plays 880 Hz | Pass, within 4 Hz |
+| Sound continues past the part sfizz preloads, and stops after the note | Pass |
+| Saved settings reload to the same audio | Pass, every sample within 0.001 |
+| Folder names with spaces, accents and Japanese characters | Pass |
+| A missing sample gives silence, not a substitute sound | Pass |
+
+This proves loading, not musical quality: no real piano, string or drum library has been
+tried yet. That is milestone 3.5.
+
+- Installed by the project owner with the official installer, `sfizz-1.2.3-win64.exe`, from
+  the sfizz-ui GitHub release. The installer's own hash was not recorded.
+- Plugin fingerprint: `83bd420196de20d1d18af298a5748e2dbd67afbbc23a8fe5038b81b75099d968`. The plugin is not digitally signed.
+- The source is BSD-2-Clause, but the installer includes the GPLv3 text for the VST3
+  plugin, so this project treats the plugin as GPLv3.
+- The publisher offers the plugin only as an installer that needs administrator approval,
+  so `daw setup` cannot install it. It will need a guided step.
 
 ## Known limits
 

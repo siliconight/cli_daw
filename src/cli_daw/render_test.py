@@ -8,7 +8,7 @@ import shutil
 from pathlib import Path
 from typing import Any
 
-from . import __version__, engine, midi, surge
+from . import __version__, engine, midi, sfizz, surge
 from .catalog import Catalog
 from .errors import IO, DawError
 from .files import check_new_output, promote, sha256, staging_name
@@ -61,7 +61,8 @@ def render(plugin: str, midi_file: Path, out: Path, *, effects: list[str] | None
            seconds: float = 10.0, rate: int = 48000, block_size: int = 512,
            sample_format: str = "pcm24", parameters: list[str] | None = None,
            effect_parameters: list[str] | None = None, state: Path | None = None,
-           save_state: Path | None = None, patch: Path | None = None) -> dict[str, Any]:
+           save_state: Path | None = None, patch: Path | None = None,
+           sfz: Path | None = None, sounds: Path | None = None) -> dict[str, Any]:
     if not 0 < seconds <= MAX_SECONDS:
         raise DawError("invalid_length", "The length must be between 0 and 3600 seconds.")
     frames = round(seconds * rate)
@@ -88,6 +89,10 @@ def render(plugin: str, midi_file: Path, out: Path, *, effects: list[str] | None
 
     if patch and (state or instrument["name"] != surge.PLUGIN_NAME):
         raise DawError("patch_invalid", "A patch file needs Surge XT, and cannot be combined with --state.")
+    if sfz and (state or patch or instrument["name"] != sfizz.PLUGIN_NAME):
+        raise DawError("sfz_invalid", "An SFZ file needs sfizz, and cannot be combined with --state or --patch.")
+    sfz_settings = sfizz.sfz_state(sfz) if sfz else None
+    shared = [sfizz.sound_folder(sounds or sfz.parent)] if sounds or sfz else []
     confined = all(item["confined"] for item in [instrument, *chain])
     main = spec(instrument, parameters)
     try:
@@ -100,6 +105,9 @@ def render(plugin: str, midi_file: Path, out: Path, *, effects: list[str] | None
             if patch:
                 (work / "in.state").write_bytes(surge.patch_state(patch))
                 main["component_state"] = str(work / "in.state")
+            if sfz_settings:
+                (work / "in.state").write_bytes(sfz_settings)
+                main["component_state"] = str(work / "in.state")
             if save_state:
                 main["save_state"] = str(work / "out.vstpreset")
             result = engine.call("render", {
@@ -108,7 +116,7 @@ def render(plugin: str, midi_file: Path, out: Path, *, effects: list[str] | None
                 "tempo": song["tempo"], "notes": song["notes"], "controllers": song["controllers"],
                 "instrument": main, "effects": [spec(item, effect_parameters) for item in chain],
             }, timeout=max(60.0, seconds * 10), work=work, confined=confined,
-                plugins=[Path(item["folder"]) for item in [instrument, *chain]])
+                readable=[Path(item["folder"]) for item in [instrument, *chain]] + shared)
             shutil.copyfile(work / "out.wav", staged[out])
             if save_state:
                 shutil.copyfile(work / "out.vstpreset", staged[save_state.absolute()])
@@ -133,6 +141,7 @@ def render(plugin: str, midi_file: Path, out: Path, *, effects: list[str] | None
             "midi_sha256": sha256(midi_file),
             "state_sha256": sha256(state) if state else None,
             "patch": {"name": patch.stem, "sha256": sha256(patch)} if patch else None,
+            "sfz": {"name": sfz.stem, "sha256": sha256(sfz)} if sfz else None,
             "plugins": [{k: v for k, v in item.items() if k not in ("path", "folder")} for item in [instrument, *chain]],
             "warnings": warnings,
         }

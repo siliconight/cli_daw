@@ -161,7 +161,7 @@ class Catalog:
         try:
             details = engine.call("describe", {"path": key},
                                   float(os.environ.get("CLI_DAW_SCAN_TIMEOUT", SCAN_TIMEOUT)),
-                                  plugins=[Path(entry["folder"])], confined=entry["confined"])
+                                  readable=[Path(entry["folder"])], confined=entry["confined"])
         except DawError as e:
             if e.code in ("engine_missing", "protocol_mismatch", "confinement_unavailable"):
                 raise

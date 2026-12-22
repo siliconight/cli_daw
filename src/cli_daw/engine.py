@@ -63,24 +63,24 @@ def work_folder() -> Iterator[Path]:
 
 
 def call(command: str, params: dict[str, Any], timeout: float = 30, *, work: Path | None = None,
-         plugins: list[Path] | None = None, confined: bool = True) -> dict[str, Any]:
-    """Run one request. Confined plugins can read only their own files and write only to work."""
+         readable: list[Path] | None = None, confined: bool = True) -> dict[str, Any]:
+    """Run one request. Confined plugins can read only these folders and write only to work."""
     if work is None:
         with work_folder() as folder:
-            return _call(command, params, timeout, folder, plugins or [], confined)
-    return _call(command, params, timeout, work, plugins or [], confined)
+            return _call(command, params, timeout, folder, readable or [], confined)
+    return _call(command, params, timeout, work, readable or [], confined)
 
 
-def _call(command: str, params: dict[str, Any], timeout: float, work: Path, plugins: list[Path],
+def _call(command: str, params: dict[str, Any], timeout: float, work: Path, readable: list[Path],
           confined: bool) -> dict[str, Any]:
     request = json.dumps({"protocol": PROTOCOL, "command": command, "params": params})
     path = engine_path()
     if confined:
         sandbox.grant(path)
         sandbox.grant(work, "M")
-        for plugin in plugins:
-            if not sandbox.readable_by_default(plugin):
-                sandbox.grant(plugin)
+        for folder in readable:
+            if not sandbox.readable_by_default(folder):
+                sandbox.grant(folder)
     code, output = sandbox.run(path, request.encode(), work, worker_env(work, confined), timeout, confined)
     if code is None:
         raise DawError("plugin_timeout", f"The plugin did not respond within {timeout:g} seconds.",

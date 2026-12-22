@@ -5,8 +5,8 @@ order, and what evidence closes each one. Section references (§) point to the T
 The TDD stays the authority on requirements; this file is the authority on sequence
 and status.
 
-**Status:** Phase 1 in progress. Milestones 1.1 to 1.5 and 1.7 are done. The
-listening check in 1.8 passed. Left: the sfizz part of 1.6.
+**Status:** Phase 1 is done, provisionally: it still needs a check on a clean Windows
+machine. Next: Phase 2.
 
 ## Approach
 
@@ -59,10 +59,8 @@ installed. The module boundaries stay the same.
 | 1.7 | **Spike: process confinement** (AppContainer, job limits) | Written decision with exactly what is enforced and what access remains |
 | 1.8 | Gate: real instrument, real effect, recorded evidence | You hear a real synth through a real effect; all §7 Phase 1 checks recorded |
 
-**Finding on 1.6.** Surge XT patches load by state alone, confirmed by test. Published
-source suggests sfizz can work the same way, because it stores the SFZ file path in its
-state, but that is untested. If it fails, the fallback is a one-time guided setup per
-sound with a captured state, which would shrink the automatic sound library.
+**Finding on 1.6.** Surge XT patches and sfizz SFZ instruments both load by state alone,
+confirmed by test. The fallback, a guided setup per sound, is not needed for either.
 
 **First plugin pair:** Surge XT 1.3.4, with Surge XT Effects from the same download as
 the first effect. The Surge XT and sfizz releases checked carry no GitHub-provided digest, so
@@ -177,7 +175,7 @@ provisional, until they happen.
 
 | Phase | Status | Evidence |
 |---|---|---|
-| 1. Real instrument proof | In progress (sfizz part of 1.6 left) | [phase-1.md](evidence/phase-1.md) |
+| 1. Real instrument proof | Done, provisional (clean machine check left) | [phase-1.md](evidence/phase-1.md) |
 | 2. Multitrack foundation | Not started | |
 | 3. Composition and sounds | Not started | |
 | 4. Production quality | Not started | |
