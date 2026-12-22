@@ -52,6 +52,7 @@ def test_every_role_has_a_working_sound(daw, approve, midi_file, tmp_path):
         assert daw("clip", song, role, notes, "--origin", "user-authored")[0] == 0
         assert daw("channel", song, role, "--role", role)[0] == 0
     assert daw("pump", song, "pad", "--follow", "kick")[0] == 0
+    assert daw("lfo", song, "texture", "--shape", "random", "--control", "pan", "--every", 0.5)[0] == 0
     code, out = daw("bounce", song, "--stems")
     assert code == 0
     for role, stem in zip(ROLES, sorted((Path(out["result"]["folder"]) / "stems").glob("*.wav"))):

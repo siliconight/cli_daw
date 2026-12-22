@@ -7,12 +7,15 @@ each role its own space. Bass and kick stay in the center.
 
 from __future__ import annotations
 
+import math
+import random
 from typing import Any
 
 from . import edit
 from .errors import DawError
 from .project import Project
 from .song import Song, find, track_events
+from .timeline import Timeline
 
 Chain = list[tuple[str, dict[str, float]]]
 
@@ -70,19 +73,135 @@ def role_inserts(project: Project, target: str, role: str) -> list[dict[str, Any
             for effect, settings in ROLES[role]]
 
 
-def pump(song: Song, target: str, *, depth_db: float = 8, recover_beats: float = 0.75, follow: str | None = None,
-         every_beats: float = 1, start: int = 0, end: int | None = None) -> int:
-    """Duck a track or bus on every kick, or on every beat, like sidechain compression.
+# One cycle of each shape as (position, level), both 0 to 1. Where each one fits:
+SHAPES: dict[str, list[tuple[float, float]]] = {
+    "ramp": [(0, 0), (1, 1)],  # rises, then resets: slow pumping, builds, basses
+    "saw": [(0, 1), (1, 0)],  # hits, then falls away: plucky pulses, dub echoes
+    "sine": [(i / 8, round(0.5 - 0.5 * math.cos(math.pi * i / 4), 4)) for i in range(9)],  # breathing pads
+    "triangle": [(0, 0), (0.5, 1), (1, 0)],  # even sweeps: panning, slow textures
+    "square": [(0, 1), (0.5, 1), (0.5, 0), (1, 0)],  # on and off: gates and stutters
+    "random": [],  # smooth wandering: keeps ambiences and textures from repeating
+}
 
-    It is plain volume automation, so it is exact and needs no plugin. Returns the number of dips.
+
+def _free(song: Song, target: str, control: str) -> Song:
+    node = find(song, target)
+    if node.get(f"{control}_automation"):
+        raise DawError("automation_exists", f"'{target}' already changes its {control} over time.",
+                       f"Clear it with 'daw automate PROJECT {target} {control}', or use a bus it feeds.")
+    return node
+
+
+def _store(node: Song, control: str, points: list[Song]) -> None:
+    if len(points) > 10_000:
+        raise DawError("invalid_input", "That is too many changes.", "Use fewer bars or a slower movement.")
+    node[f"{control}_automation"] = points
+
+
+def _blend(change_db: float, mix: float) -> float:
+    """The level of a moving sound mixed with the same sound left alone."""
+    return change_db if mix == 1 else 20 * math.log10(1 - mix + mix * 10 ** (change_db / 20))
+
+
+def _bend(steps: list[tuple[float, float]], up: float, down: float) -> list[tuple[float, float]]:
+    """Split each rise and fall into short lines that follow its curve."""
+    result = steps[:1]
+    for (x0, y0), (x1, y1) in zip(steps, steps[1:]):
+        if x0 == x1 or y0 == y1:
+            result.append((x1, y1))
+            continue
+        power = 4 ** (up if y1 > y0 else down)
+        result += [(x0 + (x1 - x0) * i / 16, y0 + (y1 - y0) * (i / 16) ** power) for i in range(1, 17)]
+    return result
+
+
+def lfo(song: Song, target: str, shape: str, *, control: str = "gain", bars: float = 1, depth: float | None = None,
+        start: int = 0, end: int | None = None, seed: int = 1, curve_up: float = 0, curve_down: float = 0,
+        mix: float = 1) -> int:
+    """Move a track's or bus's volume or panning in a repeating shape, locked to the song's bars.
+
+    Volume moves between `depth` dB below its normal level and that level. Panning moves
+    `depth` to each side of where the track sits. Curves bend the rises and falls of ramp, saw and
+    triangle: 0 is a straight line, above 0 moves late, below 0 moves early. `mix` blends the
+    moving sound with the steady one. Returns the number of cycles.
     """
-    if not 0 < depth_db <= 60 or not 0.05 <= recover_beats <= 16 or not 0.125 <= every_beats <= 64:
+    if shape not in SHAPES or control not in ("gain", "pan"):
+        raise DawError("invalid_input", f"There is no '{shape}' movement for {control}.",
+                       f"Shapes: {', '.join(SHAPES)}. Controls: gain, pan.")
+    depth = depth if depth is not None else (4 if control == "gain" else 0.4)
+    if not 0 < depth <= (24 if control == "gain" else 1) or not 1 / 32 <= bars <= 64:
+        raise DawError("invalid_input", "That movement is out of range.",
+                       "Use up to 24 dB for gain, up to 1 for pan, and 1/32 to 64 bars for each cycle.")
+    if not (-1 <= curve_up <= 1 and -1 <= curve_down <= 1 and 0 < mix <= 1):
+        raise DawError("invalid_input", "That curve or mix is out of range.",
+                       "Use -1 to 1 for the curves, and more than 0 up to 1 for the mix.")
+    if (curve_up or curve_down) and shape not in ("ramp", "saw", "triangle"):
+        raise DawError("invalid_input", f"The {shape} shape has a fixed curve.", "Use ramp, saw or triangle.")
+    node, clock = _free(song, target, control), Timeline(song)
+    end = song["length_ticks"] if end is None else min(end, song["length_ticks"])
+    if not 0 <= start < end:
+        raise DawError("invalid_bars", "Those bars are outside the song.")
+    fade, chance = max(1, song["timebase"]["ppq"] // 80), random.Random(seed)  # jumps take a few ms: no clicks
+    rest = 0.0 if control == "gain" else float(node.get("pan", 0))
+
+    def value(level: float) -> float:
+        moved = _blend(-depth * (1 - level), mix) if control == "gain" else rest + mix * depth * (2 * level - 1)
+        return round(moved if control == "gain" else max(-1.0, min(1.0, moved)), 4)
+
+    curve: list[tuple[int, float]] = [(0, rest)] if start > 0 else []
+    if start > fade:
+        curve.append((start - fade, rest))
+    first, cycles, level = clock.bar(start), 0, chance.random()
+    while (a := clock.tick(first + cycles * bars)) < end:
+        b = clock.tick(first + (cycles + 1) * bars)
+        steps = SHAPES[shape]
+        if shape == "random":
+            following = chance.random()
+            steps = [(x, level + (following - level) * eased) for x, eased in SHAPES["sine"][:5]]
+            steps, level = [(x * 2, y) for x, y in steps], following
+        elif curve_up or curve_down or mix < 1:
+            steps = _bend(steps, curve_up, curve_down)
+        for n, (where, height) in enumerate(steps):
+            tick = a + round((b - a) * where)
+            if n + 1 < len(steps) and steps[n + 1][0] == where or n + 1 == len(steps):
+                tick -= fade  # arrive just before the next step begins
+            if not curve or tick > curve[-1][0]:
+                curve.append((tick, value(height)))
+        cycles += 1
+    last = end - fade if end < song["length_ticks"] else end
+    kept = [p for p in curve if p[0] < last]
+    if len(kept) < len(curve):  # cut the last cycle where the bars end
+        (t0, v0), (t1, v1) = kept[-1], curve[len(kept)]
+        kept.append((last, round(v0 + (v1 - v0) * (last - t0) / (t1 - t0), 4)))
+    if end < song["length_ticks"]:
+        kept.append((end, rest))
+    _store(node, control, [{"tick": t, "value": v} for t, v in kept])
+    return cycles
+
+
+SLOW_BPM = 100  # below this, pumping is one rise across each bar
+
+
+def pump(song: Song, target: str, *, style: str = "auto", depth_db: float | None = None,
+         recover_beats: float = 0.75, follow: str | None = None, start: int = 0, end: int | None = None,
+         mix: float = 1) -> int:
+    """Gentle pumping that suits the song, as plain volume automation.
+
+    `swell` starts each bar low and rises in a straight line, which suits slow songs. `duck` dips
+    on every beat, or on every note of the `follow` track, which suits faster ones. `auto` picks
+    by tempo. Returns the number of movements.
+    """
+    if style == "auto":
+        style = "swell" if song["tempo_map"][0]["bpm"] < SLOW_BPM else "duck"
+    if style == "swell":
+        return lfo(song, target, "ramp", bars=1, depth=5 if depth_db is None else depth_db, start=start, end=end,
+                   mix=mix)
+    depth_db = 4 if depth_db is None else depth_db
+    if style != "duck" or not 0 < depth_db <= 24 or not 0.05 <= recover_beats <= 16 \
+            or not 0 < mix <= 1:
         raise DawError("invalid_input", "That pumping is out of range.",
-                       "Use a depth up to 60 dB, a recovery of 0.05 to 16 beats, and dips at least 0.125 beats apart.")
-    node, ppq = find(song, target), song["timebase"]["ppq"]
-    if node.get("gain_automation"):
-        raise DawError("automation_exists", f"'{target}' already changes volume over time.",
-                       f"Clear it with 'daw automate PROJECT {target} gain', or pump a bus it feeds.")
+                       "Use the style swell or duck, a depth up to 24 dB, a recovery of 0.05 to 16 beats and a mix up to 1.")
+    node, ppq = _free(song, target, "gain"), song["timebase"]["ppq"]
     end = song["length_ticks"] if end is None else min(end, song["length_ticks"])
     if follow:
         source = find(song, follow, ("tracks",))
@@ -90,8 +209,7 @@ def pump(song: Song, target: str, *, depth_db: float = 8, recover_beats: float =
             raise DawError("invalid_input", f"'{follow}' holds audio, not notes.", "Follow a track that plays notes.")
         hits = sorted({n["tick"] for n in track_events(song, source)[0]})
     else:
-        step = round(every_beats * ppq)
-        hits = list(range(start, end, step))
+        hits = list(range(start, end, ppq))
     hits = [t for t in hits if start <= t < end]
     if not hits:
         raise DawError("invalid_input", "There is nothing to pump to in that part of the song.")
@@ -101,14 +219,11 @@ def pump(song: Song, target: str, *, depth_db: float = 8, recover_beats: float =
         following = hits[i + 1] - attack if i + 1 < len(hits) else None
         for part in (0, 0.15, 0.35, 0.6, 1):  # quick at first, then easing back to full level
             tick = hit + round(recover * part)
-            value = -depth_db * (1 - part) ** 1.6
             if following is not None and tick >= following:
                 break
-            points.append({"tick": tick, "value": round(value, 3)})
+            points.append({"tick": tick, "value": round(_blend(-depth_db * (1 - part) ** 1.6, mix), 3)})
         # Hold until just before the next hit, then drop over a few milliseconds without a click.
         if following is not None and following > points[-1]["tick"]:
             points.append({"tick": following, "value": points[-1]["value"]})
-    if len(points) > 10_000:
-        raise DawError("invalid_input", "That is too many dips.", "Pump fewer bars, or dip less often.")
-    node["gain_automation"] = points
+    _store(node, "gain", points)
     return len(hits)

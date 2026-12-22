@@ -14,7 +14,7 @@ from pathlib import Path
 from midnight import layer, pattern
 
 from cli_daw import edit, pulse
-from cli_daw.production import role_inserts
+from cli_daw.production import pump, role_inserts
 from cli_daw.project import Project
 
 BAR = 3840
@@ -80,7 +80,7 @@ PARTS: dict[str, dict] = {
         "lead-bells": ("TripleCheese", "Soft Bells", 3.1, -0.45)}},
     "keys": {"role": "keys", "trim": -0.3, "gain": -18.1, "send": -10, "layers": {
         "keys-piano": ("TripleCheese", "Homesick Piano", 5.6, -0.4), "keys-glass": ("Zebralette3", "DX Bell Pianos", 3.6, 0.4)}},
-    "bass": {"role": "bass", "trim": -1.1, "gain": -13.0, "send": None, "layers": {
+    "bass": {"role": "bass", "trim": -1.1, "gain": -10.9, "send": None, "layers": {
         "bass-main": ("TyrellN6", "The Bull", -4.0, 0), "bass-sub": ("Podolski", "UH Long Bass", 0.9, 0),
         "bass-growl": ("TyrellN6", "Blood Pressure Bass", -6.9, 0)}},
     "choir": {"role": "texture", "trim": 0.7, "gain": -19.5, "send": -6, "layers": {
@@ -160,6 +160,7 @@ def build(folder: Path, uhe: Path, surge: Path) -> Project:
     song["buses"] = [*buses, {"id": "space", "name": "Shared reverb", "output": "master", "gain_db": REVERB_GAIN,
                               "inserts": [{"id": "reverb", **reverb}]}, master]
     song, _ = pulse.arrange(song, FORM, project.head["revision"])
+    pump(song, "bass-bus")  # a slow song: the bass rises in a straight line across each bar
     master = song["buses"][-1]
     master["trim_db"], master["gain_db"] = 1, -1
     master["inserts"] = [{"id": "glue", **edit.airwindows_spec(project, "ButterComp2", {"compress": 0.25})},

@@ -259,9 +259,20 @@ def cmd_pump(args: argparse.Namespace) -> Any:
         edit.automate(song, args.target, "gain", [])
         return saved(project, song, f"Stop pumping {args.target}")
     start, end = Timeline(song).span(args.bars) if args.bars else (0, None)
-    dips = production.pump(song, args.target, depth_db=args.depth, recover_beats=args.recover, follow=args.follow,
-                           every_beats=args.every, start=start, end=end)
-    return saved(project, song, f"Pump {args.target}", dips=dips)
+    style = "duck" if args.style == "auto" and args.follow else args.style
+    count = production.pump(song, args.target, style=style, depth_db=args.depth, recover_beats=args.recover,
+                            follow=args.follow, start=start, end=end, mix=args.mix)
+    return saved(project, song, f"Pump {args.target}", movements=count)
+
+
+def cmd_lfo(args: argparse.Namespace) -> Any:
+    project = Project.open(Path(args.project))
+    song = copy.deepcopy(project.song)
+    start, end = Timeline(song).span(args.bars) if args.bars else (0, None)
+    count = production.lfo(song, args.target, args.shape, control=args.control, bars=args.every, depth=args.depth,
+                           start=start, end=end, seed=args.seed, curve_up=args.curve_up,
+                           curve_down=args.curve_down, mix=args.mix)
+    return saved(project, song, f"Move {args.control} on {args.target}", movements=count)
 
 
 def cmd_lock(args: argparse.Namespace) -> Any:
@@ -451,14 +462,27 @@ def add_commands(commands: Any, common: argparse.ArgumentParser) -> None:
     p = add("channel", cmd_channel, "add the standard drive, EQ and width for a role")
     p.add_argument("target")
     p.add_argument("--role", required=True, choices=list(production.ROLES))
-    p = add("pump", cmd_pump, "duck a track or bus on every kick or beat")
+    p = add("pump", cmd_pump, "add gentle pumping that suits the tempo")
     p.add_argument("target")
-    p.add_argument("--follow", metavar="TRACK", help="dip on this track's notes instead of on the beat")
-    p.add_argument("--every", type=number, default=1, metavar="BEATS")
-    p.add_argument("--depth", type=number, default=8, metavar="DB")
+    p.add_argument("--follow", metavar="TRACK", help="dip on this track's notes, such as the kick")
+    p.add_argument("--style", choices=("auto", "swell", "duck"), default="auto",
+                   help="swell rises across each bar; duck dips on the beat")
+    p.add_argument("--depth", type=number, metavar="DB")
     p.add_argument("--recover", type=number, default=0.75, metavar="BEATS")
     p.add_argument("--bars", help="such as 9:16")
+    p.add_argument("--mix", type=number, default=1, help="0 to 1: how much of the pumping to blend in")
     p.add_argument("--off", action="store_true")
+    p = add("lfo", cmd_lfo, "move volume or panning in a repeating shape")
+    p.add_argument("target")
+    p.add_argument("--shape", required=True, choices=list(production.SHAPES))
+    p.add_argument("--control", choices=("gain", "pan"), default="gain")
+    p.add_argument("--every", type=number, default=1, metavar="BARS", help="length of one cycle")
+    p.add_argument("--depth", type=number, help="dB for gain, 0 to 1 for pan")
+    p.add_argument("--bars", help="such as 9:16")
+    p.add_argument("--curve-up", type=number, default=0, help="bend the rise: -1 early, 0 straight, 1 late")
+    p.add_argument("--curve-down", type=number, default=0, help="bend the fall: -1 early, 0 straight, 1 late")
+    p.add_argument("--mix", type=number, default=1, help="0 to 1: how much of the movement to blend in")
+    p.add_argument("--seed", type=int, default=1, help="for the random shape")
     p = add("arrange", cmd_arrange, "lay patterns out as sections")
     p.add_argument("--spec", required=True)
     p.add_argument("--preview", action="store_true", help="show the result without saving")

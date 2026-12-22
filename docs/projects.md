@@ -54,11 +54,42 @@ two or three layered tracks that share one bus:
 daw bus add midnight pads
 daw track set midnight pad --output pads
 daw channel midnight pads --role pad
-daw pump midnight pads --follow kick --depth 8
 ```
 
-Roles are `pad`, `lead`, `keys`, `bass`, `texture`, `kick`, `snare` and `hats`. `pump` ducks
-the volume on every kick, or on every beat without `--follow`. Remove it with `--off`.
+Roles are `pad`, `lead`, `keys`, `bass`, `texture`, `kick`, `snare` and `hats`. They are
+starting points: adjust them to suit each song.
+
+### Pumping and movement
+
+```powershell
+daw pump midnight bass
+daw lfo midnight pads --shape sine --every 2 --depth 2
+daw lfo midnight strings --shape triangle --control pan --every 8
+```
+
+`pump` is gentle and follows the song. Below 100 BPM the part starts each bar 5 dB lower and
+rises in a straight line. At 100 BPM and above it dips 4 dB on every beat. `--style`, `--depth`
+and `--follow kick` override that, and `--off` removes it.
+
+`lfo` moves volume or panning in a repeating shape, locked to the bars. Pick the shape by feel:
+
+| Shape | What it does | Where to use it |
+|---|---|---|
+| `ramp` | Rises in a line, then resets | Slow pumping, basses, builds |
+| `saw` | Starts high, then falls | Plucky pulses, echoes |
+| `sine` | Smooth and natural | Breathing pads, gentle swells |
+| `triangle` | Even back and forth | Slow panning, evolving textures |
+| `square` | On and off | Gates, stutters |
+| `random` | Smooth wandering | Ambiences and textures that should never repeat exactly |
+
+`--curve-up` and `--curve-down` bend the lines of `ramp`, `saw` and `triangle`: 0 is straight,
+1 moves late and -1 moves early. `--mix` blends the movement with the steady sound, for `pump`
+too. Together these cover what a plugin such as SimpleSide does.
+
+Slow cycles feel like drift, and fast ones become texture. The idea of matching shapes to uses
+comes from [Pheek's guide to LFO shapes](https://audioservices.studio/sound-design/lfo-shapes-a-guide-to-modulating-sound-with-different-waveforms).
+
+### More about effect settings
 
 Settings run from 0 to 1. The preamps stay clean until they are driven, so raise `--trim`,
 then lower `--gain` to bring the level back. Compare at equal loudness, because louder

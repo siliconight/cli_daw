@@ -138,7 +138,9 @@ harmonics changed the tone more than the strip did, so both matter.
 **Decision, 2026-12-22:** the project owner compared both at equal loudness and preferred the
 driven version (one listener, not blind). They also asked for layering, bolder EQ, width and
 movement on every song (3.5b). Recipes for each role are in `src/cli_daw/production.py`. Pumping
-stays optional; `daw pump` does it with volume automation, so it needs no plugin. The strip settings in `examples/undertow.py` are
+is optional and must be gentle and follow the feel of the song: on slow songs the bass rises in a
+straight line across each bar instead of ducking on every kick. `daw pump` picks by tempo, and
+`daw lfo` offers six shapes. Both use volume automation, so they need no plugin. The strip settings in `examples/undertow.py` are
 the starting point for each role in 3.5a, and composed songs use a driven strip by default.
 
 ## Phase 4: production quality
