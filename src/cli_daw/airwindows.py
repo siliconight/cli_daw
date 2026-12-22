@@ -21,8 +21,12 @@ EFFECTS: dict[str, dict[str, float]] = {
     "Tube2": {"input": 0.5, "tube": 0.3},
     "Mackity": {"input": 0.1, "output": 1.0},
     "Baxandall2": {"treble": 0.5, "bass": 0.5},  # 0.5 is flat; 0 to 1 covers -24 to +24 dB
+    # Gains at 0.5 are flat. The frequency controls are cubic: low mids, high mids, treble.
+    "Parametric": {"treble-freq": 0.5, "treble": 0.5, "treble-reso": 0.5, "high-freq": 0.5, "high": 0.5,
+                   "high-reso": 0.5, "low-freq": 0.5, "low": 0.5, "low-reso": 0.5, "mix": 1.0},
     "DeEss": {"intensity": 0.2, "limit": 0.5, "frequency": 0.5},
     "BlockParty": {"pound": 0.1, "mix": 1.0},
+    "ADClip8": {"boost": 0.0, "ceiling": 0.883, "mode": 0.0},  # boost covers 0 to 18 dB
 }
 
 

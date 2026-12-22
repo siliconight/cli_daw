@@ -8,7 +8,7 @@ import shutil
 from pathlib import Path
 from typing import Any
 
-from . import __version__, engine, midi, sfizz, surge
+from . import __version__, engine, midi, sfizz, uhe
 from .catalog import Catalog
 from .errors import IO, DawError
 from .files import check_new_output, promote, sha256, staging_name
@@ -87,8 +87,9 @@ def render(plugin: str, midi_file: Path, out: Path, *, effects: list[str] | None
         return {"path": item["path"], "class_id": item["class_id"],
                 "parameters": parse_parameters(settings or [])}
 
-    if patch and (state or instrument["name"] != surge.PLUGIN_NAME):
-        raise DawError("patch_invalid", "A patch file needs Surge XT, and cannot be combined with --state.")
+    if patch and state:
+        raise DawError("patch_invalid", "--patch cannot be combined with --state.")
+    patch_data = uhe.patch_state(patch, instrument["name"]) if patch else None
     if sfz and (state or patch or instrument["name"] != sfizz.PLUGIN_NAME):
         raise DawError("sfz_invalid", "An SFZ file needs sfizz, and cannot be combined with --state or --patch.")
     sfz_settings = sfizz.sfz_state(sfz) if sfz else None
@@ -103,7 +104,7 @@ def render(plugin: str, midi_file: Path, out: Path, *, effects: list[str] | None
                 shutil.copyfile(state, work / "in.vstpreset")
                 main["state"] = str(work / "in.vstpreset")
             if patch:
-                (work / "in.state").write_bytes(surge.patch_state(patch))
+                (work / "in.state").write_bytes(patch_data)
                 main["component_state"] = str(work / "in.state")
             if sfz_settings:
                 (work / "in.state").write_bytes(sfz_settings)

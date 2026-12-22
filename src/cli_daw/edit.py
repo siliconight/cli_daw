@@ -7,7 +7,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from . import airwindows, midi, surge
+from . import airwindows, midi, uhe
 from .catalog import Catalog
 from .errors import IO, DawError
 from .project import Project
@@ -47,11 +47,11 @@ def plugin_spec(project: Project, name: str, *, patch: Path | None = None, state
                 license: str | None = None) -> dict[str, Any]:
     found = Catalog().lookup(name)[2]
     spec: dict[str, Any] = {"plugin": {k: found[k] for k in ("class_id", "name", "vendor", "version")}}
-    if patch and (state or found["name"] != surge.PLUGIN_NAME):
-        raise DawError("patch_invalid", "A patch file needs Surge XT, and cannot be combined with --state.")
+    if patch and state:
+        raise DawError("patch_invalid", "--patch cannot be combined with --state.")
     if source := patch or state:
         if patch:
-            data, suffix, kind = surge.patch_state(patch), ".state", "component"
+            data, suffix, kind = uhe.patch_state(patch, found["name"]), ".state", "component"
             # Sounds that came with a plugin installed by 'daw setup' have a known origin.
             if any((p / "cli-daw-receipt.json").is_file() for p in patch.resolve().parents):
                 category, license = category or "approved-library", license or "Included with Surge XT"

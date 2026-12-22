@@ -23,6 +23,18 @@ daw bounce midnight --stems --midi
 | Protect or go back | `lock`, `unlock`, `undo`, `redo`, `recover`, `backup` |
 | Edit the song as text | Copy `project.json`, edit the copy, then `apply` |
 
+## Sounds
+
+`--patch` starts from a sound file: `.fxp` for Surge XT, or `.h2p` for the free u-he synths
+Podolski, TripleCheese, BazilleCM, ZebraCM, TyrellN6 and Zebralette3. Each preset works only
+in the synth it was made for. Install and approve the synths yourself first.
+
+```powershell
+daw track add midnight lead --plugin TyrellN6 --patch "PWM Lead.h2p" --origin approved-library
+```
+
+[undertow.py](../examples/undertow.py) builds a whole song from these six synths.
+
 ## A channel strip
 
 If you have approved Airwindows Consolidated, choose its effects by name. This is a smooth

@@ -46,6 +46,7 @@ def env() -> dict[str, str]:
         "CLI_DAW_BIN": str(BUILD / "bin"),
         "PYTHONPATH": str(ROOT / "src"),
         "CLI_DAW_STUDIO": os.environ.get("CLI_DAW_STUDIO", str(WORK / "studio")),
+        "CLI_DAW_UHE": os.environ.get("CLI_DAW_UHE", str(WORK / "u-he-installers")),
     }
 
 

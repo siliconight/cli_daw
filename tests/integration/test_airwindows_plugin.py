@@ -22,7 +22,8 @@ def test_every_listed_effect_loads_by_name(daw, approve, midi_file, tmp_path):
     daw("init", song, "--bars", 1)
     daw("bus", "set", song, "master", "--gain", -30)
     notes = midi_file(note(0, 1920))
-    choices = [None, *EFFECTS, "Baxandall2:bass=0.75"]
+    moved = {"Baxandall2": "bass=0.75", "Parametric": "high=0.8", "ADClip8": "boost=0.5"}  # flat by default
+    choices = [None, *(f"{e}:{moved[e]}" if e in moved else e for e in EFFECTS)]
     for i, effect in enumerate(choices):
         assert daw("track", "add", song, f"t{i}", "--plugin", "DawFixtureSynth")[0] == 0
         assert daw("clip", song, f"t{i}", notes, "--origin", "user-authored")[0] == 0
@@ -35,5 +36,4 @@ def test_every_listed_effect_loads_by_name(daw, approve, midi_file, tmp_path):
     for i, a in enumerate(stems):
         assert np.isfinite(a).all() and np.abs(a).max() > 0.001
         for j, b in enumerate(stems[:i]):
-            if {choices[i], choices[j]} != {None, "Baxandall2"}:  # flat, so nearly unchanged
-                assert np.abs(a - b).max() > 1e-4, (choices[i], choices[j])
+            assert np.abs(a - b).max() > 1e-4, (choices[i], choices[j])

@@ -231,7 +231,7 @@ def build_parser() -> argparse.ArgumentParser:
     render.add_argument("--format", default="pcm24", choices=["pcm24", "float32"])
     render.add_argument("--param", action="append", metavar="ID=VALUE")
     render.add_argument("--effect-param", action="append", metavar="ID=VALUE")
-    render.add_argument("--patch", help="start from a Surge XT .fxp patch")
+    render.add_argument("--patch", help="start from a sound file: .fxp for Surge XT, .h2p for u-he synths")
     render.add_argument("--sfz", help="play an SFZ instrument with sfizz")
     render.add_argument("--sounds", metavar="FOLDER",
                         help="folder of samples the plugin may read (default: the SFZ file's folder)")

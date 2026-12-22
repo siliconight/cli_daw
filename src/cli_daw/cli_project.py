@@ -330,7 +330,7 @@ def add_commands(commands: Any, common: argparse.ArgumentParser) -> None:
     rights.add_argument("--origin", choices=sorted(PLAYABLE), help="where the material comes from")
     rights.add_argument("--license", help="the license or permission you have")
     plugin = argparse.ArgumentParser(add_help=False, parents=[rights])
-    plugin.add_argument("--patch", help="a Surge XT .fxp patch")
+    plugin.add_argument("--patch", help="a sound file: .fxp for Surge XT, .h2p for u-he synths")
     plugin.add_argument("--state", help="saved plugin settings (.vstpreset)")
     plugin.add_argument("--param", action="append", metavar="ID=VALUE")
     mixer = argparse.ArgumentParser(add_help=False)
