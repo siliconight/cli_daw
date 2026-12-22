@@ -94,6 +94,7 @@ patterns that clips refer to, so repeats share one source and edits stay local.
 | 3.3 | Pulse arranger: sections, repeats, variation, loops | Rearranging a section leaves its motif and locked parts untouched |
 | 3.4 | Performance: phrasing, velocity, groove, controllers by instrument family | Expressive version preferred to rigid at matched loudness |
 | 3.5 | Free studio pack: every mandatory role certified | Each role has a patch rated 4/5 or better; synth roles have 3 or more patches |
+| 3.5a | Preamp stage: a certified saturation plugin with starting settings for each role, on tracks and lightly on the master | Preferred to the dry version at matched loudness; no added clipping; can be turned off |
 | 3.6 | Sound search: tags, measured features, ranking, negative traits | Stable ranking; no invented sounds; missing roles reported honestly |
 | 3.7 | Symbolic originality check | Transposed and tempo-changed copies caught; shared generic chords not flagged |
 | 3.8 | Ambient and one contrasting template; schema-only planner fixture | Guided `daw compose` works with no AI model |
@@ -101,6 +102,11 @@ patterns that clips refer to, so repeats share one source and edits stay local.
 
 3.2 to 3.4 need only Phase 2. 3.5 needs only Phase 1, so pack certification can
 start early; it includes license review and listening, which cannot be hurried.
+
+**Preamp stage (3.5a), requested by the project owner.** The TDD treats saturation as an
+optional color. Here it is a standard part of the sound, so synths do not come out thin.
+First candidate: Airwindows Consolidated (free, tube, console and tape models). Its amount
+is set per track, because saturation that helps a bass can blur a pad.
 
 ## Phase 4: production quality
 
