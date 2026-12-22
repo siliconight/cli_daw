@@ -23,6 +23,7 @@ Effects. Without them the song is still made, with a warning.
 | Mood | melancholic, nostalgic, hopeful, serene, unsettling, tense, dark, warm, dreamy, energetic |
 | Time | `3 minutes`, `92 bpm`, slow, fast, `7/8` |
 | Key | `D minor`, `F# dorian` |
+| Drum feel | boom-bap, half-time, one-drop, funk, two-step, backbeat, four on the floor (4/4 only) |
 | Leave out | `no drums`, `without bass`, `not aggressive` |
 
 Words that were not used are listed in the result. Names of artists are never imitated.

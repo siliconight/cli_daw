@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 import shutil
 import tempfile
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -51,9 +52,10 @@ def choose_sounds(score: compose.Score, library: dict[str, Any]) -> dict[str, li
     for part in (p for p in ("pad", "bass", "lead", "keys", "texture", "counter", *compose.DRUMS) if p in score.parts):
         family = [s for p, chosen in result.items() for s in chosen
                   if (p in compose.DRUMS) == (part in compose.DRUMS)]
+        used = Counter(s["synth"] for s in family)
         result[part] = sounds.choose(library, ROLE_OF.get(part, part), base["layers"].get(part, 1), f"{seed}/{part}",
                                      mood=spec["mood"] or base["mood"], style=[*base["style"], *spec.get("style", [])],
-                                     avoid=sorted(avoid), beside=family[-4:], synths=wanted.get("synths"),
+                                     avoid=sorted(avoid), beside=family[-4:], used=used, synths=wanted.get("synths"),
                                      exclude={*wanted.get("exclude", []), *(s["id"] for s in family)})
     return result
 
@@ -152,7 +154,7 @@ def _swells(song: Song, score: compose.Score, target: str, rise: float) -> list[
 def plan_of(score: compose.Score, chosen: dict[str, list[sounds.Sound]]) -> dict[str, Any]:
     """A readable record of the musical decisions."""
     return {
-        "bars": score.bars, "motif": [[a / 4, n / 4, d] for a, n, d in score.motif], "motif_changes": score.history,
+        "composer": compose.VERSION, "bars": score.bars, "motif": [[a / 4, n / 4, d] for a, n, d in score.motif], "motif_changes": score.history,
         "sections": [{"id": s.id, "name": s.name, "start_bar": s.start + 1, "bars": s.bars, "energy": s.energy,
                       "chords": [[s.start + b + 1, n, c.name] for b, n, c in s.chords],
                       "parts": {p: s.start + w + 1 for p, w in s.enters.items() if s.id in score.parts.get(p, {})}}
@@ -357,6 +359,18 @@ def _balance(project: Project, song: Song, score: compose.Score) -> None:
         todo -= here
         if not todo:
             break
+    answers = [s for s in score.sections if s.theme in ("sparse", "fragment") and s.id in score.parts.get("counter", {})]
+    if answers and "counter-bus" in faders and fullest.id in score.parts["counter"]:
+        # Answers use other notes than the peak does, and many sounds are louder in another range.
+        short = excerpt(answers[0], {"counter"})
+        short["tracks"] = [t for t in short["tracks"] if t["output"] == "counter-bus"]
+        short["buses"][-1]["gain_db"] = -24
+        loud = meter.loudness(_listen(project, short, stems=True)["counter-bus"])
+        if loud > -60:
+            change = round(max(-12.0, min(12.0, levels["counter"] + 2 - loud)), 1)
+            clock = Timeline(song)
+            faders["counter-bus"]["gain_automation"] = [
+                {"tick": clock.tick(s.start + 1), "value": change if s in answers else 0.0, "step": True} for s in score.sections]
     if mix is None:
         return
     master, trim, lift = song["buses"][-1], goal["loudness"] - 1.5 - meter.loudness(mix), [0.0, 0.0]
@@ -392,7 +406,8 @@ def vary(project: Project, layer: str, seed: int | None = None) -> dict[str, Any
     old = spec.get("seeds", {}).get(layer, spec["seed"])
     spec.setdefault("seeds", {})[layer] = old + 1 if seed is None else seed
     score, report = original_score(spec, song["project_id"])
-    if [[s.id, s.start + 1, s.bars] for s in score.sections] != [[s["id"], s["start_bar"], s["bars"]] for s in made["plan"]["sections"]]:
+    if made["plan"].get("composer", 1) != compose.VERSION or [[s.id, s.start + 1, s.bars] for s in score.sections] != \
+            [[s["id"], s["start_bar"], s["bars"]] for s in made["plan"]["sections"]]:
         raise DawError("composer_changed", "This song was written by another version of the composer.",
                        "Its layers cannot be rewritten one at a time. Compose it again instead.", BLOCKED)
     touched = [p for p in compose.PARTS_OF[layer] if any(t["id"] == f"{p}-1" for t in song["tracks"])]

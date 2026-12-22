@@ -149,6 +149,21 @@ the starting point for each role in 3.5a, and composed songs use a driven strip 
 comparison in 3.4. Still open: pack certification and sfizz sounds in projects (3.5), and the
 gate (3.9).
 
+**First listening, 2026-12-22** (one listener, the project owner; no scores given yet):
+
+- The three composed songs "sound great", but share a synthetic flavor.
+- That matches the data: TyrellN6 played 7 to 9 of the 12 to 14 melodic layers in each song. Layers of a
+  part now come from different synths, and each further use of the same synth counts against it.
+- Blind comparison of stiff and expressive playing: no preference. **3.4 has not passed.** Next try:
+  wider dynamics, tone that opens and closes with the phrase, and sounds that respond to touch.
+- More synths can only go so far. Sampled, organic instruments (sfizz, 3.5) are the next step for
+  variety, and orchestral writing depends on them.
+
+**From the owner's composition guide.** Added: named drum grooves, the signature chord of each mode, different
+groupings for 5/8 and 7/8, a second instrument that answers the melody, and a rest before the
+peak. Waiting for sampled instruments: orchestral roles and scoring to picture. The guide's
+layered cues that react to game events belong with the [FX route](fx-plan.md).
+
 **Repeatable parallel rendering.** The engine plays different plugins at the same time, but
 copies of one plugin always run one after another in a fixed order. Copies of TyrellN6 share hidden state,
 so running them side by side changed the audio from one export to the next.

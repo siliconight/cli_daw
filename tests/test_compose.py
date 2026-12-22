@@ -65,14 +65,55 @@ def test_it_develops_instead_of_looping():
 
 
 def test_drums_and_bass_follow_the_meter():
-    for meter, backbeats in (("4/4", [4, 12]), ("6/8", [6]), ("7/8", [8]), ("3/4", [8])):
-        s = score(meter=meter, seed=2)
+    for meter, backbeats, more in (("4/4", [4, 12], {"groove": "lazy"}), ("4/4", [8], {"groove": "half-time"}), ("6/8", [6], {}),
+                                   ("7/8", [8], {"grouping": [2, 2, 3]}), ("3/4", [8], {})):
+        s = score(meter=meter, seed=2, **more)
         section = next(x for x in s.sections if x.kind == "peak")
         snare = {n.step for n in s.parts["snare"][section.id] if n.accent > 0.8}
         kick = {n.step for n in s.parts["kick"][section.id]}
         assert all(bar * s.meter.steps + b in snare for bar in range(4, section.bars) for b in backbeats)
         assert all(bar * s.meter.steps in kick for bar in range(section.bars))
         assert {n.step for n in s.parts["bass"][section.id]} & kick
+
+
+def test_grooves_are_different_and_chosen_by_seed():
+    def pattern(name):
+        s = score(groove=name, seed=2)
+        section = next(x for x in s.sections if x.kind == "peak")
+        return tuple(tuple(sorted(n.step for n in s.parts[d][section.id] if n.step < 16 and n.accent > 0.4)) for d in ("kick", "snare"))
+    named = {name: pattern(name) for name in (*compose.GROOVES, "lazy")}
+    assert len(set(named.values())) == len(named)
+    assert named["one-drop"][0] == (8,)  # nothing on the first beat
+    assert len({score(seed=n).spec["groove"] for n in range(1, 30)}) == 5
+    with pytest.raises(DawError):
+        complete({"template": "trip-hop", "meter": "7/8", "groove": "funk"})
+
+
+def test_odd_meters_vary_where_the_long_pulse_falls():
+    found = {tuple(score(meter="7/8", seed=n).spec["grouping"]) for n in range(1, 20)}
+    assert found == {(2, 2, 3), (3, 2, 2), (2, 3, 2)}
+    assert score(meter="7/8", grouping=[3, 2, 2]).meter.groups == [0, 6, 10]
+    with pytest.raises(DawError):
+        score(meter="7/8", grouping=[2, 2])
+
+
+@pytest.mark.parametrize("mode,steps", [("dorian", 5), ("phrygian", 1), ("lydian", 2), ("mixolydian", 10)])
+def test_every_mode_shows_its_own_color(mode, steps):
+    for seed in SEEDS:
+        s = score("ambient", seed=seed, key=f"D {mode}")
+        roots = {c.root for x in s.sections if x.harmony == "A" for _, _, c in x.chords}
+        assert (2 + steps) % 12 in roots
+
+
+def test_the_melody_is_answered_and_the_peak_lands_in_a_gap():
+    s = score(seed=4, minutes=3)
+    section = next(x for x in s.sections if x.theme in ("sparse", "fragment") and x.id in s.parts["lead"])
+    lead, answers = s.parts["lead"][section.id], s.parts["counter"][section.id]
+    spoken = {int(n.step // (2 * s.meter.steps)) for n in lead}
+    assert answers and not spoken & {int(n.step // (2 * s.meter.steps)) for n in answers}
+    before = s.sections[next(i for i, x in enumerate(s.sections) if x.kind == "peak") - 1]
+    gap = before.bars * s.meter.steps - 4
+    assert all(n.step + n.length <= gap for p in ("kick", "snare", "hat", "bass", "keys") for n in s.parts.get(p, {}).get(before.id, []))
 
 
 def test_the_same_spec_gives_the_same_music_and_seeds_are_independent():
@@ -210,6 +251,7 @@ def test_plain_words_become_a_spec():
     assert spec == {"minutes": 3, "meter": "7/8", "key": "D minor", "template": "trip-hop", "bpm": 70,
                     "mood": ["melancholic", "warm"], "avoid": ["aggressive"]}
     assert ignored == ["'pads'"]
+    assert brief.read("half-time dub")[0]["groove"] == "half-time"
     spec, _ = brief.read("sparse ambient without drums, 90 seconds")
     assert spec["drums"] is False and "kick" in spec["without"] and spec["minutes"] == 1.5 and spec["density"] == 0.25
     complete(spec)

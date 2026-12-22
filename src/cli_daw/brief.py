@@ -20,6 +20,8 @@ MOODS = {
     "unsettling": "unsettling|eerie|creepy|uneasy|haunting", "tense": "tense|anxious|suspense\\w*", "dark": "dark|night|noir",
     "warm": "warm|cozy", "bright": "bright|sunny", "cold": "cold|icy|frozen", "gritty": "gritty|dirty|raw",
     "dreamy": "dreamy|dream|floating|hazy", "energetic": "energetic|driving|upbeat", "aggressive": "aggressive|angry|harsh"}
+GROOVES = {"boom-bap": "boom[ -]?bap", "half-time": "half[ -]?time", "one-drop": "one[ -]?drop|reggae|dub", "funk": "funk|funky",
+           "two-step": "two[ -]?step|2[ -]?step", "four": "four[ -]on[ -]the[ -]floor", "backbeat": "back ?beat"}
 WITHOUT = {"drums": ("kick", "snare", "hat", "perc"), "melody": ("lead", "counter"), "lead": ("lead", "counter"), "bass": ("bass",),
            "keys": ("keys",), "percussion": ("perc",)}
 SMALL = {"a", "an", "the", "and", "but", "with", "in", "of", "for", "to", "at", "piece", "song", "track", "music", "about", "long",
@@ -56,6 +58,9 @@ def read(text: str) -> tuple[dict[str, Any], list[str]]:
     if take(r"\bwith (?:\w+ ){0,2}drums\b"):
         spec["drums"] = True
     avoid = [mood for mood, words in MOODS.items() if take(rf"\b(?:not|never|no)\s+(?:too\s+|so\s+)?(?:{words})\b")]
+    for name, words in GROOVES.items():
+        if "groove" not in spec and take(rf"\b(?:{words})\b"):
+            spec["groove"] = name
     for name, words in TEMPLATES.items():
         if "template" not in spec and take(rf"\b(?:{words})\b"):
             spec["template"] = name

@@ -85,6 +85,17 @@ def test_layers_differ_and_repeat_with_their_seed():
     assert len({sounds.choose(library, "pad", 1, str(n))[0]["id"] for n in range(20)}) >= 3
 
 
+def test_no_synth_dominates_a_song():
+    library = make_library(12)
+    for seed in range(6):
+        score = compose.write(compose.complete({"template": "trip-hop", "seed": seed, "minutes": 2}))
+        chosen = assemble.choose_sounds(score, library)
+        for layers in chosen.values():
+            assert len({s["synth"] for s in layers}) == min(3, len(layers))
+        played = [s["synth"] for p, layers in chosen.items() if p not in compose.DRUMS for s in layers]
+        assert max(played.count(s) for s in played) <= len(played) * 0.45
+
+
 def test_no_library_gives_a_next_step(daw, tmp_path):
     code, out = daw("compose", tmp_path / "x", "ambient, 30 seconds")
     assert code != 0 and out["error"]["code"] == "no_sounds"

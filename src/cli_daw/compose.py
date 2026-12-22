@@ -17,7 +17,7 @@ from .errors import DawError
 from .song import check_shape
 from .theory import Chord, Key, chord_at, chord_scale, nearest, parse_chord, parse_key, step_from, voicing
 
-VERSION = 1
+VERSION = 2  # songs from another version cannot be rewritten one layer at a time
 STEP = 240  # ticks in a sixteenth note
 TEMPLATES = Path(__file__).parent / "templates"
 LAYERS = ("form", "harmony", "melody", "bass", "groove", "drums", "keys", "texture", "sounds")
@@ -27,6 +27,28 @@ PARTS_OF = {"harmony": ("pad", "texture", "keys", "bass", "lead", "counter"), "m
             "bass": ("bass",), "drums": DRUMS, "keys": ("keys",), "texture": ("texture",)}
 
 Spec = dict[str, Any]
+
+
+@dataclass(frozen=True)
+class Groove:
+    """A named drum feel in 4/4. Steps are sixteenths. The kick has two bars, so it answers itself."""
+    kick: tuple[tuple[int, ...], tuple[int, ...]]
+    snare: tuple[int, ...] = (4, 12)
+    hats: int = 2  # steps between hats
+    offbeats: bool = False  # hats only between the beats
+    ghosts: float = 0.0  # chance of each quiet extra snare
+
+
+# Starting points drawn from living traditions: boom-bap from New York hip-hop, one-drop from
+# Jamaican reggae, funk from African American funk and soul, two-step from UK garage.
+GROOVES = {
+    "backbeat": Groove(((0, 8), (0, 8, 10))),
+    "boom-bap": Groove(((0, 6, 8), (0, 6, 8, 15)), ghosts=0.25),
+    "half-time": Groove(((0, 6), (0, 3, 10)), snare=(8,), ghosts=0.35),
+    "one-drop": Groove(((8,), (8,)), snare=(8,), offbeats=True, ghosts=0.15),
+    "funk": Groove(((0, 6, 11), (0, 2, 10)), hats=1, ghosts=0.55),
+    "two-step": Groove(((0, 10), (0, 6, 10))),
+}
 
 
 def template(name: str) -> dict[str, Any]:
@@ -39,7 +61,7 @@ def template(name: str) -> dict[str, Any]:
 def chance(spec: Spec, layer: str, *where: object) -> random.Random:
     """Random choices for one layer in one place, independent of every other."""
     seed = spec.get("seeds", {}).get(layer, spec["seed"])
-    text = "/".join(map(str, (VERSION, spec["template"], seed, layer, *where)))
+    text = "/".join(map(str, (1, spec["template"], seed, layer, *where)))
     return random.Random(int.from_bytes(hashlib.sha256(text.encode()).digest()[:8], "big"))
 
 
@@ -58,6 +80,13 @@ def complete(wishes: Spec) -> Spec:
     if any(m in ("hopeful", "bright") for m in spec["mood"]) and "major" in base["modes"]:
         mode = "major"
     spec.setdefault("key", f"{tonic} {mode}")
+    options = base["grooves"] if spec["meter"] == "4/4" else {base["groove"]: 1}
+    spec.setdefault("groove", chance(spec, "groove", "style").choices(list(options), list(options.values()))[0])
+    if spec["groove"] in GROOVES and spec["meter"] != "4/4":
+        raise DawError("invalid_music", f"The {spec['groove']} groove needs 4/4.", "Leave out the groove or the meter.")
+    if spec["meter"] in ("5/8", "7/8"):  # where the long pulse falls
+        shapes = ([2, 3], [3, 2]) if spec["meter"] == "5/8" else ([2, 2, 3], [3, 2, 2], [2, 3, 2])
+        spec.setdefault("grouping", chance(spec, "form", "grouping").choice(shapes))
     if "progression" in spec and "key" not in wishes:
         first = parse_chord(spec["progression"][0])
         spec["key"] = f"{spec['progression'][0][:1 + (spec['progression'][0][1:2] in ('#', 'b'))]} " \
@@ -79,6 +108,7 @@ def complete(wishes: Spec) -> Spec:
 class Meter:
     numerator: int
     denominator: int
+    grouping: list[int] | None = None  # eighths in each pulse
     steps: int = field(init=False)
     groups: list[int] = field(init=False)  # where each pulse starts, in sixteenths
     backbeats: list[int] = field(init=False)
@@ -87,7 +117,11 @@ class Meter:
         n, d = self.numerator, self.denominator
         if d not in (4, 8) or not 2 <= n <= 15:
             raise DawError("invalid_meter", f"The composer cannot write in {n}/{d} yet.", "Try 4/4, 3/4, 5/4, 6/8 or 7/8.")
-        if d == 4:
+        if self.grouping:
+            sizes = [2 * g for g in self.grouping]
+            if sum(sizes) * d != 16 * n:
+                raise DawError("invalid_meter", f"The grouping does not fill a bar of {n}/{d}.", "For 7/8, try [2, 2, 3].")
+        elif d == 4:
             sizes = [4] * n
         elif n % 3 == 0:
             sizes = [6] * (n // 3)
@@ -200,6 +234,9 @@ def plan_form(spec: Spec, base: dict[str, Any], meter: Meter) -> list[Section]:
         if section.theme == "none":
             section.enters.pop("lead", None)
             section.enters.pop("counter", None)
+        elif section.theme in ("sparse", "fragment") and "lead" in section.enters and "counter" not in spec["without"] \
+                and "counter" in base["parts"]:
+            section.enters["counter"] = 0  # a second instrument answers where the lead leaves room
         elif section.theme == "echo" and "lead" not in spec["without"] and "lead" in seen:
             section.enters["lead"] = 0
         seen |= set(section.enters)
@@ -221,6 +258,8 @@ PALETTES: dict[bool, dict[str, list[tuple[int, str, float, tuple[str, ...]]]]] =
             "S": [(5, "maj9", 3, ()), (5, "maj7", 2, ()), (2, "m9", 3, ("warm",)), (5, "m6", 0.8, ("nostalgic", "melancholic")),
                   (9, "m7", 2, ("melancholic",)), (4, "m7", 1.2, ("dreamy",))],
             "D": [(7, "9sus4", 3, ()), (7, "7sus4", 1.5, ()), (10, "add9", 1.2, ("energetic", "nostalgic")), (7, "9", 0.8, ("bright",))]}}
+# The chord that gives each mode its own color, because it holds the note no other common mode has.
+SIGNATURE = {"dorian": (5, "9"), "phrygian": (1, "maj7"), "lydian": (2, "add9"), "mixolydian": (10, "69")}
 SHAPES = {"A": ("TSSD", "TTSD", "TSTS", "TDSS", "TSTD"), "B": ("SDTT", "SSTD", "STSD", "SDTS")}
 
 
@@ -243,7 +282,7 @@ def write_harmony(spec: Spec, base: dict[str, Any], key: Key) -> dict[str, list[
             for steps, quality, weight, moods in palette[function]:
                 chord = chord_at(key, steps, quality)
                 weight *= 1 + 1.5 * len(set(moods) & set(spec["mood"]))
-                weight *= 1 if chord.root in key.scale else 0.5
+                weight *= 1 if set(chord.tones) <= set(key.scale) else 0.25 if key.mode in SIGNATURE else 0.6
                 if before:
                     move = (chord.root - before.root) % 12
                     weight *= {0: 0.05, 5: 1.5, 7: 1.3, 2: 1.2, 10: 1.2, 3: 1.1, 9: 1.2, 4: 1, 8: 1.1}.get(move, 0.7)
@@ -258,6 +297,8 @@ def write_harmony(spec: Spec, base: dict[str, Any], key: Key) -> dict[str, list[
                 first.append(chord_at(key, *palette["T"][0 if rng.random() < 0.7 else 1][:2]))
             else:
                 first.append(pick(function, first[-1] if first else None, {c.root for c in first[1:]}))
+        if letter == "A" and key.mode in SIGNATURE:
+            first[2 if first[1].root != chord_at(key, *SIGNATURE[key.mode]).root else 1] = chord_at(key, *SIGNATURE[key.mode])
         answer = first[:2] + [pick("S", first[1], {first[2].root}), pick("D", first[2], {first[3].root})]
         if answer[3].root == answer[2].root:
             answer[3] = pick("D", answer[2], {answer[2].root})
@@ -434,6 +475,31 @@ def _hold_over_chords(notes: list[Note], section: Section, meter: Meter) -> list
     return notes
 
 
+def _answers(score: Score, section: Section, lead: list[Note]) -> list[Note]:
+    """The end of the motif, handed to another instrument in the two-bar gaps the lead leaves."""
+    steps, notes = score.meter.steps, []
+    tail = score.motif[len(score.motif) // 2:]
+    for slot in range(0, section.bars - 1, 2):
+        begin = slot * steps
+        if any(begin <= n.step < begin + 2 * steps for n in lead):
+            continue
+        chord, _ = section.chord(slot)
+        anchor = nearest(64, chord.tones, 57, 69)
+        for a, n, d in tail:
+            at = a - tail[0][0] + (score.meter.groups[1] if len(score.meter.groups) > 1 else 0)
+            here, _ = section.chord(slot + at / steps)
+            pitch = step_from(anchor, d - tail[0][2], chord_scale(here, score.key))
+            if n >= 4:
+                pitch = nearest(pitch, here.tones)
+            while pitch > 71:
+                pitch -= 12
+            while pitch < 53:
+                pitch += 12
+            notes.append(Note(begin + at, n, pitch, 0.55))
+        score.history.append({"section": section.id, "bar": section.start + slot + 1, "change": "answer"})
+    return notes
+
+
 def write_counter(score: Score) -> None:
     """A slower second voice below the lead that moves when the lead rests."""
     result: dict[str, list[Note]] = {}
@@ -441,6 +507,9 @@ def write_counter(score: Score) -> None:
         if "counter" not in section.enters:
             continue
         lead, notes, before = score.parts.get("lead", {}).get(section.id, []), [], 62
+        if section.theme in ("sparse", "fragment") and lead:
+            result[section.id] = _hold_over_chords(_answers(score, section, lead), section, score.meter)
+            continue
         for bar, length, chord in section.chords:
             for part in range(length):
                 at = (bar + part) * score.meter.steps
@@ -542,7 +611,9 @@ def write_keys(score: Score) -> None:
 
 def write_groove(score: Score) -> list[list[int]]:
     """Two bars of kick drum. Bass and drums both follow them, so they lock together."""
-    meter, style, rng = score.meter, score.base["groove"], chance(score.spec, "groove", "kick")
+    meter, style, rng = score.meter, score.spec["groove"], chance(score.spec, "groove", "kick")
+    if style in GROOVES:
+        return [list(bar) for bar in GROOVES[style].kick]
     if style == "four":
         return [list(meter.groups)] * 2
     if style == "sparse":
@@ -605,12 +676,15 @@ def write_bass(score: Score, groove: list[list[int]]) -> None:
 
 
 def write_drums(score: Score, groove: list[list[int]]) -> None:
-    spec, meter, style = score.spec, score.meter, score.base["groove"]
+    spec, meter, style = score.spec, score.meter, score.spec["groove"]
+    named = GROOVES.get(style)
+    backbeats = list(named.snare) if named else meter.backbeats
+    ghosting = named.ghosts if named else 0.35 if style == "lazy" else 0
     rng = chance(spec, "drums", "pattern")
     offs = [s for s in range(1, meter.steps, 2)]
-    ghosts = rng.sample([s for s in offs if s - 1 not in meter.backbeats], 2)
+    ghosts = rng.sample([s for s in offs if s - 1 not in backbeats], 4 if ghosting > 0.5 else 2)
     extra_hats = set(rng.sample(offs, max(1, round(len(offs) * spec["density"] * 0.4))))
-    colors = sorted(rng.sample([s for s in range(2, meter.steps) if s not in meter.backbeats], 3 if style != "sparse" else 2))
+    colors = sorted(rng.sample([s for s in range(2, meter.steps) if s not in backbeats], 3 if style != "sparse" else 2))
     parts: dict[str, dict[str, list[Note]]] = {d: {} for d in DRUMS if d not in spec["without"]}
     for section in score.sections:
         rng = chance(spec, "drums", section.id)
@@ -626,21 +700,22 @@ def write_drums(score: Score, groove: list[list[int]]) -> None:
                     rows["kick"].append(Note(at + s, 1, 36, 1.0 if s == 0 else 0.75 if s in meter.groups else 0.5))
             if phrase_end and not last and style == "lazy" and rng.random() < 0.6:
                 rows["kick"].append(Note(at + meter.steps - 2, 1, 36, 0.4))
-            for s in meter.backbeats:
+            for s in backbeats:
                 rows["snare"].append(Note(at + s, 1, 60, 0.9))
-            if style == "lazy" and section.energy > 0.5:
-                rows["snare"] += [Note(at + s, 1, 60, 0.12) for s in ghosts if rng.random() < 0.35 + 0.4 * spec["variation"]]
+            if ghosting and section.energy > 0.5:
+                rows["snare"] += [Note(at + s, 1, 60, 0.12) for s in ghosts if rng.random() < ghosting + 0.4 * spec["variation"]]
             if last or (bar % 8 == 7 and rng.random() < 0.8):  # a fill, different each time
                 size = meter.steps // 4 if not breath else meter.steps // 2
                 fill = [s for s in range(meter.steps - size, meter.steps) if rng.random() < 0.55 + 0.25 * section.energy]
                 used = {n.step for n in rows["snare"]}
                 rows["snare"] += [Note(at + s, 1, 60, 0.35 + 0.5 * (s - meter.steps + size) / size) for s in fill if at + s not in used]
             for s in range(meter.steps):
-                even = s % 4 == 2 if style == "four" else s % 2 == 0
+                between = style == "four" or bool(named and named.offbeats)
+                even = s % 4 == 2 if between else s % (named.hats if named else 2) == 0
                 if style == "sparse" and s not in meter.groups:
                     continue
                 if even or (s in extra_hats and section.energy > 0.55) or (style == "four" and section.energy > 0.7):
-                    rows["hat"].append(Note(at + s, 1, 60, (0.75 if s % 4 == (2 if style == "four" else 0) else 0.45) if even else 0.2))
+                    rows["hat"].append(Note(at + s, 1, 60, (0.75 if s % 4 == (2 if between else 0) else 0.45 if s % 2 == 0 else 0.25) if even else 0.2))
             for i, s in enumerate(colors):
                 if rng.random() < 0.75:
                     rows["perc"].append(Note(at + s, 1, 60 + (0, 3, -2)[i % 3], 0.35 + 0.2 * (i == 0)))
@@ -650,11 +725,25 @@ def write_drums(score: Score, groove: list[list[int]]) -> None:
     score.parts.update({d: v for d, v in parts.items() if v})
 
 
+def _rest_before_peak(score: Score) -> None:
+    """Everything with a pulse stops for the last beat before the peak, so the peak lands in a gap."""
+    for section, following in zip(score.sections, score.sections[1:]):
+        if following.kind != "peak":
+            continue
+        stop = section.bars * score.meter.steps - (score.meter.steps - score.meter.groups[-1])
+        for part in (*DRUMS, "bass", "keys"):
+            if notes := score.parts.get(part, {}).get(section.id):
+                kept = [n for n in notes if n.step < stop]
+                for n in kept:
+                    n.length = min(n.length, stop - n.step)
+                score.parts[part][section.id] = kept
+
+
 def write(spec: Spec) -> Score:
     """Compose a complete score from a finished spec."""
     base, key = template(spec["template"]), parse_key(spec["key"])
     numerator, denominator = map(int, spec["meter"].split("/"))
-    meter = Meter(numerator, denominator)
+    meter = Meter(numerator, denominator, spec.get("grouping"))
     score = Score(spec, base, key, meter, plan_form(spec, base, meter), write_motif(spec, meter, spec["density"]))
     if sum(s.bars for s in score.sections) > 1000:
         raise DawError("too_large", "The piece is too long.", "The composer writes up to 1,000 bars.")
@@ -672,6 +761,7 @@ def write(spec: Spec) -> Score:
             if section.id in sections:
                 first = section.enters.get(part, 0) * meter.steps
                 sections[section.id] = [n for n in sections[section.id] if n.step >= first]
+    _rest_before_peak(score)
     score.parts = {p: {k: v for k, v in s.items() if v} for p, s in score.parts.items()}
     score.parts = {p: s for p, s in score.parts.items() if s}
     return score

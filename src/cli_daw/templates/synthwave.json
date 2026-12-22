@@ -12,7 +12,8 @@
   "minor",
   "minor",
   "major",
-  "dorian"
+  "dorian",
+  "mixolydian"
  ],
  "mood": [
   "nostalgic",
@@ -30,6 +31,7 @@
  "feel": "straight",
  "bars_per_chord": 2,
  "groove": "four",
+ "grooves": {"four": 3, "backbeat": 3, "two-step": 2},
  "bass": "pulse",
  "keys": "arp",
  "pump": true,

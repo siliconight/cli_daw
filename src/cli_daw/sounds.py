@@ -327,11 +327,12 @@ def _suits(role: str, m: dict[str, Any]) -> float:
 
 def rank(library: dict[str, Any], role: str, *, mood: list[str] | None = None, style: list[str] | None = None,
          avoid: list[str] | None = None, beside: list[Sound] | None = None, exclude: set[str] | None = None,
-         synths: list[str] | None = None) -> list[Sound]:
+         synths: list[str] | None = None, used: dict[str, int] | None = None) -> list[Sound]:
     """Usable sounds for a role, best first, each with its score and the reasons.
 
     `avoid` words are strict: a sound with that tag is left out. `beside` are sounds already chosen,
-    so a sound that differs from them scores higher.
+    so a sound that differs from them scores higher. `used` counts the sounds each synth already
+    plays. Every synth has a flavor of its own, so a song that leans on one sounds like one.
     """
     if role not in ROLES:
         raise DawError("role_unknown", f"There is no role '{role}'.", f"Choose from: {', '.join(ROLES)}.")
@@ -348,7 +349,8 @@ def rank(library: dict[str, Any], role: str, *, mood: list[str] | None = None, s
                  "contrast": min(near) if near else 0.5, "expression": min(1, max(0, response) / 8),
                  "level": 1 - min(1, max(0, -28 - sound["m"]["lufs"]) / 18)}
         weights = {"mood": 0.25, "role": 0.25, "style": 0.15, "contrast": 0.15, "expression": 0.10, "level": 0.10}
-        result.append({**sound, "tags": sorted(tags), "score": round(sum(weights[k] * parts[k] for k in weights), 4),
+        repeats = 0.05 * (used or {}).get(sound["synth"], 0)
+        result.append({**sound, "tags": sorted(tags), "score": round(sum(weights[k] * parts[k] for k in weights) - repeats, 4),
                        "why": {k: round(v, 2) for k, v in parts.items()}})
     result.sort(key=lambda s: (-s["score"], s["id"]))
     return result
@@ -359,10 +361,15 @@ def choose(library: dict[str, Any], role: str, count: int, seed: str, **wishes: 
     chance = random.Random(int.from_bytes(hashlib.sha256(seed.encode()).digest()[:8], "big"))
     picked: list[Sound] = []
     for _ in range(count):
-        best = rank(library, role, **{**wishes, "beside": [*(wishes.get("beside") or []), *picked],
+        used = dict(wishes.get("used") or {})
+        for s in picked:
+            used[s["synth"]] = used.get(s["synth"], 0) + 1
+        best = rank(library, role, **{**wishes, "used": used, "beside": [*(wishes.get("beside") or []), *picked],
                                       "exclude": {*(wishes.get("exclude") or ()), *(s["id"] for s in picked)}})
         if not best:
             break
+        # Layers of one part come from different synths, as long as there are enough of them.
+        best = [s for s in best if s["synth"] not in {p["synth"] for p in picked}] or best
         close = [s for s in best[:14] if s["score"] > best[0]["score"] - 0.12]
         picked.append(chance.choices(close, [math.exp((s["score"] - best[0]["score"]) * 25) for s in close])[0])
     if not picked:

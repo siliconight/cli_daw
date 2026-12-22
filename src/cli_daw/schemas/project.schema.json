@@ -1454,6 +1454,15 @@
      "minimum": 0,
      "maximum": 1
     },
+    "groove": {
+     "enum": ["lazy", "sparse", "four", "backbeat", "boom-bap", "half-time", "one-drop", "funk", "two-step"]
+    },
+    "grouping": {
+     "type": "array",
+     "items": {"enum": [2, 3]},
+     "minItems": 1,
+     "maxItems": 7
+    },
     "density": {
      "type": "number",
      "minimum": 0,

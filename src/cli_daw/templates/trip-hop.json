@@ -30,6 +30,7 @@
  "feel": "behind",
  "bars_per_chord": 1,
  "groove": "lazy",
+ "grooves": {"lazy": 3, "boom-bap": 3, "half-time": 3, "funk": 2, "one-drop": 2},
  "bass": "groove",
  "keys": "figure",
  "pump": true,

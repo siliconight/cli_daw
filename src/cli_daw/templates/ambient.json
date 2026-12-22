@@ -29,6 +29,7 @@
  "feel": "free",
  "bars_per_chord": 2,
  "groove": "sparse",
+ "grooves": {"sparse": 1},
  "bass": "sustain",
  "keys": "drops",
  "pump": false,
