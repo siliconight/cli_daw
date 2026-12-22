@@ -47,6 +47,19 @@ daw effect midnight pad --airwindows Baxandall2:treble=0.58
 daw track set midnight pad --trim 8 --gain -20
 ```
 
+Or add the standard drive, EQ and width for a role in one step. The best results come from
+two or three layered tracks that share one bus:
+
+```powershell
+daw bus add midnight pads
+daw track set midnight pad --output pads
+daw channel midnight pads --role pad
+daw pump midnight pads --follow kick --depth 8
+```
+
+Roles are `pad`, `lead`, `keys`, `bass`, `texture`, `kick`, `snare` and `hats`. `pump` ducks
+the volume on every kick, or on every beat without `--follow`. Remove it with `--off`.
+
 Settings run from 0 to 1. The preamps stay clean until they are driven, so raise `--trim`,
 then lower `--gain` to bring the level back. Compare at equal loudness, because louder
 always seems better.

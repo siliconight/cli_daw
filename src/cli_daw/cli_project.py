@@ -8,7 +8,7 @@ import math
 from pathlib import Path
 from typing import Any
 
-from . import bounce, edit, pulse
+from . import bounce, edit, production, pulse
 from .errors import DawError
 from .project import Project, edited_outside, read_json
 from .render_test import parse_parameters
@@ -244,6 +244,26 @@ def cmd_automate(args: argparse.Namespace) -> Any:
     return saved(project, song, f"{'Automate' if points else 'Clear'} {args.control} on {args.target}")
 
 
+def cmd_channel(args: argparse.Namespace) -> Any:
+    project = Project.open(Path(args.project))
+    song = copy.deepcopy(project.song)
+    node = find(song, args.target)
+    node["inserts"] = [*node.get("inserts", []), *production.role_inserts(project, args.target, args.role)]
+    return saved(project, song, f"Add the standard {args.role} sound to {args.target}")
+
+
+def cmd_pump(args: argparse.Namespace) -> Any:
+    project = Project.open(Path(args.project))
+    song = copy.deepcopy(project.song)
+    if args.off:
+        edit.automate(song, args.target, "gain", [])
+        return saved(project, song, f"Stop pumping {args.target}")
+    start, end = Timeline(song).span(args.bars) if args.bars else (0, None)
+    dips = production.pump(song, args.target, depth_db=args.depth, recover_beats=args.recover, follow=args.follow,
+                           every_beats=args.every, start=start, end=end)
+    return saved(project, song, f"Pump {args.target}", dips=dips)
+
+
 def cmd_lock(args: argparse.Namespace) -> Any:
     project = Project.open(Path(args.project))
     song = copy.deepcopy(project.song)
@@ -428,6 +448,17 @@ def add_commands(commands: Any, common: argparse.ArgumentParser) -> None:
     p.add_argument("control", help="gain (dB added), pan, or a parameter ID")
     p.add_argument("--points", help="BAR=VALUE,... such as 1=-20,5=0; leave out to clear")
 
+    p = add("channel", cmd_channel, "add the standard drive, EQ and width for a role")
+    p.add_argument("target")
+    p.add_argument("--role", required=True, choices=list(production.ROLES))
+    p = add("pump", cmd_pump, "duck a track or bus on every kick or beat")
+    p.add_argument("target")
+    p.add_argument("--follow", metavar="TRACK", help="dip on this track's notes instead of on the beat")
+    p.add_argument("--every", type=number, default=1, metavar="BEATS")
+    p.add_argument("--depth", type=number, default=8, metavar="DB")
+    p.add_argument("--recover", type=number, default=0.75, metavar="BEATS")
+    p.add_argument("--bars", help="such as 9:16")
+    p.add_argument("--off", action="store_true")
     p = add("arrange", cmd_arrange, "lay patterns out as sections")
     p.add_argument("--spec", required=True)
     p.add_argument("--preview", action="store_true", help="show the result without saving")

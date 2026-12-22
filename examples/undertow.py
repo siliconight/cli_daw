@@ -1,20 +1,20 @@
 """Builds "Undertow": 40 original bars in A minor at 84 BPM, played by six free u-he synths.
 
-    python examples/undertow.py NEW_PROJECT_FOLDER U-HE_FOLDER SURGE_FOLDER [--no-strip]
+    python examples/undertow.py NEW_PROJECT_FOLDER U-HE_FOLDER SURGE_FOLDER
 
 U-HE_FOLDER is where the synths keep their data. Surge XT provides only the shared reverb.
-Every note is written here by hand. By default each synth runs through a channel strip of
-compressor, preamp and EQ from Airwindows Consolidated.
+Every note is written here by hand. Each main part is two or three layered synths through the
+standard channel strip in cli_daw/production.py, which uses Airwindows Consolidated.
 """
 
 import copy
-import json
 import sys
 from pathlib import Path
 
 from midnight import layer, pattern
 
 from cli_daw import edit, pulse
+from cli_daw.production import role_inserts
 from cli_daw.project import Project
 
 BAR = 3840
@@ -67,88 +67,101 @@ SNARE = [(1, 0.3, 60, 106), (3, 0.3, 60, 112), (5, 0.3, 60, 106), (7, 0.3, 60, 1
 HATS = [(i * 0.5 + (0.04 if i % 2 else 0), 0.2, 60, (92, 56, 78, 62)[i % 4]) for i in range(16)]
 OUTRO = [(0, 7.9, p, 72) for p in CHORDS[0][0]] + [(8, 6, p, 66) for p in (57, 60, 64, 69)]
 
-# track: (synth, preset, pan, level sent to the reverb)
-SOUNDS = {
-    "pad": ("TyrellN6", "OBX Strings", 0, -9), "choir": ("ZebraCM", "Frosted Glass", 0.1, -6),
-    "keys": ("TripleCheese", "Homesick Piano", -0.25, -10), "bass": ("TyrellN6", "The Bull", 0, None),
-    "sub": ("Podolski", "TUC Dark Wide Bass", 0, None), "lead": ("TyrellN6", "PWM Lead", 0.12, -8),
-    "texture": ("Zebralette3", "Spectral Swell", 0.3, -8), "kick": ("BazilleCM", "Airy Kick", 0, None),
-    "snare": ("Zebralette3", "Splash Snare", 0.05, -12), "hats": ("Zebralette3", "Cym High Hat", -0.2, -18)}
-# Level into the strip, then compressor, preamp and EQ. The preamps only add color when driven.
-STRIPS: dict[str, tuple[float, list[tuple[str, dict[str, float]]]]] = {
-    "pad": (-1.2, [("VariMu", {"intensity": 0.2}), ("Mackity", {"input": 0.2}), ("Baxandall2", {"bass": 0.44,
-        "treble": 0.58})]),
-    "choir": (4.5, [("VariMu", {"intensity": 0.2}), ("Tube2", {"input": 1, "tube": 1}), ("Baxandall2",
-        {"bass": 0.46, "treble": 0.6})]),
-    "keys": (7.8, [("ButterComp2", {"compress": 0.5}), ("Mackity", {"input": 0.2}), ("Baxandall2",
-        {"bass": 0.55, "treble": 0.58})]),
-    "bass": (-2.0, [("VariMu", {"intensity": 0.25}), ("Mackity", {"input": 0.22}), ("Baxandall2", {"bass": 0.5,
-        "treble": 0.62})]),
-    "sub": (-0.4, [("ButterComp2", {"compress": 0.3}), ("Tube2", {"input": 1, "tube": 1}), ("Baxandall2",
-        {"bass": 0.5, "treble": 0.5})]),
-    "lead": (-5.3, [("ButterComp2", {"compress": 0.4}), ("Mackity", {"input": 0.2}), ("Baxandall2",
-        {"bass": 0.6, "treble": 0.52})]),
-    "kick": (4.6, [("ButterComp2", {"compress": 0.2}), ("Mackity", {"input": 0.22}), ("Baxandall2",
-        {"bass": 0.54, "treble": 0.6})]),
-    "snare": (4.9, [("ButterComp2", {"compress": 0.3}), ("Mackity", {"input": 0.25}), ("Baxandall2",
-        {"bass": 0.58, "treble": 0.56})]),
-    "hats": (2.7, [("ButterComp2", {"compress": 0.2}), ("Mackity", {"input": 0.18}), ("Baxandall2",
-        {"bass": 0.5, "treble": 0.47})]),
-    "texture": (2.0, [("VariMu", {"intensity": 0.2}), ("Tube2", {"input": 1, "tube": 0.7}), ("Baxandall2",
-        {"bass": 0.5, "treble": 0.56})]),
-}
-# Both sets give every part the same loudness, so the two versions can be compared fairly.
-FADERS: dict[str, dict[str, float]] = {
-    "plain": {"pad": -4.2, "choir": -2.5, "keys": 2.8, "bass": -4.0, "sub": -4.4, "lead": -7.3, "texture": -6.0,
-        "kick": 2.6, "snare": 0.9, "hats": -2.3, "space": 2.0, "master": 1.0},
-    "strip": {"pad": -15.6, "choir": -16.9, "keys": -18.2, "bass": -15.9, "sub": -13.8, "lead": -16.0,
-        "texture": -18.4, "kick": -9.7, "snare": -18.7, "hats": -14.3, "space": 1.9, "master": 1}}
+BELLS = [(at, length, pitch + 12, round(velocity * 0.8)) for at, length, pitch, velocity in PEAK]
+
+# part: its role, level into the strip, level after it, reverb send, and layers of
+# (synth, preset, level, pan). Two or three synths share each main part.
+PARTS: dict[str, dict] = {
+    "pad": {"role": "pad", "trim": -1.0, "gain": -17.5, "send": -9, "layers": {
+        "pad-strings": ("TyrellN6", "OBX Strings", -1.2, -0.35), "pad-air": ("Zebralette3", "Fragility", -5.3, 0.35),
+        "pad-body": ("ZebraCM", "Subtle Phazor Strings", -3.9, 0)}},
+    "lead": {"role": "lead", "trim": -1.0, "gain": -15.3, "send": -8, "layers": {
+        "lead-main": ("TyrellN6", "PWM Lead", -6.3, 0), "lead-edge": ("TyrellN6", "Sad Gli", -11.2, 0.35),
+        "lead-bells": ("TripleCheese", "Soft Bells", 3.1, -0.45)}},
+    "keys": {"role": "keys", "trim": -0.3, "gain": -18.1, "send": -10, "layers": {
+        "keys-piano": ("TripleCheese", "Homesick Piano", 5.6, -0.4), "keys-glass": ("Zebralette3", "DX Bell Pianos", 3.6, 0.4)}},
+    "bass": {"role": "bass", "trim": -1.1, "gain": -13.0, "send": None, "layers": {
+        "bass-main": ("TyrellN6", "The Bull", -4.0, 0), "bass-sub": ("Podolski", "UH Long Bass", 0.9, 0),
+        "bass-growl": ("TyrellN6", "Blood Pressure Bass", -6.9, 0)}},
+    "choir": {"role": "texture", "trim": 0.7, "gain": -19.5, "send": -6, "layers": {
+        "choir-glass": ("ZebraCM", "Frosted Glass", 4.7, 0), "choir-swell": ("Zebralette3", "Spectral Swell", 0.6, 0)}},
+    "kick": {"role": "kick", "trim": 0.0, "gain": -7.0, "send": None, "layers": {"kick-main": ("BazilleCM", "Airy Kick", 4.6, 0)}},
+    "snare": {"role": "snare", "trim": -0.1, "gain": -16.4, "send": -12, "layers": {
+        "snare-crack": ("Zebralette3", "Splash Snare", 4.0, 0.05), "snare-body": ("ZebraCM", "Acoustic Snare", 5.3, 0)}},
+    "hats": {"role": "hats", "trim": 4.0, "gain": -19.4, "send": -18, "layers": {
+        "hats-main": ("Zebralette3", "Cym High Hat", 4.6, -0.2)}}}
+REVERB_GAIN = 4.2
+# Slow left-right movement: (bars for one full sweep, how far)
+DRIFT = {"choir": (8, 0.35), "lead-bells": (4, 0.6), "pad-air": (16, 0.6)}
+
+
+def parts(*names: str, **enter: int) -> list[dict]:
+    """Every layer of a part plays the same notes."""
+    found = []
+    for name in names:
+        part, _, notes = name.partition("=")
+        for track in PARTS[part]["layers"]:
+            wanted = notes or part
+            if track == "lead-bells":
+                if wanted != "lead-peak":
+                    continue  # saved for the peak, an octave up
+                wanted = "bells"
+            found.append(layer(track, wanted, enter.get(part, 1)))
+    return found
+
 
 FORM = {"schema_version": 1, "target_bars": 40, "sections": [
-    {"id": "intro", "name": "Intro", "bars": 4, "energy": 0.3, "layers": [
-        layer("pad", "pad"), layer("keys", "keys"), layer("texture", "choir")]},
-    {"id": "verse", "name": "Verse", "bars": 8, "energy": 0.6, "layers": [
-        layer(t, t) for t in ("pad", "keys", "bass", "kick", "hats")] + [layer("sub", "bass"), layer("snare",
-        "snare", 5)]},
-    {"id": "theme", "name": "Theme", "bars": 8, "energy": 0.8, "layers": [
-        layer(t, t) for t in ("pad", "keys", "bass", "kick", "hats", "snare", "lead")] + [layer("sub", "bass")]},
-    {"id": "break", "name": "Break", "bars": 4, "energy": 0.3, "layers": [
-        layer("pad", "pad"), layer("choir", "choir"), layer("keys", "keys"), layer("texture", "choir")]},
-    {"id": "peak", "name": "Peak", "bars": 12, "energy": 1.0, "layers": [
-        layer(t, t) for t in ("pad", "choir", "keys", "bass", "kick", "hats", "snare")] + [
-        layer("sub", "bass"), layer("lead", "lead-peak"), layer("texture", "choir")]},
-    {"id": "outro", "name": "Outro", "bars": 4, "energy": 0.2, "layers": [layer("pad", "outro")]}]}
+    {"id": "intro", "name": "Intro", "bars": 4, "energy": 0.3, "layers": parts("pad", "keys", "choir")},
+    {"id": "verse", "name": "Verse", "bars": 8, "energy": 0.6,
+     "layers": parts("pad", "keys", "bass", "kick", "hats", "snare", snare=5)},
+    {"id": "theme", "name": "Theme", "bars": 8, "energy": 0.8,
+     "layers": parts("pad", "keys", "bass", "kick", "hats", "snare", "lead")},
+    {"id": "break", "name": "Break", "bars": 4, "energy": 0.3, "layers": parts("pad", "choir", "keys")},
+    {"id": "peak", "name": "Peak", "bars": 12, "energy": 1.0,
+     "layers": parts("pad", "choir", "keys", "bass", "kick", "hats", "snare", "lead=lead-peak")},
+    {"id": "outro", "name": "Outro", "bars": 4, "energy": 0.2, "layers": parts("pad=outro")}]}
 
 
-def build(folder: Path, uhe: Path, surge: Path, strip: bool = True, levels: dict | None = None) -> Project:
+def drift(center: float, bars: int, depth: float) -> list[dict]:
+    points = []
+    for i, bar in enumerate(range(0, 41, bars // 4)):
+        points.append({"tick": bar * BAR, "value": round(max(-1, min(1, center + depth * (0, 1, 0, -1)[i % 4])), 3)})
+    return points
+
+
+def build(folder: Path, uhe: Path, surge: Path) -> Project:
     project = Project.create(folder, edit.new_song("Undertow", bpm=84, bars=40, key="A minor"))
     song = copy.deepcopy(project.song)
     song["patterns"] = {name: pattern(bars, items) for name, bars, items in (
         ("pad", 8, pad()), ("choir", 8, choir()), ("keys", 8, keys()), ("bass", 8, bass()), ("lead", 8, LEAD),
-        ("lead-peak", 8, PEAK), ("kick", 2, KICK), ("snare", 2, SNARE), ("hats", 2, HATS), ("outro", 4, OUTRO))}
+        ("lead-peak", 8, PEAK), ("bells", 8, BELLS), ("kick", 2, KICK), ("snare", 2, SNARE), ("hats", 2, HATS),
+        ("outro", 4, OUTRO))}
     for p in song["patterns"].values():
         p["origin"] = {**p["origin"], "source": "examples/undertow.py"}
-    faders = levels or FADERS["strip" if strip else "plain"]
-    for name, (synth, preset, pan, send) in SOUNDS.items():
-        patch = sorted(uhe.rglob(f"{synth}.data/Presets/**/{preset}.h2p"))[0]
-        track = {"id": name, "name": name.capitalize(), "type": "instrument", "output": "master", "clips": [],
-                 "instrument": edit.plugin_spec(project, synth, patch=patch, category="approved-library",
-                                                license=f"Included with {synth}"),
-                 "gain_db": faders.get(name, -12), "pan": pan,
-                 "sends": [{"bus": "space", "level_db": send}] if send is not None else []}
-        if strip and name in STRIPS:
-            track["trim_db"], chain = STRIPS[name]
-            track["inserts"] = [{"id": f"{name}-{effect.lower()}", **edit.airwindows_spec(project, effect, settings)}
-                                for effect, settings in chain]
-        song["tracks"].append(track)
+    master, buses = song["buses"][-1], []
+    for name, part in PARTS.items():
+        for track, (synth, preset, gain, pan) in part["layers"].items():
+            patch = sorted(uhe.rglob(f"{synth}.data/Presets/**/{preset}.h2p"))[0]
+            instrument = edit.plugin_spec(project, synth, patch=patch, category="approved-library",
+                                          license=f"Included with {synth}")
+            song["tracks"].append({"id": track, "name": track, "type": "instrument", "output": f"{name}-bus",
+                                   "clips": [], "instrument": instrument, "gain_db": gain, "pan": pan})
+            if track in DRIFT:
+                song["tracks"][-1]["pan_automation"] = drift(0, *DRIFT[track])
+        bus = {"id": f"{name}-bus", "name": f"{name.capitalize()} group", "output": "master", "trim_db": part["trim"],
+               "gain_db": part["gain"], "inserts": role_inserts(project, name, part["role"])}
+        if part["send"] is not None:
+            bus["sends"] = [{"bus": "space", "level_db": part["send"]}]
+        if name in DRIFT:
+            bus["pan_automation"] = drift(0, *DRIFT[name])
+        buses.append(bus)
     reverb = edit.plugin_spec(project, "Surge XT Effects", parameters=[
         {"id": 887087884, "value": 0.3666667}, {"id": 720135347, "value": 1.0}, {"id": 720135340, "value": 0.55}])
-    song["buses"].insert(0, {"id": "space", "name": "Shared reverb", "output": "master",
-                             "gain_db": faders.get("space", 0), "inserts": [{"id": "reverb", **reverb}]})
+    song["buses"] = [*buses, {"id": "space", "name": "Shared reverb", "output": "master", "gain_db": REVERB_GAIN,
+                              "inserts": [{"id": "reverb", **reverb}]}, master]
     song, _ = pulse.arrange(song, FORM, project.head["revision"])
     master = song["buses"][-1]
-    master["trim_db"] = faders.get("master", 0)
-    master["gain_db"] = -1
+    master["trim_db"], master["gain_db"] = 1, -1
     master["inserts"] = [{"id": "glue", **edit.airwindows_spec(project, "ButterComp2", {"compress": 0.25})},
                          {"id": "limiter", **edit.airwindows_spec(project, "ADClip8", {"boost": 0.2})}]
     master["gain_automation"] = [{"tick": 0, "value": 0}, {"tick": 38 * BAR, "value": 0},
@@ -158,7 +171,6 @@ def build(folder: Path, uhe: Path, surge: Path, strip: bool = True, levels: dict
 
 
 if __name__ == "__main__":
-    arguments = [a for a in sys.argv[1:] if a != "--no-strip"]
-    if len(arguments) != 3:
+    if len(sys.argv) != 4:
         sys.exit(__doc__)
-    print(json.dumps({"created": str(build(*map(Path, arguments), strip="--no-strip" not in sys.argv).root)}))
+    print(f"Created {build(*map(Path, sys.argv[1:])).root}")

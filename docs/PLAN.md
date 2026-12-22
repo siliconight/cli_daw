@@ -95,6 +95,7 @@ patterns that clips refer to, so repeats share one source and edits stay local.
 | 3.4 | Performance: phrasing, velocity, groove, controllers by instrument family | Expressive version preferred to rigid at matched loudness |
 | 3.5 | Free studio pack: every mandatory role certified | Each role has a patch rated 4/5 or better; synth roles have 3 or more patches |
 | 3.5a | Channel strip on every synth track: smooth compressor, tube preamp, broad EQ, then a de-esser or limiter where needed, with starting settings for each role; light color on the master | Preferred to the dry version at matched loudness; no added clipping; each stage can be turned off |
+| 3.5b | Standard production: two or three layered synths per main part, a separate EQ space for each role, width and movement on pads and leads; optional pumping | Preferred at matched loudness; bass and kick stay centered; still works in mono |
 | 3.6 | Sound search: tags, measured features, ranking, negative traits | Stable ranking; no invented sounds; missing roles reported honestly |
 | 3.7 | Symbolic originality check | Transposed and tempo-changed copies caught; shared generic chords not flagged |
 | 3.8 | Ambient and one contrasting template; schema-only planner fixture | Guided `daw compose` works with no AI model |
@@ -116,7 +117,9 @@ limiting. The overall tone moved only about 2 dB in any band. Choosing sounds wi
 harmonics changed the tone more than the strip did, so both matter.
 
 **Decision, 2026-12-22:** the project owner compared both at equal loudness and preferred the
-driven version (one listener, not blind). The strip settings in `examples/undertow.py` are
+driven version (one listener, not blind). They also asked for layering, bolder EQ, width and
+movement on every song (3.5b). Recipes for each role are in `src/cli_daw/production.py`. Pumping
+stays optional; `daw pump` does it with volume automation, so it needs no plugin. The strip settings in `examples/undertow.py` are
 the starting point for each role in 3.5a, and composed songs use a driven strip by default.
 
 ## Phase 4: production quality
@@ -201,3 +204,4 @@ provisional, until they happen.
 | 3. Composition and sounds | Not started | |
 | 4. Production quality | Not started | |
 | 5. Plain language and release | Not started | |
+| FX route for games and film | Proposed, waiting for review | [fx-plan.md](fx-plan.md) |

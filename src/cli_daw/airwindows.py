@@ -26,6 +26,9 @@ EFFECTS: dict[str, dict[str, float]] = {
                    "high-reso": 0.5, "low-freq": 0.5, "low": 0.5, "low-reso": 0.5, "mix": 1.0},
     "DeEss": {"intensity": 0.2, "limit": 0.5, "frequency": 0.5},
     "BlockParty": {"pound": 0.1, "mix": 1.0},
+    "BiquadHiLo": {"highpass": 0.0, "lowpass": 0.0},  # 0 is off
+    "StereoChorus": {"speed": 0.3, "depth": 0.3},
+    "Wider": {"width": 0.5, "center": 0.5, "mix": 1.0},  # 0.5 leaves the width alone
     "ADClip8": {"boost": 0.0, "ceiling": 0.883, "mode": 0.0},  # boost covers 0 to 18 dB
 }
 
