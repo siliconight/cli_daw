@@ -1,6 +1,8 @@
 # Phase 2 evidence
 
-**Gate: open.** Every automated check passes. Waiting for a person to listen to "Midnight".
+**Gate: closed.** Every automated check passes, and the project owner listened to "Midnight"
+on 2026-12-22 and said that it holds together. One listener, no scores, not blind. The
+file was `midnight-phase-2.wav`, SHA-256 starting `fd9c3e27a712a7ae`.
 
 Recorded 2026-12-22 on Windows 10 Pro 10.0.19045, Ryzen 7 3700X, 16 GB RAM. Reproduce with
 `python scripts/dev.py all`. Tests in `tests/integration` need Surge XT and sfizz; CI skips them.
@@ -17,7 +19,7 @@ every note. Six Surge XT instruments and one audio track share a Surge reverb.
 | Stems add up to the mix, residual at or below -90 dBFS | Pass, -167 dBFS |
 | Peak level of the master | -5.6 dBFS, nothing clipped |
 | Export time with 8 stems | About 25 s for 3 minutes of audio |
-| A person finds it musically valid | **Pending** |
+| A person finds it musically valid | Pass, one listener |
 
 ## Results
 

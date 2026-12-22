@@ -6,8 +6,7 @@ The TDD stays the authority on requirements; this file is the authority on seque
 and status.
 
 **Status:** Phase 1 is done, provisionally: it still needs a check on a clean Windows
-machine. Phase 2 is built and its automated checks pass. Left: listening to the gate
-piece (2.8).
+machine. Phase 2 is done. Next: Phase 3.
 
 ## Approach
 
@@ -181,7 +180,7 @@ provisional, until they happen.
 | Phase | Status | Evidence |
 |---|---|---|
 | 1. Real instrument proof | Done, provisional (clean machine check left) | [phase-1.md](evidence/phase-1.md) |
-| 2. Multitrack foundation | In progress (listening check left) | [phase-2.md](evidence/phase-2.md) |
+| 2. Multitrack foundation | Done | [phase-2.md](evidence/phase-2.md) |
 | 3. Composition and sounds | Not started | |
 | 4. Production quality | Not started | |
 | 5. Plain language and release | Not started | |

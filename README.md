@@ -4,7 +4,7 @@ A command-line recording studio for Windows. The goal: describe a piece of music
 plain language and get a real, editable multitrack project, performed by real VST3
 instruments and exported as a master, mix, stems and MIDI.
 
-**Status: Phase 2 of 5, in development.** Today it can install the free Surge XT synth,
+**Status: Phase 2 of 5 done, in development.** Today it can install the free Surge XT synth,
 build a multitrack song with effects and a mixer, and export the master, stems and MIDI. There is no
 installer yet. See the [execution plan](docs/PLAN.md) for progress.
 
