@@ -22,6 +22,7 @@ PANS = {"pad": (-0.35, 0.35, 0), "texture": (0, 0.2), "keys": (-0.4, 0.4), "lead
         "bass": (0, 0, 0), "kick": (0, 0), "snare": (0.04, 0), "hat": (-0.2,), "perc": (0.35,)}
 SENDS = {"pad": -9, "texture": -5, "keys": -9, "lead": -8, "counter": -6, "snare": -13, "hat": -19, "perc": -10}
 ENTRY = {"lead": (0, 0.5, 0.85), "kick": (0, 0.7), "snare": (0, 0.6)}  # energy a section needs for each layer
+LAYER_DROP = (0, 3, 4)  # how far the second and third layers sit under the first, in dB
 ATTEMPTS = 6
 
 
@@ -254,7 +255,7 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
         for i, sound in enumerate(layers):
             measured, drum = sound["m"], part in compose.DRUMS
             # Every layer reaches the strip at a similar level, so the strip is driven the same way each time.
-            gain = (-4 - measured["peak"] if drum else -21 - measured["lufs"]) - (0, 3, 4)[i]
+            gain = (-4 - measured["peak"] if drum else -21 - measured["lufs"]) - LAYER_DROP[i]
             # Sounds are measured at velocity 100. Real instruments lose far more level than synths when played softly.
             gain += max(-3.0, min(12.0, softer * measured["velocity"]))
             track = {"id": f"{part}-{i + 1}", "name": f"{part}: {sound['name']}"[:200], "type": "instrument",
@@ -297,6 +298,7 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
     song["composition"] = {"schema_version": 1, "spec": spec, "plan": plan_of(score, chosen), "originality": report}
     if balance:
         say("Balancing the levels.")
+        _even(project, song, score)
         _balance(project, song, score)
     project.commit(song, f"Compose {spec['title']}")
     originality.remember(song["project_id"], song["name"], lead_melodies(song))
@@ -360,6 +362,27 @@ def _listen(project: Project, short: Song, *, stems: bool) -> dict[str, Any]:
         if stems:
             return {p.stem.split("-", 1)[1]: meter.read_float(p) for p in (done / "stems").glob("*.wav")}
         return {"master": meter.read_float(done / "master.wav")}
+
+
+def _even(project: Project, song: Song, score: compose.Score) -> None:
+    """Hear every layer by itself, as it is really played, and set it to its place beside the first one."""
+    fullest = max(score.sections, key=lambda s: (s.energy, -s.start))
+    late = max((fullest.enters.get(p, 0) for p in score.parts if fullest.id in score.parts[p]), default=0)
+    short = _excerpt(song, fullest, min(fullest.bars, max(late + 4, 8)))
+    short["buses"] = [{"id": "master", "name": "Master", "gain_db": -24}]
+    short["tracks"] = [{**t, "output": "master", "gain_db": 0, "pan": 0} for t in short["tracks"] if t["clips"]
+                       and t["id"].rpartition("-")[0] not in compose.DRUMS]
+    for t in short["tracks"]:
+        t.pop("pan_automation", None)
+    loud = {k: meter.loudness(v) for k, v in _listen(project, short, stems=True).items()}
+    tracks = {t["id"]: t for t in song["tracks"]}
+    for name, level in loud.items():
+        part, _, number = name.rpartition("-")
+        first = f"{part}-1"
+        if number == "1" or level < -60 or loud.get(first, -99) < -60:
+            continue
+        goal = loud[first] + tracks[first]["gain_db"] - LAYER_DROP[int(number) - 1]
+        tracks[name]["gain_db"] = round(max(-40.0, min(24.0, goal - level)), 1)
 
 
 def _balance(project: Project, song: Song, score: compose.Score) -> None:

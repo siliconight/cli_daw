@@ -150,6 +150,21 @@ def test_balancing_reaches_the_target_levels(studio, tmp_path):
         assert meter.loudness(heard[f"{part}-bus"]) == pytest.approx(levels[part], abs=2.5), part
 
 
+def test_layers_are_levelled_as_they_are_played(studio, tmp_path, monkeypatch):
+    project, _ = assemble.build(tmp_path / "song", dict(WISHES), balance=False)
+    song = copy.deepcopy(project.song)
+    rng = np.random.default_rng(1)
+    noise = rng.normal(0, 0.1, (RATE * 2, 2))
+    # The second pad layer comes out 20 dB weaker than the first, whatever was measured before.
+    monkeypatch.setattr(assemble, "_listen", lambda project, short, stems: {
+        t["id"]: noise * (0.1 if t["id"] == "pad-2" else 1) for t in short["tracks"]})
+    assemble._even(project, song, compose.write(song["composition"]["spec"]))
+    gain = {t["id"]: t["gain_db"] for t in song["tracks"]}
+    before = {t["id"]: t["gain_db"] for t in project.song["tracks"]}
+    assert gain["pad-1"] == before["pad-1"] and gain["pad-2"] == pytest.approx(gain["pad-1"] - 3 + 20, abs=0.2)
+    assert gain["pad-3"] == pytest.approx(gain["pad-1"] - 4, abs=0.2) and gain["kick-2"] == before["kick-2"]
+
+
 @pytest.mark.parametrize("layer", ["drums", "melody", "bass"])
 def test_changing_one_layer_leaves_the_rest(studio, tmp_path, layer):
     project, _ = assemble.build(tmp_path / "song", dict(WISHES), balance=False)

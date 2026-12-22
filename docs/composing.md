@@ -2,7 +2,8 @@
 
 Describe a song in plain words and get a finished project: notes, sounds, mix and arrangement.
 No AI model is involved. The full settings are saved in the project, and the same settings with the
-same installed sounds always give the same song.
+same installed sounds always give the same notes, instruments and mix. Many Surge XT presets play
+slightly differently each time by design, so two exports of a song that uses one are not identical.
 
 ```powershell
 daw presets scan "C:\ProgramData\Surge XT\patches_factory"
