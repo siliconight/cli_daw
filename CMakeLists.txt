@@ -21,6 +21,7 @@ set(OUT_BIN "${CMAKE_BINARY_DIR}/bin")
 include(cmake/vst3sdk.cmake)
 
 add_library(daw_engine STATIC
+    engine/src/mixer.cpp
     engine/src/plugin_host.cpp
     engine/src/render.cpp
     engine/src/timeline.cpp

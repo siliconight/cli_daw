@@ -1,0 +1,1273 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://github.com/siliconight/cli_daw/src/cli_daw/schemas/project.schema.json",
+ "title": "CLI DAW song, format 1",
+ "description": "Ticks count from the start of the song. Bars count from 1. Frames are samples per channel.",
+ "type": "object",
+ "required": [
+  "schema_version",
+  "project_id",
+  "name",
+  "sample_rate",
+  "timebase",
+  "tempo_map",
+  "meter_map",
+  "length_ticks",
+  "tail",
+  "tracks",
+  "buses"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "schema_version": {
+   "const": 1
+  },
+  "project_id": {
+   "type": "string",
+   "pattern": "^[0-9a-f-]{36}$"
+  },
+  "name": {
+   "type": "string",
+   "maxLength": 200
+  },
+  "seed": {
+   "type": "integer",
+   "minimum": 0,
+   "maximum": 9007199254740992
+  },
+  "sample_rate": {
+   "enum": [
+    44100,
+    48000,
+    88200,
+    96000
+   ]
+  },
+  "timebase": {
+   "type": "object",
+   "required": [
+    "ppq"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "ppq": {
+     "type": "integer",
+     "minimum": 24,
+     "maximum": 32767
+    }
+   }
+  },
+  "tempo_map": {
+   "minItems": 1,
+   "type": "array",
+   "maxItems": 10000,
+   "items": {
+    "type": "object",
+    "required": [
+     "tick",
+     "bpm"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "tick": {
+      "$ref": "#/$defs/tick"
+     },
+     "bpm": {
+      "type": "number",
+      "minimum": 10,
+      "maximum": 1000
+     }
+    }
+   }
+  },
+  "meter_map": {
+   "minItems": 1,
+   "type": "array",
+   "maxItems": 10000,
+   "items": {
+    "type": "object",
+    "required": [
+     "tick",
+     "numerator",
+     "denominator"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "tick": {
+      "$ref": "#/$defs/tick"
+     },
+     "numerator": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 64
+     },
+     "denominator": {
+      "enum": [
+       1,
+       2,
+       4,
+       8,
+       16,
+       32
+      ]
+     }
+    }
+   }
+  },
+  "key": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "maxLength": 40
+  },
+  "length_ticks": {
+   "type": "integer",
+   "minimum": 1,
+   "maximum": 2147483647
+  },
+  "tail": {
+   "oneOf": [
+    {
+     "type": "object",
+     "required": [
+      "policy"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "policy": {
+       "const": "exact"
+      }
+     }
+    },
+    {
+     "type": "object",
+     "required": [
+      "policy",
+      "seconds"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "policy": {
+       "const": "append"
+      },
+      "seconds": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 60
+      }
+     }
+    }
+   ]
+  },
+  "sections": {
+   "type": "array",
+   "maxItems": 1000,
+   "items": {
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "start_bar",
+     "bars"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "$ref": "#/$defs/id"
+     },
+     "name": {
+      "type": "string",
+      "maxLength": 200
+     },
+     "start_bar": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "bars": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "energy": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+     }
+    }
+   }
+  },
+  "patterns": {
+   "type": "object",
+   "maxProperties": 10000,
+   "propertyNames": {
+    "$ref": "#/$defs/id"
+   },
+   "additionalProperties": {
+    "$ref": "#/$defs/pattern"
+   }
+  },
+  "assets": {
+   "type": "object",
+   "maxProperties": 10000,
+   "propertyNames": {
+    "$ref": "#/$defs/id"
+   },
+   "additionalProperties": {
+    "$ref": "#/$defs/asset"
+   }
+  },
+  "tracks": {
+   "type": "array",
+   "maxItems": 128,
+   "items": {
+    "$ref": "#/$defs/track"
+   }
+  },
+  "buses": {
+   "minItems": 1,
+   "type": "array",
+   "maxItems": 64,
+   "items": {
+    "$ref": "#/$defs/bus"
+   }
+  },
+  "loops": {
+   "type": "array",
+   "maxItems": 1000,
+   "items": {
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "start_tick",
+     "end_tick",
+     "repetitions",
+     "tail"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "$ref": "#/$defs/id"
+     },
+     "name": {
+      "type": "string",
+      "maxLength": 200
+     },
+     "start_tick": {
+      "$ref": "#/$defs/tick"
+     },
+     "end_tick": {
+      "description": "Not included in the loop",
+      "$ref": "#/$defs/tick"
+     },
+     "repetitions": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000
+     },
+     "tail": {
+      "const": "exact"
+     }
+    }
+   }
+  },
+  "arrangement": {
+   "oneOf": [
+    {
+     "type": "null"
+    },
+    {
+     "$ref": "#/$defs/arrangement"
+    }
+   ]
+  },
+  "locks": {
+   "uniqueItems": true,
+   "type": "array",
+   "maxItems": 10000,
+   "items": {
+    "$ref": "#/$defs/id"
+   }
+  }
+ },
+ "$defs": {
+  "id": {
+   "type": "string",
+   "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+  },
+  "tick": {
+   "type": "integer",
+   "minimum": 0,
+   "maximum": 2147483647
+  },
+  "db": {
+   "type": "number",
+   "minimum": -144,
+   "maximum": 24
+  },
+  "parameter": {
+   "type": "integer",
+   "minimum": 0,
+   "maximum": 4294967295
+  },
+  "origin": {
+   "type": "object",
+   "required": [
+    "category"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "category": {
+     "enum": [
+      "generated",
+      "user-authored",
+      "approved-library",
+      "authorized-import",
+      "reference-only",
+      "unknown"
+     ]
+    },
+    "source": {
+     "type": "string",
+     "maxLength": 200
+    },
+    "license": {
+     "type": "string",
+     "maxLength": 200
+    },
+    "parent": {
+     "type": "string",
+     "maxLength": 200
+    },
+    "created_by": {
+     "type": "string",
+     "maxLength": 200
+    }
+   }
+  },
+  "state": {
+   "type": "object",
+   "required": [
+    "file",
+    "sha256",
+    "kind",
+    "origin"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "file": {
+     "type": "string",
+     "maxLength": 200
+    },
+    "sha256": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$"
+    },
+    "kind": {
+     "enum": [
+      "vstpreset",
+      "component"
+     ]
+    },
+    "name": {
+     "type": "string",
+     "maxLength": 200
+    },
+    "origin": {
+     "$ref": "#/$defs/origin"
+    }
+   }
+  },
+  "insert": {
+   "type": "object",
+   "required": [
+    "id",
+    "plugin"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "id": {
+     "$ref": "#/$defs/id"
+    },
+    "bypass": {
+     "type": "boolean"
+    },
+    "plugin": {
+     "type": "object",
+     "required": [
+      "class_id",
+      "name"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "class_id": {
+       "type": "string",
+       "pattern": "^[0-9A-Fa-f]{32}$"
+      },
+      "name": {
+       "type": "string",
+       "maxLength": 200
+      },
+      "vendor": {
+       "type": "string",
+       "maxLength": 200
+      },
+      "version": {
+       "type": "string",
+       "maxLength": 200
+      }
+     }
+    },
+    "state": {
+     "$ref": "#/$defs/state"
+    },
+    "parameters": {
+     "type": "array",
+     "maxItems": 5000,
+     "items": {
+      "type": "object",
+      "required": [
+       "id",
+       "value"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "id": {
+        "$ref": "#/$defs/parameter"
+       },
+       "value": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       }
+      }
+     }
+    },
+    "automation": {
+     "type": "array",
+     "maxItems": 256,
+     "items": {
+      "type": "object",
+      "required": [
+       "id",
+       "points"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "id": {
+        "$ref": "#/$defs/parameter"
+       },
+       "points": {
+        "type": "array",
+        "maxItems": 10000,
+        "items": {
+         "type": "object",
+         "required": [
+          "tick",
+          "value"
+         ],
+         "additionalProperties": false,
+         "properties": {
+          "tick": {
+           "$ref": "#/$defs/tick"
+          },
+          "value": {
+           "type": "number",
+           "minimum": 0,
+           "maximum": 1
+          },
+          "step": {
+           "type": "boolean"
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "instrument": {
+   "type": "object",
+   "required": [
+    "plugin"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "plugin": {
+     "type": "object",
+     "required": [
+      "class_id",
+      "name"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "class_id": {
+       "type": "string",
+       "pattern": "^[0-9A-Fa-f]{32}$"
+      },
+      "name": {
+       "type": "string",
+       "maxLength": 200
+      },
+      "vendor": {
+       "type": "string",
+       "maxLength": 200
+      },
+      "version": {
+       "type": "string",
+       "maxLength": 200
+      }
+     }
+    },
+    "state": {
+     "$ref": "#/$defs/state"
+    },
+    "parameters": {
+     "type": "array",
+     "maxItems": 5000,
+     "items": {
+      "type": "object",
+      "required": [
+       "id",
+       "value"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "id": {
+        "$ref": "#/$defs/parameter"
+       },
+       "value": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       }
+      }
+     }
+    },
+    "automation": {
+     "type": "array",
+     "maxItems": 256,
+     "items": {
+      "type": "object",
+      "required": [
+       "id",
+       "points"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "id": {
+        "$ref": "#/$defs/parameter"
+       },
+       "points": {
+        "type": "array",
+        "maxItems": 10000,
+        "items": {
+         "type": "object",
+         "required": [
+          "tick",
+          "value"
+         ],
+         "additionalProperties": false,
+         "properties": {
+          "tick": {
+           "$ref": "#/$defs/tick"
+          },
+          "value": {
+           "type": "number",
+           "minimum": 0,
+           "maximum": 1
+          },
+          "step": {
+           "type": "boolean"
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "send": {
+   "type": "object",
+   "required": [
+    "bus",
+    "level_db"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "bus": {
+     "$ref": "#/$defs/id"
+    },
+    "level_db": {
+     "$ref": "#/$defs/db"
+    },
+    "position": {
+     "enum": [
+      "post_fader",
+      "pre_fader"
+     ]
+    }
+   }
+  },
+  "pattern": {
+   "type": "object",
+   "required": [
+    "length_ticks",
+    "notes",
+    "origin"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "name": {
+     "type": "string",
+     "maxLength": 200
+    },
+    "length_ticks": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 2147483647
+    },
+    "notes": {
+     "type": "array",
+     "maxItems": 200000,
+     "items": {
+      "type": "object",
+      "required": [
+       "tick",
+       "duration",
+       "pitch",
+       "velocity"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "tick": {
+        "$ref": "#/$defs/tick"
+       },
+       "duration": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 2147483647
+       },
+       "pitch": {
+        "$ref": "#/$defs/midi"
+       },
+       "velocity": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 127
+       },
+       "channel": {
+        "$ref": "#/$defs/channel"
+       }
+      }
+     }
+    },
+    "controllers": {
+     "type": "array",
+     "maxItems": 200000,
+     "items": {
+      "type": "object",
+      "required": [
+       "tick",
+       "number",
+       "value"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "tick": {
+        "$ref": "#/$defs/tick"
+       },
+       "number": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 129,
+        "description": "128 is aftertouch and 129 is pitch bend"
+       },
+       "value": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       },
+       "channel": {
+        "$ref": "#/$defs/channel"
+       }
+      }
+     }
+    },
+    "origin": {
+     "$ref": "#/$defs/origin"
+    }
+   }
+  },
+  "midi": {
+   "type": "integer",
+   "minimum": 0,
+   "maximum": 127
+  },
+  "channel": {
+   "type": "integer",
+   "minimum": 1,
+   "maximum": 16
+  },
+  "asset": {
+   "type": "object",
+   "required": [
+    "file",
+    "sha256",
+    "frames",
+    "sample_rate",
+    "channels",
+    "origin"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "file": {
+     "type": "string",
+     "maxLength": 200
+    },
+    "sha256": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$"
+    },
+    "name": {
+     "type": "string",
+     "maxLength": 200
+    },
+    "frames": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 1099511627776
+    },
+    "sample_rate": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "channels": {
+     "enum": [
+      1,
+      2
+     ]
+    },
+    "origin": {
+     "$ref": "#/$defs/origin"
+    }
+   }
+  },
+  "note_clip": {
+   "type": "object",
+   "required": [
+    "id",
+    "start_tick",
+    "length_ticks",
+    "pattern"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "id": {
+     "$ref": "#/$defs/id"
+    },
+    "start_tick": {
+     "$ref": "#/$defs/tick"
+    },
+    "length_ticks": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 2147483647,
+     "description": "A shorter pattern repeats to fill it"
+    },
+    "pattern": {
+     "$ref": "#/$defs/id"
+    },
+    "offset_ticks": {
+     "$ref": "#/$defs/tick"
+    },
+    "transpose": {
+     "type": "integer",
+     "minimum": -127,
+     "maximum": 127
+    }
+   }
+  },
+  "audio_clip": {
+   "type": "object",
+   "required": [
+    "id",
+    "start_tick",
+    "asset",
+    "frames"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "id": {
+     "$ref": "#/$defs/id"
+    },
+    "start_tick": {
+     "$ref": "#/$defs/tick"
+    },
+    "asset": {
+     "$ref": "#/$defs/id"
+    },
+    "offset_frames": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 1099511627776
+    },
+    "frames": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 1099511627776
+    },
+    "gain_db": {
+     "$ref": "#/$defs/db"
+    },
+    "fade_in_frames": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 1099511627776
+    },
+    "fade_out_frames": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 1099511627776
+    }
+   }
+  },
+  "track": {
+   "oneOf": [
+    {
+     "type": "object",
+     "required": [
+      "id",
+      "name",
+      "type",
+      "instrument",
+      "clips",
+      "output"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "id": {
+       "$ref": "#/$defs/id"
+      },
+      "name": {
+       "type": "string",
+       "maxLength": 200
+      },
+      "type": {
+       "const": "instrument"
+      },
+      "instrument": {
+       "$ref": "#/$defs/instrument"
+      },
+      "clips": {
+       "type": "array",
+       "maxItems": 10000,
+       "items": {
+        "$ref": "#/$defs/note_clip"
+       }
+      },
+      "solo": {
+       "type": "boolean"
+      },
+      "output": {
+       "$ref": "#/$defs/id"
+      },
+      "gain_db": {
+       "$ref": "#/$defs/db"
+      },
+      "pan": {
+       "type": "number",
+       "minimum": -1,
+       "maximum": 1
+      },
+      "mute": {
+       "type": "boolean"
+      },
+      "trim_db": {
+       "$ref": "#/$defs/db"
+      },
+      "inserts": {
+       "type": "array",
+       "maxItems": 32,
+       "items": {
+        "$ref": "#/$defs/insert"
+       }
+      },
+      "sends": {
+       "type": "array",
+       "maxItems": 32,
+       "items": {
+        "$ref": "#/$defs/send"
+       }
+      },
+      "gain_automation": {
+       "description": "dB added to gain_db over time",
+       "type": "array",
+       "maxItems": 10000,
+       "items": {
+        "type": "object",
+        "required": [
+         "tick",
+         "value"
+        ],
+        "additionalProperties": false,
+        "properties": {
+         "tick": {
+          "$ref": "#/$defs/tick"
+         },
+         "value": {
+          "type": "number",
+          "minimum": -144,
+          "maximum": 24
+         },
+         "step": {
+          "type": "boolean"
+         }
+        }
+       }
+      },
+      "pan_automation": {
+       "description": "Replaces pan",
+       "type": "array",
+       "maxItems": 10000,
+       "items": {
+        "type": "object",
+        "required": [
+         "tick",
+         "value"
+        ],
+        "additionalProperties": false,
+        "properties": {
+         "tick": {
+          "$ref": "#/$defs/tick"
+         },
+         "value": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1
+         },
+         "step": {
+          "type": "boolean"
+         }
+        }
+       }
+      }
+     }
+    },
+    {
+     "type": "object",
+     "required": [
+      "id",
+      "name",
+      "type",
+      "clips",
+      "output"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "id": {
+       "$ref": "#/$defs/id"
+      },
+      "name": {
+       "type": "string",
+       "maxLength": 200
+      },
+      "type": {
+       "const": "audio"
+      },
+      "clips": {
+       "type": "array",
+       "maxItems": 10000,
+       "items": {
+        "$ref": "#/$defs/audio_clip"
+       }
+      },
+      "solo": {
+       "type": "boolean"
+      },
+      "output": {
+       "$ref": "#/$defs/id"
+      },
+      "gain_db": {
+       "$ref": "#/$defs/db"
+      },
+      "pan": {
+       "type": "number",
+       "minimum": -1,
+       "maximum": 1
+      },
+      "mute": {
+       "type": "boolean"
+      },
+      "trim_db": {
+       "$ref": "#/$defs/db"
+      },
+      "inserts": {
+       "type": "array",
+       "maxItems": 32,
+       "items": {
+        "$ref": "#/$defs/insert"
+       }
+      },
+      "sends": {
+       "type": "array",
+       "maxItems": 32,
+       "items": {
+        "$ref": "#/$defs/send"
+       }
+      },
+      "gain_automation": {
+       "description": "dB added to gain_db over time",
+       "type": "array",
+       "maxItems": 10000,
+       "items": {
+        "type": "object",
+        "required": [
+         "tick",
+         "value"
+        ],
+        "additionalProperties": false,
+        "properties": {
+         "tick": {
+          "$ref": "#/$defs/tick"
+         },
+         "value": {
+          "type": "number",
+          "minimum": -144,
+          "maximum": 24
+         },
+         "step": {
+          "type": "boolean"
+         }
+        }
+       }
+      },
+      "pan_automation": {
+       "description": "Replaces pan",
+       "type": "array",
+       "maxItems": 10000,
+       "items": {
+        "type": "object",
+        "required": [
+         "tick",
+         "value"
+        ],
+        "additionalProperties": false,
+        "properties": {
+         "tick": {
+          "$ref": "#/$defs/tick"
+         },
+         "value": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1
+         },
+         "step": {
+          "type": "boolean"
+         }
+        }
+       }
+      }
+     }
+    }
+   ]
+  },
+  "bus": {
+   "type": "object",
+   "required": [
+    "id",
+    "name"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "id": {
+     "$ref": "#/$defs/id"
+    },
+    "name": {
+     "type": "string",
+     "maxLength": 200
+    },
+    "output": {
+     "$ref": "#/$defs/id"
+    },
+    "gain_db": {
+     "$ref": "#/$defs/db"
+    },
+    "pan": {
+     "type": "number",
+     "minimum": -1,
+     "maximum": 1
+    },
+    "mute": {
+     "type": "boolean"
+    },
+    "trim_db": {
+     "$ref": "#/$defs/db"
+    },
+    "inserts": {
+     "type": "array",
+     "maxItems": 32,
+     "items": {
+      "$ref": "#/$defs/insert"
+     }
+    },
+    "sends": {
+     "type": "array",
+     "maxItems": 32,
+     "items": {
+      "$ref": "#/$defs/send"
+     }
+    },
+    "gain_automation": {
+     "description": "dB added to gain_db over time",
+     "type": "array",
+     "maxItems": 10000,
+     "items": {
+      "type": "object",
+      "required": [
+       "tick",
+       "value"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "tick": {
+        "$ref": "#/$defs/tick"
+       },
+       "value": {
+        "type": "number",
+        "minimum": -144,
+        "maximum": 24
+       },
+       "step": {
+        "type": "boolean"
+       }
+      }
+     }
+    },
+    "pan_automation": {
+     "description": "Replaces pan",
+     "type": "array",
+     "maxItems": 10000,
+     "items": {
+      "type": "object",
+      "required": [
+       "tick",
+       "value"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "tick": {
+        "$ref": "#/$defs/tick"
+       },
+       "value": {
+        "type": "number",
+        "minimum": -1,
+        "maximum": 1
+       },
+       "step": {
+        "type": "boolean"
+       }
+      }
+     }
+    }
+   }
+  },
+  "arrangement": {
+   "type": "object",
+   "required": [
+    "schema_version",
+    "sections"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "schema_version": {
+     "const": 1
+    },
+    "base_revision": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "target_bars": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "seed": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "sections": {
+     "minItems": 1,
+     "type": "array",
+     "maxItems": 1000,
+     "items": {
+      "type": "object",
+      "required": [
+       "id",
+       "name",
+       "bars",
+       "layers"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "id": {
+        "$ref": "#/$defs/id"
+       },
+       "name": {
+        "type": "string",
+        "maxLength": 200
+       },
+       "bars": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 10000
+       },
+       "energy": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       },
+       "layers": {
+        "type": "array",
+        "maxItems": 1000,
+        "items": {
+         "type": "object",
+         "required": [
+          "track",
+          "pattern"
+         ],
+         "additionalProperties": false,
+         "properties": {
+          "track": {
+           "$ref": "#/$defs/id"
+          },
+          "pattern": {
+           "$ref": "#/$defs/id"
+          },
+          "enter_bar": {
+           "type": "integer",
+           "minimum": 1
+          },
+          "exit_bar": {
+           "type": "integer",
+           "minimum": 1,
+           "description": "Last bar played, counted within the section"
+          },
+          "transpose": {
+           "type": "integer",
+           "minimum": -127,
+           "maximum": 127
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

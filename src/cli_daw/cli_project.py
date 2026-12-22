@@ -1,0 +1,442 @@
+"""Commands that work on projects."""
+
+from __future__ import annotations
+
+import argparse
+import copy
+import math
+from pathlib import Path
+from typing import Any
+
+from . import bounce, edit, pulse
+from .errors import DawError
+from .project import Project, edited_outside, read_json
+from .render_test import parse_parameters
+from .song import MASTER, PLAYABLE, find, new_id
+from .timeline import Timeline
+
+GRIDS = {"1/4": 1, "1/8": 2, "1/16": 4, "1/32": 8, "1/8t": 3, "1/16t": 6}
+
+
+def number(text: str) -> float:
+    value = float(text)
+    if not math.isfinite(value):
+        raise ValueError
+    return value
+
+
+def saved(project: Project, song: dict[str, Any], action: str, **extra: Any) -> tuple[dict[str, Any], list[str]]:
+    revision = project.commit(song, action)
+    return {"revision": revision, "action": action, **extra}, [f"{action}. Saved as version {revision}."]
+
+
+def cmd_init(args: argparse.Namespace) -> Any:
+    root = Path(args.project)
+    if args.source:
+        song = read_json(Path(args.source))
+        if not isinstance(song, dict):
+            raise DawError("project_invalid", "The song file must contain a JSON object.")
+        song.pop("saved", None)
+        song = {**edit.new_song(root.name), **song}
+        song["project_id"] = edit.new_song("")["project_id"]
+    else:
+        song = edit.new_song(args.name or root.name, bpm=args.bpm, meter=args.meter, bars=args.bars, rate=args.rate,
+                             key=args.key)
+    project = Project.create(root, song)
+    return {"project": str(project.root), "revision": 1}, [f"Created {project.root}"]
+
+
+def cmd_inspect(args: argparse.Namespace) -> Any:
+    project = Project.open(Path(args.project))
+    song, clock = project.song, Timeline(project.song)
+    seconds = clock.sample(song["length_ticks"]) / song["sample_rate"]
+    lines = [f"{song['name']}, version {project.head['revision']}",
+             f"{clock.bar(song['length_ticks']) - 1:g} bars, {int(seconds // 60)}:{seconds % 60:06.3f}, "
+             f"{song['tempo_map'][0]['bpm']:g} BPM, {song['meter_map'][0]['numerator']}/{song['meter_map'][0]['denominator']}"
+             + (f", {song['key']}" if song.get("key") else "")]
+    for s in song.get("sections", []):
+        lines.append(f"  Bars {s['start_bar']} to {s['start_bar'] + s['bars'] - 1}: {s['name']}")
+    for node in [*song["tracks"], *song["buses"]]:
+        state = [f"{node.get('gain_db', 0):g} dB"] + [k for k in ("mute", "solo") if node.get(k)]
+        if node["id"] in song.get("locks", []):
+            state.append("locked")
+        lines.append(f"{node['id']}: {node['name']} ({', '.join(state)})" + (f" -> {node['output']}" if "output" in node else ""))
+        if "instrument" in node:
+            sound = node["instrument"].get("state", {}).get("name")
+            lines.append(f"  Plays {node['instrument']['plugin']['name']}" + (f", {sound}" if sound else ""))
+        for i in node.get("inserts", []):
+            lines.append(f"  Effect {i['id']}: {i['plugin']['name']}" + (" (bypassed)" if i.get("bypass") else ""))
+        for s in node.get("sends", []):
+            lines.append(f"  Sends to {s['bus']} at {s['level_db']:g} dB")
+        for c in node.get("clips", []):
+            lines.append(f"  Clip {c['id']} at bar {clock.bar(c['start_tick']):g}")
+    for loop in song.get("loops", []):
+        lines.append(f"Loop {loop['id']}: bars {clock.bar(loop['start_tick']):g} to {clock.bar(loop['end_tick']) - 1:g}")
+    return {**project.head, "seconds": seconds, "song": song}, lines
+
+
+def cmd_validate(args: argparse.Namespace) -> Any:
+    """Check the project and its files. Loads no plugins."""
+    project = Project.open(Path(args.project))
+    for name, digest in project.files().items():
+        project.checked(name, digest)
+    return {**project.head, "files_checked": len(project.files())}, [
+        f"The project is valid. {len(project.files())} files match."]
+
+
+def cmd_apply(args: argparse.Namespace) -> Any:
+    project = Project.open(Path(args.project))
+    song = edited_outside(Path(args.song))
+    return saved(project, song, f"Apply {Path(args.song).name}")
+
+
+def cmd_set(args: argparse.Namespace) -> Any:
+    project = Project.open(Path(args.project))
+    song = copy.deepcopy(project.song)
+    bars = Timeline(song).bar(song["length_ticks"]) - 1
+    if args.bpm is not None:
+        if len(song["tempo_map"]) > 1:
+            raise DawError("project_invalid", "The song has several tempos.", "Edit them with 'daw apply'.")
+        song["tempo_map"][0]["bpm"] = args.bpm
+    if args.bars is not None:
+        song["length_ticks"] = Timeline(song).tick(args.bars + 1)
+        bars = args.bars
+    if args.key is not None:
+        song["key"] = args.key or None
+    if args.tail is not None:
+        song["tail"] = {"policy": "append", "seconds": args.tail} if args.tail else {"policy": "exact"}
+    return saved(project, song, f"Change song settings ({bars:g} bars)")
+
+
+def cmd_track(args: argparse.Namespace) -> Any:
+    project = Project.open(Path(args.project))
+    song = copy.deepcopy(project.song)
+    if args.action == "add":
+        track: dict[str, Any] = {"id": new_id(song, args.id), "name": args.name or args.id, "clips": [], "output": args.output}
+        if args.audio == bool(args.plugin):
+            raise DawError("project_invalid", "Choose either --plugin NAME or --audio.")
+        track["type"] = "audio" if args.audio else "instrument"
+        if args.plugin:
+            track["instrument"] = plugin_from(project, args)
+        song["tracks"].append(track)
+        return saved(project, song, f"Add track {track['id']}", id=track["id"])
+    track = find(song, args.id, ("tracks",))
+    if args.plugin:
+        track["instrument"] = plugin_from(project, args)
+    elif args.param:
+        changed = {p["id"]: p for p in parse_parameters(args.param)}
+        kept = [p for p in track["instrument"].get("parameters", []) if p["id"] not in changed]
+        track["instrument"]["parameters"] = kept + list(changed.values())
+    apply_mix(track, args)
+    return saved(project, song, f"Change track {args.id}")
+
+
+def plugin_from(project: Project, args: argparse.Namespace) -> dict[str, Any]:
+    return edit.plugin_spec(project, args.plugin, patch=Path(args.patch) if args.patch else None,
+                            state=Path(args.state) if args.state else None, parameters=parse_parameters(args.param or []),
+                            category=args.origin, license=args.license)
+
+
+def apply_mix(node: dict[str, Any], args: argparse.Namespace) -> None:
+    for key, option in (("gain_db", "gain"), ("trim_db", "trim"), ("pan", "pan"), ("mute", "mute"), ("solo", "solo"),
+                        ("output", "output"), ("name", "name")):
+        if getattr(args, option, None) is not None:
+            node[key] = getattr(args, option)
+
+
+def cmd_bus(args: argparse.Namespace) -> Any:
+    project = Project.open(Path(args.project))
+    song = copy.deepcopy(project.song)
+    if args.action == "add":
+        bus = {"id": new_id(song, args.id), "name": args.name or args.id, "output": args.output or MASTER}
+        song["buses"].insert(-1, bus)
+        return saved(project, song, f"Add bus {bus['id']}", id=bus["id"])
+    apply_mix(find(song, args.id, ("buses",)), args)
+    return saved(project, song, f"Change bus {args.id}")
+
+
+def cmd_effect(args: argparse.Namespace) -> Any:
+    project = Project.open(Path(args.project))
+    song = copy.deepcopy(project.song)
+    node = find(song, args.target)
+    spec = plugin_from(project, args)
+    insert = {"id": new_id(song, args.id or f"{args.target}-{spec['plugin']['name']}"), **spec}
+    node.setdefault("inserts", []).append(insert)
+    return saved(project, song, f"Add {spec['plugin']['name']} to {args.target}", id=insert["id"])
+
+
+def cmd_send(args: argparse.Namespace) -> Any:
+    project = Project.open(Path(args.project))
+    song = copy.deepcopy(project.song)
+    edit.set_send(song, args.source, args.bus, None if args.off else args.level, args.pre)
+    return saved(project, song, f"{'Remove' if args.off else 'Set'} the send from {args.source} to {args.bus}")
+
+
+def cmd_clip(args: argparse.Namespace) -> Any:
+    project = Project.open(Path(args.project))
+    song = copy.deepcopy(project.song)
+    track, path = find(song, args.track, ("tracks",)), Path(args.file)
+    start = Timeline(song).tick(args.bar)
+    where = edit.origin(args.origin, path.name, args.license)
+    warnings: list[str] = []
+    if path.suffix.lower() in (".mid", ".midi"):
+        clip, warnings = edit.add_midi(song, track, path, start, where)
+    else:
+        clip = edit.add_audio(project, song, track, path, start, where)
+    result, lines = saved(project, song, f"Add clip {clip['id']}", id=clip["id"], warnings=warnings)
+    return result, lines + [f"Warning: {w}" for w in warnings]
+
+
+def cmd_note(args: argparse.Namespace) -> Any:
+    project = Project.open(Path(args.project))
+    song = copy.deepcopy(project.song)
+    ppq = song["timebase"]["ppq"]
+    beats = getattr(args, "length", None)
+    length = None if beats is None else max(1, round(beats * ppq))
+    if args.action == "add":
+        edit.add_note(song, args.clip, Timeline(song).tick(args.bar), length or ppq, args.pitch, args.velocity)
+        return saved(project, song, f"Add a note to {args.clip}")
+    grid = 0
+    if args.action == "quantize":
+        grid, rest = divmod(ppq, GRIDS[args.grid])
+        if rest:
+            raise DawError("invalid_grid", f"The project's timing is too coarse for {args.grid}.")
+    count = edit.change_notes(song, args.clip, args.action, bars=args.bars, pitch=args.pitch,
+                              semitones=getattr(args, "semitones", 0), grid=grid,
+                              velocity=getattr(args, "velocity", None), length=length)
+    verb = {"transpose": "Transpose", "quantize": "Quantize", "delete": "Delete", "set": "Change"}[args.action]
+    return saved(project, song, f"{verb} {count} notes in {args.clip}", notes=count)
+
+
+def cmd_remove(args: argparse.Namespace) -> Any:
+    project = Project.open(Path(args.project))
+    song = copy.deepcopy(project.song)
+    kind = edit.remove(song, args.id)
+    return saved(project, song, f"Remove {kind} {args.id}")
+
+
+def cmd_automate(args: argparse.Namespace) -> Any:
+    project = Project.open(Path(args.project))
+    song = copy.deepcopy(project.song)
+    points = edit.parse_points(args.points, Timeline(song)) if args.points else []
+    edit.automate(song, args.target, args.control, points)
+    return saved(project, song, f"{'Automate' if points else 'Clear'} {args.control} on {args.target}")
+
+
+def cmd_lock(args: argparse.Namespace) -> Any:
+    project = Project.open(Path(args.project))
+    song = copy.deepcopy(project.song)
+    locks = [i for i in song.get("locks", []) if i != args.id]
+    song["locks"] = locks + ([args.id] if args.command == "lock" else [])
+    return saved(project, song, f"{args.command.capitalize()} {args.id}")
+
+
+def cmd_undo(args: argparse.Namespace) -> Any:
+    project = Project.open(Path(args.project))
+    action = project.undo() if args.command == "undo" else project.redo()
+    word = "Undid" if args.command == "undo" else "Redid"
+    return {**project.head, "action": action}, [f"{word}: {action}. Saved as version {project.head['revision']}."]
+
+
+def cmd_recover(args: argparse.Namespace) -> Any:
+    project = Project(Path(args.project))
+    if args.command == "recover" and args.revision is not None:
+        revision = project.restore(args.revision)
+        return project.head, [f"Restored version {args.revision} as version {revision}."]
+    items = project.history()
+    if not items:
+        raise DawError("project_missing", f"There are no saved versions at {project.root}.", "Check the folder name.")
+    lines = [f"{h['revision']}: " + (f"{h['action']} ({h['created']})" if h["usable"] else f"damaged. {h['problem']}")
+             + (" (current)" if h["current"] else "") for h in items]
+    if args.command == "recover":
+        lines.append("Restore one with --revision NUMBER. Nothing is deleted.")
+    return {"versions": items}, lines
+
+
+def cmd_backup(args: argparse.Namespace) -> Any:
+    target = Project.open(Path(args.project)).backup(Path(args.out))
+    return {"backup": str(target)}, [f"Backed up to {target}. Exports in renders are not included."]
+
+
+def cmd_arrange(args: argparse.Namespace) -> Any:
+    project = Project.open(Path(args.project))
+    song, placed = pulse.arrange(project.song, read_json(Path(args.spec)), project.head["revision"])
+    if args.preview:
+        lines = [f"Bars {p['bars'][0]} to {p['bars'][1]}: {p['clip']}" for p in placed] + ["Nothing was saved."]
+        return {"placed": placed}, lines
+    return saved(project, song, f"Arrange {len(placed)} clips", placed=placed)
+
+
+def cmd_loop(args: argparse.Namespace) -> Any:
+    project = Project.open(Path(args.project))
+    if args.action == "list":
+        loops = [pulse.loop_frames(project.song, i) for i in project.song.get("loops", [])]
+        return {"loops": loops}, [f"{i['id']}: samples {i['start_frame']} to {i['end_frame']}" for i in loops] or ["No loops."]
+    song = copy.deepcopy(project.song)
+    loop = pulse.define_loop(song, args.name, *Timeline(song).span(args.bars), args.repeat)
+    return saved(project, song, f"Define loop {loop['id']}", loop=pulse.loop_frames(song, loop))
+
+
+def cmd_bounce(args: argparse.Namespace) -> Any:
+    project = Project.open(Path(args.project))
+    if args.command == "preview":
+        span, label = bounce.span_of(project.song, args.bars, args.loop)
+        result = bounce.run(project, span=span, label=f"preview-{label}")
+    else:
+        result = bounce.run(project, stems=args.stems, mix=args.mix, with_midi=args.midi, sample_format=args.format)
+    master = result["files"][0]
+    level = "silent" if master["silent"] else f"peak {master['peak_dbfs']:.1f} dBFS"
+    lines = [f"Saved {result['folder']}", f"{result['seconds']:g} seconds, {result['sample_rate']} Hz, {level}",
+             *(f"  {f['file']}" for f in result["files"])]
+    if result["tracks_left_out"]:
+        lines.append(f"Muted or not soloed: {', '.join(result['tracks_left_out'])}")
+    return result, lines + [f"Warning: {w}" for w in result["warnings"]]
+
+
+def cmd_provenance(args: argparse.Namespace) -> Any:
+    items = bounce.provenance(Project.open(Path(args.project)).song)
+    lines = [f"{i['kind']} {i['id']}: {i['category']}" + "".join(f", {i[k]}" for k in ("source", "license") if i.get(k))
+             for i in items]
+    return {"sources": items}, (lines or ["The song has no material yet."]) + [
+        "This lists what was recorded. It is not legal advice."]
+
+
+def add_commands(commands: Any, common: argparse.ArgumentParser) -> None:
+    """Every project command prints lines for people, or its result with --json."""
+    base = argparse.ArgumentParser(add_help=False, parents=[common])
+    base.add_argument("project", help="project folder")
+    rights = argparse.ArgumentParser(add_help=False)
+    rights.add_argument("--origin", choices=sorted(PLAYABLE), help="where the material comes from")
+    rights.add_argument("--license", help="the license or permission you have")
+    plugin = argparse.ArgumentParser(add_help=False, parents=[rights])
+    plugin.add_argument("--patch", help="a Surge XT .fxp patch")
+    plugin.add_argument("--state", help="saved plugin settings (.vstpreset)")
+    plugin.add_argument("--param", action="append", metavar="ID=VALUE")
+    mixer = argparse.ArgumentParser(add_help=False)
+    mixer.add_argument("--gain", type=number, metavar="DB")
+    mixer.add_argument("--trim", type=number, metavar="DB", help="level before the effects")
+    mixer.add_argument("--pan", type=number, help="-1 is left, 1 is right")
+    mixer.add_argument("--mute", action=argparse.BooleanOptionalAction)
+    mixer.add_argument("--name")
+
+    def add(name: str, run: Any, help: str, *parents: Any, group: Any = commands) -> argparse.ArgumentParser:
+        parser = group.add_parser(name, parents=[base, *parents], help=help)
+        parser.set_defaults(project_run=run)
+        return parser
+
+    def group(name: str, help: str) -> Any:
+        return commands.add_parser(name, help=help).add_subparsers(dest="action", required=True)
+
+    p = add("init", cmd_init, "create a project")
+    p.add_argument("--from", dest="source", metavar="FILE", help="start from a song written as JSON")
+    p.add_argument("--name")
+    p.add_argument("--bpm", type=number, default=120)
+    p.add_argument("--meter", default="4/4")
+    p.add_argument("--bars", type=int, default=16)
+    p.add_argument("--rate", type=int, default=48000, choices=[44100, 48000, 88200, 96000])
+    p.add_argument("--key")
+    add("inspect", cmd_inspect, "show what is in a project")
+    add("validate", cmd_validate, "check a project and its files without loading plugins")
+    add("apply", cmd_apply, "save an edited song file as a new version").add_argument("song")
+    p = add("set", cmd_set, "change tempo, length, key or tail")
+    p.add_argument("--bpm", type=number)
+    p.add_argument("--bars", type=int)
+    p.add_argument("--key")
+    p.add_argument("--tail", type=number, metavar="SECONDS", help="extra time after the last bar; 0 ends exactly")
+
+    tracks = group("track", "add or change tracks")
+    p = add("add", cmd_track, "add a track", plugin, group=tracks)
+    p.add_argument("id")
+    p.add_argument("--plugin", help="instrument name or class ID")
+    p.add_argument("--audio", action="store_true", help="a track for recordings")
+    p.add_argument("--name")
+    p.add_argument("--output", default=MASTER)
+    p = add("set", cmd_track, "change a track's level, pan, routing or sound", plugin, mixer, group=tracks)
+    p.add_argument("id")
+    p.add_argument("--plugin")
+    p.add_argument("--solo", action=argparse.BooleanOptionalAction)
+    p.add_argument("--output")
+    buses = group("bus", "add or change buses and returns")
+    p = add("add", cmd_bus, "add a bus", group=buses)
+    p.add_argument("id")
+    p.add_argument("--name")
+    p.add_argument("--output")
+    p = add("set", cmd_bus, "change a bus", mixer, group=buses)
+    p.add_argument("id")
+    p.add_argument("--output")
+    p = add("effect", cmd_effect, "add an effect to a track or bus", plugin)
+    p.add_argument("target")
+    p.add_argument("--plugin", required=True)
+    p.add_argument("--id")
+    p = add("send", cmd_send, "send part of a track to a bus")
+    p.add_argument("source")
+    p.add_argument("bus")
+    p.add_argument("--level", type=number, default=-12, metavar="DB")
+    p.add_argument("--pre", action="store_true", help="take the signal before the fader")
+    p.add_argument("--off", action="store_true", help="remove the send")
+
+    p = add("clip", cmd_clip, "add a MIDI or WAV file to a track", rights)
+    p.add_argument("track")
+    p.add_argument("file")
+    p.add_argument("--bar", type=number, default=1)
+    notes = group("note", "edit notes in a clip")
+    for name, help in (("transpose", "move notes up or down"), ("quantize", "move notes onto the beat"),
+                       ("delete", "delete notes"), ("set", "change velocity or length")):
+        p = add(name, cmd_note, help, group=notes)
+        p.add_argument("clip")
+        p.add_argument("--bars", help="only these bars of the song, like 9:12")
+        p.add_argument("--pitch", type=int, help="only this pitch")
+        if name == "transpose":
+            p.add_argument("--semitones", type=int, required=True)
+        if name == "quantize":
+            p.add_argument("--grid", choices=list(GRIDS), default="1/16")
+        if name == "set":
+            p.add_argument("--velocity", type=int)
+            p.add_argument("--length", type=number, metavar="BEATS")
+    p = add("add", cmd_note, "add a note", group=notes)
+    p.add_argument("clip")
+    p.add_argument("--bar", type=number, required=True, help="position, like 2.5 for halfway through bar 2")
+    p.add_argument("--pitch", type=int, required=True)
+    p.add_argument("--velocity", type=int, default=90)
+    p.add_argument("--length", type=number, default=1, metavar="BEATS")
+    add("remove", cmd_remove, "remove a track, bus, clip, effect or loop").add_argument("id")
+    p = add("automate", cmd_automate, "change a control over time")
+    p.add_argument("target")
+    p.add_argument("control", help="gain (dB added), pan, or a parameter ID")
+    p.add_argument("--points", help="BAR=VALUE,... such as 1=-20,5=0; leave out to clear")
+
+    p = add("arrange", cmd_arrange, "lay patterns out as sections")
+    p.add_argument("--spec", required=True)
+    p.add_argument("--preview", action="store_true", help="show the result without saving")
+    loops = group("loop", "define loops")
+    p = add("define", cmd_loop, "define a loop", group=loops)
+    p.add_argument("name")
+    p.add_argument("--bars", required=True)
+    p.add_argument("--repeat", type=int, default=1)
+    add("list", cmd_loop, "show loops and their exact samples", group=loops)
+
+    add("lock", cmd_lock, "protect a track, clip or pattern from changes").add_argument("id")
+    add("unlock", cmd_lock, "allow changes again").add_argument("id")
+    add("undo", cmd_undo, "undo the last change")
+    add("redo", cmd_undo, "redo what was undone")
+    add("history", cmd_recover, "show saved versions")
+    p = add("recover", cmd_recover, "bring back a saved version")
+    p.add_argument("--revision", type=int)
+    add("backup", cmd_backup, "copy a project to a new folder").add_argument("--out", required=True)
+    add("provenance", cmd_provenance, "show where the material came from")
+    p = add("preview", cmd_bounce, "render only some bars")
+    which = p.add_mutually_exclusive_group(required=True)
+    which.add_argument("--bars", help="such as 9:16")
+    which.add_argument("--loop")
+    p = add("bounce", cmd_bounce, "export the finished song")
+    p.add_argument("--stems", action="store_true", help="also one file per track and return, plus the mix")
+    p.add_argument("--mix", action="store_true", help="also the mix before the master bus")
+    p.add_argument("--midi", action="store_true")
+    p.add_argument("--format", default="pcm24", choices=["pcm24", "float32"], help="format of the master")
+
+
+def run(args: argparse.Namespace, say: Any) -> tuple[Any, int]:
+    result, lines = args.project_run(args)
+    if not args.json:
+        say(*lines)
+    return result, 0

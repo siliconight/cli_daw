@@ -7,10 +7,10 @@ name = "cli-daw"
 version = "0.1.0"
 description = "A command-line recording studio that hosts real VST3 instruments"
 requires-python = ">=3.12"
-dependencies = ["mido==1.3.3"]
+dependencies = ["mido==1.3.3", "numpy==2.5.5", "jsonschema==4.26.0"]
 
 [project.optional-dependencies]
-dev = ["pytest==9.2.0", "pytest-xdist==3.8.0", "numpy==2.5.5", "jsonschema==4.26.0"]
+dev = ["pytest==9.2.0", "pytest-xdist==3.8.0"]
 
 [project.scripts]
 daw = "cli_daw.cli:main"
@@ -19,7 +19,7 @@ daw = "cli_daw.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-cli_daw = ["packs/*.json"]
+cli_daw = ["packs/*.json", "schemas/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

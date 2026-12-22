@@ -9,7 +9,7 @@ import unicodedata
 from pathlib import Path
 from typing import Any
 
-from . import __version__, bootstrap, doctor, render_test
+from . import __version__, bootstrap, cli_project, doctor, render_test
 from .catalog import Catalog, standard_folders
 from .errors import DawError
 
@@ -238,6 +238,7 @@ def build_parser() -> argparse.ArgumentParser:
     render.add_argument("--state", help="start from saved plugin settings")
     render.add_argument("--save-state", help="save the plugin settings to a new file")
     render.set_defaults(run=cmd_render_test)
+    cli_project.add_commands(commands, common)
     return parser
 
 
@@ -247,7 +248,7 @@ def main(argv: list[str] | None = None) -> int:
             stream.reconfigure(encoding="utf-8", errors="replace")
     args = build_parser().parse_args(argv)
     try:
-        result, code = args.run(args)
+        result, code = cli_project.run(args, say) if "project_run" in args else args.run(args)
         output: dict[str, Any] = {"status": "success" if code == 0 else "blocked", "result": result}
     except DawError as e:
         code = e.exit_code

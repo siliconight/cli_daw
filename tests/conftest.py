@@ -9,7 +9,10 @@ import mido
 import numpy as np
 import pytest
 
+from cli_daw import edit
+from cli_daw.catalog import Catalog
 from cli_daw.cli import main
+from cli_daw.project import Project
 
 RATE = 48000
 
@@ -82,3 +85,45 @@ def read_wav(path) -> np.ndarray:
     wide = np.zeros((len(raw), 4), np.uint8)
     wide[:, 1:] = raw
     return (wide.view("<i4")[:, 0] / 2**31).reshape(-1, 2)
+
+
+ORIGIN = {"category": "user-authored", "source": "test"}
+
+
+@pytest.fixture(scope="session")
+def approved(plugins, tmp_path_factory) -> Path:
+    """A plugin list with the well-behaved fixtures approved once for the whole run."""
+    catalog = Catalog(tmp_path_factory.mktemp("catalog") / "catalog.json")
+    for name in ("DawFixtureSynth", "DawFixtureGain", "DawFixtureLatency"):
+        assert catalog.approve(plugins / f"{name}.vst3")["status"] == "ready"
+    return catalog.path
+
+
+@pytest.fixture
+def song(approved, home):
+    """Builds a song of fixture synths. notes: track -> [(tick, duration, pitch, velocity)]."""
+    home.mkdir(exist_ok=True)
+    shutil.copyfile(approved, home / "catalog.json")
+    ids = {c["name"]: c["class_id"] for item in Catalog(approved).plugins.values() for c in item["classes"]}
+
+    def build(notes, *, bars=2, bpm=120, **settings):
+        result = {**edit.new_song("test", bpm=bpm, bars=bars), **settings}
+        for name, events in notes.items():
+            result["patterns"][f"{name}-notes"] = {"length_ticks": bars * 3840, "origin": ORIGIN, "notes": [
+                {"tick": t, "duration": d, "pitch": p, "velocity": v} for t, d, p, v in events]}
+            result["tracks"].append({
+                "id": name, "name": name, "type": "instrument", "output": "master",
+                "instrument": {"plugin": build.plugin("DawFixtureSynth")},
+                "clips": [{"id": f"{name}-clip", "start_tick": 0, "length_ticks": bars * 3840,
+                           "pattern": f"{name}-notes"}]})
+        return result
+    build.plugin = lambda name: {"class_id": ids[name], "name": name}
+    build.effect = lambda name, key, **more: {"id": key, "plugin": build.plugin(name), **more}
+    return build
+
+
+@pytest.fixture
+def project(tmp_path):
+    def create(content, name="song") -> Project:
+        return Project.create(tmp_path / name, content)
+    return create

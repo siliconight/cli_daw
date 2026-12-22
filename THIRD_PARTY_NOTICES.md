@@ -6,10 +6,10 @@ Exact versions and hashes are pinned in `deps.json` and `pyproject.toml`.
 |---|---|---|---|---|
 | Steinberg VST3 SDK | 3.8.1 | MIT | Plugin hosting, test plugins | Compiled into the engine |
 | nlohmann/json | 3.12.0 | MIT | Engine messages | Compiled into the engine |
-| Mido | 1.3.3 | MIT | Reading MIDI files | Python dependency |
+| Mido | 1.3.3 | MIT | Reading and writing MIDI files | Python dependency |
 | pytest, pytest-xdist | 9.2.0, 3.8.0 | MIT | Tests | No |
-| jsonschema | 4.26.0 | MIT | Tests | No |
-| NumPy | 2.5.5 | BSD-3-Clause | Tests | No |
+| jsonschema | 4.26.0 | MIT | Checking projects | Python dependency |
+| NumPy | 2.5.5 | BSD-3-Clause | Audio import and stem checks | Python dependency |
 
 VST is a trademark of Steinberg Media Technologies GmbH.
 

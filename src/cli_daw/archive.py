@@ -21,11 +21,19 @@ def _unsafe(name: str) -> DawError:
                     f"The problem is the entry {name[:80]!r}.", BLOCKED)
 
 
-def safe_parts(name: str) -> list[str]:
-    parts = name.rstrip("/").split("/")
+def split_safe(name: str) -> list[str] | None:
+    """The parts of a relative path, or None if any could be misread by Windows."""
+    parts = name.split("/")
     for part in parts:
         if part in ("", ".", "..") or part[-1] in ". " or _FORBIDDEN.search(part) or _RESERVED.match(part):
-            raise _unsafe(name)
+            return None
+    return parts
+
+
+def safe_parts(name: str) -> list[str]:
+    parts = split_safe(name.rstrip("/"))
+    if parts is None:
+        raise _unsafe(name)
     return parts
 
 

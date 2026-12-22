@@ -17,6 +17,7 @@ from typing import Any
 from . import engine
 from .errors import BLOCKED, DawError
 from .files import app_home, save_own_json, sha256
+from .paths import is_link
 
 SCHEMA = 1
 SCAN_TIMEOUT = 60
@@ -33,22 +34,18 @@ def standard_folders() -> list[Path]:
     return folders
 
 
-def _is_link(path: Path) -> bool:
-    return path.is_symlink() or path.is_junction()
-
-
 def find(folder: Path) -> list[Path]:
     """Every .vst3 under a folder. Links are skipped, so nothing outside it is found."""
     found: list[Path] = []
     for current, folders, files in os.walk(folder):
         here = Path(current)
         for name in list(folders):
-            if _is_link(here / name):
+            if is_link(here / name):
                 folders.remove(name)
             elif name.lower().endswith(".vst3"):
                 found.append(here / name)
                 folders.remove(name)
-        found += [here / n for n in files if n.lower().endswith(".vst3") and not _is_link(here / n)]
+        found += [here / n for n in files if n.lower().endswith(".vst3") and not is_link(here / n)]
     return sorted(found)
 
 
@@ -87,7 +84,7 @@ def fingerprint(plugin: Path) -> str:
     if len(entries) > MAX_FILES:
         raise DawError("plugin_invalid", f"{plugin.name} contains too many files.", "", BLOCKED)
     for entry in entries:
-        if _is_link(entry):
+        if is_link(entry):
             raise DawError("plugin_invalid", f"{plugin.name} contains a link to another location.",
                            "Reinstall it from its publisher.", BLOCKED)
         if entry.is_file():

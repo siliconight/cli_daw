@@ -5,6 +5,7 @@ Surge starts its oscillators at random phases, so two renders never match sample
 sample. These tests compare loudness in 25 frequency bands instead.
 """
 
+import importlib.util
 import os
 from pathlib import Path
 
@@ -81,3 +82,30 @@ def test_damaged_patch_is_refused(daw, surge, tmp_path):
         code, out = daw("render-test", "--plugin", "Surge XT", "--midi", ROOT / "examples/chords.mid",
                         "--patch", tmp_path / f"{i}.fxp", "--out", tmp_path / "x.wav")
         assert (code, out["error"]["code"]) == (3, "patch_invalid")
+
+
+def test_reverb_can_run_fully_wet(daw, approve, midi_file, tmp_path):
+    """Choosing a reverb type resets its mix, so the settings must be applied in order."""
+    approve("DawFixtureSynth")
+    daw("plugins", "approve", SURGE / "Surge XT Effects.vst3")
+    code, out = daw("render-test", "--plugin", "DawFixtureSynth", "--midi", midi_file(note(0, 960)), "--seconds", 1,
+                    "--effect", "Surge XT Effects", "--effect-param", f"{FX_TYPE}={11 / 30}",
+                    "--effect-param", "720135347=1", "--out", tmp_path / "wet.wav")
+    assert code == 0 and [s["display"] for s in out["result"]["settings"]] == ["Reverb 2", "100.00 %"]
+    assert np.abs(read_wav(tmp_path / "wet.wav")[:240]).max() < 0.01
+
+
+def test_midnight_is_exactly_three_minutes(daw, tmp_path):
+    """The Phase 2 gate: 48 bars at 64 BPM, several instruments and one shared reverb."""
+    for name in ("Surge XT.vst3", "Surge XT Effects.vst3"):
+        daw("plugins", "approve", SURGE / name)
+    spec = importlib.util.spec_from_file_location("midnight", ROOT / "examples/midnight.py")
+    midnight = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(midnight)
+    project = midnight.build(tmp_path / "midnight", SURGE)
+    code, out = daw("bounce", project.root, "--stems", "--midi")
+    result = out["result"]
+    assert code == 0 and result["frames"] == 8_640_000 and result["warnings"] == []
+    assert result["stem_residual_dbfs"] <= -90
+    assert len(project.song["tracks"]) == 7 and sum(bool(t["sends"]) for t in project.song["tracks"]) >= 3
+    assert result["files"][0]["peak_dbfs"] < -1

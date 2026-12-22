@@ -3,75 +3,464 @@
   "$id": "https://github.com/siliconight/cli_daw/schemas/engine-request.schema.json",
   "title": "Request sent to daw-engine on stdin (protocol 1)",
   "type": "object",
-  "required": ["protocol", "command", "params"],
+  "required": [
+    "protocol",
+    "command",
+    "params"
+  ],
   "additionalProperties": false,
   "properties": {
-    "protocol": {"const": 1},
-    "command": {"enum": ["hello", "describe", "render"]},
-    "params": {"type": "object"}
+    "protocol": {
+      "const": 1
+    },
+    "command": {
+      "enum": [
+        "hello",
+        "describe",
+        "render"
+      ]
+    },
+    "params": {
+      "type": "object"
+    }
   },
   "allOf": [
     {
-      "if": {"properties": {"command": {"const": "describe"}}},
-      "then": {"properties": {"params": {
-        "required": ["path"], "additionalProperties": false,
-        "properties": {"path": {"type": "string"}}}}}
+      "if": {
+        "properties": {
+          "command": {
+            "const": "describe"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "params": {
+            "required": [
+              "path"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "path": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
     },
     {
-      "if": {"properties": {"command": {"const": "render"}}},
-      "then": {"properties": {"params": {"$ref": "#/$defs/render"}}}
+      "if": {
+        "properties": {
+          "command": {
+            "const": "render"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "params": {
+            "$ref": "#/$defs/render"
+          }
+        }
+      }
     }
   ],
   "$defs": {
-    "tick": {"type": "integer", "minimum": 0},
-    "channel": {"type": "integer", "minimum": 0, "maximum": 15},
+    "tick": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "channel": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 15
+    },
     "plugin": {
       "type": "object",
-      "required": ["path", "class_id"],
+      "required": [
+        "path",
+        "class_id"
+      ],
       "additionalProperties": false,
       "properties": {
-        "path": {"type": "string"},
-        "class_id": {"type": "string", "pattern": "^[0-9A-Fa-f]{32}$"},
-        "state": {"type": "string", "description": "A .vstpreset file"},
-        "component_state": {"type": "string", "description": "A file holding raw component state"},
-        "save_state": {"type": "string", "description": "New .vstpreset file to create"},
-        "parameters": {"type": "array", "items": {
-          "type": "object", "required": ["id", "value"], "additionalProperties": false,
-          "properties": {
-            "id": {"type": "integer", "minimum": 0},
-            "value": {"type": "number", "minimum": 0, "maximum": 1}}}}
+        "path": {
+          "type": "string"
+        },
+        "class_id": {
+          "type": "string",
+          "pattern": "^[0-9A-Fa-f]{32}$"
+        },
+        "state": {
+          "type": "string",
+          "description": "A .vstpreset file"
+        },
+        "component_state": {
+          "type": "string",
+          "description": "A file holding raw component state"
+        },
+        "save_state": {
+          "type": "string",
+          "description": "New .vstpreset file to create"
+        },
+        "parameters": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "value"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "value": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          }
+        },
+        "automation": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "points"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "points": {
+                "$ref": "#/$defs/points"
+              }
+            }
+          }
+        }
       }
     },
     "render": {
       "type": "object",
-      "required": ["sample_rate", "frames", "output", "ppq", "tempo", "notes", "controllers", "instrument"],
+      "required": [
+        "sample_rate",
+        "frames",
+        "ppq",
+        "tempo",
+        "nodes",
+        "outputs"
+      ],
       "additionalProperties": false,
       "properties": {
-        "sample_rate": {"type": "integer"},
-        "frames": {"type": "integer", "minimum": 1},
-        "block_size": {"type": "integer", "minimum": 16, "maximum": 8192},
-        "format": {"enum": ["pcm24", "float32"]},
-        "output": {"type": "string", "description": "New WAV file; never overwritten"},
-        "ppq": {"type": "integer", "minimum": 1, "maximum": 32767},
-        "tempo": {"type": "array", "items": {
-          "type": "object", "required": ["tick", "micros_per_quarter"], "additionalProperties": false,
-          "properties": {"tick": {"$ref": "#/$defs/tick"},
-                         "micros_per_quarter": {"type": "integer", "minimum": 1}}}},
-        "notes": {"type": "array", "items": {
-          "type": "object", "required": ["tick", "duration", "channel", "pitch", "velocity"],
-          "additionalProperties": false,
-          "properties": {"tick": {"$ref": "#/$defs/tick"}, "duration": {"$ref": "#/$defs/tick"},
-                         "channel": {"$ref": "#/$defs/channel"},
-                         "pitch": {"type": "integer", "minimum": 0, "maximum": 127},
-                         "velocity": {"type": "integer", "minimum": 1, "maximum": 127}}}},
-        "controllers": {"type": "array", "items": {
-          "type": "object", "required": ["tick", "channel", "number", "value"],
-          "additionalProperties": false,
-          "properties": {"tick": {"$ref": "#/$defs/tick"}, "channel": {"$ref": "#/$defs/channel"},
-                         "number": {"type": "integer", "minimum": 0, "maximum": 129},
-                         "value": {"type": "number", "minimum": 0, "maximum": 1}}}},
-        "instrument": {"$ref": "#/$defs/plugin"},
-        "effects": {"type": "array", "items": {"$ref": "#/$defs/plugin"}}
+        "sample_rate": {
+          "type": "integer"
+        },
+        "start_frame": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "frames": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "block_size": {
+          "type": "integer",
+          "minimum": 16,
+          "maximum": 8192
+        },
+        "ppq": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 32767
+        },
+        "tempo": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "tick",
+              "micros_per_quarter"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "tick": {
+                "$ref": "#/$defs/tick"
+              },
+              "micros_per_quarter": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          }
+        },
+        "meter": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "tick",
+              "numerator",
+              "denominator"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "tick": {
+                "$ref": "#/$defs/tick"
+              },
+              "numerator": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "denominator": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          }
+        },
+        "nodes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "instrument": {
+                "$ref": "#/$defs/plugin"
+              },
+              "notes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "tick",
+                    "duration",
+                    "channel",
+                    "pitch",
+                    "velocity"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "tick": {
+                      "$ref": "#/$defs/tick"
+                    },
+                    "duration": {
+                      "$ref": "#/$defs/tick"
+                    },
+                    "channel": {
+                      "$ref": "#/$defs/channel"
+                    },
+                    "pitch": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 127
+                    },
+                    "velocity": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 127
+                    }
+                  }
+                }
+              },
+              "controllers": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "tick",
+                    "channel",
+                    "number",
+                    "value"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "tick": {
+                      "$ref": "#/$defs/tick"
+                    },
+                    "channel": {
+                      "$ref": "#/$defs/channel"
+                    },
+                    "number": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 129
+                    },
+                    "value": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    }
+                  }
+                }
+              },
+              "clips": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "path",
+                    "tick",
+                    "offset",
+                    "frames"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "Raw 32-bit float stereo at the render's sample rate"
+                    },
+                    "tick": {
+                      "$ref": "#/$defs/tick"
+                    },
+                    "offset": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "frames": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "fade_in": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "fade_out": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "gain_db": {
+                      "type": "number"
+                    }
+                  }
+                }
+              },
+              "trim_db": {
+                "type": "number"
+              },
+              "inserts": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/plugin"
+                }
+              },
+              "gain_db": {
+                "type": "number"
+              },
+              "pan": {
+                "type": "number",
+                "minimum": -1,
+                "maximum": 1
+              },
+              "mute": {
+                "type": "boolean"
+              },
+              "gain_automation": {
+                "$ref": "#/$defs/points",
+                "description": "dB added to gain_db"
+              },
+              "pan_automation": {
+                "$ref": "#/$defs/points"
+              },
+              "output": {
+                "type": "string",
+                "description": "The bus this feeds"
+              },
+              "sends": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "to",
+                    "level_db"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "to": {
+                      "type": "string"
+                    },
+                    "level_db": {
+                      "type": "number"
+                    },
+                    "pre_fader": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "outputs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "node"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "node": {
+                "type": "string"
+              },
+              "tap": {
+                "enum": [
+                  "output",
+                  "input",
+                  "edge"
+                ]
+              },
+              "to": {
+                "type": "string",
+                "description": "With tap edge: the bus the signal arrives at"
+              },
+              "path": {
+                "type": "string",
+                "description": "New WAV file; never overwritten"
+              },
+              "format": {
+                "enum": [
+                  "pcm24",
+                  "float32"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "points": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "tick",
+          "value"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "tick": {
+            "$ref": "#/$defs/tick"
+          },
+          "value": {
+            "type": "number"
+          },
+          "step": {
+            "type": "boolean"
+          }
+        }
       }
     }
   }

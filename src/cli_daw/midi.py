@@ -60,6 +60,7 @@ def load(path: Path) -> dict[str, Any]:
     notes: list[dict[str, int]] = []
     controllers: list[dict[str, Any]] = []
     tempos: dict[int, int] = {}
+    meters: dict[int, tuple[int, int]] = {}
     ignored: set[str] = set()
     for track in song.tracks:
         tick = 0
@@ -77,6 +78,8 @@ def load(path: Path) -> dict[str, Any]:
                 if message.tempo < 1:
                     raise DawError("invalid_midi", "The MIDI file contains a tempo of zero.")
                 tempos[tick] = message.tempo
+            elif kind == "time_signature" and message.numerator > 0:
+                meters[tick] = (message.numerator, message.denominator)
             elif kind == "note_on" and message.velocity > 0:
                 open_notes[message.channel, message.note].append((tick, message.velocity))
             elif kind in ("note_on", "note_off"):
@@ -100,9 +103,11 @@ def load(path: Path) -> dict[str, Any]:
     notes.sort(key=lambda n: (n["tick"], n["channel"], n["pitch"]))
     controllers.sort(key=lambda c: c["tick"])
     tempos.setdefault(0, 500_000)
+    meters.setdefault(0, (4, 4))
     return {
         "ppq": song.ticks_per_beat,
         "tempo": [{"tick": t, "micros_per_quarter": us} for t, us in sorted(tempos.items())],
+        "meter": [{"tick": t, "numerator": n, "denominator": d} for t, (n, d) in sorted(meters.items())],
         "notes": notes,
         "controllers": controllers,
         "ignored": sorted(ignored),

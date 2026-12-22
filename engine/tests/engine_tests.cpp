@@ -1,6 +1,8 @@
 #include "error.h"
+#include "mixer.h"
 #include "timeline.h"
 #include "wav_writer.h"
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
@@ -28,6 +30,39 @@ template <typename F> bool throwsCode(const char* code, F&& f) {
 
 int main() {
     using Kind = ScheduledEvent::Kind;
+    {
+        // 1,001 tempo changes over an hour never drift from exact arithmetic.
+        std::vector<TempoPoint> points;
+        int64_t micros = 0;
+        for (int i = 0; i <= 1000; ++i)
+            points.push_back({i * 960 * 7, 500000 + i * 37});
+        TempoMap map(960, 48000, points);
+        for (int i = 0; i < 1000; ++i)
+            micros += 7 * (500000 + i * 37);
+        check(map.toSample(1000 * 960 * 7) == (micros * 48000 + 500000) / 1000000, "many tempo changes");
+    }
+    {
+        DelayLine line;
+        line.resize(3);
+        float left[] = {1, 2, 3, 4, 5}, right[] = {6, 7, 8, 9, 10};
+        line.run(left, right, 2);
+        line.run(left + 2, right + 2, 3);
+        check(left[2] == 0 && left[3] == 1 && left[4] == 2 && right[4] == 7, "delay line across blocks");
+    }
+    {
+        Curve curve({{100, 0.0}, {200, 1.0, true}, {300, 0.5}});
+        check(curve.at(0) == 0.0 && curve.at(150) == 0.5 && curve.at(299) == 1.0 && curve.at(999) == 0.5,
+              "automation shape");
+        check(throwsCode("invalid_automation", [] { Curve({{5, 0.0}, {4, 0.0}}); }), "automation order");
+    }
+    {
+        float left[64], right[64];
+        std::fill_n(left, 64, 1.0f);
+        std::fill_n(right, 64, 1.0f);
+        Fader(-6.0, 1.0, {}, {}).run(0, left, right, 64);
+        check(left[0] == 0.0f && std::abs(right[0] - 0.501187f) < 1e-6f, "pan and gain");
+        check(linear(0.0) == 1.0 && linear(-144.0) == 0.0, "decibels");
+    }
     {
         // 48 bars of 4/4 at 64 BPM is exactly three minutes.
         TempoMap map(960, 48000, {{0, 937500}});

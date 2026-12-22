@@ -1,0 +1,302 @@
+"""Exports a project: master, mix, stems and MIDI from one render pass."""
+
+from __future__ import annotations
+
+import io
+import json
+import math
+import platform
+import shutil
+import uuid
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+import mido
+import numpy as np
+
+from . import __version__, engine, midi
+from .catalog import Catalog
+from .errors import IO, DawError
+from .files import app_home, promote, sha256
+from .paths import managed
+from .project import Project
+from .render_test import verify_wav
+from .song import MASTER, Song, find, track_events
+from .timeline import Timeline
+from .wavefile import decode
+
+RESIDUAL_LIMIT = -90.0  # dBFS: how closely the stems must add up to the mix
+
+
+def audible(song: Song) -> tuple[list[Song], list[str]]:
+    """Tracks that play, and the IDs of those left out by mute or solo."""
+    solo = any(t.get("solo") for t in song["tracks"])
+    playing = [t for t in song["tracks"] if not t.get("mute") and (t.get("solo") or not solo)]
+    return playing, [t["id"] for t in song["tracks"] if t not in playing]
+
+
+class _Builder:
+    """Turns a song into an engine request, copying what the engine needs into the work folder."""
+
+    def __init__(self, project: Project, work: Path):
+        self.project, self.work, self.song = project, work, project.song
+        self.catalog = Catalog()
+        self.plugins: dict[str, dict[str, Any]] = {}
+        self.warnings: list[str] = []
+        self.raw: dict[str, str] = {}
+
+    def plugin(self, spec: Song) -> dict[str, Any]:
+        wanted = spec["plugin"]
+        found = self.plugins.get(wanted["class_id"])
+        if not found:
+            try:
+                found = self.catalog.resolve(wanted["class_id"])
+            except DawError as e:
+                e.message = e.message.replace(wanted["class_id"], wanted["name"])
+                raise
+            self.plugins[wanted["class_id"]] = found
+            if wanted.get("version") and wanted["version"] != found["version"]:
+                self.warnings.append(f"{found['name']} is version {found['version']}, but the project was made "
+                                     f"with {wanted['version']}. It may sound different.")
+        result = {"path": found["path"], "class_id": found["class_id"],
+                  "parameters": spec.get("parameters", []), "automation": spec.get("automation", [])}
+        if state := spec.get("state"):
+            source = self.project.checked(state["file"], state["sha256"])
+            copy = self.work / source.name
+            if not copy.exists():
+                shutil.copyfile(source, copy)
+            result["state" if state["kind"] == "vstpreset" else "component_state"] = str(copy)
+        return result
+
+    def audio(self, asset_id: str) -> str:
+        if asset_id not in self.raw:
+            asset = self.song["assets"][asset_id]
+            decoded = decode(self.project.checked(asset["file"], asset["sha256"]).read_bytes())
+            if len(decoded.samples) != asset["frames"] or decoded.rate != asset["sample_rate"]:
+                raise DawError("file_changed", f"The audio file '{asset_id}' does not match the project.", "", IO)
+            path = self.work / f"audio-{len(self.raw)}.f32"
+            decoded.samples.astype("<f4").tofile(path)
+            self.raw[asset_id] = str(path)
+        return self.raw[asset_id]
+
+    def node(self, item: Song) -> dict[str, Any]:
+        node: dict[str, Any] = {
+            "id": item["id"], "trim_db": item.get("trim_db", 0), "gain_db": item.get("gain_db", 0),
+            "pan": item.get("pan", 0), "mute": item.get("mute", False),
+            "gain_automation": item.get("gain_automation", []), "pan_automation": item.get("pan_automation", []),
+            "inserts": [self.plugin(i) for i in item.get("inserts", []) if not i.get("bypass")],
+            "sends": [{"to": s["bus"], "level_db": s["level_db"], "pre_fader": s.get("position") == "pre_fader"}
+                      for s in item.get("sends", [])]}
+        if "output" in item:
+            node["output"] = item["output"]
+        if item.get("type") == "instrument":
+            notes, controllers = track_events(self.song, item)
+            node.update(instrument=self.plugin(item["instrument"]),
+                        notes=[{**n, "channel": n["channel"] - 1} for n in notes],
+                        controllers=[{**c, "channel": c["channel"] - 1} for c in controllers])
+        elif item.get("type") == "audio":
+            node["clips"] = [{"path": self.audio(c["asset"]), "tick": c["start_tick"],
+                              "offset": c.get("offset_frames", 0), "frames": c["frames"],
+                              "gain_db": c.get("gain_db", 0), "fade_in": c.get("fade_in_frames", 0),
+                              "fade_out": c.get("fade_out_frames", 0)} for c in item["clips"]]
+        return node
+
+
+def write_midi(song: Song, path: Path) -> None:
+    """A type 1 file: tempo, time signatures and section names, then one track per instrument."""
+    clock, clock_track = Timeline(song), []
+    for t in clock.tempo:
+        clock_track.append((t["tick"], mido.MetaMessage("set_tempo", tempo=t["micros_per_quarter"])))
+    for m in song["meter_map"]:
+        clock_track.append((m["tick"], mido.MetaMessage("time_signature", numerator=m["numerator"],
+                                                        denominator=m["denominator"])))
+    for s in song.get("sections", []):
+        clock_track.append((clock.tick(s["start_bar"]), mido.MetaMessage("marker", text=s["name"])))
+    lists = [(song["name"], clock_track)]
+    for track in song["tracks"]:
+        if track["type"] != "instrument":
+            continue
+        notes, controllers = track_events(song, track)
+        # At the same tick: ends first, then controllers, then starts.
+        events: list[tuple[int, int, mido.Message]] = []
+        for n in notes:
+            common = {"note": n["pitch"], "channel": n["channel"] - 1}
+            events.append((n["tick"], 2, mido.Message("note_on", velocity=n["velocity"], **common)))
+            events.append((n["tick"] + n["duration"], 0, mido.Message("note_off", velocity=0, **common)))
+        for c in controllers:
+            channel, value = c["channel"] - 1, c["value"]
+            if c["number"] == midi.PITCH_BEND:
+                message = mido.Message("pitchwheel", channel=channel, pitch=round(value * 16383) - 8192)
+            elif c["number"] == midi.AFTERTOUCH:
+                message = mido.Message("aftertouch", channel=channel, value=round(value * 127))
+            else:
+                message = mido.Message("control_change", channel=channel, control=c["number"], value=round(value * 127))
+            events.append((c["tick"], 1, message))
+        events.sort(key=lambda e: e[:2])
+        lists.append((track["name"], [(tick, message) for tick, _, message in events]))
+    song_file = mido.MidiFile(type=1, ticks_per_beat=clock.ppq, charset="utf-8")
+    for name, items in lists:
+        track, now = mido.MidiTrack([mido.MetaMessage("track_name", name=name)]), 0
+        for tick, message in sorted(items, key=lambda i: i[0]):
+            track.append(message.copy(time=tick - now))
+            now = tick
+        track.append(mido.MetaMessage("end_of_track", time=max(0, song["length_ticks"] - now)))
+        song_file.tracks.append(track)
+    buffer = io.BytesIO()
+    song_file.save(file=buffer)
+    with path.open("xb") as f:
+        f.write(buffer.getvalue())
+    if len(midi.load(path)["notes"]) != sum(len(track_events(song, t)[0]) for t in song["tracks"]
+                                            if t["type"] == "instrument"):
+        raise DawError("invalid_output", "The MIDI file failed its checks and was discarded.", "", IO)
+
+
+def stem_residual(stems: list[Path], mix: Path) -> float | None:
+    """RMS level of what is left after subtracting every stem from the mix."""
+    header = 58
+    size = mix.stat().st_size - header
+    total, step = 0.0, 1 << 23
+    for at in range(0, size, step):
+        def part(path: Path) -> np.ndarray:
+            return np.fromfile(path, "<f4", min(step, size - at) // 4, offset=header + at).astype(np.float64)
+        rest = part(mix)
+        for stem in stems:
+            rest -= part(stem)
+        total += float((rest**2).sum())
+    return 10 * math.log10(total / (size // 4)) if total else None
+
+
+def run(project: Project, *, stems: bool = False, mix: bool = False, with_midi: bool = False,
+        span: tuple[int, int] | None = None, label: str = "", sample_format: str = "pcm24",
+        block_size: int = 512) -> dict[str, Any]:
+    """Render to a new folder under renders/. With a span, only those ticks are kept."""
+    song = project.song
+    clock = Timeline(song)
+    rate = song["sample_rate"]
+    start, end = (clock.sample(t) for t in (span or (0, song["length_ticks"])))
+    tail = song["tail"]
+    if not span and tail["policy"] == "append":
+        end += round(tail["seconds"] * rate)
+    frames = end - start
+    playing, omitted = audible(song)
+    needed = [*playing, *song["buses"]]
+    feeding = [n["id"] for n in needed if n.get("output") == MASTER]
+
+    outputs: list[dict[str, Any]] = [{"node": MASTER, "file": "master.wav", "format": sample_format, "role": "master"}]
+    if mix or stems:
+        outputs.append({"node": MASTER, "tap": "input", "file": "mix.wav", "format": "float32", "role": "mix"})
+    if stems:
+        outputs += [{"node": n, "tap": "edge", "to": MASTER, "file": f"stems/{i:02}-{n}.wav", "format": "float32",
+                     "role": "stem"} for i, n in enumerate(feeding, 1)]
+
+    size = sum(frames * (8 if o["format"] == "float32" else 6) for o in outputs)
+    (app_home() / "work").mkdir(parents=True, exist_ok=True)
+    for place in (app_home(), project.root):
+        if shutil.disk_usage(place).free < size * 2.2 + 50_000_000:
+            raise DawError("disk_full", f"The export needs about {size * 2.2 / 1e6:.0f} MB free on {place.anchor}",
+                           "Free some space and try again.", IO)
+
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    name = f"{stamp}-r{project.head['revision']}" + (f"-{label}" if label else "")
+    renders = managed(project.root, "renders")
+    renders.mkdir(exist_ok=True)
+    staged = renders / f".{name}.{uuid.uuid4().hex[:8]}.partial"
+    try:
+        with engine.work_folder() as work:
+            (work / "stems").mkdir()
+            builder = _Builder(project, work)
+            request = {
+                "sample_rate": rate, "start_frame": start, "frames": frames, "block_size": block_size,
+                "ppq": clock.ppq, "tempo": clock.tempo, "meter": clock.meter,
+                "nodes": [builder.node(n) for n in needed],
+                "outputs": [{"path": str(work / o["file"])} | {k: o[k] for k in ("node", "tap", "to", "format") if k in o}
+                            for o in outputs]}
+            plugins = list(builder.plugins.values())
+            report = engine.call("render", request, timeout=max(120.0, end / rate * 20), work=work,
+                                 readable=[Path(p["folder"]) for p in plugins],
+                                 confined=all(p["confined"] for p in plugins))
+            staged.mkdir()
+            files = []
+            for output, measured in zip(outputs, report["outputs"]):
+                source, target = work / output["file"], staged / output["file"]
+                verify_wav(source, frames, rate, output["format"])
+                target.parent.mkdir(exist_ok=True)
+                shutil.copyfile(source, target)
+                digest = sha256(target)
+                if digest != sha256(source):
+                    raise DawError("write_failed", "An exported file was not written correctly.", "", IO)
+                files.append({"file": output["file"], "role": output["role"], "node": output["node"],
+                              "format": output["format"], "sha256": digest, **measured})
+        if with_midi:
+            write_midi(song, staged / "song.mid")
+            files.append({"file": "song.mid", "role": "midi", "sha256": sha256(staged / "song.mid")})
+
+        warnings = list(builder.warnings)
+        residual = None
+        if stems:
+            residual = stem_residual([staged / f["file"] for f in files if f["role"] == "stem"], staged / "mix.wav")
+            if residual is not None and residual > RESIDUAL_LIMIT:
+                raise DawError("invalid_output", f"The stems do not add up to the mix ({residual:.0f} dBFS).", "", IO)
+        master = files[0]
+        if master["silent"]:
+            warnings.append("The result is completely silent.")
+        if master["clipped_samples"]:
+            warnings.append(f"The master was too loud: {master['clipped_samples']} samples were clipped. "
+                            "Turn down the master bus.")
+        if not span and (master["end_peak_dbfs"] or -200) > -60:
+            warnings.append("The sound is cut off at the end. End the notes earlier, fade the master, "
+                            "or add a tail with 'daw set --tail SECONDS'.")
+        for node_id, node in report["nodes"].items():
+            if node["unmapped_controllers"]:
+                numbers = ", ".join(map(str, node["unmapped_controllers"]))
+                warnings.append(f"'{node_id}' does not respond to MIDI controllers {numbers}.")
+            if node["pre_fader"]["silent"] and not span and any(t["id"] == node_id and t["clips"] for t in playing):
+                warnings.append(f"'{node_id}' has clips but makes no sound.")
+
+        manifest = {
+            "schema_version": 1, "kind": "preview" if span else "bounce", "project_id": song["project_id"],
+            "name": song["name"], "revision": project.head["revision"], "snapshot": project.head["snapshot"],
+            "seed": song.get("seed", 0), "sample_rate": rate, "channels": 2, "start_frame": start, "frames": frames,
+            "seconds": frames / rate, "tail": tail, "files": files, "stem_residual_dbfs": residual,
+            "tracks_left_out": omitted, "nodes": report["nodes"],
+            "plugins": [{k: p[k] for k in ("name", "vendor", "version", "class_id", "fingerprint")} for p in plugins],
+            "sources": provenance(song), "engine_version": __version__, "os": platform.platform(),
+            "block_size": block_size, "warnings": warnings}
+        with (staged / "render_manifest.json").open("x", encoding="utf-8", newline="\n") as f:
+            json.dump(manifest, f, indent=2, ensure_ascii=False)
+        # The folder gets its real name last, so an interrupted export never looks finished.
+        target = renders / name
+        if target.exists():
+            target = renders / f"{name}-{uuid.uuid4().hex[:4]}"
+        promote(staged, target)
+    except OSError as e:
+        raise DawError("write_failed", "The export could not be written.",
+                       "Check the free space and that you can write to the project folder.", IO) from e
+    finally:
+        if staged.exists():
+            shutil.rmtree(staged)  # our own unfinished export
+    return {"folder": str(target), **{k: manifest[k] for k in ("frames", "sample_rate", "seconds", "files",
+            "stem_residual_dbfs", "tracks_left_out", "warnings")}}
+
+
+def provenance(song: Song) -> list[dict[str, Any]]:
+    """Where every pattern, recording and plugin setting in the song came from."""
+    result = [{"kind": "pattern", "id": k, **p["origin"]} for k, p in song.get("patterns", {}).items()]
+    result += [{"kind": "audio", "id": k, "sha256": a["sha256"], **a["origin"]} for k, a in song.get("assets", {}).items()]
+    for node in [*song["tracks"], *song["buses"]]:
+        for plugin in [node.get("instrument"), *node.get("inserts", [])]:
+            if plugin and "state" in plugin:
+                result.append({"kind": "plugin settings", "id": node["id"], "name": plugin["state"].get("name", ""),
+                               "sha256": plugin["state"]["sha256"], **plugin["state"]["origin"]})
+    return result
+
+
+def span_of(song: Song, bars: str | None, loop: str | None) -> tuple[tuple[int, int], str]:
+    if loop:
+        found = find(song, loop, ("loops",))
+        return (found["start_tick"], found["end_tick"]), f"loop-{loop}"
+    start, end = Timeline(song).span(bars or "1")
+    if start >= song["length_ticks"]:
+        raise DawError("invalid_bars", "Those bars are after the end of the song.")
+    return (start, min(end, song["length_ticks"])), "bars-" + (bars or "1").replace(":", "-")

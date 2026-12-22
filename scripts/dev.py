@@ -88,7 +88,7 @@ def test() -> None:
     """Run the native and Python suites side by side; they share no files."""
     jobs = {
         "ctest": ["ctest", "--test-dir", str(BUILD), "-C", CONFIG, "--output-on-failure", "-j", "4"],
-        "pytest": [sys.executable, "-m", "pytest", "-q", "-n", "4", str(ROOT / "tests")],
+        "pytest": [sys.executable, "-m", "pytest", "-q", "-n", "6", str(ROOT / "tests")],
     }
 
     def job(cmd: list[str]) -> subprocess.CompletedProcess[str]:

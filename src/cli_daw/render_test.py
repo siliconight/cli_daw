@@ -110,13 +110,19 @@ def render(plugin: str, midi_file: Path, out: Path, *, effects: list[str] | None
                 main["component_state"] = str(work / "in.state")
             if save_state:
                 main["save_state"] = str(work / "out.vstpreset")
-            result = engine.call("render", {
-                "sample_rate": rate, "frames": frames, "block_size": block_size,
-                "format": sample_format, "output": str(work / "out.wav"), "ppq": song["ppq"],
-                "tempo": song["tempo"], "notes": song["notes"], "controllers": song["controllers"],
-                "instrument": main, "effects": [spec(item, effect_parameters) for item in chain],
+            report = engine.call("render", {
+                "sample_rate": rate, "frames": frames, "block_size": block_size, "ppq": song["ppq"],
+                "tempo": song["tempo"], "meter": song["meter"],
+                "nodes": [{"id": instrument["name"], "instrument": main, "notes": song["notes"],
+                           "controllers": song["controllers"],
+                           "inserts": [spec(item, effect_parameters) for item in chain]}],
+                "outputs": [{"node": instrument["name"], "path": str(work / "out.wav"),
+                             "format": sample_format}],
             }, timeout=max(60.0, seconds * 10), work=work, confined=confined,
                 readable=[Path(item["folder"]) for item in [instrument, *chain]] + shared)
+            node = report["nodes"][instrument["name"]]
+            result = {**report["outputs"][0], "frames": report["frames"], "sample_rate": rate, "channels": 2,
+                      **{k: node[k] for k in ("notes_played", "unmapped_controllers", "settings")}}
             shutil.copyfile(work / "out.wav", staged[out])
             if save_state:
                 shutil.copyfile(work / "out.vstpreset", staged[save_state.absolute()])

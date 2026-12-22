@@ -3,7 +3,7 @@
 
 namespace daw {
 
-/// Renders one instrument through a chain of effects to a new WAV file.
+/// Renders a graph of tracks and buses. Every requested export is written in the same pass.
 nlohmann::json render(const nlohmann::json& request);
 
 } // namespace daw

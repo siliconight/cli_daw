@@ -1,0 +1,39 @@
+# Projects
+
+A project is a folder. `project.json` holds the current song and `history/` holds every
+earlier version. Commands save a new version each time, so any change can be undone.
+
+```powershell
+daw init midnight --bpm 64 --bars 48 --key "D minor"
+daw track add midnight pad --plugin "Surge XT" --patch "Warm Pad.fxp"
+daw clip midnight pad chords.mid --bar 1 --origin user-authored
+daw bus add midnight space
+daw effect midnight space --plugin "Surge XT Effects" --param 887087884=0.3666667 --param 720135347=1
+daw send midnight pad space --level -10
+daw preview midnight --bars 1:4
+daw bounce midnight --stems --midi
+```
+
+| To | Use |
+|---|---|
+| See what is in it | `inspect`, `history`, `provenance` |
+| Edit notes | `note transpose`, `quantize`, `set`, `add`, `delete` |
+| Mix | `track set`, `bus set`, `send`, `effect`, `automate` |
+| Arrange sections and loops | `arrange --spec FILE`, `loop define` |
+| Protect or go back | `lock`, `unlock`, `undo`, `redo`, `recover`, `backup` |
+| Edit the song as text | Copy `project.json`, edit the copy, then `apply` |
+
+## Rules worth knowing
+
+- Audio flows from tracks to buses to `master`. `mix.wav` is what reaches the master bus
+  before its effects and fader. Each stem is one track or bus feeding the master, taken
+  from the same render, so stems add up to `mix.wav`.
+- Panning turns the far side down. It never boosts the near side.
+- Gain automation is added to the fader. Pan automation replaces the pan setting.
+- Muting a track also silences its sends.
+- A song ends exactly on its last bar. `daw set midnight --tail 4` adds four seconds.
+- Exports go to a new folder in `renders/` and never replace earlier ones.
+- Imported material needs an `--origin`. Material you may only listen to cannot be used.
+
+The full format is in [project.schema.json](../src/cli_daw/schemas/project.schema.json).
+Try the [example piece](../examples/midnight.py).
