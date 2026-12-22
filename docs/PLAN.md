@@ -181,6 +181,24 @@ default pack and offered only through an optional account-based pack.
 The benchmark harness starts in Phase 3 with a few briefs, so 5.7 confirms quality
 instead of discovering it.
 
+## After the phases: one-button setup
+
+Requested by the project owner, 2026-12-22. Once every phase is done and the tool feels good to use,
+a dedicated pass makes installation as close as possible to **press one button, and everything is
+ready**. It builds on the guided setup in 5.6.
+
+| # | Milestone | Done when |
+|---|---|---|
+| B1 | One installer with the engine, the command line and everything they need | No Python, compiler or terminal needed first |
+| B2 | Free plugins, sounds and samples fetched from their official sources, checked by fingerprint and approved | One screen lists every item, its size and its license; one click starts all of them |
+| B3 | Plugins with their own installers, such as the u-he synths | Each opens in turn, and setup continues by itself afterwards |
+| B4 | Recovery: resume after a lost connection, repair, update, clean removal | Interrupted setups finish without starting over |
+| B5 | Gate: clean Windows machines | One click to first sound, with every other click counted and justified; at least 4 of 5 new users finish unaided |
+
+One limit: licenses are never accepted on someone's behalf, and we only bundle what its license
+lets us redistribute. The goal is one button plus as few approvals as possible. Songs must also
+work with only the freely fetched sounds, so a skipped plugin never blocks the first sound.
+
 ## What needs a person
 
 Software alone cannot close these. The related gate stays open, or is marked
@@ -227,3 +245,4 @@ provisional, until they happen.
 | 4. Production quality | Not started | |
 | 5. Plain language and release | Not started | |
 | FX route: games first, then film | Planned, after Phase 3 | [fx-plan.md](fx-plan.md) |
+| One-button setup | Planned, after all phases | |
