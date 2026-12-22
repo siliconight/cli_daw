@@ -25,17 +25,57 @@ ENTRY = {"lead": (0, 0.5, 0.85), "kick": (0, 0.7), "snare": (0, 0.6)}  # energy 
 NO_STRIP = "Airwindows Consolidated is not installed, so the parts are not driven."
 PIANO_DROP = 7  # a synth under a piano is a glow around it, not a second instrument
 LAYER_DROP = (0, 3, 4)  # how far the second and third layers sit under the first, in dB
+SUB_DROP = 5  # a sub measures quieter than it feels, so it sits this far under the layer that carries the tone
 REAL_LAYERS = 3  # the fewest recorded layers in a song, not counting drums
 ATTEMPTS = 6
 
 
-def _drop(layers: list[sounds.Sound], i: int) -> int:
+def _drop(layers: list[sounds.Sound], i: int, sub: int | None = None) -> int:
+    if sub is not None and len(layers) > 1:
+        return SUB_DROP if i == sub else LAYER_DROP[sum(n != sub for n in range(i))]
     return PIANO_DROP if i and sounds.piano_of(layers[0]) else LAYER_DROP[i]
 
 
-def _strip(project: Project, part: str, layers: list[sounds.Sound], mood: list[str]) -> list[dict[str, Any]]:
+def bass_shape(score: compose.Score, real: dict[str, list[bool]]) -> str:
+    """When the bass gets a high cut, so that only a low sub is left.
+
+    `pure`: the whole bass is a sub. It was asked for, or long notes sit under a low piano, which
+    already fills the range above. `split`: one synth layer is the sub and the others leave the
+    lowest octave to it, so the bass is deep and still heard on small speakers. `open`: no cut,
+    because a single layer has to carry the tone too.
+    """
+    wishes = score.spec.get("sounds", {})
+    wanted = wishes.get("bass")
+    if "bass" not in score.parts or wanted == "open":
+        return "open"
+    if wanted == "sub":
+        return "pure"
+    if wishes.get("recorded") == "all":
+        return "open"
+    if score.base["bass"] == "sustain" and "keys" in real and _piano(score, real["keys"][0]):
+        return "pure"
+    return "split" if score.base["layers"].get("bass", 1) > 1 else "open"
+
+
+def _sub_layer(score: compose.Score, shape: str) -> int | None:
+    """The first layer is the sub, so quiet sections have only that. A driving riff keeps its tone first."""
+    if shape == "split" and score.base["bass"] == "pulse":
+        return score.base["layers"]["bass"] - 1
+    return None if shape == "open" else 0
+
+
+def _bass_filters(project: Project, score: compose.Score, i: int, sub: int) -> list[dict[str, Any]]:
+    """The high cut follows the notes: the root notes pass, and what lies above them does not."""
+    pitches = sorted(n.pitch for notes in score.parts["bass"].values() for n in notes)
+    top = 440 * 2 ** ((pitches[len(pitches) * 3 // 4] - 69) / 12)
+    hz = max(80.0, min(130.0, 1.5 * top))
+    effect, settings = production.cut_above(hz, project.song["sample_rate"]) if i == sub else production.cut_below(90)
+    return [{"id": f"bass-{i + 1}-{'sub' if i == sub else 'cut'}", **edit.airwindows_spec(project, effect, settings)}]
+
+
+def _strip(project: Project, part: str, layers: list[sounds.Sound], mood: list[str], role: str | None = None) -> list[dict[str, Any]]:
     """The standard strip for the part, adjusted to these sounds and this mood."""
-    role = STRIP_OF.get(part, part)
+    role = role or STRIP_OF.get(part, part)
     piano = sounds.piano_of(layers[0]) if role == "keys" else None
     role = piano or role
     top = max(max(s["m"]["bands"][3], s["m"]["bands"][4]) for s in layers)
@@ -60,19 +100,25 @@ def choose_sounds(score: compose.Score, library: dict[str, Any]) -> dict[str, li
              ([word] if word not in sounds.WORDS else [k for k, v in sounds.WORDS[word].items() if v >= 1])}
     result: dict[str, list[sounds.Sound]] = {}
     real = _real(score)
+    shape = bass_shape(score, real)
+    piano, warm = _piano(score, real["keys"][0]) if "keys" in real else None, _warm_chords(score)
     for part in (p for p in ("pad", "bass", "lead", "keys", "texture", "counter", *compose.DRUMS) if p in score.parts):
         family = [s for p, chosen in result.items() for s in chosen
                   if (p in compose.DRUMS) == (part in compose.DRUMS)]
         used = Counter(s["synth"] for s in family)
-        count = base["layers"].get(part, 1)
+        count = len(real[part])
+        like = {0: piano} if part == "keys" and piano else {1: warm} if part == "pad" and warm and count > 1 else None
         pitches = {n.pitch for notes in score.parts[part].values() for n in notes}
         result[part] = sounds.choose(library, ROLE_OF.get(part, part), count, f"{seed}/{part}", real=real[part],
-                                     first=_piano(score, real[part][0]) if part == "keys" else None,
+                                     like=like, deep=_sub_layer(score, shape) if part == "bass" else None,
                                      pitches=pitches if part not in compose.DRUMS else None,
                                      mood=spec["mood"] or base["mood"], style=[*base["style"], *spec.get("style", [])],
-                                     avoid=sorted(avoid), beside=family[-4:], used=used, synths=wanted.get("synths"),
+                                     avoid=sorted({*avoid, "electric-piano"}), beside=family[-4:], used=used, synths=wanted.get("synths"),
                                      exclude={*wanted.get("exclude", []), *(s["id"] for s in family)})
     return result
+
+
+REAL_FIRST = (("keys", 0), ("counter", 0), ("pad", 1), ("lead", 1), ("texture", 0))  # which layers become real when a song has too few
 
 
 def _real(score: compose.Score) -> dict[str, list[bool]]:
@@ -82,17 +128,28 @@ def _real(score: compose.Score) -> dict[str, list[bool]]:
     """
     wanted, counts = score.spec.get("sounds", {}).get("recorded", "some"), {p: score.base["layers"].get(p, 1) for p in score.parts}
     if wanted != "some":
-        return {p: [wanted == "all"] * n for p, n in counts.items()}
+        result = {p: [wanted == "all"] * n for p, n in counts.items()}
+        return {**result, "bass": [False]} if bass_shape(score, result) == "pure" else result
     result = {}
     for part, count in counts.items():
         chances = [*score.base["recorded"].get(part, []), 0, 0, 0]
         rng = compose.chance(score.spec, "sounds", "recorded", part)
         result[part] = [rng.random() < chances[i] for i in range(count)]
-    for part, i in (("keys", 0), ("counter", 0), ("pad", 1), ("lead", 1), ("texture", 0)):
+    for part, i in REAL_FIRST:
         if sum(sum(v) for p, v in result.items() if p not in compose.DRUMS) >= REAL_LAYERS:
             break
         if part in result and i < len(result[part]):
             result[part][i] = True
+    sub = _sub_layer(score, shape := bass_shape(score, result))
+    if sub is not None:
+        if shape == "pure":
+            result["bass"] = [False]
+        result["bass"][sub] = False  # a synth holds a steady low note, a recorded bass does not
+        for part, i in REAL_FIRST:
+            if sum(sum(v) for p, v in result.items() if p not in compose.DRUMS) >= REAL_LAYERS:
+                break
+            if part in result and i < len(result[part]):
+                result[part][i] = True
     return result
 
 
@@ -107,6 +164,14 @@ def _piano(score: compose.Score, real: bool) -> str | None:
             if (at := at - share) < 0:
                 return kind
     return None
+
+
+def _warm_chords(score: compose.Score) -> str | None:
+    """Whether a soft electric piano plays the chords inside the pads, under the piano."""
+    wanted = score.spec.get("sounds", {})
+    if wanted.get("recorded", "some") == "none" or wanted.get("keys") in ("electric-piano", "Rhodes"):
+        return None
+    return "electric-piano" if compose.chance(score.spec, "sounds", "warm chords").random() < score.base["warm_chords"] else None
 
 
 def _instrument(project: Project, sound: sounds.Sound) -> dict[str, Any]:
@@ -142,7 +207,7 @@ def patterns(score: compose.Score, parts: list[str] | None = None) -> dict[str, 
 
 
 def arrangement(score: compose.Score, tracks: dict[str, list[str]], singing: set[str],
-                shifts: dict[str, int] | None = None) -> dict[str, Any]:
+                shifts: dict[str, int] | None = None, struck: set[str] = frozenset()) -> dict[str, Any]:  # type: ignore[assignment]
     """The Pulse spec: which layers play in each section, and when they enter.
 
     `shifts` move a track's notes to where its recorded instrument has them.
@@ -157,7 +222,8 @@ def arrangement(score: compose.Score, tracks: dict[str, list[str]], singing: set
                 needed = ENTRY.get(part, (0, 0.25, 0.6))[i]
                 if section.energy < needed:
                     continue
-                suffix = "-sung" if track in singing else "-hits" if part == "perc" and track in (shifts or {}) else ""
+                suffix = "-sung" if track in singing else "-hits" if part == "perc" and track in (shifts or {}) else \
+                    "-struck" if track in struck else ""
                 layer: dict[str, Any] = {"track": track, "pattern": f"{section.id}-{part}{suffix}"}
                 if section.enters.get(part):
                     layer["enter_bar"] = section.enters[part] + 1
@@ -182,11 +248,13 @@ def _variants(found: dict[str, dict[str, Any]], form: dict[str, Any], score: com
             wanted = layer["pattern"]
             if wanted in result:
                 continue
-            made = copy.deepcopy(found[wanted.removesuffix("-late").removesuffix("-sung").removesuffix("-hits")])
+            made = copy.deepcopy(found[wanted.removesuffix("-late").removesuffix("-sung").removesuffix("-hits").removesuffix("-struck")])
             if "-sung" in wanted:
                 made["controllers"] = perform.vibrato(made["notes"], made["length_ticks"])
             if "-hits" in wanted:
                 made["notes"] = _hits(made["notes"])
+            if "-struck" in wanted:
+                made["notes"] = _struck(made["notes"], next(s for s in score.sections if s.id == section["id"]), score.meter)
             if wanted.endswith("-late"):
                 skip = (layer["enter_bar"] - 1) * score.meter.steps * compose.STEP
                 made["length_ticks"] -= skip
@@ -207,6 +275,19 @@ def _hits(notes: list[dict[str, Any]]) -> list[dict[str, Any]]:
             result[-1]["duration"] = min(result[-1]["duration"], max(1, n["tick"] - result[-1]["tick"] - 1))
         result.append({**n, "pitch": sounds.WRITTEN["perc"]})
     return result
+
+
+def _struck(notes: list[dict[str, Any]], section: compose.Section, meter: compose.Meter) -> list[dict[str, Any]]:
+    """Play every chord anew. A pad can hold a shared note across chords, but a piano's note dies away."""
+    beat, result = 4 * compose.STEP, []
+    changes = [bar * meter.steps * compose.STEP for bar, _, _ in section.chords]
+    for n in notes:
+        at, end = n["tick"], n["tick"] + n["duration"]
+        for change in (c for c in changes if n["tick"] + beat < c < end - beat):
+            result.append({**n, "tick": at, "duration": change - at - 1})
+            at = change
+        result.append({**n, "tick": at, "duration": end - at})
+    return sorted(result, key=lambda n: (n["tick"], n["pitch"]))
 
 
 def _swells(song: Song, score: compose.Score, target: str, rise: float) -> list[dict[str, Any]]:
@@ -269,7 +350,7 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
     project = Project.create(root, song)
     warnings: list[str] = []
     song = copy.deepcopy(project.song)
-    master, tracks, singing, shifts, buses = song["buses"][-1], {}, set(), {}, []
+    master, tracks, singing, shifts, buses, struck = song["buses"][-1], {}, set(), {}, [], set()
 
     def optional(make: Any, without: str) -> Any:
         try:
@@ -282,7 +363,8 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
             return []
 
     say("Loading sounds.")
-    played = patterns(score)
+    played, shape = patterns(score), bass_shape(score, _real(score))
+    sub = _sub_layer(score, shape)
     for part, layers in chosen.items():
         tracks[part] = []
         touch = [n["velocity"] for name, p in played.items() if name.endswith(f"-{part}") for n in p["notes"]]
@@ -290,7 +372,7 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
         for i, sound in enumerate(layers):
             measured, drum = sound["m"], part in compose.DRUMS
             # Every layer reaches the strip at a similar level, so the strip is driven the same way each time.
-            gain = (-4 - measured["peak"] if drum else -21 - measured["lufs"]) - _drop(layers, i)
+            gain = (-4 - measured["peak"] if drum else -21 - measured["lufs"]) - _drop(layers, i, sub if part == "bass" else None)
             # Sounds are measured at velocity 100. Real instruments lose far more level than synths when played softly.
             gain += max(-3.0, min(12.0, softer * measured["velocity"]))
             track = {"id": f"{part}-{i + 1}", "name": f"{part}: {sound['name']}"[:200], "type": "instrument",
@@ -302,6 +384,10 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
                 # The slow throb of the built-in tremolo is half of the sound of these pianos.
                 track["inserts"] = optional(lambda: [{"id": f"{track['id']}-tremolo", **edit.airwindows_spec(
                     project, "Tremolo", production.TREMOLO)}], NO_STRIP)
+                if part == "pad":
+                    struck.add(track["id"])
+            if part == "bass" and sub is not None:
+                track["inserts"] = optional(lambda: _bass_filters(project, score, i, sub), NO_STRIP)
             song["tracks"].append(track)
             tracks[part].append(track["id"])
             if "note" in sound:
@@ -312,7 +398,8 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
                 singing.add(track["id"])
         bus = {"id": f"{part}-bus", "name": f"{part.capitalize()} group", "output": "master",
                "gain_db": round(base["levels"][part] + 17.0, 1),
-               "inserts": optional(lambda: _strip(project, part, layers, spec["mood"] or base["mood"]),
+               "inserts": optional(lambda: _strip(project, part, layers, spec["mood"] or base["mood"],
+                                                  "sub" if part == "bass" and shape == "pure" else None),
                                    NO_STRIP)}
         buses.append(bus)
     space = optional(lambda: production.reverb(project, spec["bpm"], base["reverb"]["decay"]),
@@ -324,7 +411,7 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
         buses.append({"id": "space", "name": "Shared reverb", "output": "master", "gain_db": 0, "inserts": space})
     song["buses"] = [*buses, master]
 
-    form = arrangement(score, tracks, singing, shifts)
+    form = arrangement(score, tracks, singing, shifts, struck)
     song["patterns"] = _variants(played, form, score)
     song, _ = pulse.arrange(song, form, project.head["revision"])
     _movement(song, score)
@@ -338,7 +425,7 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
     song["composition"] = {"schema_version": 1, "spec": spec, "plan": plan_of(score, chosen), "originality": report}
     if balance:
         say("Balancing the levels.")
-        _even(project, song, score, chosen)
+        _even(project, song, score, chosen, sub)
         _balance(project, song, score)
     project.commit(song, f"Compose {spec['title']}")
     originality.remember(song["project_id"], song["name"], lead_melodies(song))
@@ -404,7 +491,7 @@ def _listen(project: Project, short: Song, *, stems: bool) -> dict[str, Any]:
         return {"master": meter.read_float(done / "master.wav")}
 
 
-def _even(project: Project, song: Song, score: compose.Score, chosen: dict[str, list[sounds.Sound]]) -> None:
+def _even(project: Project, song: Song, score: compose.Score, chosen: dict[str, list[sounds.Sound]], sub: int | None = None) -> None:
     """Hear every layer by itself, as it is really played, and set it to its place beside the first one."""
     fullest = max(score.sections, key=lambda s: (s.energy, -s.start))
     late = max((fullest.enters.get(p, 0) for p in score.parts if fullest.id in score.parts[p]), default=0)
@@ -421,7 +508,8 @@ def _even(project: Project, song: Song, score: compose.Score, chosen: dict[str, 
         first = f"{part}-1"
         if number == "1" or level < -60 or loud.get(first, -99) < -60:
             continue
-        goal = loud[first] + tracks[first]["gain_db"] - _drop(chosen[part], int(number) - 1)
+        lower = [_drop(chosen[part], i, sub if part == "bass" else None) for i in (0, int(number) - 1)]
+        goal = loud[first] + tracks[first]["gain_db"] - lower[1] + lower[0]
         tracks[name]["gain_db"] = round(max(-40.0, min(24.0, goal - level)), 1)
 
 
@@ -430,6 +518,8 @@ def _balance(project: Project, song: Song, score: compose.Score) -> None:
     goal = score.base["master"]
     levels = dict(score.base["levels"], space=score.base["reverb"]["level"])
     levels["bass"] += 2 * score.base["pump"]  # pumping lowers the average, and it is off during this test
+    if bass_shape(score, _real(score)) == "pure":
+        levels["bass"] -= 3  # all of its energy is where ears measure less than speakers do
     if "keys" in score.spec.get("sounds", {}):
         levels["keys"] += 2.5  # it was asked for by name, so it is a feature
     faders = {b["id"]: b for b in song["buses"]}
@@ -527,7 +617,7 @@ def vary(project: Project, layer: str, seed: int | None = None) -> dict[str, Any
         for track in (t for t in song["tracks"] if t["id"].rpartition("-")[0] == part):
             for clip in track["clips"]:
                 base, late = clip["pattern"].removesuffix("-late"), clip["pattern"].endswith("-late")
-                name = base.removesuffix("-sung").removesuffix("-hits")
+                name = base.removesuffix("-sung").removesuffix("-hits").removesuffix("-struck")
                 if name not in fresh:
                     continue
                 new, before = copy.deepcopy(fresh[name]), song["patterns"][clip["pattern"]]
@@ -535,6 +625,8 @@ def vary(project: Project, layer: str, seed: int | None = None) -> dict[str, Any
                     new["controllers"] = perform.vibrato(new["notes"], new["length_ticks"])
                 if base.endswith("-hits"):
                     new["notes"] = _hits(new["notes"])
+                if base.endswith("-struck"):
+                    new["notes"] = _struck(new["notes"], next(s for s in score.sections if name == f"{s.id}-{part}"), score.meter)
                 skip = new["length_ticks"] - before["length_ticks"] if late else 0
                 for kind in ("notes", "controllers"):
                     if kind in new:

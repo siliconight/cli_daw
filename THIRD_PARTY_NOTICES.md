@@ -18,7 +18,6 @@ Downloaded only when the user asks, with `daw recorded install`:
 | VSCO 2 Community Edition, Versilian Studios | commit 6dd651d | CC0-1.0 | Recorded instruments | No |
 | Versilian Community Sample Library, Versilian Studios | commit dfcf4a4 | CC0-1.0 | Recorded instruments | No |
 | Upright Piano KW, FreePats | commit 570f6c6 | CC0-1.0 | Recorded instruments | No |
-| E-Pianos, Greg Sullivan, mapped by kinwie | commit 8c3e581 | CC-BY-3.0 | Recorded instruments | No |
 | jRhodes3d, Jeff Learman | commit 4508215 | CC-BY-4.0, no conditions in music | Recorded instruments | No |
 
 VST is a trademark of Steinberg Media Technologies GmbH.

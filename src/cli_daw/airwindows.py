@@ -27,6 +27,8 @@ EFFECTS: dict[str, dict[str, float]] = {
     "DeEss": {"intensity": 0.2, "limit": 0.5, "frequency": 0.5},
     "BlockParty": {"pound": 0.1, "mix": 1.0},
     "BiquadHiLo": {"highpass": 0.0, "lowpass": 0.0},  # 0 is off
+    # Type 0 is a low-pass. Frequency is cubic, up to half the sample rate. Resonance 0.2854 is neutral.
+    "BiquadTriple": {"type": 0.0, "frequency": 1.0, "resonance": 0.2854, "mix": 1.0},
     "StereoChorus": {"speed": 0.3, "depth": 0.3},
     "Wider": {"width": 0.5, "center": 0.5, "mix": 1.0},  # 0.5 leaves the width alone
     "Tremolo": {"speed": 0.5, "depth": 1.0},  # speed 0.735 is about 5.5 Hz

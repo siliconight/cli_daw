@@ -1613,6 +1613,13 @@
        ],
        "description": "How many layers play recordings of real instruments"
       },
+      "bass": {
+       "enum": [
+        "sub",
+        "open"
+       ],
+       "description": "sub leaves only the lowest octave, open leaves every bass layer whole"
+      },
       "keys": {
        "type": "string",
        "maxLength": 100,

@@ -17,7 +17,7 @@ from .errors import DawError
 from .song import check_shape
 from .theory import Chord, Key, chord_at, chord_scale, nearest, parse_chord, parse_key, step_from, voicing
 
-VERSION = 2  # songs from another version cannot be rewritten one layer at a time
+VERSION = 3  # songs from another version cannot be rewritten one layer at a time
 STEP = 240  # ticks in a sixteenth note
 TEMPLATES = Path(__file__).parent / "templates"
 LAYERS = ("form", "harmony", "melody", "bass", "groove", "drums", "keys", "texture", "sounds")
@@ -245,86 +245,90 @@ def plan_form(spec: Spec, base: dict[str, Any], meter: Meter) -> list[Section]:
 
 # ---------------------------------------------------------------- harmony
 
-# (steps above the key note, chord type, weight, moods that favor it), by function:
-# T is home, S moves away, D wants to return.
-PALETTES: dict[bool, dict[str, list[tuple[int, str, float, tuple[str, ...]]]]] = {
-    True: {"T": [(0, "m9", 4, ()), (0, "madd9", 2, ("dark",)), (3, "maj7", 1.5, ("hopeful", "nostalgic")), (0, "m11", 1, ("dreamy",))],
-           "S": [(8, "maj7", 3.5, ()), (8, "maj9", 1.5, ("dreamy",)), (5, "m9", 3, ("melancholic",)), (5, "m7", 1.5, ()),
-                 (2, "m7b5", 0.5, ("tense", "unsettling")), (1, "maj7", 0.4, ("dark", "unsettling")), (5, "9", 0.7, ("warm",)),
-                 (3, "maj9", 1.5, ("nostalgic", "hopeful"))],
-           "D": [(10, "add9", 3, ()), (10, "69", 1.2, ("nostalgic", "warm")), (7, "m7", 2.5, ("melancholic",)),
-                 (7, "7sus4", 1.5, ("dreamy",)), (7, "7b9", 0.5, ("tense", "dark")), (10, "9sus4", 1, ("energetic",))]},
-    False: {"T": [(0, "maj9", 4, ()), (0, "add9", 2, ("bright",)), (9, "m9", 2.5, ("melancholic", "nostalgic")), (0, "69", 1, ("warm",))],
-            "S": [(5, "maj9", 3, ()), (5, "maj7", 2, ()), (2, "m9", 3, ("warm",)), (5, "m6", 0.8, ("nostalgic", "melancholic")),
-                  (9, "m7", 2, ("melancholic",)), (4, "m7", 1.2, ("dreamy",))],
-            "D": [(7, "9sus4", 3, ()), (7, "7sus4", 1.5, ()), (10, "add9", 1.2, ("energetic", "nostalgic")), (7, "9", 0.8, ("bright",))]}}
-# The chord that gives each mode its own color, because it holds the note no other common mode has.
-SIGNATURE = {"dorian": (5, "9"), "phrygian": (1, "maj7"), "lydian": (2, "add9"), "mixolydian": (10, "69")}
-SHAPES = {"A": ("TSSD", "TTSD", "TSTS", "TDSS", "TSTD"), "B": ("SDTT", "SSTD", "STSD", "SDTS")}
+# A song is built on two loops of four chords. Each number is steps above the key note. The home
+# loop (A) starts on the key chord. The away loop (B) starts somewhere else. In the four modes
+# that have a color of their own, every home loop holds the chord that shows it.
+LOOPS: dict[str, dict[str, tuple[tuple[int, ...], ...]]] = {
+    "minor": {"A": ((0, 8, 3, 10), (0, 10, 8, 10), (0, 5, 8, 10), (0, 3, 10, 8), (0, 8, 5, 7), (0, 10, 5, 8), (0, 3, 8, 10), (0, 5, 3, 10),
+                    (0, 3, 5, 8), (0, 5, 10, 3), (0, 8, 0, 10), (0, 7, 8, 5), (0, 8, 10, 7), (0, 10, 3, 5)),
+              "B": ((8, 3, 10, 0), (5, 8, 0, 10), (8, 10, 0, 3), (5, 0, 8, 10), (5, 10, 3, 8), (3, 10, 0, 8), (8, 10, 7, 0), (8, 5, 0, 10),
+                    (3, 8, 5, 10), (5, 3, 8, 7))},
+    "dorian": {"A": ((0, 5, 3, 10), (0, 5, 0, 10), (0, 3, 5, 10), (0, 5, 10, 3), (0, 2, 3, 5), (0, 7, 5, 10), (0, 10, 3, 5), (0, 5, 7, 10), (0, 10, 5, 3)),
+               "B": ((3, 10, 0, 5), (5, 0, 3, 10), (3, 5, 0, 10), (10, 3, 5, 0), (7, 5, 0, 10), (10, 5, 0, 3))},
+    "phrygian": {"A": ((0, 1, 0, 10), (0, 1, 10, 8), (0, 8, 1, 10), (0, 5, 1, 10), (0, 10, 8, 1), (0, 3, 1, 10), (0, 8, 10, 1), (0, 5, 8, 1)),
+                 "B": ((8, 1, 0, 10), (5, 8, 1, 0), (8, 10, 0, 1), (5, 0, 1, 10), (8, 3, 1, 0), (10, 8, 1, 0))},
+    "major": {"A": ((0, 7, 9, 5), (0, 9, 5, 7), (0, 5, 9, 7), (0, 4, 5, 7), (0, 2, 5, 7), (0, 9, 2, 7), (0, 5, 2, 7), (0, 4, 9, 5), (0, 5, 0, 7),
+                    (0, 2, 9, 5), (0, 7, 2, 5)),
+              "B": ((9, 5, 0, 7), (5, 7, 0, 9), (5, 0, 2, 7), (2, 7, 0, 9), (5, 4, 2, 7), (2, 5, 0, 7), (9, 7, 5, 0), (5, 0, 7, 9), (9, 2, 5, 7))},
+    "lydian": {"A": ((0, 2, 9, 7), (0, 2, 0, 7), (0, 4, 2, 7), (0, 7, 2, 9), (0, 9, 2, 4), (0, 4, 9, 2), (0, 2, 4, 7)),
+               "B": ((9, 2, 0, 7), (4, 2, 0, 7), (7, 2, 9, 0), (4, 9, 2, 0), (7, 0, 2, 4))},
+    "mixolydian": {"A": ((0, 10, 5, 7), (0, 10, 0, 5), (0, 5, 10, 5), (0, 7, 10, 5), (0, 9, 10, 5), (0, 2, 10, 5), (0, 10, 2, 7), (0, 5, 7, 10)),
+                   "B": ((5, 10, 0, 7), (10, 5, 0, 7), (7, 5, 0, 10), (2, 10, 5, 0), (10, 9, 5, 0))}}
+# Chord types with their weight and the moods that favor them. Only those that fit the key are used.
+COLORS: tuple[tuple[str, float, tuple[str, ...]], ...] = (
+    ("m9", 4, ("melancholic", "warm")), ("m7", 2.5, ("melancholic",)), ("madd9", 1.5, ("dark",)), ("m11", 0.7, ("dreamy",)),
+    ("maj9", 3, ("dreamy", "nostalgic")), ("maj7", 3, ()), ("add9", 2.5, ("bright", "hopeful")), ("69", 1, ("nostalgic", "warm")),
+    ("9", 0.8, ("warm",)), ("9sus4", 0.6, ("energetic",)), ("7sus4", 0.6, ("dreamy",)))
+SUSPENDED = ("9sus4", "7sus4")
+LEANS = {"hopeful": (3, 5), "nostalgic": (3, 9), "melancholic": (5, 9), "dark": (7, 1), "tense": (7, 1), "unsettling": (1,)}
+MAX_CHORDS = 5  # different chords in one song
+MAX_BORROWED = 1  # of those, chords with notes from outside the key
 
 
-def write_harmony(spec: Spec, base: dict[str, Any], key: Key) -> dict[str, list[Chord]]:
-    """Eight chords for A and B. The second half answers the first with a different ending."""
-    palette, result = PALETTES[key.dark], {}
-    for letter in "AB":
-        given = spec.get("progression")
-        if given:
-            chords = [parse_chord(c) for c in given]
-            if letter == "B":  # the same chords from another starting point
-                turn = max(1, len(chords) // 2)
-                chords = chords[turn:] + chords[:turn]
-            result[letter] = [chords[i % len(chords)] for i in range(max(8, len(chords)))]
-            continue
-        rng = chance(spec, "harmony", letter)
+def _color(key: Key, steps: int, moods: set[str], leads_home: bool, rng: random.Random) -> Chord:
+    """The one form that this chord has in the whole song."""
+    options, weights = [], []
+    for quality, weight, favored in COLORS:
+        chord = chord_at(key, steps, quality)
+        if set(chord.tones) <= set(key.scale) and (steps in (7, 10) or quality not in SUSPENDED):
+            options.append(chord)
+            weights.append(weight * (1 + 1.5 * len(set(favored) & moods)))
+    if key.mode == "minor" and steps == 7 and leads_home and moods & {"tense", "dark"}:
+        options.append(chord_at(key, 7, "7b9"))  # the classic pull back to a minor key chord
+        weights.append(2.0)
+    return rng.choices(options, weights)[0]
 
-        def pick(function: str, before: Chord | None, avoid: set[int]) -> Chord:
-            options, weights = [], []
-            for steps, quality, weight, moods in palette[function]:
-                chord = chord_at(key, steps, quality)
-                weight *= 1 + 1.5 * len(set(moods) & set(spec["mood"]))
-                weight *= 1 if set(chord.tones) <= set(key.scale) else 0.25 if key.mode in SIGNATURE else 0.6
-                if before:
-                    move = (chord.root - before.root) % 12
-                    weight *= {0: 0.05, 5: 1.5, 7: 1.3, 2: 1.2, 10: 1.2, 3: 1.1, 9: 1.2, 4: 1, 8: 1.1}.get(move, 0.7)
-                weight *= 0.3 if chord.root in avoid else 1
-                options.append(chord)
-                weights.append(weight)
-            return rng.choices(options, weights)[0]
 
-        first: list[Chord] = []
-        for i, function in enumerate(rng.choice(SHAPES[letter])):
-            if i == 0 and letter == "A":
-                first.append(chord_at(key, *palette["T"][0 if rng.random() < 0.7 else 1][:2]))
-            else:
-                first.append(pick(function, first[-1] if first else None, {c.root for c in first[1:]}))
-        if letter == "A" and key.mode in SIGNATURE:
-            first[2 if first[1].root != chord_at(key, *SIGNATURE[key.mode]).root else 1] = chord_at(key, *SIGNATURE[key.mode])
-        answer = first[:2] + [pick("S", first[1], {first[2].root}), pick("D", first[2], {first[3].root})]
-        if answer[3].root == answer[2].root:
-            answer[3] = pick("D", answer[2], {answer[2].root})
-        result[letter] = first + answer
-        # The peak keeps the shape of the harmony but takes two unexpected turns.
-        lifted = list(result[letter])
-        for i, function in ((2, "S"), (6, "S")):
-            if rng.random() < 0.4 + 0.6 * spec["variation"]:
-                lifted[i] = pick(function, lifted[i - 1], {lifted[i].root, lifted[i + 1].root})
-        result[letter + "+"] = lifted
-    return result
+def write_harmony(spec: Spec, key: Key) -> dict[str, list[Chord]]:
+    """Eight chords for A and B: a loop of four, then the same loop, sometimes with another last chord."""
+    if given := spec.get("progression"):
+        chords = [parse_chord(c) for c in given]
+        turn = max(1, len(chords) // 2)  # B is the same chords from another starting point
+        return {letter: [some[i % len(some)] for i in range(max(8, len(some)))]
+                for letter, some in (("A", chords), ("B", chords[turn:] + chords[:turn]))}
+    moods, loops = set(spec["mood"]), LOOPS[key.mode]
+    leaning = {steps for mood in moods for steps in LEANS.get(mood, ())}
+
+    def pick(options: list[tuple[int, ...]], rng: random.Random) -> tuple[int, ...]:
+        return rng.choices(options, [1 + 0.5 * len(leaning & set(o)) for o in options])[0]
+
+    home = pick(list(loops["A"]), chance(spec, "harmony", "A"))
+    # The away loop brings at most one new chord, so every section belongs to the same song.
+    near = [b for b in loops["B"] if len(set(b) - set(home)) <= 1] or [home[2:] + home[:2]]
+    away = pick(near, chance(spec, "harmony", "B"))
+    result: dict[str, list[int]] = {}
+    pool = sorted({*home, *away})
+    for letter, loop in (("A", home), ("B", away)):
+        rng, last = chance(spec, "harmony", letter, "turn"), loop[3]
+        others = [s for s in pool if s not in (0, loop[2], loop[3])]
+        if others and rng.random() < 0.2 + 0.6 * spec["variation"]:
+            last = rng.choice(others)
+        result[letter] = [*loop, *loop[:3], last]
+    colors = {}
+    for steps in pool:
+        after = {line[(i + 1) % 8] for line in result.values() for i, s in enumerate(line) if s == steps}
+        colors[steps] = _color(key, steps, moods, after == {0}, chance(spec, "harmony", "color", steps))
+    return {letter: [colors[s] for s in line] for letter, line in result.items()}
 
 
 def place_harmony(score: Score, harmony: dict[str, list[Chord]]) -> None:
-    """Give each section its chords, at the section's own pace, and connect the voices."""
+    """Give each section its chords, all at one pace, and connect the voices."""
     pace = score.base["bars_per_chord"]
     before: list[int] | None = None
     for section in score.sections:
-        each = max(1, pace // 2) if section.kind == "peak" and section.bars >= 8 else pace
-        if section.kind in ("intro", "outro"):
-            each = max(2, pace)
         chords, at, i = harmony[section.harmony], 0, 0
-        if section.kind == "peak":
-            chords = harmony.get(section.harmony + "+", chords)
         while at < section.bars:
-            length = min(each, section.bars - at)
+            length = min(pace, section.bars - at)
             chord = chords[i % len(chords)]
             if section is score.sections[-1] and at + length >= section.bars:
                 chord = harmony["A"][0]  # end at home
@@ -337,6 +341,30 @@ def place_harmony(score: Score, harmony: dict[str, list[Chord]]) -> None:
         for _, _, chord in section.chords:
             before = voicing(chord, before, 50 + lift, 72 + lift, 4)
             section.voicings.append(before)
+
+
+def harmony_problems(score: Score) -> list[str]:
+    """What would make the chords wander. Every composed song must pass with an empty list."""
+    pace, found = score.base["bars_per_chord"], []
+    forms: dict[int, set[str]] = {}
+    for section in score.sections:
+        for bar, length, chord in section.chords:
+            forms.setdefault(chord.root, set()).add(chord.name)
+            if bar % pace or length % pace and bar + length != section.bars:
+                found.append(f"{section.name} changes chords at another pace than the song.")
+    found += [f"One chord has several forms: {', '.join(sorted(names))}." for names in forms.values() if len(names) > 1]
+    if len(forms) > MAX_CHORDS:
+        found.append(f"The song has {len(forms)} different chords, more than {MAX_CHORDS}.")
+    borrowed = {c.name for s in score.sections for _, _, c in s.chords if not set(c.tones) <= set(score.key.scale)}
+    if len(borrowed) > MAX_BORROWED:
+        found.append(f"Too many chords come from outside the key: {', '.join(sorted(borrowed))}.")
+    own = {s.harmony: {c.root for x in score.sections if x.harmony == s.harmony for _, _, c in x.chords} for s in score.sections}
+    if "A" in own:
+        found += [f"Part {k} shares too few chords with the main loop." for k, roots in own.items() if len(roots - own["A"]) > 1]
+    first, last = score.sections[0].chords[0][2], score.sections[-1].chords[-1][2]
+    if last.root != score.key.tonic or score.sections[0].harmony == "A" and first.root != score.key.tonic:
+        found.append("The song does not start and end at home.")
+    return found
 
 
 # ---------------------------------------------------------------- melody
@@ -747,7 +775,10 @@ def write(spec: Spec) -> Score:
     score = Score(spec, base, key, meter, plan_form(spec, base, meter), write_motif(spec, meter, spec["density"]))
     if sum(s.bars for s in score.sections) > 1000:
         raise DawError("too_large", "The piece is too long.", "The composer writes up to 1,000 bars.")
-    place_harmony(score, write_harmony(spec, base, key))
+    place_harmony(score, write_harmony(spec, key))
+    if "progression" not in spec and (problems := harmony_problems(score)):  # chords given by hand are left alone
+        raise DawError("harmony_wanders", "The composer wrote chords that do not hold together. " + " ".join(problems),
+                       "Nothing was saved. Try another seed, and please report this.")
     groove = write_groove(score)
     write_pad(score)
     write_texture(score)

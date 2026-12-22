@@ -39,6 +39,11 @@ def cut_below(hz: float) -> tuple[str, dict[str, float]]:
     return "BiquadHiLo", {"highpass": round(min(1.0, max(0.0, (hz - 20) / 330)), 4)}
 
 
+def cut_above(hz: float, rate: int) -> tuple[str, dict[str, float]]:
+    """A steep high cut, 36 dB per octave. At twice the frequency almost nothing is left."""
+    return "BiquadTriple", {"frequency": round(max(0.0, (hz / rate / 0.499 - 0.0001) / 0.9999) ** (1 / 3), 6)}
+
+
 def eq(low: tuple[float, float], high: tuple[float, float], treble: tuple[float, float]) -> tuple[str, dict[str, float]]:
     """Three broad bands, each (Hz, dB): 20-2,220, 600-7,000 and 1,500-16,000 Hz."""
     return "Parametric", {"low-freq": _cube(low[0], 20, 2200), "low": _gain(low[1]),
@@ -62,6 +67,8 @@ ROLES: dict[str, Chain] = {
                        eq((280, 1), (1700, 3), (6000, 0))],
     "bass": [cut_below(32), ("VariMu", {"intensity": 0.25}), ("Mackity", {"input": 0.22}),
              eq((280, -4), (900, 6), (3000, 2))],
+    # Only the lowest octave. The bass's high cut comes after it, so no EQ is needed.
+    "sub": [cut_below(28), ("VariMu", {"intensity": 0.2}), ("Mackity", {"input": 0.16})],
     "texture": [cut_below(300), ("VariMu", {"intensity": 0.2}), ("Tube2", {"input": 1.0, "tube": 0.8}),
                 eq((500, -4), (1800, -3), (8000, 6)), ("StereoChorus", {"speed": 0.2, "depth": 0.4}),
                 ("Wider", {"width": 0.7, "center": 0.45})],

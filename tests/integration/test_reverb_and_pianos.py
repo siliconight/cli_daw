@@ -72,3 +72,14 @@ def test_the_tremolo_throbs_gently(plugins, daw, tmp_path):
     speed = np.argmax(np.abs(np.fft.rfft(envelope - envelope.mean()))) / 3
     depth = 20 * np.log10(envelope.max() / envelope.min())
     assert 4.5 < speed < 6.5 and 2 < depth < 6
+
+
+def test_the_sub_filter_leaves_only_the_low_notes(plugins, daw, tmp_path):
+    t = np.arange(RATE * 4) / RATE
+    sweep = sum(0.1 * np.sin(2 * np.pi * hz * t) for hz in (50, 200, 400, 1000))
+    heard = wet(daw, tmp_path, "sub", sweep, lambda p: [{"id": "s", **edit.airwindows_spec(p, *production.cut_above(100, RATE))}])
+    spectrum = 20 * np.log10(np.abs(np.fft.rfft(heard[RATE:3 * RATE] * np.hanning(2 * RATE))) + 1e-9)
+    level = {hz: spectrum[2 * hz - 2:2 * hz + 3].max() for hz in (50, 200, 400, 1000)}
+    reference = 20 * np.log10(0.1 * RATE / 2)
+    assert abs(level[50] - reference) < 3
+    assert level[200] < level[50] - 25 and level[400] < level[50] - 50 and level[1000] < level[50] - 50

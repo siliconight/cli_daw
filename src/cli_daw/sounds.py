@@ -259,6 +259,9 @@ def scan(folders: list[Path], *, limit: int | None = None, workers: int = 6,
             jobs.append((path, digest, sound))
     if sfizz.PLUGIN_NAME in ready:
         found = _recorded_jobs()
+        offered = {sound["recorded"] for _, _, sound in found}
+        if found:  # instruments that left the pack are no longer chosen
+            library["sounds"] = {k: s for k, s in library["sounds"].items() if s.get("recorded") in {None, *offered}}
         for _, digest, sound in found:  # names and tags can be corrected without playing the sound again
             if digest in library["sounds"]:
                 library["sounds"][digest].update(sound)
@@ -408,7 +411,7 @@ def rank(library: dict[str, Any], role: str, *, mood: list[str] | None = None, s
         if real is not None and real != ("recorded" in sound) or like and not _like(sound, like):
             continue
         if pitches and "keys" in sound:
-            shift = shift_into(sound["keys"], pitches, margin=2, low=piano_of(sound) is not None)
+            shift = shift_into(sound["keys"], pitches, margin=2, low=role == "keys" and piano_of(sound) is not None)
             if shift is None:
                 continue
             sound["shift"] = shift
@@ -426,11 +429,12 @@ def rank(library: dict[str, Any], role: str, *, mood: list[str] | None = None, s
 
 
 def choose(library: dict[str, Any], role: str, count: int, seed: str, *, real: list[bool] | None = None,
-           first: str | None = None, **wishes: Any) -> list[Sound]:
+           like: dict[int, str] | None = None, deep: int | None = None, **wishes: Any) -> list[Sound]:
     """Pick layers for one part: good fits that differ from each other. The same seed picks the same.
 
     `real` says which layers should be recordings. A layer takes the other kind if nothing fits.
-    `first` is a tag or name for the first layer. Earlier songs do not rule it out: a piano is a member of the band.
+    `like` gives layers a tag or name. Earlier songs do not rule those out: a piano is a member of the band.
+    `deep` is a layer that must have most of its sound in the lowest octaves, so it can become a sub bass.
     """
     chance = random.Random(int.from_bytes(hashlib.sha256(seed.encode()).digest()[:8], "big"))
     picked: list[Sound] = []
@@ -440,10 +444,14 @@ def choose(library: dict[str, Any], role: str, count: int, seed: str, *, real: l
             used[s["synth"]] = used.get(s["synth"], 0) + 1
         wanted = {**wishes, "used": used, "beside": [*(wishes.get("beside") or []), *picked],
                   "exclude": {*(wishes.get("exclude") or ()), *(s["id"] for s in picked)}}
-        best = rank(library, role, **{**wanted, "exclude": set()}, like=first) if first and not i else []
+        best = []
+        if like and i in like:
+            best = rank(library, role, **{**wanted, "exclude": set(), "avoid": []}, like=like[i])
         best = best or (rank(library, role, **wanted, real=real[i]) if real else []) or rank(library, role, **wanted)
         if not best:
             break
+        if i == deep:
+            best = [s for s in best if s["m"]["bands"][0] > -4] or sorted(best, key=lambda s: -s["m"]["bands"][0])[:4]
         # Layers of one part come from different synths, as long as there are enough of them.
         best = [s for s in best if s["synth"] not in {p["synth"] for p in picked}] or best
         close = [s for s in best[:14] if s["score"] > best[0]["score"] - 0.12]

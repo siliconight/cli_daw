@@ -6,7 +6,7 @@ import json
 import numpy as np
 import pytest
 
-from cli_daw import assemble, bounce, compose, edit, sounds
+from cli_daw import assemble, bounce, brief, compose, edit, sounds
 from cli_daw.errors import DawError
 from cli_daw.project import Project
 
@@ -204,3 +204,30 @@ def test_the_commands_work_together(studio, daw, tmp_path):
     # A second song leaves out the sounds of the first.
     _, second = daw("compose", tmp_path / "t", "slow dark trip-hop, 45 seconds", "--plan")
     assert second["result"]["plan"]["sections"] and not (tmp_path / "t").exists()
+
+
+def test_the_bass_becomes_a_sub_when_it_should():
+    def shape(template="trip-hop", **wish):
+        score = compose.write(compose.complete({"template": template, "seed": 3, "minutes": 1, "sounds": wish}))
+        chosen = assemble.choose_sounds(score, make_library())
+        form = assemble.bass_shape(score, assemble._real(score))
+        return form, assemble._sub_layer(score, form), len(chosen["bass"])
+    assert shape() == ("split", 0, 3)
+    assert shape("synthwave") == ("split", 2, 3)  # the riff keeps its tone
+    assert shape(bass="sub") == ("pure", 0, 1)
+    assert shape(bass="open") == ("open", None, 3)
+    assert shape("ambient", keys="earthy-piano") == ("pure", 0, 1)  # the piano already fills the range above
+    assert shape("ambient", recorded="none") == ("split", 0, 2)
+    assert shape(recorded="none", bass="sub") == ("pure", 0, 1)
+    assert brief.read("trip-hop with a deep bass")[0]["sounds"] == {"bass": "sub"}
+    three = [{"tags": [], "m": {}}] * 3
+    assert [assemble._drop(three, i, 0) for i in range(3)] == [5, 0, 3]
+
+
+def test_a_piano_strikes_chords_that_a_pad_would_hold():
+    score = compose.write(compose.complete({"template": "trip-hop", "seed": 3, "minutes": 1}))
+    section, bar = score.sections[1], score.meter.steps * compose.STEP
+    held = [{"tick": 5, "duration": 4 * bar - 10, "pitch": 60, "velocity": 70}]
+    struck = assemble._struck(held, section, score.meter)
+    assert [n["tick"] for n in struck] == [5, *(b * bar for b, _, _ in section.chords if 0 < b < 4)]
+    assert all(a["tick"] + a["duration"] < b["tick"] for a, b in zip(struck, struck[1:]))

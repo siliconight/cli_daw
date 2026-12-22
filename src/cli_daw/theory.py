@@ -111,6 +111,7 @@ def voicing(chord: Chord, before: list[int] | None, low: int, high: int, voices:
         if before:
             # Total movement both ways, so that voices neither jump nor pile up.
             cost += sum(min(abs(n - o) for o in before) for n in notes)
+            cost += 2 * sum(max(0, min(abs(n - o) for o in before) - 5) for n in notes)  # no voice leaps
             cost += 0.6 * sum(min(abs(n - o) for n in notes) for o in before)
             cost += 0.7 * max(0, abs(notes[-1] - before[-1]) - 2)
         if best is None or cost < best[0]:

@@ -137,6 +137,37 @@ def test_styles_and_seeds_do_not_share_one_flavor():
     assert len(chords) >= 28 and len(motifs) >= 28
 
 
+def test_chords_never_wander():
+    keys = ("A minor", "D dorian", "E phrygian", "C major", "F lydian", "G mixolydian")
+    moods = ([], ["dark", "tense"], ["hopeful"], ["dreamy", "warm"])
+    for template in ("ambient", "trip-hop", "synthwave"):
+        for seed in range(1, 41):
+            s = score(template, seed=seed, key=keys[seed % 6], mood=moods[seed % 4], variation=(seed % 3) / 2)
+            assert compose.harmony_problems(s) == []
+            for section in s.sections[1:-1]:  # the last four chords of eight repeat the first four, but for the turn at the end
+                line = [section.chord(b)[0].name for b in range(0, section.bars, s.base["bars_per_chord"])]
+                assert line[4:7] == line[:3][:len(line[4:7])]
+
+
+def test_the_guard_catches_the_faults_that_were_heard():
+    def broken(change):
+        s = score(seed=2, key="D minor")
+        change(s)
+        return " ".join(compose.harmony_problems(s))
+
+    def put(names, bars=1):
+        def change(s):
+            s.sections[1].chords = [(i * bars, bars, parse_chord(c)) for i, c in enumerate(names)]
+        return change
+    assert "several forms" in broken(put(["Dm9", "Gm9", "G9", "Cadd9"]))
+    assert "pace" in broken(put(["Dm9", "Bbmaj7"], bars=0.5))
+    assert "different chords" in broken(put(["Dm7", "Ebmaj7", "Em7", "F#m7", "Abmaj7"]))
+    assert "outside the key" in broken(put(["Dm7", "Ebmaj7", "Bmaj7"]))
+    assert "home" in broken(lambda s: s.sections[-1].chords.append((3, 1, parse_chord("Gm9"))))
+    given = score(progression=["Gm9", "G9", "Ebmaj7", "Bm7"])
+    assert given.sections[1].chords[1][2].name == "G9"  # chords given by hand are played as they are
+
+
 def test_voices_move_smoothly():
     for seed in SEEDS:
         s = score(seed=seed)

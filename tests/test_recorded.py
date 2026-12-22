@@ -36,7 +36,8 @@ def source(home, monkeypatch):
 def test_the_shipped_list_is_sound():
     pack = recorded.pack()
     for s in pack["sources"]:
-        assert len(s["commit"]) == 40 and (s["license"].startswith("CC0") or "credit" in s or "free of conditions" in s["license"])
+        assert len(s["commit"]) == 40 and (s["license"].startswith("CC0") or "free of conditions" in s["license"])
+        assert "credit" not in s  # no song should owe anyone a credit
         paths = {f[0] for f in s["files"]}
         assert len({p.lower() for p in paths}) == len(s["files"])
         for path in paths:
@@ -183,8 +184,9 @@ def test_sounds_that_fade_when_played_softly_are_turned_up(song, home, monkeypat
 
 def add_pianos(library):
     base = copy.deepcopy(next(s for s in library["sounds"].values() if s["roles"] == ["keys"]))
-    for i, (name, tags) in enumerate((("Old upright", ["piano", "earthy-piano"]), ("Bright grand", ["piano"]), ("Wurlitzer", ["electric-piano"]))):
-        library["sounds"][f"e{i}" + "0" * 62] = {**base, "name": name, "tags": ["natural", *tags], "synth": "Recorded pianos",
+    for i, (name, tags) in enumerate((("Old upright", ["piano", "earthy-piano"]), ("Bright grand", ["piano"]), ("Rhodes", ["electric-piano"]))):
+        roles = ["keys", "pad"] if name == "Rhodes" else ["keys"]
+        library["sounds"][f"e{i}" + "0" * 62] = {**base, "name": name, "roles": roles, "measured": {r: base["measured"]["keys"] for r in roles}, "tags": ["natural", *tags], "synth": "Recorded pianos",
                                                  "recorded": f"Lib/{name}.sfz", "keys": list(range(21, 109))}
     return library
 
@@ -196,29 +198,31 @@ def keys_of(seed, **sounds_wish):
 
 
 def test_a_named_piano_plays_the_keys_low_even_if_used_lately():
-    for wanted, name in (("Wurlitzer", "Wurlitzer"), ("electric-piano", "Wurlitzer"), ("earthy-piano", "Old upright")):
+    for wanted, name in (("Rhodes", "Rhodes"), ("electric-piano", "Rhodes"), ("earthy-piano", "Old upright")):
         chosen = keys_of(3, keys=wanted, exclude=[f"e{i}" + "0" * 10 for i in range(3)])["keys"]
         assert chosen[0]["name"] == name and chosen[0]["shift"] == -12
 
 
 def test_every_song_is_a_mix_and_pianos_come_up_often():
-    names = []
+    names, chords = [], []
     for seed in range(12):
         chosen = keys_of(seed)
         melodic = [s for p, layers in chosen.items() if p not in sounds.DRUMS for s in layers]
         real = sum("recorded" in s for s in melodic)
         assert 3 <= real < len(melodic)
         names.append(chosen["keys"][0]["name"])
-    assert {"Old upright", "Wurlitzer"} <= set(names)
+        assert "Rhodes" not in [s["name"] for p, layers in chosen.items() for i, s in enumerate(layers) if (p, i) != ("pad", 1)]
+        chords.append(chosen["pad"][1]["name"] == "Rhodes")
+    assert names.count("Old upright") >= 5 and 2 <= sum(chords) <= 10  # the piano leads, and the Rhodes adds chords
 
 
 def test_an_export_names_the_credit_a_license_asks_for():
-    song = {"tracks": [{"id": "keys", "instrument": {"recorded": {"id": "a/b.sfz", "name": "Wurlitzer", "sha256": "0", "source": "S",
+    song = {"tracks": [{"id": "keys", "instrument": {"recorded": {"id": "a/b.sfz", "name": "Flute", "sha256": "0", "source": "S",
                                                                   "license": "CC-BY-3.0", "credit": "Samples by A"}}}], "buses": []}
     assert bounce.credits(song) == ["Samples by A"]
 
 
 def test_words_ask_for_a_piano():
-    for words, name in (("trip-hop with a wurly", "Wurlitzer"), ("ambient, warm piano", "earthy-piano"), ("synthwave, electric piano", "electric-piano")):
+    for words, name in (("trip-hop with a wurly", "electric-piano"), ("trip-hop with a rhodes", "Rhodes"), ("ambient, warm piano", "earthy-piano"), ("synthwave, electric piano", "electric-piano")):
         spec, unused = brief.read(words)
         assert spec["sounds"] == {"keys": name} and not unused

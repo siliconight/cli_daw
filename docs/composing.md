@@ -26,7 +26,8 @@ Effects. Without them the song is still made, with a warning.
 | Key | `D minor`, `F# dorian` |
 | Drum feel | boom-bap, half-time, one-drop, funk, two-step, backbeat, four on the floor (4/4 only) |
 | Instruments | `with real instruments`, acoustic, orchestral, electronic |
-| Keys | piano, `earthy piano`, electric piano, wurly, rhodes, pianet |
+| Keys | piano, `earthy piano`, electric piano, rhodes (wurly gives the Rhodes too) |
+| Bass | `sub bass`, `deep bass`, 808 |
 | Leave out | `no drums`, `without bass`, `not aggressive` |
 
 Words that were not used are listed in the result. Names of artists are never imitated.
@@ -57,7 +58,7 @@ last three, so songs do not all share one palette.
 ## Recorded instruments
 
 Synths alone give every song a synthetic flavor. Recordings of real instruments fix that: strings,
-brass, winds, harps, pianos, electric pianos, mallets, hand percussion and drums, 83 instruments in all.
+brass, winds, harps, pianos, electric pianos, mallets, hand percussion and drums, 81 instruments in all.
 
 ```powershell
 daw recorded plan
@@ -73,21 +74,46 @@ sounds. If it is interrupted, run it again and it continues. Most recordings are
 are CC0, so you may use them in anything, without credit. The living room piano is from
 [FreePats](https://github.com/freepats/upright-piano-KW) (CC0), and the Rhodes from
 [Jeff Learman](https://github.com/sfzinstruments/jlearman.jRhodes3d) (no conditions when used in
-music). The Wurlitzer and Pianet are by
-[Greg Sullivan](https://github.com/sfzinstruments/GregSullivan.E-Pianos) under CC BY 3.0, which asks for a
-credit. `daw bounce` shows the credit and saves it as `CREDITS.txt` beside any song that uses them. [sfizz](https://sfz.tools/sfizz/) plays
+music). So no song needs a credit. [sfizz](https://sfz.tools/sfizz/) plays
 them. Install and approve it like any other plugin.
 
 Every composed song then mixes recordings with synths, with at least three recorded layers besides
 the drums. Each template has its own balance, and the seed decides which layers are real. Say `with real instruments` for as many as possible, or `electronic`
 for none. An instrument is only chosen if it can play all the notes of its part.
 
-**Pianos** often play the keys. They are played an octave lower than other keys, with a warm channel
-strip that keeps the body and does not add brightness. Unless you ask for another one, the earthy piano is
-one of the two darkest uprights. Electric pianos get their slow tremolo. A piano you name is also mixed a little louder.
+**Pianos.** An earthy upright often plays the keys. It is played an octave lower than other keys, with a
+warm channel strip that keeps the body and does not add brightness. The Rhodes can add soft, warm chords
+inside the pads, under the piano. It plays the keys only if you ask for it. A piano you name is mixed a
+little louder.
 
 A project stores the name and fingerprint of each recorded instrument, not the recordings. On
 another computer, install them there first.
+
+## Harmony
+
+A song is built on two loops of four chords. The second loop brings at most one new chord, and the fourth
+chord may change on the repeat. Every song must pass these checks before it is saved:
+
+- Each chord has one form in the whole song, so G9 and Gm9 never meet.
+- All sections change chords at the same pace.
+- A song has at most five different chords, and at most one from outside the key.
+- Parts share all but one of their chords with the main loop.
+- The song starts and ends on the key chord.
+
+Chords that you give with `progression` are played as written, without these checks.
+
+## Sub bass
+
+A steep high cut turns a synth bass into a low sub. The composer decides when:
+
+| Bass | When |
+|---|---|
+| Only a sub | You ask for it, or long bass notes sit under a piano that already fills the range above |
+| One sub layer, the others cut below 90 Hz | The bass has two or three layers. Quiet sections play only the sub, and a driving synthwave riff keeps its tone first |
+| No cut | A single layer that must also be heard on small speakers, or a song with only real instruments |
+
+The cut follows the notes, between 80 and 130 Hz. In a spec file, `"sounds": {"bass": "sub"}` or `"open"`
+decides it yourself.
 
 ## Reverb
 
