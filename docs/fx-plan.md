@@ -3,6 +3,9 @@
 **Status:** proposal for the project owner to review. Nothing here is built yet. The Technical
 Design Document covers music only, so this adds a second product route beside it.
 
+Both routes test one [hypothesis](PLAN.md#the-hypothesis): most AI-made sound is flat, dull and
+all one flavor.
+
 ## Two routes, one studio
 
 | | Music | FX |
@@ -115,7 +118,7 @@ your computer and are never committed to this repository.
 | F7 | Built-in noise, sweep and impact generators; movement, interface, sci-fi and magic recipes | Same seed gives the same audio; same naming test as F5 |
 | F8 | Game export: mono or stereo WAV, naming rules, peak and loudness targets, a list of files | Files import into one game engine without edits |
 | F9 | Film: place effects against picture by timecode at 23.976 to 30 fps | A hit lands within one sample of its intended time after 10 minutes |
-| F10 | Gate: a 100-gunshot pack, a 30-sound foley pack and a 30-second film scene | Listening scores recorded |
+| F10 | Gate: a 100-gunshot pack, a 30-sound foley pack and a 30-second film scene | Listening scores recorded; blind preference over the raw source sounds |
 
 F1 to F7 build on what exists today; audio clips already play in the engine. F8's loudness
 targets need the meters from 4.2. OGG export needs an encoder, a separate license review.

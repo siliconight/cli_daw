@@ -8,6 +8,25 @@ and status.
 **Status:** Phase 1 is done, provisionally: it still needs a check on a clean Windows
 machine. Phase 2 is done. Next: Phase 3.
 
+## The hypothesis
+
+**Most AI-made music and sound is flat, dull and all one flavor.** Fixing that is the reason for
+this project, in both routes: Music and [FX](fx-plan.md). It is the project owner's hypothesis,
+so it gets tested, not assumed.
+
+| Problem | What we do about it | How we check |
+|---|---|---|
+| Flat | Drive, layers, width, movement, expressive playing | Preferred to the plain version at equal loudness |
+| Dull | Rich source sounds; bold EQ so each part has its own space | Same, plus tone and dynamics measured for each part |
+| One flavor | Different palettes, forms and settings each time; families of variations | No two songs share the same palette; no near-duplicates in an FX family; listeners can tell pieces apart |
+
+The third row also applies to us. The standard sound for each role is a **starting point**:
+composed songs must vary it to suit the brief, or it becomes our own single flavor.
+
+Evidence so far: one listener, the project owner, preferred the driven "Undertow" in a comparison
+that was not blind. Stronger evidence needs blind tests, more listeners, and comparisons against
+output from other AI tools. The first of these belong to gates 3.9 and F10.
+
 ## Approach
 
 1. **Build a thin working path first, then widen it.** Every milestone ends with
@@ -99,7 +118,7 @@ patterns that clips refer to, so repeats share one source and edits stay local.
 | 3.6 | Sound search: tags, measured features, ranking, negative traits | Stable ranking; no invented sounds; missing roles reported honestly |
 | 3.7 | Symbolic originality check | Transposed and tempo-changed copies caught; shared generic chords not flagged |
 | 3.8 | Ambient and one contrasting template; schema-only planner fixture | Guided `daw compose` works with no AI model |
-| 3.9 | Gate: 3-minute atmospheric track, contrasting piece, odd-meter piece | Listening scores recorded on the §9.4 rubric |
+| 3.9 | Gate: 3-minute atmospheric track, contrasting piece, odd-meter piece | Listening scores recorded on the §9.4 rubric; no shared palette between pieces; blind preference over plain versions |
 
 3.2 to 3.4 need only Phase 2. 3.5 needs only Phase 1, so pack certification can
 start early; it includes license review and listening, which cannot be hurried.
