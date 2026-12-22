@@ -288,6 +288,32 @@
    "items": {
     "$ref": "#/$defs/id"
    }
+  },
+  "composition": {
+   "type": [
+    "object",
+    "null"
+   ],
+   "additionalProperties": false,
+   "required": [
+    "schema_version",
+    "spec",
+    "plan"
+   ],
+   "properties": {
+    "schema_version": {
+     "const": 1
+    },
+    "spec": {
+     "$ref": "#/$defs/composition_spec"
+    },
+    "plan": {
+     "type": "object"
+    },
+    "originality": {
+     "type": "object"
+    }
+   }
   }
  },
  "$defs": {
@@ -1266,6 +1292,336 @@
        }
       }
      }
+    }
+   }
+  },
+  "composition_spec": {
+   "type": "object",
+   "description": "What to compose. The same spec always gives the same notes.",
+   "additionalProperties": false,
+   "required": [
+    "schema_version",
+    "template",
+    "seed",
+    "bpm",
+    "meter",
+    "key",
+    "mood",
+    "avoid",
+    "without",
+    "variation",
+    "density",
+    "drums",
+    "performance"
+   ],
+   "properties": {
+    "schema_version": {
+     "const": 1
+    },
+    "title": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 200
+    },
+    "template": {
+     "type": "string",
+     "pattern": "^[a-z0-9-]{1,40}$"
+    },
+    "seed": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 9007199254740991
+    },
+    "seeds": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "form": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 9007199254740991
+      },
+      "harmony": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 9007199254740991
+      },
+      "melody": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 9007199254740991
+      },
+      "bass": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 9007199254740991
+      },
+      "groove": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 9007199254740991
+      },
+      "drums": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 9007199254740991
+      },
+      "keys": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 9007199254740991
+      },
+      "texture": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 9007199254740991
+      },
+      "sounds": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 9007199254740991
+      }
+     },
+     "description": "A different seed for one layer changes only that layer"
+    },
+    "bpm": {
+     "type": "number",
+     "minimum": 30,
+     "maximum": 240
+    },
+    "meter": {
+     "type": "string",
+     "pattern": "^[0-9]{1,2}/[48]$"
+    },
+    "key": {
+     "type": "string",
+     "maxLength": 20
+    },
+    "minutes": {
+     "type": "number",
+     "minimum": 0.1,
+     "maximum": 30
+    },
+    "bars": {
+     "type": "integer",
+     "minimum": 4,
+     "maximum": 1000
+    },
+    "mood": {
+     "type": "array",
+     "maxItems": 20,
+     "items": {
+      "type": "string",
+      "maxLength": 40
+     }
+    },
+    "avoid": {
+     "type": "array",
+     "maxItems": 20,
+     "items": {
+      "type": "string",
+      "maxLength": 40
+     }
+    },
+    "style": {
+     "type": "array",
+     "maxItems": 20,
+     "items": {
+      "type": "string",
+      "maxLength": 40
+     }
+    },
+    "without": {
+     "type": "array",
+     "items": {
+      "enum": [
+       "pad",
+       "texture",
+       "keys",
+       "lead",
+       "counter",
+       "bass",
+       "kick",
+       "snare",
+       "hat",
+       "perc"
+      ]
+     },
+     "uniqueItems": true
+    },
+    "variation": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "density": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "drums": {
+     "type": "boolean"
+    },
+    "progression": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 64,
+     "items": {
+      "type": "string",
+      "maxLength": 12
+     }
+    },
+    "motif": {
+     "type": "array",
+     "minItems": 2,
+     "maxItems": 16,
+     "description": "[start in beats, length in beats, scale steps from the first note]",
+     "items": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "prefixItems": [
+       {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 16
+       },
+       {
+        "type": "number",
+        "minimum": 0.25,
+        "maximum": 16
+       },
+       {
+        "type": "integer",
+        "minimum": -14,
+        "maximum": 14
+       }
+      ]
+     }
+    },
+    "sections": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 64,
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "id",
+       "bars",
+       "energy"
+      ],
+      "properties": {
+       "id": {
+        "$ref": "#/$defs/id"
+       },
+       "name": {
+        "type": "string",
+        "maxLength": 200
+       },
+       "kind": {
+        "enum": [
+         "intro",
+         "verse",
+         "development",
+         "theme",
+         "break",
+         "peak",
+         "outro"
+        ]
+       },
+       "bars": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 256
+       },
+       "energy": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       },
+       "harmony": {
+        "enum": [
+         "A",
+         "B"
+        ]
+       },
+       "theme": {
+        "enum": [
+         "none",
+         "sparse",
+         "fragment",
+         "full",
+         "echo"
+        ]
+       }
+      }
+     }
+    },
+    "sounds": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "exclude": {
+       "type": "array",
+       "maxItems": 500,
+       "items": {
+        "type": "string",
+        "maxLength": 64
+       }
+      },
+      "synths": {
+       "type": "array",
+       "maxItems": 50,
+       "items": {
+        "type": "string",
+        "maxLength": 100
+       }
+      }
+     }
+    },
+    "performance": {
+     "$ref": "#/$defs/performance_spec"
+    }
+   }
+  },
+  "performance_spec": {
+   "type": "object",
+   "description": "How the written notes are played.",
+   "additionalProperties": false,
+   "required": [
+    "schema_version",
+    "style",
+    "swing",
+    "feel",
+    "humanize"
+   ],
+   "properties": {
+    "schema_version": {
+     "const": 1
+    },
+    "style": {
+     "enum": [
+      "expressive",
+      "rigid"
+     ]
+    },
+    "swing": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 0.5
+    },
+    "feel": {
+     "enum": [
+      "free",
+      "straight",
+      "behind"
+     ]
+    },
+    "humanize": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
     }
    }
   }

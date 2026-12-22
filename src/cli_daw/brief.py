@@ -1,0 +1,99 @@
+"""Reads a few plain words into a CompositionSpec, without an AI model.
+
+It knows a fixed list of words and says which ones it did not use. The Phase 5 planner will
+fill in the same spec.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from typing import Any
+
+from .files import app_home, save_own_json
+
+TEMPLATES = {"trip-hop": "trip-hop|trip hop|triphop|downtempo|lo-?fi", "synthwave": "synthwave|retrowave|outrun|80s",
+             "ambient": "ambient|drone|meditation|soundscape"}
+MOODS = {
+    "melancholic": "melanchol\\w*|sad|lonely|wistful|sorrow\\w*", "nostalgic": "nostalgi\\w*|vintage|retro",
+    "hopeful": "hopeful|uplifting|happy|optimistic", "serene": "serene|calm|peaceful|gentle|quiet",
+    "unsettling": "unsettling|eerie|creepy|uneasy|haunting", "tense": "tense|anxious|suspense\\w*", "dark": "dark|night|noir",
+    "warm": "warm|cozy", "bright": "bright|sunny", "cold": "cold|icy|frozen", "gritty": "gritty|dirty|raw",
+    "dreamy": "dreamy|dream|floating|hazy", "energetic": "energetic|driving|upbeat", "aggressive": "aggressive|angry|harsh"}
+WITHOUT = {"drums": ("kick", "snare", "hat", "perc"), "melody": ("lead", "counter"), "lead": ("lead", "counter"), "bass": ("bass",),
+           "keys": ("keys",), "percussion": ("perc",)}
+SMALL = {"a", "an", "the", "and", "but", "with", "in", "of", "for", "to", "at", "piece", "song", "track", "music", "about", "long",
+         "very", "make", "me", "some", "it", "is", "that", "feel", "feeling", "atmospheric", "not"}
+
+
+def read(text: str) -> tuple[dict[str, Any], list[str]]:
+    """The wishes found in the text, and the words that were not understood."""
+    rest, spec = " " + text.lower() + " ", {}
+
+    def take(pattern: str) -> re.Match[str] | None:
+        nonlocal rest
+        found = re.search(pattern, rest)
+        if found:
+            rest = rest[:found.start()] + " " + rest[found.end():]
+        return found
+
+    if found := take(r"\b(\d+(?:\.\d+)?)[ -]*(?:minutes?|mins?)\b"):
+        spec["minutes"] = float(found[1])
+    if found := take(r"\b(\d+)[ -]*(?:seconds?|secs?)\b"):
+        spec["minutes"] = round(int(found[1]) / 60, 3)
+    if found := take(r"\b(\d+(?:\.\d+)?)\s*bpm\b"):
+        spec["bpm"] = float(found[1])
+    if found := take(r"\b(\d{1,2}/[48])\b"):
+        spec["meter"] = found[1]
+    if found := take(r"\b([a-g](?:#|b)?)[ -](major|minor|dorian|phrygian|lydian|mixolydian)\b"):
+        spec["key"] = f"{found[1][0].upper()}{found[1][1:]} {found[2]}"
+    without: list[str] = []
+    for name, parts in WITHOUT.items():
+        if take(rf"\b(?:no|without|minus)\s+(?:any\s+)?{name}\b"):
+            without += parts
+            if name == "drums":
+                spec["drums"] = False
+    if take(r"\bwith (?:\w+ ){0,2}drums\b"):
+        spec["drums"] = True
+    avoid = [mood for mood, words in MOODS.items() if take(rf"\b(?:not|never|no)\s+(?:too\s+|so\s+)?(?:{words})\b")]
+    for name, words in TEMPLATES.items():
+        if "template" not in spec and take(rf"\b(?:{words})\b"):
+            spec["template"] = name
+    mood = [m for m, words in MOODS.items() if take(rf"\b(?:{words})\b")]
+    if take(r"\bslow\b") and "bpm" not in spec:
+        spec["bpm"] = {"synthwave": 88, "ambient": 56}.get(spec.get("template", ""), 70)
+    elif take(r"\bfast\b") and "bpm" not in spec:
+        spec["bpm"] = {"trip-hop": 98, "ambient": 84}.get(spec.get("template", ""), 124)
+    if take(r"\b(?:sparse|minimal|simple)\b"):
+        spec["density"] = 0.25
+    elif take(r"\b(?:busy|dense|complex)\b"):
+        spec["density"] = 0.8
+    spec |= {"mood": mood} if mood else {}
+    spec |= {"avoid": avoid} if avoid else {}
+    spec |= {"without": sorted(set(without))} if without else {}
+    # Names of artists and songs are never used: the music is written from the traits above.
+    names = re.findall(r"\b(?:like|sounds like|in the style of)\s+([^,.;]+)", rest)
+    for name in names:
+        rest = rest.replace(name, " ")
+    ignored = [f"'{n.strip()}' (names are not imitated; describe the feel instead)" for n in names]
+    left = [w for w in re.findall(r"[a-z][a-z'-]+", rest) if w not in SMALL and w not in ("like", "style", "sounds")]
+    return spec, ignored + [f"'{w}'" for w in dict.fromkeys(left)]
+
+
+def _recent_path() -> Any:
+    return app_home() / "recent-sounds.json"
+
+
+def recent_sounds() -> set[str]:
+    try:
+        return {s for song in json.loads(_recent_path().read_text(encoding="utf-8"))["songs"][-3:] for s in song}
+    except (OSError, ValueError, KeyError, TypeError):
+        return set()
+
+
+def remember_sounds(ids: list[str]) -> None:
+    try:
+        songs = json.loads(_recent_path().read_text(encoding="utf-8"))["songs"]
+    except (OSError, ValueError, KeyError, TypeError):
+        songs = []
+    save_own_json(_recent_path(), {"songs": [*songs[-9:], ids]})

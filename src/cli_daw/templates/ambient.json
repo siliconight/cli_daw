@@ -1,0 +1,116 @@
+{
+ "id": "ambient",
+ "schema_version": 1,
+ "title": "Ambient",
+ "about": "Evolving pads, space and very few notes.",
+ "bpm": [
+  58,
+  74
+ ],
+ "meter": "4/4",
+ "modes": [
+  "minor",
+  "dorian",
+  "lydian",
+  "major"
+ ],
+ "mood": [
+  "dreamy",
+  "serene"
+ ],
+ "style": [
+  "pads",
+  "soundscape",
+  "airy",
+  "moving"
+ ],
+ "density": 0.3,
+ "swing": 0,
+ "feel": "free",
+ "bars_per_chord": 2,
+ "groove": "sparse",
+ "bass": "sustain",
+ "keys": "drops",
+ "pump": false,
+ "sections": [
+  {
+   "kind": "intro",
+   "name": "Opening",
+   "share": 0.16,
+   "energy": 0.2,
+   "harmony": "A",
+   "theme": "none"
+  },
+  {
+   "kind": "verse",
+   "name": "First light",
+   "share": 0.22,
+   "energy": 0.42,
+   "harmony": "A",
+   "theme": "sparse"
+  },
+  {
+   "kind": "development",
+   "name": "Drift",
+   "share": 0.22,
+   "energy": 0.55,
+   "harmony": "B",
+   "theme": "fragment"
+  },
+  {
+   "kind": "peak",
+   "name": "Bloom",
+   "share": 0.22,
+   "energy": 0.8,
+   "harmony": "A",
+   "theme": "full"
+  },
+  {
+   "kind": "outro",
+   "name": "Return",
+   "share": 0.18,
+   "energy": 0.15,
+   "harmony": "A",
+   "theme": "echo"
+  }
+ ],
+ "parts": {
+  "pad": 0,
+  "texture": 0,
+  "keys": 0.3,
+  "bass": 0.35,
+  "lead": 0.4,
+  "counter": 0.7
+ },
+ "drums": {
+  "kick": 0.5,
+  "hat": 0.6,
+  "perc": 0.4,
+  "snare": 2
+ },
+ "use_drums": false,
+ "layers": {
+  "pad": 3,
+  "texture": 2,
+  "keys": 2,
+  "lead": 2,
+  "counter": 1,
+  "bass": 2
+ },
+ "levels": {
+  "pad": -20.5,
+  "texture": -26,
+  "keys": -24.5,
+  "lead": -22,
+  "counter": -27,
+  "bass": -22,
+  "kick": -24,
+  "snare": -27,
+  "hat": -33,
+  "perc": -30
+ },
+ "reverb": {
+  "level": -23,
+  "decay": 0.68
+ }
+}

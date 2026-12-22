@@ -1,0 +1,228 @@
+"""The composer: form, harmony, melody, rhythm, performance, seeds and originality."""
+
+import copy
+
+import pytest
+
+from cli_daw import assemble, brief, compose, originality, perform
+from cli_daw.compose import STEP, change_motif, chance, complete, write
+from cli_daw.errors import DawError
+from cli_daw.theory import chord_scale, parse_chord, parse_key, voicing
+
+CASES = [("ambient", "4/4"), ("trip-hop", "4/4"), ("synthwave", "4/4"), ("trip-hop", "6/8"), ("synthwave", "7/8"),
+         ("ambient", "3/4"), ("trip-hop", "5/4")]
+SEEDS = range(1, 7)
+
+
+def score(template="trip-hop", meter="4/4", seed=1, **more):
+    return write(complete({"template": template, "meter": meter, "seed": seed, "minutes": 2, **more}))
+
+
+@pytest.mark.parametrize("template,meter", CASES)
+def test_every_piece_follows_the_rules(template, meter):
+    for seed in SEEDS:
+        s = score(template, meter, seed)
+        assert abs(s.bars * s.meter.steps / 4 * 60 / s.spec["bpm"] - 120) < 16  # about the length asked for
+        assert s.sections[0].kind == "intro" and s.sections[-1].kind == "outro"
+        assert max(s.sections, key=lambda x: x.energy).kind == "peak"
+        assert s.sections[-1].chords[-1][2].root == s.sections[0].chords[0][2].root  # it comes home
+        ranges = {"pad": (48, 76), "texture": (60, 86), "keys": (60, 98), "lead": (57, 92), "counter": (53, 71), "bass": (26, 58)}
+        for part, sections in s.parts.items():
+            for section in s.sections:
+                for n in sections.get(section.id, []):
+                    assert 0 <= n.step < section.bars * s.meter.steps and n.length > 0, (seed, part, section.id, n)
+                    if part in ranges:
+                        assert ranges[part][0] <= n.pitch <= ranges[part][1], (seed, part, n)
+
+
+@pytest.mark.parametrize("template,meter", CASES)
+def test_long_melody_notes_agree_with_the_harmony(template, meter):
+    for seed in SEEDS:
+        s = score(template, meter, seed)
+        for part in ("lead", "bass"):
+            for section in s.sections:
+                for n in s.parts.get(part, {}).get(section.id, []):
+                    chord, _ = section.chord(n.step / s.meter.steps)
+                    allowed = chord_scale(chord, s.key)
+                    if part == "lead":
+                        assert n.pitch % 12 in allowed, (seed, section.id, n, chord)
+                        if n.length >= 4:
+                            assert n.pitch % 12 in chord.tones, (seed, section.id, n, chord)
+                    elif n.step % s.meter.steps == 0:
+                        assert n.pitch % 12 == chord.root
+
+
+def test_it_develops_instead_of_looping():
+    for seed in SEEDS:
+        s = score(seed=seed)
+        leads = [[(n.step, n.pitch) for n in notes] for notes in s.parts["lead"].values()]
+        assert len({tuple(x) for x in leads}) == len(leads)
+        assert len({c["change"] for c in s.history}) >= 3
+        # The motif itself comes back, unchanged in rhythm, in more than one section.
+        assert len({c["section"] for c in s.history if c["change"] in ("statement", "sequence", "ornament")}) >= 2
+        entries = [frozenset(x.enters) for x in s.sections]
+        assert len(set(entries)) >= 3  # the instrumentation changes
+
+
+def test_drums_and_bass_follow_the_meter():
+    for meter, backbeats in (("4/4", [4, 12]), ("6/8", [6]), ("7/8", [8]), ("3/4", [8])):
+        s = score(meter=meter, seed=2)
+        section = next(x for x in s.sections if x.kind == "peak")
+        snare = {n.step for n in s.parts["snare"][section.id] if n.accent > 0.8}
+        kick = {n.step for n in s.parts["kick"][section.id]}
+        assert all(bar * s.meter.steps + b in snare for bar in range(4, section.bars) for b in backbeats)
+        assert all(bar * s.meter.steps in kick for bar in range(section.bars))
+        assert {n.step for n in s.parts["bass"][section.id]} & kick
+
+
+def test_the_same_spec_gives_the_same_music_and_seeds_are_independent():
+    spec = complete({"template": "trip-hop", "seed": 5})
+    first, second = assemble.patterns(write(spec)), assemble.patterns(write(copy.deepcopy(spec)))
+    assert first == second
+    for layer, touched in compose.PARTS_OF.items():
+        changed = assemble.patterns(write({**spec, "seeds": {layer: 77}}))
+        different = {k.rpartition("-")[2] for k in first if changed.get(k, {}).get("notes") != first[k]["notes"]}
+        assert different and different <= set(touched), layer
+    assert assemble.patterns(write({**spec, "seed": 6})) != first
+
+
+def test_styles_and_seeds_do_not_share_one_flavor():
+    chords, motifs = set(), set()
+    for template in ("ambient", "trip-hop", "synthwave"):
+        for seed in range(1, 11):
+            s = score(template, seed=seed, key="A minor")
+            chords.add(tuple(c.name for x in s.sections[:3] for _, _, c in x.chords)[:8])
+            motifs.add(tuple(s.motif))
+    assert len(chords) >= 28 and len(motifs) >= 28
+
+
+def test_voices_move_smoothly():
+    for seed in SEEDS:
+        s = score(seed=seed)
+        moves = [min(abs(n - o) for o in a) for x in s.sections for a, b in zip(x.voicings, x.voicings[1:]) for n in b]
+        assert sum(moves) / len(moves) < 2.6 and max(moves) <= 9
+    low = voicing(parse_chord("Dm9"), None, 48, 70, 4)
+    assert all(b - a >= 3 for a, b in zip(low, low[1:]) if a < 57)
+
+
+def test_the_brief_given_is_respected():
+    s = score(progression=["Dm9", "Bbmaj7", "Gm9", "A7sus4"], motif=[[0, 1, 0], [1, 0.5, 2], [1.5, 1.5, 4], [3, 1, 3]],
+              without=["perc", "texture"])
+    assert s.key.name == "D minor"
+    assert [c.name for _, _, c in s.sections[1].chords][:4] == ["Dm9", "Bbmaj7", "Gm9", "A7sus4"]
+    assert s.motif == [(0, 4, 0), (4, 2, 2), (6, 6, 4), (12, 4, 3)]
+    assert not {"perc", "texture"} & set(s.parts)
+    own = score(sections=[{"id": "one", "bars": 8, "energy": 0.3}, {"id": "two", "bars": 6, "energy": 0.9}])
+    assert [(x.id, x.bars) for x in own.sections] == [("one", 8), ("two", 6)]
+    assert "kick" not in score("ambient").parts
+
+
+@pytest.mark.parametrize("wrong", [{"template": "polka"}, {"meter": "4/3"}, {"meter": "1/4"}, {"key": "H minor"}, {"bpm": 9000},
+                                   {"progression": ["Dm9", "Xyz"]}, {"density": 2}, {"surprise": 1}, {"minutes": 900}])
+def test_a_wrong_spec_is_refused(wrong):
+    with pytest.raises(DawError):
+        write(complete({"seed": 1, **wrong}))
+
+
+def test_performance_is_expressive_but_bounded():
+    s = score(seed=3)
+    rigid = score(seed=3, performance={"style": "rigid"})
+    ms = 960 * s.spec["bpm"] / 60_000
+    for part, sections in s.parts.items():
+        for section in (x for x in s.sections if x.id in sections):
+            size = section.bars * s.meter.steps * STEP
+            alive, flat = perform.play(s, part, section), perform.play(rigid, part, section)
+            assert {n["velocity"] for n in flat} == {90}
+            assert all(n["tick"] % STEP == 0 for n in flat)
+            assert all(0 <= n["tick"] < n["tick"] + n["duration"] <= size for n in [*alive, *flat])
+            if part == "kick":
+                assert all(n["tick"] in {m["tick"] for m in alive} for n in flat if n["tick"] % (s.meter.steps * STEP) == 0)
+            written = [round(n.step * STEP) for n in sections[section.id]]
+            swing = s.spec["performance"]["swing"] * STEP
+            assert all(min(abs(n["tick"] - w) for w in written) <= 45 * ms + swing for n in alive)
+    lead = [n["velocity"] for x in s.sections if x.id in s.parts["lead"] for n in perform.play(s, "lead", x)]
+    assert max(lead) - min(lead) >= 12
+
+
+def test_no_key_is_pressed_twice_at_once():
+    for seed in SEEDS:
+        s = score(seed=seed)
+        for part, sections in s.parts.items():
+            for section in (x for x in s.sections if x.id in sections):
+                last = {}
+                for n in perform.play(s, part, section):
+                    assert n["tick"] > last.get(n["pitch"], -1), (part, section.id, n)
+                    last[n["pitch"]] = n["tick"] + n["duration"] - 1
+
+
+# Originality
+
+def tune(notes, up=0, stretch=1.0):
+    at, result = 0.0, []
+    for pitch, length in notes:
+        result.append((at * stretch, length * stretch, pitch + up))
+        at += length
+    return result
+
+
+def test_copies_are_found_in_any_key_and_tempo(home):
+    for name, notes in originality.KNOWN.items():
+        for up, stretch in ((0, 1), (5, 1), (-7, 2), (3, 0.75)):
+            report = originality.check([tune(notes, up, stretch)])
+            assert name in {f["source"] for f in report["findings"]}, (name, up, stretch)
+    changed = list(originality.KNOWN["Greensleeves (traditional)"])
+    changed[4] = (changed[4][0] + 1, changed[4][1])
+    assert originality.check([tune(changed)])["result"] == "review_required"
+
+
+def test_common_building_blocks_are_not_flagged(home):
+    scale = [(60 + s, 1) for s in (0, 2, 4, 5, 7, 9, 11, 12, 11, 9, 7, 5, 4, 2, 0)]
+    arpeggio = [(p, 0.5) for p in (57, 60, 64, 69, 64, 60) * 4]
+    repeated = [(64, 0.5)] * 16
+    assert originality.check([tune(scale), tune(arpeggio), tune(repeated)])["findings"] == []
+
+
+def test_composed_melodies_pass_and_songs_differ_from_each_other(home):
+    flagged = 0
+    for seed in range(1, 25):
+        spec = complete({"template": ("ambient", "trip-hop", "synthwave")[seed % 3], "seed": seed, "minutes": 1.5})
+        made, report = assemble.original_score(spec)
+        assert not [f for f in report["findings"] if not f["source"].startswith("your song")]
+        flagged += bool(report["findings"])
+        tunes = [[(n.step / 4, n.length / 4, n.pitch) for n in notes] for notes in made.parts.get("lead", {}).values()]
+        originality.remember(str(seed), f"Song {seed}", tunes)
+    assert flagged <= 2
+
+
+def test_a_copied_motif_is_blocked(home):
+    beats = tune(originality.KNOWN["In the Hall of the Mountain King (Grieg)"])[:7]
+    steps = [0, 1, 2, 3, 4, 2, 4]
+    with pytest.raises(DawError) as e:
+        assemble.original_score(complete({"template": "ambient", "key": "B minor", "seed": 1, "bpm": 100, "minutes": 1,
+                                          "progression": ["Bm"], "motif": [[a, n, d] for (a, n, _), d in zip(beats, steps)]}))
+    assert e.value.code == "melody_not_original"
+
+
+# Words
+
+def test_plain_words_become_a_spec():
+    spec, ignored = brief.read("Slow, melancholic trip-hop with warm pads in D minor, 3 minutes, not aggressive, 7/8")
+    assert spec == {"minutes": 3, "meter": "7/8", "key": "D minor", "template": "trip-hop", "bpm": 70,
+                    "mood": ["melancholic", "warm"], "avoid": ["aggressive"]}
+    assert ignored == ["'pads'"]
+    spec, _ = brief.read("sparse ambient without drums, 90 seconds")
+    assert spec["drums"] is False and "kick" in spec["without"] and spec["minutes"] == 1.5 and spec["density"] == 0.25
+    complete(spec)
+
+
+def test_names_are_never_imitated():
+    spec, ignored = brief.read("dark synthwave like Some Famous Band, 120 bpm")
+    assert "band" not in str(spec) and "names are not imitated" in ignored[0]
+
+
+def test_motif_changes_keep_their_identity():
+    motif, rng = [(0, 4, 0), (4, 2, 2), (6, 6, 4), (12, 4, 3)], chance({"template": "x", "seed": 1}, "melody")
+    assert change_motif(motif, "inversion", rng) == [(0, 4, 0), (4, 2, -2), (6, 6, -4), (12, 4, -3)]
+    assert change_motif(motif, "augmentation", rng)[1] == (8, 4, 2)
+    assert change_motif(motif, "fragment", rng)[:2] == motif[:2]
+    assert parse_key("f# minor").tonic == 6

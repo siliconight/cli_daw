@@ -19,7 +19,7 @@ daw = "cli_daw.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-cli_daw = ["packs/*.json", "schemas/*.json"]
+cli_daw = ["packs/*.json", "schemas/*.json", "templates/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

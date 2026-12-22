@@ -8,7 +8,7 @@ import math
 from pathlib import Path
 from typing import Any
 
-from . import bounce, edit, production, pulse
+from . import assemble, bounce, brief, compose, edit, originality, production, pulse, sounds
 from .errors import DawError
 from .project import Project, edited_outside, read_json
 from .render_test import parse_parameters
@@ -275,6 +275,78 @@ def cmd_lfo(args: argparse.Namespace) -> Any:
     return saved(project, song, f"Move {args.control} on {args.target}", movements=count)
 
 
+def cmd_compose(args: argparse.Namespace) -> Any:
+    wishes, ignored = brief.read(args.words or "")
+    if args.spec:
+        wishes = {**wishes, **read_json(Path(args.spec))}
+    for name in ("template", "bpm", "meter", "key", "minutes", "bars", "seed"):
+        if (value := getattr(args, name)) is not None:
+            wishes[name] = value
+    if args.bars is not None:
+        wishes.pop("minutes", None)
+    if "sounds" not in wishes and not args.plan:
+        # Recent songs' sounds are left out, so new songs do not all share one palette.
+        wishes["sounds"] = {"exclude": sorted(brief.recent_sounds())}
+    notes = [f"Not used: {w}." for w in ignored]
+    if args.plan:
+        spec = compose.complete(wishes)
+        score, report = assemble.original_score(spec)
+        plan = assemble.plan_of(score, {})
+        return {"spec": score.spec, "plan": plan, "originality": report}, show_plan(score.spec, plan) + notes + ["Nothing was saved."]
+    project, result = assemble.build(Path(args.project), wishes, balance=not args.no_balance,
+                                     say=lambda text: None if args.json else print(text, flush=True))
+    made = project.song["composition"]
+    brief.remember_sounds([s["id"] for part in made["plan"]["sounds"].values() for s in part])
+    lines = show_plan(made["spec"], made["plan"])
+    lines += [f"  {part}: " + ", ".join(f"{s['name']} ({s['synth']})" for s in found) for part, found in made["plan"]["sounds"].items()]
+    lines += notes + [f"Warning: {w}" for w in result["warnings"]] + show_originality(result["originality"])
+    return {"project": str(project.root), "revision": project.head["revision"], "spec": made["spec"], "plan": made["plan"],
+            "not_used": ignored, **result}, lines + [f"Created {project.root}. Hear it: daw bounce \"{project.root}\""]
+
+
+def show_plan(spec: dict[str, Any], plan: dict[str, Any]) -> list[str]:
+    seconds = plan["bars"] * 240 / spec["bpm"] * int(spec["meter"].split("/")[0]) / int(spec["meter"].split("/")[1])
+    return [f"{spec.get('title', 'Untitled')}: {spec['template']}, {spec['key']}, {spec['meter']}, {spec['bpm']:g} BPM, "
+            f"{plan['bars']} bars, {int(seconds // 60)}:{int(seconds % 60):02}"] + [
+        f"  Bar {s['start_bar']}: {s['name']}, {' '.join(c[2] for c in s['chords'][:8])}" for s in plan["sections"]]
+
+
+def show_originality(report: dict[str, Any]) -> list[str]:
+    lines = [f"The melody resembles {f['source']}. Listen before you release it." for f in report["findings"]]
+    checked = report["checked"]
+    return lines or [f"No similar melody among the {checked['public_domain_melodies']} old tunes and "
+                     f"{checked['your_songs']} of your songs checked. Other music was not compared."]
+
+
+def cmd_vary(args: argparse.Namespace) -> Any:
+    project = Project.open(Path(args.project))
+    result = assemble.vary(project, args.layer, args.seed)
+    return result, [f"Wrote new {args.layer}, seed {result['seed']}. Saved as version {result['revision']}. "
+                    "Everything else is unchanged."] + show_originality(result["originality"])
+
+
+def cmd_originality(args: argparse.Namespace) -> Any:
+    project = Project.open(Path(args.project))
+    song = project.song
+    tunes = [originality.melody_of(song["patterns"][k]["notes"]) for k in sorted(
+        {c["pattern"] for t in song["tracks"] if t["type"] == "instrument" for c in t["clips"]})]
+    report = originality.check(tunes, song["project_id"])
+    return report, show_originality(report)
+
+
+def cmd_presets(args: argparse.Namespace) -> Any:
+    if args.action == "scan":
+        result = sounds.scan([Path(f) for f in args.folder], say=lambda text: None if args.json else print(text, flush=True))
+        return result, [f"Measured {result['measured']} new sounds, {result['failed']} failed.",
+                        *(f"  {role}: {count} usable" for role, count in result["roles"].items())]
+    words = [w for text in args.mood or [] for w in text.lower().split(",")]
+    unknown = [w for w in words if w not in sounds.WORDS and w not in sounds.CHARACTERS]
+    found = sounds.rank(sounds.load(), args.role, mood=words, avoid=args.avoid)[:args.top]
+    return {"sounds": found, "unknown_words": unknown}, [
+        f"{s['score']:.2f}  {s['name']} ({s['synth']}): {', '.join(s['tags'])}" for s in found] + [
+        f"No measured meaning for '{w}'." for w in unknown] or ["No sound fits. Try fewer words to avoid."]
+
+
 def cmd_lock(args: argparse.Namespace) -> Any:
     project = Project.open(Path(args.project))
     song = copy.deepcopy(project.song)
@@ -483,6 +555,32 @@ def add_commands(commands: Any, common: argparse.ArgumentParser) -> None:
     p.add_argument("--curve-down", type=number, default=0, help="bend the fall: -1 early, 0 straight, 1 late")
     p.add_argument("--mix", type=number, default=1, help="0 to 1: how much of the movement to blend in")
     p.add_argument("--seed", type=int, default=1, help="for the random shape")
+    p = add("compose", cmd_compose, "write an original song")
+    p.add_argument("words", nargs="?", help='such as "slow, melancholic trip-hop, 3 minutes"')
+    p.add_argument("--spec", help="a CompositionSpec in a JSON file")
+    p.add_argument("--template", choices=sorted(t.stem for t in compose.TEMPLATES.glob("*.json")))
+    p.add_argument("--bpm", type=number)
+    p.add_argument("--meter")
+    p.add_argument("--key", help='such as "D minor"')
+    p.add_argument("--minutes", type=number)
+    p.add_argument("--bars", type=int)
+    p.add_argument("--seed", type=int)
+    p.add_argument("--no-balance", action="store_true", help="skip the test render that sets the levels")
+    p.add_argument("--plan", action="store_true", help="show the plan without creating a project")
+    p = add("vary", cmd_vary, "write one layer of a composed song again")
+    p.add_argument("layer", choices=list(compose.PARTS_OF))
+    p.add_argument("--seed", type=int)
+    add("originality", cmd_originality, "compare the melodies with known ones")
+    library = group("presets", "measure and search your installed sounds")
+    p = library.add_parser("scan", parents=[common], help="play and measure every sound in some folders")
+    p.add_argument("folder", nargs="+")
+    p.set_defaults(project_run=cmd_presets)
+    p = library.add_parser("search", parents=[common], help="find sounds by role and mood")
+    p.add_argument("--role", required=True, choices=list(sounds.ROLES))
+    p.add_argument("--mood", action="append", metavar="WORDS", help="such as melancholic,warm")
+    p.add_argument("--avoid", action="append", metavar="WORD", help="leave out sounds with this tag")
+    p.add_argument("--top", type=int, default=10)
+    p.set_defaults(project_run=cmd_presets)
     p = add("arrange", cmd_arrange, "lay patterns out as sections")
     p.add_argument("--spec", required=True)
     p.add_argument("--preview", action="store_true", help="show the result without saving")

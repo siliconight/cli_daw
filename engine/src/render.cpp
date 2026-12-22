@@ -4,6 +4,7 @@
 #include "plugin_host.h"
 #include "timeline.h"
 #include "wav_writer.h"
+#include "workers.h"
 #include <algorithm>
 #include <cmath>
 #include <fstream>
@@ -297,6 +298,7 @@ private:
     std::vector<Node> nodes_;
     std::vector<Edge> edges_;
     std::vector<size_t> order_;
+    std::vector<std::vector<size_t>> stages_; // nodes that do not depend on each other
     std::vector<Output> outputs_;
 };
 
@@ -367,6 +369,14 @@ void Graph::addNode(const json& spec) {
     for (const auto& c : controllerList)
         controllers.push_back({c.at("tick"), c.at("channel"), c.at("number"), c.at("value")});
     node.events = schedule(tempo_, notes, controllers);
+    // Plugins expect this question on the main thread, so it is asked before rendering starts.
+    for (const auto& c : controllers) {
+        uint32_t id = 0;
+        if (node.instrument && !node.mapping.contains({c.channel, c.number})) {
+            const bool ok = node.instrument->plugin.controllerParameter(c.channel, c.number, id);
+            node.mapping[{c.channel, c.number}] = {ok, id};
+        }
+    }
     for (const auto& c : spec.value("clips", json::array())) {
         const std::string path = c.at("path");
         auto& data = audio_[path];
@@ -436,6 +446,13 @@ void Graph::sort() {
     }
     if (order_.size() != nodes_.size())
         throw Error("graph_cycle", "Audio is routed in a circle.");
+    std::vector<size_t> stage(nodes_.size(), 0);
+    for (size_t i : order_) {
+        for (size_t e : nodes_[i].in)
+            stage[i] = std::max(stage[i], stage[edges_[e].from] + 1);
+        stages_.resize(std::max(stages_.size(), stage[i] + 1));
+        stages_[stage[i]].push_back(i);
+    }
 }
 
 void Graph::addOutput(const json& spec) {
@@ -495,15 +512,9 @@ void Graph::play(Node& node, int64_t position, int32_t count) {
         const auto& e = node.events[node.nextEvent];
         const int32_t offset = int32_t(e.sample - position);
         if (e.kind == ScheduledEvent::Kind::Controller) {
-            const auto key = std::pair{e.channel, e.number};
-            auto it = node.mapping.find(key);
-            if (it == node.mapping.end()) {
-                uint32_t id = 0;
-                const bool ok = slot.plugin.controllerParameter(e.channel, e.number, id);
-                it = node.mapping.emplace(key, std::pair{ok, id}).first;
-            }
-            if (it->second.first)
-                slot.parameter(it->second.second, e.value, offset);
+            const auto [known, id] = node.mapping.at({e.channel, e.number});
+            if (known)
+                slot.parameter(id, e.value, offset);
             else
                 node.unmapped.insert(e.number);
             continue;
@@ -579,11 +590,17 @@ json Graph::run() {
     int64_t end = 0;
     for (const auto& output : outputs_)
         end = std::max(end, start_ + frames_ + output.latency);
+    size_t widest = 1;
+    for (const auto& stage : stages_)
+        widest = std::max(widest, stage.size());
+    const size_t wanted = request_.value("threads", size_t{0});
+    const size_t available = std::clamp<size_t>(std::thread::hardware_concurrency(), 1, 12);
+    Workers workers(std::min(widest, wanted ? std::min<size_t>(wanted, 64) : available));
     const int64_t lastPart = std::max<int64_t>(frames_ - sampleRate_ / 100, 0);
     for (int64_t position = 0; position < end; position += blockSize_) {
         const int32_t count = int32_t(std::min<int64_t>(blockSize_, end - position));
-        for (size_t i : order_)
-            process(nodes_[i], position, count);
+        for (const auto& stage : stages_)
+            workers.run(stage.size(), [&](size_t i) { process(nodes_[stage[i]], position, count); });
         for (auto& output : outputs_) {
             const Stereo& audio = output.tap == Output::Tap::Edge    ? edges_[output.index].audio
                                   : output.tap == Output::Tap::Input ? nodes_[output.index].input
