@@ -110,6 +110,11 @@ then applies a broad passive EQ, then a de-esser or limiter. First candidate: se
 instances of Airwindows Consolidated (free), one per stage. The aim is that kind of sound,
 not an exact copy. Settings differ by instrument: drive that helps a bass can blur a pad.
 
+Measured on "Undertow" (six u-he synths, every part at equal loudness): driving the parts
+lowered the mix's peaks by 3.8 dB relative to its average level, so a loud master needs less
+limiting. The overall tone moved only 2 to 3 dB in any band. Choosing sounds with more
+harmonics changed the tone more than the strip did, so both matter. Listening is pending.
+
 ## Phase 4: production quality
 
 | # | Milestone | Done when |

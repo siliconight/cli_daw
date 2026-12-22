@@ -76,27 +76,40 @@ SOUNDS = {
     "snare": ("Zebralette3", "Splash Snare", 0.05, -12), "hats": ("Zebralette3", "Cym High Hat", -0.2, -18)}
 # Level into the strip, then compressor, preamp and EQ. The preamps only add color when driven.
 STRIPS: dict[str, tuple[float, list[tuple[str, dict[str, float]]]]] = {
-    "pad": (-13.2, [("VariMu", {"intensity": 0.2}), ("Mackity", {"input": 0.2}), ("Baxandall2", {"bass": 0.44, "treble": 0.58})]),
-    "choir": (-7.5, [("VariMu", {"intensity": 0.2}), ("Tube2", {"input": 1, "tube": 1}), ("Baxandall2", {"bass": 0.46, "treble": 0.6})]),
-    "keys": (-4.2, [("ButterComp2", {"compress": 0.5}), ("Mackity", {"input": 0.2}), ("Baxandall2", {"bass": 0.55, "treble": 0.58})]),
-    "bass": (-14.0, [("VariMu", {"intensity": 0.25}), ("Mackity", {"input": 0.22}), ("Baxandall2", {"bass": 0.5, "treble": 0.62})]),
-    "sub": (-12.4, [("ButterComp2", {"compress": 0.3}), ("Tube2", {"input": 1, "tube": 1}), ("Baxandall2", {"bass": 0.5, "treble": 0.5})]),
-    "lead": (-17.3, [("ButterComp2", {"compress": 0.4}), ("Mackity", {"input": 0.2}), ("Baxandall2", {"bass": 0.6, "treble": 0.52})]),
-    "kick": (-7.4, [("ButterComp2", {"compress": 0.2}), ("Mackity", {"input": 0.22}), ("Baxandall2", {"bass": 0.54, "treble": 0.6})]),
-    "snare": (-7.1, [("ButterComp2", {"compress": 0.3}), ("Mackity", {"input": 0.25}), ("Baxandall2", {"bass": 0.58, "treble": 0.56})]),
-    "hats": (-9.3, [("ButterComp2", {"compress": 0.2}), ("Mackity", {"input": 0.18}), ("Baxandall2", {"bass": 0.5, "treble": 0.47})]),
-    "texture": (-10.0, [("VariMu", {"intensity": 0.2}), ("Tube2", {"input": 1, "tube": 0.7}), ("Baxandall2", {"bass": 0.5, "treble": 0.56})]),
+    "pad": (-1.2, [("VariMu", {"intensity": 0.2}), ("Mackity", {"input": 0.2}), ("Baxandall2", {"bass": 0.44,
+        "treble": 0.58})]),
+    "choir": (4.5, [("VariMu", {"intensity": 0.2}), ("Tube2", {"input": 1, "tube": 1}), ("Baxandall2",
+        {"bass": 0.46, "treble": 0.6})]),
+    "keys": (7.8, [("ButterComp2", {"compress": 0.5}), ("Mackity", {"input": 0.2}), ("Baxandall2",
+        {"bass": 0.55, "treble": 0.58})]),
+    "bass": (-2.0, [("VariMu", {"intensity": 0.25}), ("Mackity", {"input": 0.22}), ("Baxandall2", {"bass": 0.5,
+        "treble": 0.62})]),
+    "sub": (-0.4, [("ButterComp2", {"compress": 0.3}), ("Tube2", {"input": 1, "tube": 1}), ("Baxandall2",
+        {"bass": 0.5, "treble": 0.5})]),
+    "lead": (-5.3, [("ButterComp2", {"compress": 0.4}), ("Mackity", {"input": 0.2}), ("Baxandall2",
+        {"bass": 0.6, "treble": 0.52})]),
+    "kick": (4.6, [("ButterComp2", {"compress": 0.2}), ("Mackity", {"input": 0.22}), ("Baxandall2",
+        {"bass": 0.54, "treble": 0.6})]),
+    "snare": (4.9, [("ButterComp2", {"compress": 0.3}), ("Mackity", {"input": 0.25}), ("Baxandall2",
+        {"bass": 0.58, "treble": 0.56})]),
+    "hats": (2.7, [("ButterComp2", {"compress": 0.2}), ("Mackity", {"input": 0.18}), ("Baxandall2",
+        {"bass": 0.5, "treble": 0.47})]),
+    "texture": (2.0, [("VariMu", {"intensity": 0.2}), ("Tube2", {"input": 1, "tube": 0.7}), ("Baxandall2",
+        {"bass": 0.5, "treble": 0.56})]),
 }
 # Both sets give every part the same loudness, so the two versions can be compared fairly.
 FADERS: dict[str, dict[str, float]] = {
-    "plain": {"pad": -16.2, "choir": -14.5, "keys": -9.2, "bass": -16.0, "sub": -16.4, "lead": -19.3, "texture": -18.0, "kick": -9.4, "snare": -11.1, "hats": -14.3, "space": 2.0, "master": 1},
-    "strip": {"pad": -15.6, "choir": -16.9, "keys": -18.2, "bass": -15.9, "sub": -13.8, "lead": -16.0, "texture": -18.4, "kick": -9.7, "snare": -18.7, "hats": -14.3, "space": 1.9, "master": 1}}
+    "plain": {"pad": -4.2, "choir": -2.5, "keys": 2.8, "bass": -4.0, "sub": -4.4, "lead": -7.3, "texture": -6.0,
+        "kick": 2.6, "snare": 0.9, "hats": -2.3, "space": 2.0, "master": 1.0},
+    "strip": {"pad": -15.6, "choir": -16.9, "keys": -18.2, "bass": -15.9, "sub": -13.8, "lead": -16.0,
+        "texture": -18.4, "kick": -9.7, "snare": -18.7, "hats": -14.3, "space": 1.9, "master": 1}}
 
 FORM = {"schema_version": 1, "target_bars": 40, "sections": [
     {"id": "intro", "name": "Intro", "bars": 4, "energy": 0.3, "layers": [
         layer("pad", "pad"), layer("keys", "keys"), layer("texture", "choir")]},
     {"id": "verse", "name": "Verse", "bars": 8, "energy": 0.6, "layers": [
-        layer(t, t) for t in ("pad", "keys", "bass", "kick", "hats")] + [layer("sub", "bass"), layer("snare", "snare", 5)]},
+        layer(t, t) for t in ("pad", "keys", "bass", "kick", "hats")] + [layer("sub", "bass"), layer("snare",
+        "snare", 5)]},
     {"id": "theme", "name": "Theme", "bars": 8, "energy": 0.8, "layers": [
         layer(t, t) for t in ("pad", "keys", "bass", "kick", "hats", "snare", "lead")] + [layer("sub", "bass")]},
     {"id": "break", "name": "Break", "bars": 4, "energy": 0.3, "layers": [
