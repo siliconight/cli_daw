@@ -1,6 +1,6 @@
 # Phase 1 evidence
 
-**Gate: open.** Waiting for a human listening check and the sfizz part of milestone 1.6.
+**Gate: open.** Only the sfizz part of milestone 1.6 is left.
 
 Recorded 2026-12-22 on Windows 10 Pro 10.0.19045, Ryzen 7 3700X, 16 GB RAM, with
 VST3 SDK 3.8.1. Reproduce with `python scripts/dev.py all`. Tests marked "real" also need
@@ -26,7 +26,17 @@ Surge XT, installed with `daw bootstrap` into the work folder's `studio` folder;
 | Existing files are never replaced | Pass | `test_existing_files_are_never_replaced` |
 | Confined plugin cannot reach files, network or programs | Pass | [plugin-confinement.md](../plugin-confinement.md) |
 | Synth, gain and delay fixtures pass Steinberg's validator | Pass | `ctest` |
-| A person confirms a valid instrument and effect sound | **Pending** | |
+| A person confirms a valid instrument and effect sound | Pass, one listener | Listening check below |
+
+## Listening check
+
+On 2026-12-22 the project owner listened to both clips and reported that they sound right.
+One listener, no scores, not blind.
+
+| Clip | Sound | SHA-256 (first 16) |
+|---|---|---|
+| Dry | Surge XT, MKS-70 Warm Pad, `examples/chords.mid` | `3efdf51e8334d4ce` |
+| With effect | The same, through Surge XT Effects, Reverb 1 | `dc63775e1829faa5` |
 
 ## Spike 1.6: loading sounds without a window
 

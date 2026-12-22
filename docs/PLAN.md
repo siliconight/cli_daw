@@ -5,8 +5,8 @@ order, and what evidence closes each one. Section references (§) point to the T
 The TDD stays the authority on requirements; this file is the authority on sequence
 and status.
 
-**Status:** Phase 1 in progress. Milestones 1.1 to 1.5 and 1.7 are done. Left:
-the sfizz part of 1.6, and the listening check in 1.8.
+**Status:** Phase 1 in progress. Milestones 1.1 to 1.5 and 1.7 are done. The
+listening check in 1.8 passed. Left: the sfizz part of 1.6.
 
 ## Approach
 
@@ -177,7 +177,7 @@ provisional, until they happen.
 
 | Phase | Status | Evidence |
 |---|---|---|
-| 1. Real instrument proof | In progress (1.6 and 1.8 partly open) | [phase-1.md](evidence/phase-1.md) |
+| 1. Real instrument proof | In progress (sfizz part of 1.6 left) | [phase-1.md](evidence/phase-1.md) |
 | 2. Multitrack foundation | Not started | |
 | 3. Composition and sounds | Not started | |
 | 4. Production quality | Not started | |
