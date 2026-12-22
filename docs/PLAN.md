@@ -94,7 +94,7 @@ patterns that clips refer to, so repeats share one source and edits stay local.
 | 3.3 | Pulse arranger: sections, repeats, variation, loops | Rearranging a section leaves its motif and locked parts untouched |
 | 3.4 | Performance: phrasing, velocity, groove, controllers by instrument family | Expressive version preferred to rigid at matched loudness |
 | 3.5 | Free studio pack: every mandatory role certified | Each role has a patch rated 4/5 or better; synth roles have 3 or more patches |
-| 3.5a | Preamp stage: a certified saturation plugin with starting settings for each role, on tracks and lightly on the master | Preferred to the dry version at matched loudness; no added clipping; can be turned off |
+| 3.5a | Channel strip on every synth track: smooth compressor, tube preamp, broad EQ, then a de-esser or limiter where needed, with starting settings for each role; light color on the master | Preferred to the dry version at matched loudness; no added clipping; each stage can be turned off |
 | 3.6 | Sound search: tags, measured features, ranking, negative traits | Stable ranking; no invented sounds; missing roles reported honestly |
 | 3.7 | Symbolic originality check | Transposed and tempo-changed copies caught; shared generic chords not flagged |
 | 3.8 | Ambient and one contrasting template; schema-only planner fixture | Guided `daw compose` works with no AI model |
@@ -103,10 +103,12 @@ patterns that clips refer to, so repeats share one source and edits stay local.
 3.2 to 3.4 need only Phase 2. 3.5 needs only Phase 1, so pack certification can
 start early; it includes license review and listening, which cannot be hurried.
 
-**Preamp stage (3.5a), requested by the project owner.** The TDD treats saturation as an
-optional color. Here it is a standard part of the sound, so synths do not come out thin.
-First candidate: Airwindows Consolidated (free, tube, console and tape models). Its amount
-is set per track, because saturation that helps a bass can blur a pad.
+**Channel strip (3.5a), requested by the project owner.** The TDD treats saturation as an
+optional color. Here a full strip is a standard part of the sound, so synths do not come
+out thin. The model is the Manley VOXBOX, which compresses gently *before* its tube preamp,
+then applies a broad passive EQ, then a de-esser or limiter. First candidate: several
+instances of Airwindows Consolidated (free), one per stage. The aim is that kind of sound,
+not an exact copy. Settings differ by instrument: drive that helps a bass can blur a pad.
 
 ## Phase 4: production quality
 
