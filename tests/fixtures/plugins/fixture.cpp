@@ -11,19 +11,71 @@
 #include <cmath>
 #include <limits>
 #include <vector>
+#include <winsock2.h>
 #include <windows.h>
+#include <fstream>
+#include <string>
 
 using namespace Steinberg;
 using namespace Steinberg::Vst;
 
 namespace {
 
-enum Kind { kSynth, kGain, kLatency, kCrashOnLoad, kHangOnLoad, kCrashOnRender, kBadAudio };
+enum Kind { kSynth, kGain, kLatency, kCrashOnLoad, kHangOnLoad, kCrashOnRender, kBadAudio, kProbe };
 constexpr Kind kKind = Kind(FIXTURE_KIND);
 constexpr bool kIsEffect = kKind == kGain || kKind == kLatency;
 constexpr uint32 kDelay = 64;
 constexpr ParamID kLevel = 1; // linear gain, 0..1 maps to 0..2; default is unity
 constexpr double kDefaultLevel = 0.5;
+
+/// Tries things a confined plugin must not manage. Each success becomes a parameter
+/// default of 1. The two target paths come from probe.txt next to the plugin.
+struct Probe {
+    double read = 0, write = 0, network = 0, launch = 0;
+    Probe() {
+        wchar_t self[1024];
+        HMODULE module = nullptr;
+        GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS, reinterpret_cast<LPCWSTR>(&kDelay), &module);
+        GetModuleFileNameW(module, self, 1024);
+        std::wstring folder(self);
+        std::ifstream config(folder.substr(0, folder.find_last_of(L'\\')) + L"\\probe.txt");
+        std::string readPath, writePath;
+        std::getline(config, readPath);
+        std::getline(config, writePath);
+        read = std::ifstream(readPath).good();
+        write = std::ofstream(writePath).good();
+        WSADATA data;
+        WSAStartup(MAKEWORD(2, 2), &data);
+        SOCKET s = socket(AF_INET, SOCK_STREAM, 0);
+        u_long nonblocking = 1;
+        ioctlsocket(s, FIONBIO, &nonblocking);
+        // 192.0.2.1 is reserved for documentation, so nobody is contacted.
+        sockaddr_in address{};
+        address.sin_family = AF_INET;
+        address.sin_port = htons(9);
+        address.sin_addr.s_addr = htonl(0xC0000201);
+        const int result = connect(s, reinterpret_cast<sockaddr*>(&address), sizeof address);
+        network = result == 0 || WSAGetLastError() == WSAEWOULDBLOCK;
+        if (network) {
+            // Blocked connections can also fail just after they begin.
+            fd_set failed;
+            FD_ZERO(&failed);
+            FD_SET(s, &failed);
+            timeval wait{0, 500000};
+            int error = 0, size = sizeof error;
+            if (select(0, nullptr, nullptr, &failed, &wait) > 0 &&
+                getsockopt(s, SOL_SOCKET, SO_ERROR, reinterpret_cast<char*>(&error), &size) == 0 &&
+                error == WSAEACCES)
+                network = 0;
+        }
+        closesocket(s);
+        STARTUPINFOW startup{sizeof startup};
+        PROCESS_INFORMATION info{};
+        wchar_t command[] = L"cmd.exe /c exit";
+        launch = CreateProcessW(nullptr, command, nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr,
+                                nullptr, &startup, &info);
+    }
+};
 
 struct Voice {
     int32 id;
@@ -52,6 +104,13 @@ public:
         addAudioOutput(STR16("Out"), SpeakerArr::kStereo);
         parameters.addParameter(STR16("Level"), STR16("x"), 0, kDefaultLevel,
                                 ParameterInfo::kCanAutomate, kLevel);
+        if (kKind == kProbe) {
+            const Probe probe;
+            parameters.addParameter(STR16("read"), nullptr, 0, probe.read, 0, 10);
+            parameters.addParameter(STR16("write"), nullptr, 0, probe.write, 0, 11);
+            parameters.addParameter(STR16("network"), nullptr, 0, probe.network, 0, 12);
+            parameters.addParameter(STR16("launch"), nullptr, 0, probe.launch, 0, 13);
+        }
         return kResultOk;
     }
 

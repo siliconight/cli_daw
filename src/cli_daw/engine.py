@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import json
 import os
-import subprocess
 import tempfile
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
+from . import sandbox
 from .errors import BLOCKED, PLUGIN, DawError
+from .files import app_home
 
 PROTOCOL = 1
 
@@ -40,31 +43,52 @@ def engine_path() -> Path:
     return path
 
 
-def worker_env() -> dict[str, str]:
-    env = {k: v for k, v in os.environ.items() if k.upper() in _ENV_KEEP}
+def worker_env(work: Path, confined: bool) -> dict[str, str]:
+    env = {k.upper(): v for k, v in os.environ.items() if k.upper() in _ENV_KEEP}
     system = Path(env.get("SYSTEMROOT", r"C:\Windows"))
     env["PATH"] = f"{system / 'System32'};{system}"
+    env["TEMP"] = env["TMP"] = str(work)
+    if confined:
+        env["APPDATA"] = env["LOCALAPPDATA"] = env["USERPROFILE"] = str(work)
     return env
 
 
-def call(command: str, params: dict[str, Any], timeout: float = 30) -> dict[str, Any]:
+@contextmanager
+def work_folder() -> Iterator[Path]:
+    """A private folder for one job: the only place a confined plugin can write."""
+    root = app_home() / "work"
+    root.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=root, ignore_cleanup_errors=True) as folder:
+        yield Path(folder)
+
+
+def call(command: str, params: dict[str, Any], timeout: float = 30, *, work: Path | None = None,
+         plugins: list[Path] | None = None, confined: bool = True) -> dict[str, Any]:
+    """Run one request. Confined plugins can read only their own files and write only to work."""
+    if work is None:
+        with work_folder() as folder:
+            return _call(command, params, timeout, folder, plugins or [], confined)
+    return _call(command, params, timeout, work, plugins or [], confined)
+
+
+def _call(command: str, params: dict[str, Any], timeout: float, work: Path, plugins: list[Path],
+          confined: bool) -> dict[str, Any]:
     request = json.dumps({"protocol": PROTOCOL, "command": command, "params": params})
     path = engine_path()
-    with tempfile.TemporaryFile() as log:
-        try:
-            done = subprocess.run(
-                [str(path)], input=request.encode(), stdout=subprocess.PIPE, stderr=log,
-                timeout=timeout, env=worker_env(), cwd=path.parent,
-                creationflags=subprocess.CREATE_NO_WINDOW,
-            )
-        except subprocess.TimeoutExpired:
-            raise DawError("plugin_timeout", f"The plugin did not respond within {timeout:g} seconds.",
-                           "It was stopped. Nothing was saved.", PLUGIN) from None
+    if confined:
+        sandbox.grant(path)
+        sandbox.grant(work, "M")
+        for plugin in plugins:
+            if not sandbox.readable_by_default(plugin):
+                sandbox.grant(plugin)
+    code, output = sandbox.run(path, request.encode(), work, worker_env(work, confined), timeout, confined)
+    if code is None:
+        raise DawError("plugin_timeout", f"The plugin did not respond within {timeout:g} seconds.",
+                       "It was stopped. Nothing was saved.", PLUGIN)
     try:
-        response = json.loads(done.stdout)
+        response = json.loads(output)
     except ValueError:
-        raise DawError("plugin_crashed",
-                       f"The plugin crashed (code 0x{done.returncode & 0xFFFFFFFF:08X}).",
+        raise DawError("plugin_crashed", f"The plugin crashed (code 0x{code:08X}).",
                        "Your files are unchanged. Try another plugin or version.", PLUGIN) from None
     if response.get("protocol") != PROTOCOL:
         raise DawError("protocol_mismatch", "The engine and the command line are different versions.",

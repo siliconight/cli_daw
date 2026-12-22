@@ -65,7 +65,7 @@ public:
         for (const auto& p : spec.value("parameters", json::array())) {
             const uint32_t id = p.at("id");
             const double value = p.at("value");
-            plugin.setParameter(id, value);
+            settings.push_back(plugin.setParameter(id, value));
             pending_.emplace_back(id, value);
         }
         plugin.start();
@@ -123,6 +123,7 @@ public:
     HostProcessData data;
     EventList events;
     ParameterChanges changes;
+    json settings = json::array();
 
 private:
     EventList outEvents_{4096};
@@ -271,6 +272,10 @@ json render(const json& request) {
     wav.finish();
 
     json result = meter.report();
+    result["settings"] = instrument.settings;
+    for (const auto& effect : effects)
+        for (const auto& setting : effect->settings)
+            result["settings"].push_back(setting);
     result["frames"] = frames;
     result["sample_rate"] = sampleRate;
     result["channels"] = 2;

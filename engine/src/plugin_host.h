@@ -35,7 +35,8 @@ public:
     void loadComponentState(std::vector<char> data);
 
     /// Checks that a parameter exists and mirrors its value to the controller.
-    void setParameter(uint32_t id, double normalized);
+    /// Returns its name and the value as the plugin displays it.
+    nlohmann::json setParameter(uint32_t id, double normalized);
     /// Parameter controlled by a MIDI controller, if the plugin maps one.
     bool controllerParameter(int channel, int number, uint32_t& id) const;
 

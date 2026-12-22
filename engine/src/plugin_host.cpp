@@ -245,7 +245,7 @@ void PluginInstance::loadComponentState(std::vector<char> data) {
     pumpMessages();
 }
 
-void PluginInstance::setParameter(uint32_t id, double normalized) {
+json PluginInstance::setParameter(uint32_t id, double normalized) {
     if (controller_) {
         const int32 count = std::min(controller_->getParameterCount(), kMaxParameters);
         for (int32 i = 0; i < count; ++i) {
@@ -256,7 +256,9 @@ void PluginInstance::setParameter(uint32_t id, double normalized) {
                 if (!(normalized >= 0.0 && normalized <= 1.0))
                     throw Error("invalid_parameter", "Parameter values must be between 0 and 1.");
                 controller_->setParamNormalized(id, normalized);
-                return;
+                String128 shown{};
+                controller_->getParamStringByValue(id, normalized, shown);
+                return {{"id", id}, {"name", text(info.title)}, {"value", normalized}, {"display", text(shown)}};
             }
         }
     }

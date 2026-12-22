@@ -5,7 +5,8 @@ order, and what evidence closes each one. Section references (§) point to the T
 The TDD stays the authority on requirements; this file is the authority on sequence
 and status.
 
-**Status:** Phase 1 in progress. Milestones 1.1 to 1.4 are done. Next: 1.5.
+**Status:** Phase 1 in progress. Milestones 1.1 to 1.5 and 1.7 are done. Left:
+the sfizz part of 1.6, and the listening check in 1.8.
 
 ## Approach
 
@@ -58,15 +59,13 @@ installed. The module boundaries stay the same.
 | 1.7 | **Spike: process confinement** (AppContainer, job limits) | Written decision with exactly what is enforced and what access remains |
 | 1.8 | Gate: real instrument, real effect, recorded evidence | You hear a real synth through a real effect; all §7 Phase 1 checks recorded |
 
-**Early finding on 1.6.** Published source suggests both target instruments can be
-driven by state alone. Surge XT saves and restores its raw patch data as plugin
-state, and sfizz stores the SFZ file path in its state. That is from reading code,
-not from a test. If the spike fails, the fallback is a one-time guided setup per
+**Finding on 1.6.** Surge XT patches load by state alone, confirmed by test. Published
+source suggests sfizz can work the same way, because it stores the SFZ file path in its
+state, but that is untested. If it fails, the fallback is a one-time guided setup per
 sound with a captured state, which would shrink the automatic sound library.
 
-**First plugin pair:** Surge XT 1.3.4, plus one effect chosen in 1.5 by license
-terms, headless behavior and installation effort. ChowMatrix (BSD-3) is the first
-to try. The Surge XT and sfizz releases checked carry no GitHub-provided digest, so
+**First plugin pair:** Surge XT 1.3.4, with Surge XT Effects from the same download as
+the first effect. The Surge XT and sfizz releases checked carry no GitHub-provided digest, so
 we record and pin our own SHA-256 after review.
 
 ## Phase 2: a working multitrack studio
@@ -178,7 +177,7 @@ provisional, until they happen.
 
 | Phase | Status | Evidence |
 |---|---|---|
-| 1. Real instrument proof | In progress (1.1 to 1.4 done) | [phase-1.md](evidence/phase-1.md) |
+| 1. Real instrument proof | In progress (1.6 and 1.8 partly open) | [phase-1.md](evidence/phase-1.md) |
 | 2. Multitrack foundation | Not started | |
 | 3. Composition and sounds | Not started | |
 | 4. Production quality | Not started | |

@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import json
 import platform
+import shutil
 from pathlib import Path
 from typing import Any
 
-from . import __version__, engine, midi
+from . import __version__, engine, midi, surge
 from .catalog import Catalog
 from .errors import IO, DawError
 from .files import check_new_output, promote, sha256, staging_name
@@ -28,6 +29,11 @@ def parse_parameters(items: list[str]) -> list[dict[str, Any]]:
                            "Write ID=VALUE, with a value between 0 and 1.")
         parsed.append({"id": ident, "value": number})
     return parsed
+
+
+def check_input(path: Path) -> None:
+    if not path.is_file():
+        raise DawError("state_missing", f"{path} cannot be read.", "Check the file name.")
 
 
 def verify_wav(path: Path, frames: int, rate: int, sample_format: str) -> None:
@@ -55,7 +61,7 @@ def render(plugin: str, midi_file: Path, out: Path, *, effects: list[str] | None
            seconds: float = 10.0, rate: int = 48000, block_size: int = 512,
            sample_format: str = "pcm24", parameters: list[str] | None = None,
            effect_parameters: list[str] | None = None, state: Path | None = None,
-           save_state: Path | None = None) -> dict[str, Any]:
+           save_state: Path | None = None, patch: Path | None = None) -> dict[str, Any]:
     if not 0 < seconds <= MAX_SECONDS:
         raise DawError("invalid_length", "The length must be between 0 and 3600 seconds.")
     frames = round(seconds * rate)
@@ -80,18 +86,32 @@ def render(plugin: str, midi_file: Path, out: Path, *, effects: list[str] | None
         return {"path": item["path"], "class_id": item["class_id"],
                 "parameters": parse_parameters(settings or [])}
 
+    if patch and (state or instrument["name"] != surge.PLUGIN_NAME):
+        raise DawError("patch_invalid", "A patch file needs Surge XT, and cannot be combined with --state.")
+    confined = all(item["confined"] for item in [instrument, *chain])
     main = spec(instrument, parameters)
-    if state:
-        main["state"] = str(state.absolute())
-    if save_state:
-        main["save_state"] = str(staged[save_state.absolute()])
     try:
-        result = engine.call("render", {
-            "sample_rate": rate, "frames": frames, "block_size": block_size,
-            "format": sample_format, "output": str(staged[out]), "ppq": song["ppq"],
-            "tempo": song["tempo"], "notes": song["notes"], "controllers": song["controllers"],
-            "instrument": main, "effects": [spec(item, effect_parameters) for item in chain],
-        }, timeout=max(60.0, seconds * 10))
+        with engine.work_folder() as work:
+            # Plugins see only copies in the work folder, never the user's own files.
+            if state:
+                check_input(state)
+                shutil.copyfile(state, work / "in.vstpreset")
+                main["state"] = str(work / "in.vstpreset")
+            if patch:
+                (work / "in.state").write_bytes(surge.patch_state(patch))
+                main["component_state"] = str(work / "in.state")
+            if save_state:
+                main["save_state"] = str(work / "out.vstpreset")
+            result = engine.call("render", {
+                "sample_rate": rate, "frames": frames, "block_size": block_size,
+                "format": sample_format, "output": str(work / "out.wav"), "ppq": song["ppq"],
+                "tempo": song["tempo"], "notes": song["notes"], "controllers": song["controllers"],
+                "instrument": main, "effects": [spec(item, effect_parameters) for item in chain],
+            }, timeout=max(60.0, seconds * 10), work=work, confined=confined,
+                plugins=[Path(item["folder"]) for item in [instrument, *chain]])
+            shutil.copyfile(work / "out.wav", staged[out])
+            if save_state:
+                shutil.copyfile(work / "out.vstpreset", staged[save_state.absolute()])
         verify_wav(staged[out], frames, rate, sample_format)
 
         warnings = []
@@ -112,7 +132,8 @@ def render(plugin: str, midi_file: Path, out: Path, *, effects: list[str] | None
                                                  "sha256": sha256(staged[out])},
             "midi_sha256": sha256(midi_file),
             "state_sha256": sha256(state) if state else None,
-            "plugins": [{k: v for k, v in item.items() if k != "path"} for item in [instrument, *chain]],
+            "patch": {"name": patch.stem, "sha256": sha256(patch)} if patch else None,
+            "plugins": [{k: v for k, v in item.items() if k not in ("path", "folder")} for item in [instrument, *chain]],
             "warnings": warnings,
         }
         with staged[manifest_path].open("x", encoding="utf-8", newline="\n") as f:

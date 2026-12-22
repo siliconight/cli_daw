@@ -1,5 +1,6 @@
 import json
 import subprocess
+from pathlib import Path
 
 import pytest
 from conftest import note
@@ -15,10 +16,10 @@ def status(out):
 
 
 def test_scan_finds_plugins_without_running_them(daw, plugins, monkeypatch):
-    monkeypatch.setattr(engine, "call", lambda *a: pytest.fail("a plugin was loaded"))
+    monkeypatch.setattr(engine, "call", lambda *a, **k: pytest.fail("a plugin was loaded"))
     code, out = daw("plugins", "scan", "--folder", plugins)
     assert code == 0
-    assert len(out["result"]) == 7 and set(status(out).values()) == {"needs_approval"}
+    assert len(out["result"]) == 8 and set(status(out).values()) == {"needs_approval"}
 
 
 def test_unapproved_plugin_cannot_render(daw, plugins, midi_file, tmp_path):
@@ -44,7 +45,7 @@ def test_crash_and_hang_are_quarantined(daw, plugins, monkeypatch, name):
     code, out = daw("plugins", "approve", plugins / f"{name}.vst3")
     assert (code, out["result"]["status"]) == (5, "quarantined")
     # A new scan must not run it again.
-    monkeypatch.setattr(engine, "call", lambda *a: pytest.fail("a quarantined plugin was loaded"))
+    monkeypatch.setattr(engine, "call", lambda *a, **k: pytest.fail("a quarantined plugin was loaded"))
     assert status(daw("plugins", "scan", "--folder", plugins)[1])[name] == "quarantined"
     daw("plugins", "quarantine", "--release", name)
     assert status(daw("plugins", "list")[1])[name] == "needs_approval"
@@ -125,4 +126,31 @@ def test_damaged_catalog_is_reported_and_kept(daw, home):
 def test_secrets_are_not_passed_to_plugins(monkeypatch):
     monkeypatch.setenv("GITHUB_TOKEN", "secret")
     monkeypatch.setenv("ANTHROPIC_API_KEY", "secret")
-    assert "secret" not in json.dumps(engine.worker_env())
+    assert "secret" not in json.dumps([engine.worker_env(Path("x"), c) for c in (True, False)])
+
+
+def probe(copy_plugin, tmp_path):
+    path = copy_plugin("DawFixtureProbe")
+    (tmp_path / "private.txt").write_text("private")
+    (tmp_path / "writable").mkdir()
+    (path / "Contents/x86_64-win/probe.txt").write_text(
+        f"{tmp_path / 'private.txt'}\n{tmp_path / 'writable' / 'new.txt'}\n")
+    return path
+
+
+def probe_result(daw, path, *options):
+    code, out = daw("plugins", "approve", path, *options)
+    assert code == 0, out
+    return {p["name"]: bool(p["default"]) for p in out["result"]["classes"][0]["parameters"] if p["id"] >= 10}
+
+
+def test_confined_plugin_cannot_reach_files_network_or_programs(daw, copy_plugin, tmp_path):
+    assert probe_result(daw, probe(copy_plugin, tmp_path)) == {
+        "read": False, "write": False, "network": False, "launch": False}
+    assert not (tmp_path / "writable" / "new.txt").exists()
+
+
+def test_trusted_plugin_has_normal_access_but_cannot_start_programs(daw, copy_plugin, tmp_path):
+    """Also proves that the probe detects access when there is some."""
+    assert probe_result(daw, probe(copy_plugin, tmp_path), "--trusted") == {
+        "read": True, "write": True, "network": True, "launch": False}

@@ -159,10 +159,10 @@ def test_requests_match_the_published_schema(daw, approve, midi_file, tmp_path, 
     jsonschema.Draft202012Validator.check_schema(schema)
     seen, real = [], engine.call
 
-    def spy(command, params, timeout=30):
+    def spy(command, params, timeout=30, **options):
         jsonschema.validate({"protocol": 1, "command": command, "params": params}, schema)
         seen.append(command)
-        return real(command, params, timeout)
+        return real(command, params, timeout, **options)
 
     monkeypatch.setattr(engine, "call", spy)
     approve(SYNTH, GAIN)

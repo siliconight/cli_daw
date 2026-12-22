@@ -9,7 +9,7 @@ import unicodedata
 from pathlib import Path
 from typing import Any
 
-from . import __version__, doctor, render_test
+from . import __version__, bootstrap, doctor, render_test
 from .catalog import Catalog, standard_folders
 from .errors import DawError
 
@@ -70,7 +70,7 @@ def cmd_plugins(args: argparse.Namespace) -> tuple[Any, int]:
                 say(f"  ... {len(item['parameters']) - args.limit} more. Use --limit or --json.")
         return {"fingerprint": entry["fingerprint"], **item}, 0
     if args.action == "approve":
-        entry = catalog.approve(Path(args.path))
+        entry = catalog.approve(Path(args.path), trusted=args.trusted)
         if not args.json:
             say(f"{entry['name']}: {LABELS[entry['status']]}")
             if entry["reason"]:
@@ -105,15 +105,75 @@ def cmd_render_test(args: argparse.Namespace) -> tuple[Any, int]:
         args.plugin, Path(args.midi), Path(args.out), effects=args.effect, seconds=args.seconds,
         rate=args.rate, block_size=args.block_size, sample_format=args.format,
         parameters=args.param, effect_parameters=args.effect_param,
-        state=Path(args.state) if args.state else None,
+        state=Path(args.state) if args.state else None, patch=Path(args.patch) if args.patch else None,
         save_state=Path(args.save_state) if args.save_state else None)
     if not args.json:
         peak = "silent" if result["silent"] else f"peak {result['peak_dbfs']:.1f} dBFS"
         say(f"Saved {result['output']}",
             f"{result['frames'] / result['sample_rate']:g} seconds, {result['sample_rate']} Hz, {peak}")
+        for setting in result["settings"]:
+            say(f"{setting['name']}: {setting['display']}")
         for warning in result["warnings"]:
             say(f"Warning: {warning}")
     return result, 0
+
+
+def show_plan(plan: dict[str, Any]) -> None:
+    for i in plan["items"]:
+        say(f"{i['name']} {i['version']} by {i['publisher']}" + (" (installed)" if i["installed"] else ""),
+            f"    Download: {i['download_bytes'] / 1e6:.0f} MB, installed: {i['installed_bytes'] / 1e6:.0f} MB",
+            f"    From: {i['download']}", f"    To: {i['folder']}",
+            f"    License: {i['license']}. {i['license_summary']}", f"    {i['license_url']}",
+            f"    SHA-256: {i['sha256_origin']}")
+
+
+def progress(done: int, total: int) -> None:
+    if sys.stderr.isatty():
+        print(f"\rDownloading: {done * 100 // total}%", end="" if done < total else "\n", file=sys.stderr)
+
+
+def cmd_bootstrap(args: argparse.Namespace) -> tuple[Any, int]:
+    if args.action == "apply":
+        installed = bootstrap.apply(bootstrap.read_plan(Path(args.plan)), args.accept_license, progress)
+        if not args.json:
+            show_installed(installed)
+        return installed, 0 if all(i["ready"] for i in installed) else 5
+    plan = bootstrap.make_plan(args.pack, Path(args.dest) if args.dest else None)
+    if args.action == "plan" and args.out:
+        bootstrap.save_plan(plan, Path(args.out))
+    if not args.json:
+        show_plan(plan)
+    return plan, 0
+
+
+def show_installed(items: list[dict[str, Any]]) -> None:
+    for item in items:
+        for p in item["plugins"]:
+            say(f"{p['name']}: {LABELS[p['status']]}" + (f". {p['reason']}" if p["reason"] else ""))
+
+
+def cmd_setup(args: argparse.Namespace) -> tuple[Any, int]:
+    plan = bootstrap.make_plan(args.pack, Path(args.dest) if args.dest else None)
+    if not all(i["installed"] for i in plan["items"]):
+        if args.json or not sys.stdin.isatty():
+            raise DawError("needs_consent", "Setup needs you to review and accept licenses.",
+                           "Run 'daw setup' in a terminal, or use 'daw bootstrap plan' and 'apply'.", 4)
+        say("This will be downloaded and installed:", "")
+        show_plan(plan)
+    accepted = []
+    for item in plan["items"]:
+        if not item["installed"]:
+            answer = input(f"\nInstall {item['name']} and accept its license? [y/N] ")
+            if answer.strip().lower() not in ("y", "yes"):
+                raise DawError("license_not_accepted", "Nothing was installed.",
+                               "Run 'daw setup' again when you are ready.", 4)
+            accepted.append(item["id"])
+    installed = bootstrap.apply(plan, accepted, progress)
+    if not args.json:
+        show_installed(installed)
+        say("")
+    checks, code = cmd_doctor(args)
+    return {"installed": installed, **checks}, code
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -134,11 +194,29 @@ def build_parser() -> argparse.ArgumentParser:
     actions.add_parser("list", parents=[common], help="show known plugins")
     approve = actions.add_parser("approve", parents=[common], help="trust one plugin and inspect it")
     approve.add_argument("path")
+    approve.add_argument("--trusted", action="store_true",
+                         help="run it with your normal access to files and the network")
     inspect = actions.add_parser("inspect", parents=[common], help="show a plugin's details")
     inspect.add_argument("name", help="plugin name or class ID")
     inspect.add_argument("--limit", type=int, default=20, help="how many parameters to show")
     quarantine = actions.add_parser("quarantine", parents=[common], help="show plugins that crashed")
     quarantine.add_argument("--release", metavar="NAME", help="allow a plugin to be approved again")
+
+    boot = commands.add_parser("bootstrap", help="install reviewed free plugins")
+    steps = boot.add_subparsers(dest="action", required=True)
+    boot.set_defaults(run=cmd_bootstrap)
+    plan = steps.add_parser("plan", parents=[common], help="show what would be installed")
+    plan.add_argument("--out", help="save the plan to a new file")
+    apply = steps.add_parser("apply", parents=[common], help="install a saved plan")
+    apply.add_argument("--plan", required=True)
+    apply.add_argument("--accept-license", action="append", default=[], metavar="ID",
+                       help="confirm you accept this item's license")
+    status = steps.add_parser("status", parents=[common], help="show what is installed")
+    setup = commands.add_parser("setup", parents=[common], help="guided first-time setup")
+    setup.set_defaults(run=cmd_setup)
+    for p in (plan, status, setup):
+        p.add_argument("--pack", default="studio-free")
+        p.add_argument("--dest", help="folder for installed plugins")
 
     render = commands.add_parser("render-test", parents=[common],
                                  help="render a MIDI file through a real plugin")
@@ -152,6 +230,7 @@ def build_parser() -> argparse.ArgumentParser:
     render.add_argument("--format", default="pcm24", choices=["pcm24", "float32"])
     render.add_argument("--param", action="append", metavar="ID=VALUE")
     render.add_argument("--effect-param", action="append", metavar="ID=VALUE")
+    render.add_argument("--patch", help="start from a Surge XT .fxp patch")
     render.add_argument("--state", help="start from saved plugin settings")
     render.add_argument("--save-state", help="save the plugin settings to a new file")
     render.set_defaults(run=cmd_render_test)

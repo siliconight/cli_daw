@@ -4,9 +4,9 @@ A command-line recording studio for Windows. The goal: describe a piece of music
 plain language and get a real, editable multitrack project, performed by real VST3
 instruments and exported as a master, mix, stems and MIDI.
 
-**Status: Phase 1 of 5, in development.** Today it can find VST3 plugins, inspect the
-ones you approve, and render a MIDI file through an instrument and effects to a WAV.
-There is no installer yet. See the [execution plan](docs/PLAN.md) for progress.
+**Status: Phase 1 of 5, in development.** Today it can install the free Surge XT synth,
+load its sounds, and render a MIDI file through it and its effects to a WAV. There is no
+installer yet. See the [execution plan](docs/PLAN.md) for progress.
 
 ## Build
 
@@ -26,16 +26,18 @@ folder is then under that folder's `build`.
 ## Use
 
 ```powershell
+daw setup
 daw doctor
-daw plugins scan
-daw plugins approve "C:\Program Files\Common Files\VST3\Example.vst3"
-daw plugins inspect "Example"
-daw render-test --plugin "Example" --midi song.mid --out song.wav
+daw plugins inspect "Surge XT"
+daw render-test --plugin "Surge XT" --midi examples/chords.mid --out chords.wav
 ```
 
-Add `--json` to any command for machine-readable output.
+`daw setup` shows what it will download and asks you to accept each license. Add
+`--patch FILE.fxp` to `render-test` to choose a Surge XT sound, and `--json` to any command
+for machine-readable output. To use a plugin you installed yourself, run
+`daw plugins scan`, then `daw plugins approve PATH`.
 
 **Plugins are programs.** Scanning only lists them. A plugin runs after you approve it,
-in a separate process, and only while its files still match what you approved. That
-process has your normal user access; it is not a security sandbox. Approve only
-plugins you trust.
+and only while its files still match what you approved. By default it cannot reach your
+files, the network or other programs.
+[What this does and does not protect against](docs/plugin-confinement.md).

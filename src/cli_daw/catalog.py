@@ -56,6 +56,14 @@ def binary_of(plugin: Path) -> Path:
     return plugin / "Contents" / "x86_64-win" / plugin.name if plugin.is_dir() else plugin
 
 
+def data_folder(plugin: Path) -> Path:
+    """What a plugin may read: its whole folder if we installed it, else only itself."""
+    for parent in plugin.parents:
+        if (parent / "cli-daw-receipt.json").is_file():
+            return parent
+    return plugin
+
+
 def is_x64(binary: Path) -> bool:
     """Read the Windows executable header without loading the file."""
     try:
@@ -127,8 +135,11 @@ class Catalog:
                     self._inspect(key)
         self.save()
 
-    def approve(self, path: Path) -> dict[str, Any]:
-        """Trust these exact files, then inspect them in a separate process."""
+    def approve(self, path: Path, trusted: bool = False) -> dict[str, Any]:
+        """Trust these exact files, then inspect them in a separate process.
+
+        Plugins run confined unless the user marks them as trusted.
+        """
         path = path.resolve()
         if not path.exists() or path.suffix.lower() != ".vst3":
             raise DawError("plugin_not_found", f"There is no VST3 plugin at {path}.",
@@ -138,6 +149,7 @@ class Catalog:
                            "Install the 64-bit VST3 version.", BLOCKED)
         self.plugins[str(path)] = {
             "name": path.stem, "status": "approved", "fingerprint": fingerprint(path),
+            "confined": not trusted, "folder": str(data_folder(path)),
             "approved_at": datetime.now(UTC).isoformat(timespec="seconds"),
         }
         self._inspect(str(path))
@@ -147,10 +159,11 @@ class Catalog:
     def _inspect(self, key: str) -> None:
         entry = self.plugins[key]
         try:
-            details = engine.call("describe", {"path": key}, SCAN_TIMEOUT if not os.environ.get(
-                "CLI_DAW_SCAN_TIMEOUT") else float(os.environ["CLI_DAW_SCAN_TIMEOUT"]))
+            details = engine.call("describe", {"path": key},
+                                  float(os.environ.get("CLI_DAW_SCAN_TIMEOUT", SCAN_TIMEOUT)),
+                                  plugins=[Path(entry["folder"])], confined=entry["confined"])
         except DawError as e:
-            if e.code in ("engine_missing", "protocol_mismatch"):
+            if e.code in ("engine_missing", "protocol_mismatch", "confinement_unavailable"):
                 raise
             entry.update(status="quarantined" if e.code in CRASHES else "failed", reason=e.message)
             return
@@ -211,4 +224,5 @@ class Catalog:
                            "If you updated it yourself, approve it again.", BLOCKED)
         return {"path": key, "class_id": item["class_id"], "name": item["name"],
                 "vendor": item["vendor"], "version": item["version"],
-                "fingerprint": entry["fingerprint"]}
+                "fingerprint": entry["fingerprint"],
+                "confined": entry["confined"], "folder": entry["folder"]}

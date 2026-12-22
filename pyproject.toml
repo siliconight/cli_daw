@@ -18,5 +18,8 @@ daw = "cli_daw.cli:main"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+cli_daw = ["packs/*.json"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]

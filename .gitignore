@@ -22,3 +22,6 @@ __pycache__/
 # Local work folder location
 .workdir
 /.work/
+
+# Local demo renders
+/renders/
