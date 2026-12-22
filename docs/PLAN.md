@@ -6,7 +6,8 @@ The TDD stays the authority on requirements; this file is the authority on seque
 and status.
 
 **Status:** Phase 1 is done, provisionally: it still needs a check on a clean Windows
-machine. Phase 2 is done. Next: Phase 3, then the
+machine. Phase 2 is done. Phase 3 is under way: [`daw compose`](composing.md) writes, builds and
+mixes whole songs, and its gate (3.9) waits for listening scores. Next is the
 [FX route](fx-plan.md) for games.
 
 ## The hypothesis
@@ -143,6 +144,14 @@ is optional and must be gentle and follow the feel of the song: on slow songs th
 straight line across each bar instead of ducking on every kick. `daw pump` picks by tempo, and
 `daw lfo` offers six shapes. Both use volume automation, so they need no plugin. The strip settings in `examples/undertow.py` are
 the starting point for each role in 3.5a, and composed songs use a driven strip by default.
+
+**Status, 2026-12-22.** 3.1 to 3.4 and 3.6 to 3.8 are built and tested, except for the listening
+comparison in 3.4. Still open: pack certification and sfizz sounds in projects (3.5), and the
+gate (3.9).
+
+**Repeatable parallel rendering.** The engine plays different plugins at the same time, but
+copies of one plugin always run one after another in a fixed order. Copies of TyrellN6 share hidden state,
+so running them side by side changed the audio from one export to the next.
 
 ## Phase 4: production quality
 

@@ -130,6 +130,7 @@
   "hat": -28,
   "perc": -28
  },
+ "master": {"loudness": -10.5, "highs": -12, "air": -17.5},
  "reverb": {
   "level": -26,
   "decay": 0.5

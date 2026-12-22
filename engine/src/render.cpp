@@ -275,6 +275,7 @@ private:
     void addNode(const json& spec);
     void addEdges(const json& spec, size_t from);
     void sort();
+    void makeStages();
     void addOutput(const json& spec);
     void process(Node& node, int64_t position, int32_t count);
     void play(Node& node, int64_t position, int32_t count);
@@ -298,7 +299,9 @@ private:
     std::vector<Node> nodes_;
     std::vector<Edge> edges_;
     std::vector<size_t> order_;
-    std::vector<std::vector<size_t>> stages_; // nodes that do not depend on each other
+    /// Stages run one after another. The lanes of a stage may run at the same time, and the
+    /// nodes in a lane run in order.
+    std::vector<std::vector<std::vector<size_t>>> stages_;
     std::vector<Output> outputs_;
 };
 
@@ -446,12 +449,43 @@ void Graph::sort() {
     }
     if (order_.size() != nodes_.size())
         throw Error("graph_cycle", "Audio is routed in a circle.");
+    makeStages();
+}
+
+/// Copies of one plugin can share hidden state, such as a random number generator. Nodes that
+/// use the same plugin file therefore share a lane, so the result never depends on timing.
+void Graph::makeStages() {
     std::vector<size_t> stage(nodes_.size(), 0);
     for (size_t i : order_) {
         for (size_t e : nodes_[i].in)
             stage[i] = std::max(stage[i], stage[edges_[e].from] + 1);
         stages_.resize(std::max(stages_.size(), stage[i] + 1));
-        stages_[stage[i]].push_back(i);
+    }
+    for (size_t level = 0; level < stages_.size(); ++level) {
+        std::vector<std::set<std::string>> files; // the plugins each lane uses
+        for (size_t i : order_) {
+            if (stage[i] != level)
+                continue;
+            const json& spec = request_["nodes"][i];
+            std::set<std::string> used;
+            if (spec.contains("instrument"))
+                used.insert(spec["instrument"].at("path"));
+            for (const auto& insert : spec.value("inserts", json::array()))
+                used.insert(insert.at("path"));
+            // Join every lane that shares a plugin with this node.
+            std::vector<size_t> joined{i};
+            for (size_t lane = files.size(); lane-- > 0;) {
+                if (std::none_of(used.begin(), used.end(), [&](const auto& f) { return files[lane].contains(f); }))
+                    continue;
+                used.insert(files[lane].begin(), files[lane].end());
+                joined.insert(joined.end(), stages_[level][lane].begin(), stages_[level][lane].end());
+                files.erase(files.begin() + std::ptrdiff_t(lane));
+                stages_[level].erase(stages_[level].begin() + std::ptrdiff_t(lane));
+            }
+            std::sort(joined.begin(), joined.end());
+            files.push_back(std::move(used));
+            stages_[level].push_back(std::move(joined));
+        }
     }
 }
 
@@ -600,7 +634,10 @@ json Graph::run() {
     for (int64_t position = 0; position < end; position += blockSize_) {
         const int32_t count = int32_t(std::min<int64_t>(blockSize_, end - position));
         for (const auto& stage : stages_)
-            workers.run(stage.size(), [&](size_t i) { process(nodes_[stage[i]], position, count); });
+            workers.run(stage.size(), [&](size_t lane) {
+                for (size_t i : stage[lane])
+                    process(nodes_[i], position, count);
+            });
         for (auto& output : outputs_) {
             const Stereo& audio = output.tap == Output::Tap::Edge    ? edges_[output.index].audio
                                   : output.tap == Output::Tap::Input ? nodes_[output.index].input

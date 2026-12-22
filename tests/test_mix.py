@@ -217,3 +217,12 @@ def test_project_requests_match_the_published_schema(song, project, monkeypatch,
     content["buses"].insert(0, {"id": "x", "name": "x", "output": "master", "inserts": [song.effect(GAIN, "g")]})
     render(project(content))
     assert seen == ["render"]
+
+
+def test_the_number_of_threads_does_not_change_the_audio(song, project, monkeypatch):
+    content = song({f"t{i}": [(j * 480, 400, 50 + i + j, 100) for j in range(8)] for i in range(6)})
+    made, real, results = project(content), engine.call, []
+    for threads in (1, 2, 8, 8):
+        monkeypatch.setattr(engine, "call", lambda cmd, params, *a, n=threads, **k: real(cmd, {**params, "threads": n}, *a, **k))
+        results.append(bounce.run(made)["files"][0]["sha256"])
+    assert len(set(results)) == 1

@@ -38,7 +38,8 @@ to play a sampled instrument if you have installed sfizz. Add `--json` to any co
 for machine-readable output. To use a plugin you installed yourself, run
 `daw plugins scan`, then `daw plugins approve PATH`.
 
-To build a whole song, see [Projects](docs/projects.md).
+To have a song written for you, see [Composing](docs/composing.md). To build one yourself, see
+[Projects](docs/projects.md).
 
 **Plugins are programs.** Scanning only lists them. A plugin runs after you approve it,
 and only while its files still match what you approved. By default it cannot reach your

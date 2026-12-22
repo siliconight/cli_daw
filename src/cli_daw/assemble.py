@@ -266,6 +266,15 @@ def _movement(song: Song, score: compose.Score) -> None:
     parts, seed = set(score.parts), score.spec["seed"]
     if "pad" in parts:
         song["buses"][[b["id"] for b in song["buses"]].index("pad-bus")]["gain_automation"] = _swells(song, score, "pad-bus", 2.5)
+    if "lead" in parts:
+        # The melody steps back in the quieter sections, whatever its sounds do with velocity.
+        clock = Timeline(song)
+        song["buses"][[b["id"] for b in song["buses"]].index("lead-bus")]["gain_automation"] = [
+            {"tick": clock.tick(s.start + 1), "value": round(6 * (s.energy - 1), 1), "step": True} for s in score.sections]
+    end = song["length_ticks"]
+    song["buses"][-1]["gain_automation"] = [  # the last sounds die away inside the added tail
+        {"tick": 0, "value": 0.0}, {"tick": end, "value": 0.0},
+        {"tick": end + round(4.5 * song["tempo_map"][0]["bpm"] / 60 * song["timebase"]["ppq"]), "value": -60.0}]
     if "bass" in parts and score.base["pump"]:
         production.pump(song, "bass-bus", follow="kick-1" if "kick" in parts and song["tempo_map"][0]["bpm"] >= production.SLOW_BPM else None)
     if "texture" in parts:
@@ -295,49 +304,80 @@ def _excerpt(song: Song, section: compose.Section, bars: int) -> Song:
     return short
 
 
+def _listen(project: Project, short: Song, *, stems: bool) -> dict[str, Any]:
+    """Render an excerpt outside the project. Gives the audio of the master, or of each stem."""
+    with tempfile.TemporaryDirectory(prefix="cli-daw-balance-") as folder:
+        trial = Project.create(Path(folder) / "trial", {**short, "tracks": [], "patterns": {},
+                                                        "buses": [{"id": "master", "name": "Master"}]})
+        shutil.copytree(project.root / "plugin-state", trial.root / "plugin-state", dirs_exist_ok=True)
+        trial.commit(short, "Balance")
+        done = Path(bounce.run(trial, stems=stems, sample_format="float32")["folder"])
+        if stems:
+            return {p.stem.split("-", 1)[1]: meter.read_float(p) for p in (done / "stems").glob("*.wav")}
+        return {"master": meter.read_float(done / "master.wav")}
+
+
 def _balance(project: Project, song: Song, score: compose.Score) -> None:
-    """Render the fullest section, measure each part, and set the faders to the template's targets."""
+    """Render the fullest section, measure it, and set the faders, tone and loudness to the template's targets."""
+    goal = score.base["master"]
     levels = dict(score.base["levels"], space=score.base["reverb"]["level"])
     levels["bass"] += 2 * score.base["pump"]  # pumping lowers the average, and it is off during this test
+    faders = {b["id"]: b for b in song["buses"]}
     todo, sections = set(score.parts), sorted(score.sections, key=lambda s: (-s.energy, s.start))
-    first = True
+    fullest, mix = sections[0], None
+
+    def excerpt(section: compose.Section, here: set[str]) -> Song:
+        late = max((section.enters.get(p, 0) for p in here), default=0)
+        return _excerpt(song, section, min(section.bars, max(late + 4, 8)))
+
     for section in sections:
         here = {p for p in todo if section.id in score.parts[p]}
         if not here:
             continue
-        late = max(section.enters.get(p, 0) for p in here)
-        short = _excerpt(song, section, min(section.bars, max(late + 4, 8)))
-        with tempfile.TemporaryDirectory(prefix="cli-daw-balance-") as folder:
-            trial = Project.create(Path(folder) / "trial", {**short, "tracks": [], "patterns": {}, "buses": [{"id": "master", "name": "Master"}]})
-            shutil.copytree(project.root / "plugin-state", trial.root / "plugin-state", dirs_exist_ok=True)
-            for bus in short["buses"][:-1]:
-                bus["gain_db"] = -12  # leave room, so nothing is measured while clipping
-            short["buses"][-1]["gain_db"] = -24
-            trial.commit(short, "Balance")
-            done = Path(bounce.run(trial, stems=True, sample_format="float32")["folder"])
-            heard = {p.stem.split("-", 1)[1]: meter.read_float(p) for p in (done / "stems").glob("*.wav")}
-        faders, mix = {b["id"]: b for b in song["buses"]}, None
+        short = excerpt(section, here)
+        for bus in short["buses"][:-1]:
+            bus["gain_db"] = -12  # leave room, so nothing is measured while clipping
+        short["buses"][-1]["gain_db"] = -24
         sent = raised = 0.0  # what reaches the reverb now, and once the faders have moved
+        heard = _listen(project, short, stems=True)
         for name, audio in heard.items():
-            part = name.removesuffix("-bus")
-            loud = meter.loudness(audio)
-            if part not in here and not (first and part == "space") or loud < -60:
+            part, loud = name.removesuffix("-bus"), meter.loudness(audio)
+            if part not in here and not (section is fullest and part == "space") or loud < -60:
                 continue
             change = levels[part] - loud
             faders[name]["gain_db"] = round(max(-60.0, min(24.0, -12 + change)), 1)
-            audio = audio * 10 ** (change / 20)
-            mix = audio if mix is None else mix + audio
             if part in SENDS:
                 power = 10 ** ((loud + SENDS[part]) / 10)
                 sent, raised = sent + power, raised + power * 10 ** (change / 10)
-        if first and sent and "space" in heard:
+            if section is fullest:
+                audio = audio * 10 ** (change / 20)
+                mix = audio if mix is None else mix + audio
+        if section is fullest and sent and "space" in heard:
             faders["space"]["gain_db"] = round(faders["space"]["gain_db"] - meter.db(raised / sent), 1)
-        if first and mix is not None:
-            song["buses"][-1]["trim_db"] = round(max(-18.0, min(18.0, -13.0 - meter.loudness(mix))), 1)
-        first = False
         todo -= here
         if not todo:
             break
+    if mix is None:
+        return
+    master, trim, lift = song["buses"][-1], goal["loudness"] - 1.5 - meter.loudness(mix), [0.0, 0.0]
+    if chain := master.get("inserts"):
+        chain.insert(0, {})
+    spread = meter.bands(mix)
+    # Each step hears the whole chain, because the compressor and limiter change the result.
+    for step in range(4):
+        if chain:
+            # Dull sounds leave a dull mix, so the highs are lifted as far as this mix needs.
+            lift = [max(-3.0, min(8.0, lift[n] + goal[k] - spread[n + 3])) for n, k in enumerate(("highs", "air"))]
+            tone, settings = production.eq((200, 0), (3500, lift[0]), (9000, lift[1]))
+            chain[0] = {"id": "tone", **edit.airwindows_spec(project, tone, settings)}
+        master["trim_db"] = round(max(-18.0, min(18.0, trim)), 1)
+        if step == 3:
+            break
+        heard = _listen(project, excerpt(fullest, set(fullest.enters) & set(score.parts)), stems=False)["master"]
+        spread, missing = meter.bands(heard), goal["loudness"] - meter.loudness(heard)
+        if abs(missing) < 0.5 and (not chain or max(abs(goal["highs"] - spread[3]), abs(goal["air"] - spread[4])) < 1):
+            break
+        trim += missing
 
 
 def vary(project: Project, layer: str, seed: int | None = None) -> dict[str, Any]:
@@ -352,6 +392,9 @@ def vary(project: Project, layer: str, seed: int | None = None) -> dict[str, Any
     old = spec.get("seeds", {}).get(layer, spec["seed"])
     spec.setdefault("seeds", {})[layer] = old + 1 if seed is None else seed
     score, report = original_score(spec, song["project_id"])
+    if [[s.id, s.start + 1, s.bars] for s in score.sections] != [[s["id"], s["start_bar"], s["bars"]] for s in made["plan"]["sections"]]:
+        raise DawError("composer_changed", "This song was written by another version of the composer.",
+                       "Its layers cannot be rewritten one at a time. Compose it again instead.", BLOCKED)
     touched = [p for p in compose.PARTS_OF[layer] if any(t["id"] == f"{p}-1" for t in song["tracks"])]
     if any(p in score.parts for p in compose.PARTS_OF[layer]) and not touched:
         raise DawError("not_found", f"The project has no {layer} part.")

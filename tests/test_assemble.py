@@ -1,0 +1,179 @@
+"""The sound library, building a whole project, and changing one layer of it."""
+
+import copy
+import json
+
+import numpy as np
+import pytest
+
+from cli_daw import assemble, bounce, compose, edit, sounds
+from cli_daw.errors import DawError
+from cli_daw.project import Project
+
+RATE = 48000
+
+
+def measured(bands=(-20, -8, -3, -10, -18), **more):
+    return {"lufs": -20.0, "peak": -8.0, "attack_ms": 40, "bands": list(bands), "width": -10.0, "sustain": -3.0,
+            "release": -30.0, "velocity": 5.0, "tuned": 0.95, **more}
+
+
+def make_library(count=6):
+    shapes = {"kick": (-1, -8, -20, -30, -40), "bass": (-2, -6, -12, -25, -40), "hat": (-50, -40, -20, -5, -2)}
+    library = {"version": sounds.VERSION, "sounds": {}}
+    for r, role in enumerate(sounds.ROLES):
+        for i in range(count):
+            bands = [b - i * (k - 2) for k, b in enumerate(shapes.get(role, (-20, -8, -3, -10, -18)))]
+            library["sounds"][f"{r:02}{i:02}" + "0" * 60] = {
+                "synth": f"Synth {i % 3}", "name": f"{role} {i}", "roles": [role], "tags": ["soft"] if i % 2 else ["aggressive"],
+                "file": f"{role}{i}.h2p", "license": "test", "problems": {},
+                "measured": {role: measured(bands, attack_ms=10 + 60 * i)}}
+    return library
+
+
+def tone(seconds, *partials, decay=0.0, rate=RATE):
+    t = np.arange(int(seconds * rate)) / rate
+    mono = sum(a * np.sin(2 * np.pi * f * t) for f, a in partials) * np.exp(-decay * t)
+    return np.stack([mono, mono], 1)
+
+
+# Library
+
+def test_measurements_tell_good_sounds_from_bad():
+    a4 = 440 * 2 ** ((sounds.PITCH["bass"][0] - 69) / 12)
+    good = sounds.analyze(tone(3, (a4, 0.3), (2 * a4, 0.1)), "bass")
+    assert good["tuned"] > 0.95 and sounds.problem("bass", good) is None
+    wrong = sounds.analyze(tone(3, (a4 * 1.06, 0.3)), "bass")
+    assert "tune" in sounds.problem("bass", wrong)
+    assert sounds.problem("lead", sounds.analyze(np.zeros((RATE * 3, 2)), "lead")) == "almost silent"
+    assert sounds.problem("kick", sounds.analyze(tone(2, (55, 0.8), decay=25), "kick")) is None
+    assert sounds.problem("kick", sounds.analyze(tone(2, (3000, 0.8), decay=25), "kick")) == "no low end"
+    assert sounds.problem("snare", sounds.analyze(tone(2, (300, 0.5)), "snare")) == "not a short hit"
+
+
+def test_a_presets_own_notes_are_read(tmp_path):
+    def h2p(name, categories, features="", character="Warm"):
+        path = tmp_path / f"{name}.h2p"
+        path.write_text(f"/*@Meta\n\nCategories:\n'{categories}'\n\nFeatures:\n'{features}'\n\nCharacter:\n'{character}'\n*/\n\n"
+                        "#AM=TyrellN6\n", encoding="latin-1")
+        return sounds.describe(path)
+    found = h2p("Slow Dawn", "Pads:Airy", character="Soft, Dark")
+    assert found["roles"] == ["pad", "texture"] and {"soft", "dark", "airy"} <= set(found["tags"])
+    assert h2p("Boom", "Drums:Kicks")["roles"] == ["kick"]
+    assert h2p("Runner", "Bass", features="BPM") is None
+    assert h2p("Night Arp", "Leads") is None
+    (tmp_path / "Leads").mkdir()
+    (tmp_path / "Leads" / "Dark One.fxp").write_bytes(b"x")
+    assert sounds.describe(tmp_path / "Leads" / "Dark One.fxp")["roles"] == ["lead"]
+
+
+def test_search_is_strict_about_what_to_avoid():
+    library = make_library()
+    assert all("aggressive" not in s["tags"] for s in sounds.rank(library, "lead", avoid=["aggressive"]))
+    assert sounds.rank(library, "lead", mood=["serene"])[0]["name"] in {"lead 1", "lead 3", "lead 5"}
+    assert {s["synth"] for s in sounds.rank(library, "pad", synths=["Synth 1"])} == {"Synth 1"}
+    with pytest.raises(DawError) as e:
+        sounds.choose(library, "lead", 1, "x", avoid=["aggressive", "soft"])
+    assert e.value.code == "no_sound_for_role" and "scan" in e.value.hint  # it never substitutes something else
+
+
+def test_layers_differ_and_repeat_with_their_seed():
+    library = make_library()
+    for seed in range(8):
+        first = [s["id"] for s in sounds.choose(library, "pad", 3, str(seed))]
+        assert len(set(first)) == 3 and first == [s["id"] for s in sounds.choose(library, "pad", 3, str(seed))]
+    assert len({sounds.choose(library, "pad", 1, str(n))[0]["id"] for n in range(20)}) >= 3
+
+
+def test_no_library_gives_a_next_step(daw, tmp_path):
+    code, out = daw("compose", tmp_path / "x", "ambient, 30 seconds")
+    assert code != 0 and out["error"]["code"] == "no_sounds"
+    assert "presets scan" in out["error"]["next_step"] and not (tmp_path / "x").exists()
+
+
+# Building a project
+
+@pytest.fixture
+def studio(song, home, monkeypatch):
+    """A library of invented sounds that all play through the fixture synth."""
+    (home / "sounds.json").write_text(json.dumps(make_library()), encoding="utf-8")
+    monkeypatch.setattr(assemble, "_instrument", lambda project, sound: {"plugin": song.plugin("DawFixtureSynth")})
+
+
+WISHES = {"template": "trip-hop", "seed": 4, "minutes": 0.8}
+
+
+def music(song):
+    return {t["id"]: [(c["start_tick"], song["patterns"][c["pattern"]]) for c in t["clips"]] for t in song["tracks"]}
+
+
+def test_a_song_is_built_and_plays(studio, tmp_path):
+    project, result = assemble.build(tmp_path / "song", dict(WISHES))
+    song = project.song
+    assert len(result["warnings"]) == 2 and all("not installed" in w for w in result["warnings"])
+    assert {b["id"] for b in song["buses"]} >= {"pad-bus", "bass-bus", "kick-bus", "master"}
+    assert song["composition"]["spec"]["seed"] == 4 and song["composition"]["originality"]["checked"]
+    assert song["length_ticks"] == song["composition"]["plan"]["bars"] * 3840
+    assert Project.open(project.root).song == song
+    done = bounce.run(project, stems=True, sample_format="float32", with_midi=True)
+    assert done["stem_residual_dbfs"] < -100 and not done["files"][0]["silent"]
+    assert any(f["role"] == "midi" for f in done["files"])
+
+
+def test_building_twice_gives_the_same_song(studio, tmp_path):
+    songs = [assemble.build(tmp_path / n, {**WISHES, "title": "Same"}, balance=False)[0].song for n in "ab"]
+    for song in songs:
+        song.pop("project_id")
+        song["composition"].pop("originality")  # the second one knows about the first
+    assert songs[0] == songs[1]
+
+
+def test_balancing_reaches_the_target_levels(studio, tmp_path):
+    from cli_daw import meter
+    project, _ = assemble.build(tmp_path / "song", dict(WISHES))
+    score = compose.write(project.song["composition"]["spec"])
+    peak = max(score.sections, key=lambda s: s.energy)
+    heard = assemble._listen(project, assemble._excerpt(project.song, peak, peak.bars), stems=True)
+    levels = score.base["levels"]
+    for part in ("pad", "keys", "lead", "snare"):
+        assert meter.loudness(heard[f"{part}-bus"]) == pytest.approx(levels[part], abs=2.5), part
+
+
+@pytest.mark.parametrize("layer", ["drums", "melody", "bass"])
+def test_changing_one_layer_leaves_the_rest(studio, tmp_path, layer):
+    project, _ = assemble.build(tmp_path / "song", dict(WISHES), balance=False)
+    before = copy.deepcopy(project.song)
+    result = assemble.vary(project, layer)
+    after = project.song
+    changed = {k.rpartition("-")[0] for k, v in music(after).items() if v != music(before)[k]}
+    assert result["clips_changed"] and changed and changed <= set(compose.PARTS_OF[layer])
+    assert after["buses"] == before["buses"]
+    assert [{**t, "clips": []} for t in after["tracks"]] == [{**t, "clips": []} for t in before["tracks"]]
+
+
+def test_vary_respects_locks_and_older_songs(studio, tmp_path):
+    project, _ = assemble.build(tmp_path / "song", dict(WISHES), balance=False)
+    song = copy.deepcopy(project.song)
+    song["locks"] = ["kick-1"]
+    project.commit(song, "lock")
+    with pytest.raises(DawError):
+        assemble.vary(project, "drums")
+    assert project.song == song
+    older = copy.deepcopy(song)
+    older["locks"] = []
+    older["composition"]["plan"]["sections"][1]["bars"] += 4
+    project.commit(older, "older")
+    with pytest.raises(DawError) as e:
+        assemble.vary(project, "melody")
+    assert e.value.code == "composer_changed"
+
+
+def test_the_commands_work_together(studio, daw, tmp_path):
+    code, out = daw("compose", tmp_path / "s", "slow dark trip-hop, 45 seconds", "--seed", 3, "--no-balance")
+    assert code == 0 and out["result"]["spec"]["bpm"] == 70
+    assert daw("vary", tmp_path / "s", "drums", "--seed", 9)[1]["result"]["seed"] == 9
+    assert daw("originality", tmp_path / "s")[1]["result"]["note"]
+    assert daw("presets", "search", "--role", "pad", "--mood", "warm")[1]["result"]["sounds"]
+    # A second song leaves out the sounds of the first.
+    _, second = daw("compose", tmp_path / "t", "slow dark trip-hop, 45 seconds", "--plan")
+    assert second["result"]["plan"]["sections"] and not (tmp_path / "t").exists()
