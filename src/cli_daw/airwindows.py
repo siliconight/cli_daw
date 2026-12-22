@@ -1,0 +1,47 @@
+"""Chooses an effect inside Airwindows Consolidated without opening its window.
+
+The plugin holds hundreds of effects and saves the chosen one by name, as XML in JUCE's
+binary wrapper. It ignores names it does not know, so only the effects listed here, whose
+controls were checked against its source, are accepted.
+"""
+
+from __future__ import annotations
+
+import struct
+
+from .errors import DawError
+
+PLUGIN_NAME = "Airwindows Consolidated"
+UNITY = 0.5011872053146362  # its input and output level controls at 0 dB
+SLOTS = 10
+# Every control runs from 0 to 1. The values here apply when a setting is left out.
+EFFECTS: dict[str, dict[str, float]] = {
+    "ButterComp2": {"compress": 0.3, "output": 0.5, "mix": 1.0},
+    "VariMu": {"intensity": 0.2, "speed": 0.3, "output": 1.0, "mix": 1.0},
+    "Tube2": {"input": 0.5, "tube": 0.3},
+    "Mackity": {"input": 0.1, "output": 1.0},
+    "Baxandall2": {"treble": 0.5, "bass": 0.5},  # 0.5 is flat; 0 to 1 covers -24 to +24 dB
+    "DeEss": {"intensity": 0.2, "limit": 0.5, "frequency": 0.5},
+    "BlockParty": {"pound": 0.1, "mix": 1.0},
+}
+
+
+def effect_state(name: str, settings: dict[str, float] | None = None) -> bytes:
+    known = {n.lower(): n for n in EFFECTS}
+    if name.lower() not in known:
+        raise DawError("effect_unknown", f"'{name}' is not an Airwindows effect this program knows.",
+                       f"Choose from: {', '.join(EFFECTS)}.")
+    name = known[name.lower()]
+    values = dict(EFFECTS[name])
+    for key, value in (settings or {}).items():
+        if key not in values:
+            raise DawError("parameter_unknown", f"{name} has no setting called '{key}'.",
+                           f"Choose from: {', '.join(values)}.")
+        if not 0 <= value <= 1:
+            raise DawError("parameter_invalid", f"{name} {key} must be between 0 and 1.")
+        values[key] = value
+    slots = [*values.values(), *[0.0] * (SLOTS - len(values))]
+    controls = " ".join(f'awp_{i}="{v:.6f}"' for i, v in enumerate(slots))
+    xml = (f'<?xml version="1.0" encoding="UTF-8"?> <awconsolidated streamingVersion="8524" '
+           f'currentProcessorName="{name}" {controls} inlev="{UNITY}" outlev="{UNITY}" monoBehaviour="0"/>').encode()
+    return struct.pack("<II", 0x21324356, len(xml)) + xml + b"\0"

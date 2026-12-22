@@ -7,7 +7,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from . import midi, surge
+from . import airwindows, midi, surge
 from .catalog import Catalog
 from .errors import IO, DawError
 from .project import Project
@@ -63,6 +63,15 @@ def plugin_spec(project: Project, name: str, *, patch: Path | None = None, state
     if parameters:
         spec["parameters"] = parameters
     return spec
+
+
+def airwindows_spec(project: Project, effect: str, settings: dict[str, float] | None = None) -> dict[str, Any]:
+    """One Airwindows effect, chosen by name."""
+    data = airwindows.effect_state(effect, settings)
+    spec = plugin_spec(project, airwindows.PLUGIN_NAME)
+    file, digest = project.add_file("plugin-state", data, ".state")
+    where = {"category": "user-authored", "source": "Settings chosen by name"}
+    return {**spec, "state": {"file": file, "sha256": digest, "kind": "component", "name": effect, "origin": where}}
 
 
 def read_limited(path: Path, limit: int) -> bytes:

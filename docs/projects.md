@@ -23,6 +23,22 @@ daw bounce midnight --stems --midi
 | Protect or go back | `lock`, `unlock`, `undo`, `redo`, `recover`, `backup` |
 | Edit the song as text | Copy `project.json`, edit the copy, then `apply` |
 
+## A channel strip
+
+If you have approved Airwindows Consolidated, choose its effects by name. This is a smooth
+compressor, a tube preamp and a broad EQ, in the order a classic vocal strip uses:
+
+```powershell
+daw effect midnight pad --airwindows VariMu:intensity=0.1
+daw effect midnight pad --airwindows Tube2:input=1,tube=1
+daw effect midnight pad --airwindows Baxandall2:treble=0.58
+daw track set midnight pad --trim 8 --gain -20
+```
+
+Settings run from 0 to 1. The preamps stay clean until they are driven, so raise `--trim`,
+then lower `--gain` to bring the level back. Compare at equal loudness, because louder
+always seems better.
+
 ## Rules worth knowing
 
 - Audio flows from tracks to buses to `master`. `mix.wav` is what reaches the master bus

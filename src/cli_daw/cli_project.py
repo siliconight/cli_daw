@@ -159,10 +159,31 @@ def cmd_effect(args: argparse.Namespace) -> Any:
     project = Project.open(Path(args.project))
     song = copy.deepcopy(project.song)
     node = find(song, args.target)
-    spec = plugin_from(project, args)
-    insert = {"id": new_id(song, args.id or f"{args.target}-{spec['plugin']['name']}"), **spec}
+    if args.airwindows:
+        if args.patch or args.state or args.param:
+            raise DawError("invalid_input", "--airwindows cannot be combined with --patch, --state or --param.")
+        name, settings = parse_airwindows(args.airwindows)
+        spec = edit.airwindows_spec(project, name, settings)
+    else:
+        spec = plugin_from(project, args)
+        name = spec["plugin"]["name"]
+    insert = {"id": new_id(song, args.id or f"{args.target}-{name}"), **spec}
     node.setdefault("inserts", []).append(insert)
-    return saved(project, song, f"Add {spec['plugin']['name']} to {args.target}", id=insert["id"])
+    return saved(project, song, f"Add {name} to {args.target}", id=insert["id"])
+
+
+def parse_airwindows(text: str) -> tuple[str, dict[str, float]]:
+    """Read 'Tube2:input=0.5,tube=0.3'."""
+    name, _, rest = text.partition(":")
+    settings: dict[str, float] = {}
+    for item in filter(None, rest.split(",")):
+        key, _, value = item.partition("=")
+        try:
+            settings[key.strip().lower()] = float(value)
+        except ValueError:
+            raise DawError("parameter_invalid", f"'{item}' is not a setting.",
+                           "Write it like Tube2:input=0.5,tube=0.3") from None
+    return name.strip(), settings
 
 
 def cmd_send(args: argparse.Namespace) -> Any:
@@ -366,7 +387,9 @@ def add_commands(commands: Any, common: argparse.ArgumentParser) -> None:
     p.add_argument("--output")
     p = add("effect", cmd_effect, "add an effect to a track or bus", plugin)
     p.add_argument("target")
-    p.add_argument("--plugin", required=True)
+    which = p.add_mutually_exclusive_group(required=True)
+    which.add_argument("--plugin")
+    which.add_argument("--airwindows", metavar="EFFECT[:SETTING=VALUE,...]", help="an Airwindows effect by name")
     p.add_argument("--id")
     p = add("send", cmd_send, "send part of a track to a bus")
     p.add_argument("source")
