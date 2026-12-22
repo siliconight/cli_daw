@@ -1,6 +1,6 @@
 # FX: sound effects for games and film
 
-**Status:** proposal for the project owner to review. Nothing here is built yet. The Technical
+**Status:** planned, starting after Phase 3. Nothing here is built yet. The Technical
 Design Document covers music only, so this adds a second product route beside it.
 
 Both routes test one [hypothesis](PLAN.md#the-hypothesis): most AI-made sound is flat, dull and
@@ -142,11 +142,11 @@ tried. Testing it needs a copy of Godot, which will be a separate download to ap
 
 ## Where it fits
 
-Recommended: build F1 to F4 **before** the Phase 3 composer. They reuse what works now, and
-they are quick to judge, because a sound takes seconds to hear. The pitch and filter
-tools also give music its risers, drops and impacts. The cost is that the composer starts later.
+FX starts after the Phase 3 composer is finished. Some Phase 3 work carries straight over: sample
+certification and license records (3.5), sound search (3.6) and the variety checks (3.9).
 
-## Decisions for the project owner
+## Decisions by the project owner, 2026-12-22
 
-- **Open:** FX first (F1 to F4), or finish the Phase 3 composer first?
-- **Decided:** Godot is the first game engine, so games come before film.
+- **Order:** finish the Phase 3 composer first, then F1 to F4.
+- **First customer:** games. Film (F9) comes later.
+- **First game engine:** Godot.

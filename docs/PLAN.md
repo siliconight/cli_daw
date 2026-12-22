@@ -6,7 +6,8 @@ The TDD stays the authority on requirements; this file is the authority on seque
 and status.
 
 **Status:** Phase 1 is done, provisionally: it still needs a check on a clean Windows
-machine. Phase 2 is done. Next: Phase 3.
+machine. Phase 2 is done. Next: Phase 3, then the
+[FX route](fx-plan.md) for games.
 
 ## The hypothesis
 
@@ -225,4 +226,4 @@ provisional, until they happen.
 | 3. Composition and sounds | Not started | |
 | 4. Production quality | Not started | |
 | 5. Plain language and release | Not started | |
-| FX route for games and film | Proposed, waiting for review | [fx-plan.md](fx-plan.md) |
+| FX route: games first, then film | Planned, after Phase 3 | [fx-plan.md](fx-plan.md) |
