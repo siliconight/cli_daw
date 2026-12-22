@@ -1,0 +1,44 @@
+cmake_minimum_required(VERSION 3.25)
+project(cli_daw VERSION 0.1.0 LANGUAGES CXX)
+
+if(NOT WIN32 OR NOT MSVC OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
+    message(FATAL_ERROR "Only Windows x64 with MSVC is supported so far.")
+endif()
+
+set(VST3_SDK_ROOT "" CACHE PATH "Pinned VST3 SDK checkout (scripts/dev.py fetch)")
+set(JSON_INCLUDE_DIR "" CACHE PATH "Folder containing the pinned json.hpp")
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+# Static runtime: plugins and the engine need no Visual C++ redistributable.
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+add_compile_options(/MP /utf-8 /EHsc /permissive-)
+add_compile_definitions(UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN
+    $<IF:$<CONFIG:Debug>,DEVELOPMENT=1,RELEASE=1>)
+
+set(OUT_BIN "${CMAKE_BINARY_DIR}/bin")
+include(cmake/vst3sdk.cmake)
+
+add_library(daw_engine STATIC
+    engine/src/plugin_host.cpp
+    engine/src/render.cpp
+    engine/src/timeline.cpp
+    engine/src/wav_writer.cpp)
+target_include_directories(daw_engine PUBLIC engine/src "${JSON_INCLUDE_DIR}")
+target_link_libraries(daw_engine PUBLIC vst3_hosting)
+target_compile_options(daw_engine PRIVATE /W4 /WX)
+
+add_executable(daw-engine engine/src/main.cpp engine/src/daw-engine.manifest)
+target_link_libraries(daw-engine PRIVATE daw_engine)
+target_compile_options(daw-engine PRIVATE /W4 /WX)
+target_compile_definitions(daw-engine PRIVATE DAW_VERSION="${PROJECT_VERSION}")
+set_target_properties(daw-engine PROPERTIES RUNTIME_OUTPUT_DIRECTORY "$<1:${OUT_BIN}>")
+
+enable_testing()
+add_executable(engine_tests engine/tests/engine_tests.cpp)
+target_link_libraries(engine_tests PRIVATE daw_engine)
+target_compile_options(engine_tests PRIVATE /W4 /WX)
+add_test(NAME engine_tests COMMAND engine_tests)
+
+add_subdirectory(tests/fixtures/plugins)

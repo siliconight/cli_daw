@@ -1,0 +1,84 @@
+from __future__ import annotations
+
+import json
+import os
+import shutil
+from pathlib import Path
+
+import mido
+import numpy as np
+import pytest
+
+from cli_daw.cli import main
+
+RATE = 48000
+
+
+@pytest.fixture(scope="session")
+def plugins() -> Path:
+    folder = Path(os.environ.get("CLI_DAW_BIN", "")) / "fixtures"
+    if not folder.is_dir():
+        pytest.fail("Fixture plugins are not built. Run: python scripts/dev.py all")
+    return folder
+
+
+@pytest.fixture(autouse=True)
+def home(tmp_path, monkeypatch) -> Path:
+    """Every test gets its own application folder, away from the real one."""
+    folder = tmp_path / "home"
+    monkeypatch.setenv("CLI_DAW_HOME", str(folder))
+    return folder
+
+
+@pytest.fixture
+def daw(capsys):
+    def run(*args):
+        code = main([*map(str, args), "--json"])
+        return code, json.loads(capsys.readouterr().out)
+    return run
+
+
+@pytest.fixture
+def approve(daw, plugins):
+    def run(*names):
+        for name in names:
+            daw("plugins", "approve", plugins / f"{name}.vst3")
+    return run
+
+
+@pytest.fixture
+def copy_plugin(plugins, tmp_path):
+    def run(name: str) -> Path:
+        return Path(shutil.copytree(plugins / f"{name}.vst3", tmp_path / "vst3" / f"{name}.vst3"))
+    return run
+
+
+@pytest.fixture
+def midi_file(tmp_path):
+    def write(events, bpm=120, ppq=960, name="song.mid") -> Path:
+        """events: (tick, mido message). Times are absolute."""
+        track = mido.MidiTrack([mido.MetaMessage("set_tempo", tempo=mido.bpm2tempo(bpm))])
+        now = 0
+        for tick, message in sorted(events, key=lambda e: e[0]):
+            track.append(message.copy(time=tick - now))
+            now = tick
+        song = mido.MidiFile(ticks_per_beat=ppq)
+        song.tracks.append(track)
+        song.save(tmp_path / name)
+        return tmp_path / name
+    return write
+
+
+def note(start, length, pitch=69, velocity=127):
+    return [(start, mido.Message("note_on", note=pitch, velocity=velocity)),
+            (start + length, mido.Message("note_off", note=pitch))]
+
+
+def read_wav(path) -> np.ndarray:
+    data = Path(path).read_bytes()
+    if int.from_bytes(data[20:22], "little") == 3:
+        return np.frombuffer(data[58:], "<f4").reshape(-1, 2).astype(float)
+    raw = np.frombuffer(data[44:], np.uint8).reshape(-1, 3)
+    wide = np.zeros((len(raw), 4), np.uint8)
+    wide[:, 1:] = raw
+    return (wide.view("<i4")[:, 0] / 2**31).reshape(-1, 2)

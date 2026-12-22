@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/siliconight/cli_daw/schemas/engine-request.schema.json",
+  "title": "Request sent to daw-engine on stdin (protocol 1)",
+  "type": "object",
+  "required": ["protocol", "command", "params"],
+  "additionalProperties": false,
+  "properties": {
+    "protocol": {"const": 1},
+    "command": {"enum": ["hello", "describe", "render"]},
+    "params": {"type": "object"}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"command": {"const": "describe"}}},
+      "then": {"properties": {"params": {
+        "required": ["path"], "additionalProperties": false,
+        "properties": {"path": {"type": "string"}}}}}
+    },
+    {
+      "if": {"properties": {"command": {"const": "render"}}},
+      "then": {"properties": {"params": {"$ref": "#/$defs/render"}}}
+    }
+  ],
+  "$defs": {
+    "tick": {"type": "integer", "minimum": 0},
+    "channel": {"type": "integer", "minimum": 0, "maximum": 15},
+    "plugin": {
+      "type": "object",
+      "required": ["path", "class_id"],
+      "additionalProperties": false,
+      "properties": {
+        "path": {"type": "string"},
+        "class_id": {"type": "string", "pattern": "^[0-9A-Fa-f]{32}$"},
+        "state": {"type": "string", "description": "A .vstpreset file"},
+        "component_state": {"type": "string", "description": "A file holding raw component state"},
+        "save_state": {"type": "string", "description": "New .vstpreset file to create"},
+        "parameters": {"type": "array", "items": {
+          "type": "object", "required": ["id", "value"], "additionalProperties": false,
+          "properties": {
+            "id": {"type": "integer", "minimum": 0},
+            "value": {"type": "number", "minimum": 0, "maximum": 1}}}}
+      }
+    },
+    "render": {
+      "type": "object",
+      "required": ["sample_rate", "frames", "output", "ppq", "tempo", "notes", "controllers", "instrument"],
+      "additionalProperties": false,
+      "properties": {
+        "sample_rate": {"type": "integer"},
+        "frames": {"type": "integer", "minimum": 1},
+        "block_size": {"type": "integer", "minimum": 16, "maximum": 8192},
+        "format": {"enum": ["pcm24", "float32"]},
+        "output": {"type": "string", "description": "New WAV file; never overwritten"},
+        "ppq": {"type": "integer", "minimum": 1, "maximum": 32767},
+        "tempo": {"type": "array", "items": {
+          "type": "object", "required": ["tick", "micros_per_quarter"], "additionalProperties": false,
+          "properties": {"tick": {"$ref": "#/$defs/tick"},
+                         "micros_per_quarter": {"type": "integer", "minimum": 1}}}},
+        "notes": {"type": "array", "items": {
+          "type": "object", "required": ["tick", "duration", "channel", "pitch", "velocity"],
+          "additionalProperties": false,
+          "properties": {"tick": {"$ref": "#/$defs/tick"}, "duration": {"$ref": "#/$defs/tick"},
+                         "channel": {"$ref": "#/$defs/channel"},
+                         "pitch": {"type": "integer", "minimum": 0, "maximum": 127},
+                         "velocity": {"type": "integer", "minimum": 1, "maximum": 127}}}},
+        "controllers": {"type": "array", "items": {
+          "type": "object", "required": ["tick", "channel", "number", "value"],
+          "additionalProperties": false,
+          "properties": {"tick": {"$ref": "#/$defs/tick"}, "channel": {"$ref": "#/$defs/channel"},
+                         "number": {"type": "integer", "minimum": 0, "maximum": 129},
+                         "value": {"type": "number", "minimum": 0, "maximum": 1}}}},
+        "instrument": {"$ref": "#/$defs/plugin"},
+        "effects": {"type": "array", "items": {"$ref": "#/$defs/plugin"}}
+      }
+    }
+  }
+}

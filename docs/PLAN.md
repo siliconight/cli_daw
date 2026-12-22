@@ -5,7 +5,7 @@ order, and what evidence closes each one. Section references (§) point to the T
 The TDD stays the authority on requirements; this file is the authority on sequence
 and status.
 
-**Status:** planning complete, no code yet. Next: milestone 1.1.
+**Status:** Phase 1 in progress. Milestones 1.1 to 1.4 are done. Next: 1.5.
 
 ## Approach
 
@@ -34,7 +34,7 @@ and status.
 | Engine | C++20, CMake, MSVC 2022 x64 | First certification target is Windows x64 |
 | Audio device | miniaudio (WASAPI) | Public domain or MIT-0; one file; confirmed or replaced in 4.1 |
 | Loudness | libebur128, checked against EBU vectors | MIT; avoids a homemade meter |
-| CLI and music logic | Python 3.11+, `jsonschema`, `mido`, `numpy` | Small, permissively licensed set |
+| CLI and music logic | Python 3.12+, `jsonschema`, `mido`, `numpy` | Small, permissively licensed set |
 | MIDI files | `mido` for import/export only | The native scheduler stays authoritative |
 | CLI to engine | Versioned JSON over stdin/stdout, logs on stderr | §4.3; named pipe added in Phase 4 for live sessions |
 | Tests | CTest, pytest, GitHub Actions on Windows | Our own fixture plugins run in CI; vendor plugins run on the reference PC |
@@ -178,7 +178,7 @@ provisional, until they happen.
 
 | Phase | Status | Evidence |
 |---|---|---|
-| 1. Real instrument proof | Not started | |
+| 1. Real instrument proof | In progress (1.1 to 1.4 done) | [phase-1.md](evidence/phase-1.md) |
 | 2. Multitrack foundation | Not started | |
 | 3. Composition and sounds | Not started | |
 | 4. Production quality | Not started | |
