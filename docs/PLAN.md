@@ -112,8 +112,12 @@ not an exact copy. Settings differ by instrument: drive that helps a bass can bl
 
 Measured on "Undertow" (six u-he synths, every part at equal loudness): driving the parts
 lowered the mix's peaks by 3.8 dB relative to its average level, so a loud master needs less
-limiting. The overall tone moved only 2 to 3 dB in any band. Choosing sounds with more
-harmonics changed the tone more than the strip did, so both matter. Listening is pending.
+limiting. The overall tone moved only about 2 dB in any band. Choosing sounds with more
+harmonics changed the tone more than the strip did, so both matter.
+
+**Decision, 2026-12-22:** the project owner compared both at equal loudness and preferred the
+driven version (one listener, not blind). The strip settings in `examples/undertow.py` are
+the starting point for each role in 3.5a, and composed songs use a driven strip by default.
 
 ## Phase 4: production quality
 
