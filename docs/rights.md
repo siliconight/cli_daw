@@ -20,5 +20,12 @@ effect can end up in a pack, so the FX route waits for the maker's answer.
 To do: ask u-he to confirm Zebralette 3, Podolski and ZebraCM, for music and for game sound effects. Until
 then, the FX route uses none of the u-he synths.
 
+## Considered, not used yet
+
+| Source | What we know | Still open |
+|---|---|---|
+| BBC Symphony Orchestra Discover (Spitfire) | Free with an account, VST3. [Spitfire says](https://support.spitfireaudio.com/en/articles/11815239-are-spitfire-audio-sample-libraries-royalty-free-and-can-i-use-them-on-commercial-recordings) recordings made with its libraries are royalty free, also commercially | We have not read the license itself: rules on sound effects, and on music written by software |
+| LABS (Splice INSTRUMENT) | Original packs are free with an account. [The terms](https://splice.com/terms) allow commercial music, games and film | They forbid passing presets on alone as sound effects or samples, so it does not suit the FX route. The license lasts as long as the account |
+
 "Free to release" covers the sounds. Whether a melody resembles another work is a separate question, and the
 originality check answers only part of it.
