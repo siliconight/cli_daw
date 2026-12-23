@@ -231,3 +231,29 @@ def test_a_piano_strikes_chords_that_a_pad_would_hold():
     struck = assemble._struck(held, section, score.meter)
     assert [n["tick"] for n in struck] == [5, *(b * bar for b, _, _ in section.chords if 0 < b < 4)]
     assert all(a["tick"] + a["duration"] < b["tick"] for a, b in zip(struck, struck[1:]))
+
+
+def test_tall_peaks_are_turned_down_before_the_preamp(studio, tmp_path, monkeypatch):
+    project, _ = assemble.build(tmp_path / "song", dict(WISHES), balance=False)
+    song, score = copy.deepcopy(project.song), compose.write(project.song["composition"]["spec"])
+    for bus in song["buses"][:-1]:
+        bus["inserts"] = [{"id": "preamp"}]
+    chosen = assemble.choose_sounds(score, make_library())
+    chosen["lead"] = [{**s, "recorded": "x"} for s in chosen["lead"]]
+    chosen["kick"] = [{**s, "recorded": "x"} for s in chosen["kick"]]
+    level = {"lead-bus": 0.0, "kick-bus": 0.0, "pad-bus": 0.0, "bass-bus": -9.0}  # dBFS at the strip
+    monkeypatch.setattr(assemble, "_listen", lambda project, short, stems: {
+        b["id"]: np.full((RATE, 2), 10 ** ((level.get(b["id"], -30.0) - 24) / 20)) for b in short["buses"][:-1]})
+    assemble._drive(project, song, score, chosen)
+    trim = {b["id"]: b.get("trim_db", 0) for b in song["buses"]}
+    assert trim["lead-bus"] == assemble.PEAK_REAL and trim["kick-bus"] == assemble.PEAK_REAL_DRUM
+    assert trim["pad-bus"] == assemble.PEAK_SYNTH and trim["bass-bus"] == trim["keys-bus"] == 0
+
+
+def test_the_limiter_may_not_crush_the_peaks(monkeypatch):
+    for peak, expected in ((-8.0, 2.0), (-3.0, 2.0), (1.3, -2.0)):
+        monkeypatch.setattr(assemble, "_listen", lambda *a, **k: {"master": np.full((RATE, 2), 10 ** (peak / 20))})
+        master = {"inserts": [{"id": "glue"}, {"id": "limiter"}], "trim_db": 2.0}
+        short = {"buses": [{"id": "master"}]}
+        assemble._spare_peaks(None, short, master, 1.0)
+        assert master["trim_db"] == pytest.approx(expected) and [i["id"] for i in short["buses"][-1]["inserts"]] == ["glue"]

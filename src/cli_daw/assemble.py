@@ -9,6 +9,8 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
+import numpy as np
+
 from . import bounce, compose, edit, meter, originality, perform, players, production, pulse, sounds
 from .errors import BLOCKED, DawError
 from .files import sha256
@@ -441,6 +443,7 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
     if balance:
         say("Balancing the levels.")
         _even(project, song, score, chosen, sub)
+        _drive(project, song, score, chosen)
         _balance(project, song, score)
     project.commit(song, f"Compose {spec['title']}")
     originality.remember(song["project_id"], song["name"], lead_melodies(song))
@@ -545,6 +548,39 @@ def _even(project: Project, song: Song, score: compose.Score, chosen: dict[str, 
         tracks[name]["gain_db"] = round(max(-40.0, min(24.0, goal - level)), 1)
 
 
+# The preamp clips once peaks pass about -10 dBFS. Synths may lean into it, because that is their weight.
+# Real instruments have peaks far above their loudness, so at the same loudness their attacks would be crushed.
+PEAK_REAL, PEAK_REAL_DRUM, PEAK_SYNTH = -11.0, -8.0, -4.0
+
+
+def _drive(project: Project, song: Song, score: compose.Score, chosen: dict[str, list[sounds.Sound]]) -> None:
+    """Hear what each strip is fed, and turn it down before the preamp where its peaks are too tall."""
+    todo = set(chosen)
+    for section in sorted(score.sections, key=lambda s: (-s.energy, s.start)):
+        here = {p for p in todo if section.id in score.parts[p]}
+        if not here:
+            continue
+        late = max((section.enters.get(p, 0) for p in here), default=0)
+        short = _excerpt(song, section, min(section.bars, max(late + 4, 8)))
+        for bus in short["buses"]:
+            bus.update(inserts=[], gain_db=-24)
+            bus.pop("sends", None)
+        short["buses"] = [b for b in short["buses"] if b["id"] != "space"]
+        heard = _listen(project, short, stems=True)
+        for bus in song["buses"][:-1]:
+            part = bus["id"].removesuffix("-bus")
+            if part not in here or bus["id"] not in heard or not bus.get("inserts"):
+                continue
+            peak = 24 + meter.db(np.abs(heard[bus["id"]]).max() ** 2)
+            real = any("recorded" in s for s in chosen[part])
+            limit = (PEAK_REAL_DRUM if part in compose.DRUMS else PEAK_REAL) if real else PEAK_SYNTH
+            if peak > limit:
+                bus["trim_db"] = round(max(-18.0, limit - peak), 1)
+        todo -= here
+        if not todo:
+            break
+
+
 def _balance(project: Project, song: Song, score: compose.Score) -> None:
     """Render the fullest section, measure it, and set the faders, tone and loudness to the template's targets."""
     goal = score.base["master"]
@@ -629,6 +665,22 @@ def _balance(project: Project, song: Song, score: compose.Score) -> None:
         if abs(missing) < 0.5 and (not chain or max(abs(goal["highs"] - spread[3]), abs(goal["air"] - spread[4])) < 1):
             break
         trim += missing
+    if chain:
+        _spare_peaks(project, excerpt(fullest, set(fullest.enters) & set(score.parts)), master,
+                     CUT_LAYERED if score.spec.get("band", players.LAYERED) in (players.LAYERED, "machines") else CUT_PLAYED)
+
+
+CEILING = -3.7  # dBFS going into the final limiter, measured: this is where it begins to cut
+CUT_LAYERED, CUT_PLAYED = 3.0, 1.0  # dB, how far the limiter may cut the tallest peaks
+
+
+def _spare_peaks(project: Project, short: Song, master: Song, most: float) -> None:
+    """A song may end up quieter than its goal, but its peaks are not crushed to get there."""
+    trial = short["buses"][-1]
+    trial.update(inserts=[i for i in master["inserts"] if i["id"] != "limiter"], trim_db=master["trim_db"], gain_db=0)
+    peak = meter.db(np.abs(_listen(project, short, stems=False)["master"]).max() ** 2)
+    if (over := peak - CEILING - most) > 0:
+        master["trim_db"] = round(max(-24.0, master["trim_db"] - over), 1)
 
 
 LEAD_MARGIN = -1.0  # dB, how far the melody stands above the sum of all other parts in its own range

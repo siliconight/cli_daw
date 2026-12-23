@@ -120,6 +120,14 @@ Each song is then checked for playing that sounds programmed: equal force, full 
 from a person, bars that repeat unchanged, a pedal held too long, chords too wide for a hand, and parts that never
 rest. A fault is shown as a warning. The check covers the notes. It cannot tell whether a song is good.
 
+## Drive without crackle
+
+The preamp in each strip clips once peaks pass about -10 dBFS. Real instruments have attacks far above their average
+loudness, so setting them by loudness alone crushed every note of a piano. The mixer now measures the tallest peak
+that reaches each strip and turns it down first. Synths may still lean into the preamp, which gives them weight.
+The last limiter may cut the tallest peaks by 1 dB in played lineups and 3 dB in machine ones. A song that cannot
+reach its loudness goal within that stays quieter.
+
 ## Checking the result
 
 `daw listen PROJECT` measures the exported audio against the plan and saves `listening.json` beside it:
