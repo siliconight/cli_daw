@@ -331,3 +331,18 @@ def test_melodies_and_chords_are_echoed(song, studio, tmp_path, monkeypatch):
     assert "pan_automation" in buses["echo"]
     fed = {k for k, b in buses.items() if any(s["bus"] == "echo" for s in b.get("sends", []))}
     assert "lead-bus" in fed and not fed & {"kick-bus", "bass-bus", "snare-bus", "echo", "master"}
+
+
+def test_swells_change_the_tone_and_keep_the_average(monkeypatch):
+    monkeypatch.setattr(edit, "airwindows_spec", lambda project, effect, settings: {"effect": effect})
+    curve = [{"tick": 0, "value": -5}, {"tick": 960, "value": 0}, {"tick": 1920, "value": 0}, {"tick": 2880, "value": -5}]
+    made = {}
+    for part, amount in assemble.BRIGHTENS.items():
+        bus = {"id": f"{part}-bus", "gain_automation": curve, "inserts": [{"id": "strip"}]}
+        assemble._effort(None, bus, amount)
+        assert [i["id"] for i in bus["inserts"]] == ["strip", f"{part}-bus-effort"]
+        db = [48 * (p["value"] - 0.5) + assemble.SHELF_LIFT for p in bus["inserts"][-1]["automation"][0]["points"]]
+        assert db[1] > 0 > db[0] and [p["tick"] for p in bus["inserts"][-1]["automation"][0]["points"]] == [0, 960, 1920, 2880]
+        assert abs(db[0]) > 2 * abs(db[1])  # the loud moments stay close to the tone they had
+        made[part] = db[1] - db[0]
+    assert made["horns"] == pytest.approx(6, abs=0.1) and made["horns"] > made["pad"] > made["winds"]

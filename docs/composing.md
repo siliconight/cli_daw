@@ -160,7 +160,7 @@ How they play:
 - **With room to breathe.** Everybody leans back a little into the end of a phrase, and is on time again in the next bar.
 - **On time.** A slow sound is played early, by its measured attack, so that it is heard on the beat.
 - **Honestly.** In the smaller lineups, recorded solo strings, winds and brass do not carry a melody alone. Their recordings
-  cannot swell, and that gives a song away. In the orchestra they do, with volume curves that rise and fall with the phrase. A snare recorded without its wires is not used.
+  cannot swell, and that gives a song away. In the orchestra they do: volume and brightness rise and fall with the phrase, because real players get brighter as they get louder. A snare recorded without its wires is not used.
 
 Each song is then checked for playing that sounds programmed: equal force, full force, exact timing or equal lengths
 from a person, bars that repeat unchanged, a pedal held too long, chords too wide for a hand, and parts that never

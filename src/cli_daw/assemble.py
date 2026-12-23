@@ -500,7 +500,7 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
     form = arrangement(score, tracks, singing, shifts, struck, dry, seated, single)
     song["patterns"] = _variants(played, form, score)
     song, _ = pulse.arrange(song, form, project.head["revision"])
-    _movement(song, score)
+    _movement(project, song, score)
     master = song["buses"][-1]
     tape = {"input": 0.55, "flutter": base.get("tape", 0), "soften": 0.55}
     rumble, below = production.cut_below(production.RUMBLE)
@@ -564,7 +564,24 @@ def _bows(song: Song, score: compose.Score, depth: float, swell: float) -> list[
     return points
 
 
-def _movement(song: Song, score: compose.Score) -> None:
+# How many dB the highs move for each dB that players swell. Brass opens up the most, and a clarinet the least.
+SHELF_LIFT = 0.8  # dB. At its middle setting, Baxandall2 still lifts 2 to 4 kHz by about this much
+BRIGHTENS = {"horns": 1.2, "lead": 0.8, "pad": 0.8, "counter": 0.8, "winds": 0.5}
+
+
+def _effort(project: Project, bus: Song, amount: float) -> None:
+    """Players get brighter as they get louder. None of our recorded strings, brass and winds has a control for that, so a
+    treble shelf follows the swell. Its average, where louder moments count for more, is flat, so the song gets no brighter."""
+    curve = bus["gain_automation"]
+    spans = [(b["tick"] - a["tick"], (a["value"] + b["value"]) / 2) for a, b in zip(curve, curve[1:])]
+    weights = [t * 10 ** (v / 10) for t, v in spans]
+    middle = sum(w * v for w, (_, v) in zip(weights, spans)) / max(1e-9, sum(weights))
+    points = [{"tick": p["tick"], "value": round(0.5 + (max(-6.0, min(6.0, amount * (p["value"] - middle))) - SHELF_LIFT) / 48, 4)} for p in curve]
+    bus["inserts"] = [*bus.get("inserts", []), {"id": f"{bus['id']}-effort", **edit.airwindows_spec(project, "Baxandall2", {}),
+                                                "automation": [{"id": SHELF, "points": points}]}]
+
+
+def _movement(project: Project, song: Song, score: compose.Score) -> None:
     parts, seed = set(score.parts), score.spec["seed"]
     if "pad" in parts:
         song["buses"][[b["id"] for b in song["buses"]].index("pad-bus")]["gain_automation"] = _swells(song, score, "pad-bus", 2.5)
@@ -591,8 +608,11 @@ def _movement(song: Song, score: compose.Score) -> None:
                                           for s in score.sections]
     if score.base.get("seated"):
         for bus in song["buses"]:
-            if bend := {"lead": (4, 2.5), "pad": (5, 3), "horns": (5, 3), "winds": (4, 2.5), "counter": (4, 2.5)}.get(bus["id"].removesuffix("-bus")):
+            part = bus["id"].removesuffix("-bus")
+            if bend := {"lead": (4, 2.5), "pad": (5, 3), "horns": (5, 3), "winds": (4, 2.5), "counter": (4, 2.5)}.get(part):
                 bus["gain_automation"] = _bows(song, score, *bend)
+                if bus.get("inserts"):  # empty when Airwindows is not installed
+                    _effort(project, bus, BRIGHTENS[part])
         for track in song["tracks"]:
             track.pop("gain_automation", None)
     end = song["length_ticks"]
@@ -628,6 +648,9 @@ def _excerpt(song: Song, section: compose.Section, bars: int) -> Song:
     for node in [*short["tracks"], *short["buses"]]:
         node.pop("gain_automation", None)
         node.pop("pan_automation", None)
+        for insert in node.get("inserts", []):
+            if insert["id"].endswith("-effort"):  # it belongs to the swell, which is left out as well
+                insert.pop("automation", None)
     short.update(length_ticks=end - begin, sections=[], loops=[], arrangement=None, locks=[], tail={"policy": "exact"})
     short.pop("composition", None)
     return short
@@ -808,7 +831,7 @@ def _balance(project: Project, song: Song, score: compose.Score) -> None:
                      CUT_LAYERED if score.spec.get("band", players.LAYERED) in (players.LAYERED, "machines") else CUT_PLAYED)
 
 
-WIDER, TREBLE, HIGH = 797433692, 797433693, 797433696  # Airwindows controls: first, second and fifth
+WIDER, SHELF, TREBLE, HIGH = 797433692, 797433692, 797433693, 797433696  # Airwindows controls: first, first, second and fifth
 ARC = 11.0  # dB between silence and the fullest section, measured on the finished mix
 BOOST_CEILING = -5.0  # dBFS, where peaks of a lifted section may reach; a narrower picture still adds a few dB to them
 HELD = 3.5  # dB, how far the held bars fall back
