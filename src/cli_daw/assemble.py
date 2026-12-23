@@ -23,7 +23,7 @@ ROLE_OF = {"counter": "lead"}  # which kind of sound a part uses, when the names
 STRIP_OF = {"horns": "pad", "winds": "pad", "timpani": "piano", "counter": "keys", "hat": "hats", "perc": "hats"}
 PANS = {"pad": (-0.35, 0.35, 0), "texture": (0, 0.2), "keys": (-0.4, 0.4), "lead": (0, 0.35, -0.4), "counter": (-0.25,),
         "bass": (0, 0, 0), "kick": (0, 0), "snare": (0.04, 0), "hat": (-0.2,), "perc": (0.35,)}
-SENDS = {"pad": -9, "texture": -5, "keys": -9, "lead": -8, "counter": -6, "snare": -13, "hat": -19, "perc": -10}
+SENDS = {"pad": -9, "texture": -5, "keys": -9, "lead": -8, "counter": -6, "bass": -20, "snare": -13, "hat": -19, "perc": -10}
 ENTRY = {"lead": (0, 0.5, 0.85), "kick": (0, 0.7), "snare": (0, 0.6)}  # energy a section needs for each layer
 NO_STRIP = "Airwindows Consolidated is not installed, so the parts are not driven."
 PIANO_DROP = 7  # a synth under a piano is a glow around it, not a second instrument
@@ -505,6 +505,7 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
     song["tail"] = {"policy": "loop"} if score.seamless else {"policy": "append", "seconds": 6}
     song["composition"] = {"schema_version": 1, "spec": spec, "plan": {**plan_of(score, chosen), "ahead_ms": ahead}, "originality": report}
     warnings += [f"This may sound programmed: {fault}." for fault in players.stiffness(score, played)]
+    warnings += [f"This may sound lifeless: {fault}." for fault in (dry_parts(song) if space and master["inserts"] else [])]
     if balance:
         say("Balancing the levels.")
         _even(project, song, score, chosen, sub)
@@ -517,6 +518,20 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
     project.commit(song, f"Compose {spec['title']}")
     originality.remember(song["project_id"], song["name"], lead_melodies(song))
     return project, {"warnings": warnings, "originality": report}
+
+
+def dry_parts(song: Song) -> list[str]:
+    """Parts that would reach the mix as a bare signal: with nothing done to their tone, or with no room around them."""
+    found = []
+    for bus in song["buses"]:
+        name = bus["id"].removesuffix("-bus")
+        if name == bus["id"] or name == "kick":  # the shared effects and the master; a kick may be dry
+            continue
+        if not bus.get("inserts"):
+            found.append(f"{name} has no drive or tone shaping")
+        if not bus.get("sends"):
+            found.append(f"{name} has no room around it")
+    return found
 
 
 def lead_melodies(song: Song) -> list[originality.Melody]:
@@ -582,6 +597,8 @@ def _movement(song: Song, score: compose.Score) -> None:
         production.lfo(song, "pad-2", "sine" if score.seamless else "random", control="pan", bars=4, depth=0.45, seed=seed)
     if "keys" in parts and not score.base.get("seated") and any(t["id"] == "keys-2" for t in song["tracks"]):
         production.lfo(song, "keys-2", "triangle", control="pan", bars=4, depth=0.35)
+    if "keys" in parts and score.spec.get("band", players.LAYERED) == players.LAYERED:
+        production.lfo(song, "keys-1", "sine", control="pan", bars=8, depth=0.2)  # no layer stands still
 
 
 def _excerpt(song: Song, section: compose.Section, bars: int) -> Song:

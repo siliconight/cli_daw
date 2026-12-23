@@ -36,7 +36,7 @@ def source(home, monkeypatch):
 def test_the_shipped_list_is_sound():
     pack = recorded.pack()
     for s in pack["sources"]:
-        assert len(s["commit"]) == 40 and (s["license"].startswith("CC0") or "free of conditions" in s["license"])
+        assert len(s["commit"]) == 40 and (s["license"].startswith("CC0") or "free of conditions" in s["license"] or "public domain" in s["license"])
         assert "credit" not in s  # no song should owe anyone a credit
         paths = {f[0] for f in s["files"]}
         assert len({p.lower() for p in paths}) == len(s["files"])
@@ -226,3 +226,28 @@ def test_words_ask_for_a_piano():
     for words, name in (("trip-hop with a wurly", "electric-piano"), ("trip-hop with a rhodes", "Rhodes"), ("ambient, warm piano", "earthy-piano"), ("synthwave, electric piano", "electric-piano")):
         spec, unused = brief.read(words)
         assert spec["sounds"] == {"keys": name} and not unused
+
+
+def test_a_library_split_over_several_files_is_read(tmp_path):
+    """Named values, included files and settings that a region inherits."""
+    (tmp_path / "maps").mkdir()
+    (tmp_path / "maps" / "low.sfz").write_text("<region> sample=$TAKE-1.wav lovel=1 hivel=63\n<region> sample=$TAKE-2.wav lovel=64\n")
+    f = tmp_path / "x.sfz"
+    f.write_text('#define $TAKE soft\n/* <region> sample=no.wav key=1 */\n<master> key=60\n<group>\n#include "maps/low.sfz"\n'
+                 "<group> trigger=release\n<region> sample=thump.wav\n<master> key=62\n<region> sample=*sine\n")
+    assert recorded.keys(f) == [60]
+    assert recorded.depth(f) == {"layers": 2, "takes": 1.0, "apart": 1.0}
+
+
+def test_depth_counts_force_takes_and_stretch(tmp_path):
+    f = tmp_path / "x.sfz"
+    f.write_text("".join(f"<region> sample={low}-{v}-{take}.wav lokey={low} hikey={low + 3} pitch_keycenter={low} lovel={v} hivel={v + 42} seq_position={take}\n"
+                         for low in (60, 64) for v in (0, 43, 86) for take in (1, 2)))
+    assert recorded.depth(f) == {"layers": 3, "takes": 2.0, "apart": 4.0}
+
+
+def test_a_deep_recording_beats_a_flat_one():
+    flat, deep = ({"recorded": "x", "tags": [], "m": {"velocity": 10}, "depth": {"layers": n, "takes": t, "apart": a}} for n, t, a in ((1, 1.0, 4.0), (3, 2.0, 2.0)))
+    assert sounds.quality(deep) == 1 > 0.4 > sounds.quality(flat)
+    still, alive = ({"tags": [], "m": {"velocity": v, "moves": m}} for v, m in ((0, 0.1), (9, 3.0)))
+    assert sounds.quality(alive) > 0.9 > 0.1 > sounds.quality(still)

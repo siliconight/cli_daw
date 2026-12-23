@@ -38,21 +38,26 @@ then, the FX route uses none of the u-he synths.
 "Free to release" covers the sounds. Whether a melody resembles another work is a separate question, and the
 originality check answers only part of it.
 
-## Shortlist: more flavors for the one-click setup
+## Added flavors
 
-All are CC0 (the steel drum: Unlicense), checked in each project's own license file, and can be fetched by `daw recorded install`
-without an account. None is downloaded or heard yet. The Karoryfer ones use advanced SFZ, so sfizz must be tested with each.
+All are CC0 (the steel drum: Unlicense, public domain), checked in each project's own license file. `daw recorded install`
+fetches them without an account. Each one was played through sfizz and measured.
 
-| Wanted | Closest one that may be shared | Size |
-|---|---|---|
-| Bells, metal, deep hits, odd effects | More of VCSL, which we already use: tubular bells, gong, anvil, brake drum, bell tree, cymbals, large bass drum, timpani rolls, bowed psaltery, didgeridoo, loud organ, FM piano, ocean drum, siren, toy train whistle | about 620 MB |
-| Broken or old piano | freepats/old-piano-FB, a honky-tonk player piano | 39 MB |
-| Marxophone, bowed harp | sfzinstruments/hungarian_zither | 178 MB |
-| Chord organ | sfzinstruments/karoryfer.caveman-cosmonaut, a transistor organ | 107 MB |
-| Dark drums | sfzinstruments/karoryfer.gogodze-phu-vol-i, bobobo drums from Ghana | 89 MB |
-| Voices | sfzinstruments/legato_vocal_tutorial (one sung vowel), karoryfer.272-merry-orks (growls), freepats/synth-pad-choir | 225 MB |
-| Vintage drum machine | freepats/synthesizer-percussion, an imitation | 2 MB |
-| Warm small colors | freepats/hang-D-minor, freepats/button-accordion-HN, sfzinstruments/jlearman.SteelDrum | 57 MB |
+| Wanted | What was added |
+|---|---|
+| Bells, metal, deep hits, odd effects | More of VCSL: tubular bells, gong, anvil, brake drum, cowbells, bell tree, cymbals, a third bass drum, didgeridoo, loud organ, and others |
+| Broken or old piano | freepats/old-piano-FB, a honky-tonk player piano |
+| Marxophone | sfzinstruments/hungarian_zither |
+| Chord organ | sfzinstruments/karoryfer.caveman-cosmonaut, a transistor organ |
+| Dark drums | sfzinstruments/karoryfer.gogodze-phu-vol-i, bobobo drums from Ghana |
+| Voices | sfzinstruments/legato_vocal_tutorial (one sung vowel), karoryfer.272-merry-orks (growls), freepats/synth-pad-choir |
+| Vintage drum machine | freepats/synthesizer-percussion, an imitation |
+| Warm small colors | freepats/hang-D-minor, freepats/button-accordion-HN, sfzinstruments/jlearman.SteelDrum |
 
+Left out: the psaltery (its files are in the wrong place in that version of VCSL) and the small gong (partly MP3).
 Not found with terms that allow sharing: real church bells, a marxophone, a tape piano, TR-606/808/909 recordings.
 The G-Town Church project states no license in its repository, so it is left out.
+
+[Signature Sounds](https://signaturesounds.org) offers about 150 free packs. Its license file says CC0, and that the files may
+be redistributed without credit. The packs go through a shop, so setup cannot fetch them directly: we would have to
+host a copy. Packs with recognizable speech, prayer or broadcasts need care, because other people may hold rights in them. Nothing from it is used yet.

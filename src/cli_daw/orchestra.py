@@ -146,8 +146,9 @@ def tellers(score: Score) -> dict[str, tuple[str, ...]]:
     from .compose import chance
     mood = set(score.spec["mood"])
     rng = chance(score.spec, "sounds", "tellers")
-    solo = rng.choice(("Clarinet", "French horn", "French horn, muted") if mood & {"dark", "tense", "melancholic", "aggressive"} else ("Flute", "Clarinet"))
-    others = [n for n in ("Cellos", "Violins", "Flute", "Clarinet") if n != solo]
+    solo = rng.choice(("Clarinet", "French horn", "French horn, muted") if mood & {"dark", "tense", "melancholic", "aggressive"} else ("Clarinet", "French horn"))
+    # Whoever plays alone needs a recording with several levels of force. The flute has one, so it only joins others.
+    others = [n for n in ("Cellos", "Violins", "Clarinet", "French horn") if n != solo]
     result: dict[str, tuple[str, ...]] = {}
     told = [s for s in score.sections if s.id in score.parts.get("lead", {})]
     for i, section in enumerate(told):
@@ -179,7 +180,7 @@ def seats(score: Score) -> dict[str, list[Seat]]:
         "bass": [_seat("Double bass, bowed", pan=0.1), _seat("Tuba", floor=0.9, drop=4)],
         "texture": [_seat("Violins, tremolo", pan=-0.2)], "timpani": [_seat("Timpani", pan=0.08)],
         "counter": [_seat("French horn" if fights(score) else "Cellos", pan=0.2)],
-        "kick": [_seat("Bass Drum 2")], "snare": [_seat("Snare Drum, Rope Tension", pan=0.15)]}
+        "kick": [_seat("Bass Drum 1")], "snare": [_seat("Snare Drum, Rope Tension", pan=0.15)]}
     told = tellers(score)
     names = sorted({n for some in told.values() for n in some}, key=lambda n: (n not in SECTION, n != "Violins", n))
     where = {"Cellos": (-12, 0.2), "French horn": (-12, -0.15), "French horn, muted": (-12, -0.1), "Bassoon": (-12, 0.1), "Flute above": (12, 0), "Violins": (0, -0.2), "Trumpet, muted": (0, 0.2)}

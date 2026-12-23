@@ -411,6 +411,8 @@ def perform(score: Score, part: str, section: Section, size: int, ahead: float =
             force = min(1, max(0.02, weight + more + breath + together + rng.gauss(0, 0.025) * human))
             late = (i * roll if part in ("keys", "lead", "pad") else 0) * ms
             length = n.length * STEP * (0.93 if part == "keys" else 0.97) * (1 if held or machine else rng.uniform(0.9, 1.04)) * longer - late
+            if part in ("bass", "keys") and not held and n.length <= 2 and part not in score.base.get("pedal", ()):
+                length *= 0.66 + 0.34 * min(1.0, n.accent / 0.8)  # light notes are let go early, and that is the groove
             if part == "bass" and held and after[step] - n.step - n.length < 1.5:
                 length = (min(after[step], size / STEP) - n.step) * STEP + 45 * ms  # tied to the next note, with no hole between
             result.append((round(at + late), round(max(length, STEP * 0.3)), n.pitch, round(low + (high - low) * force)))

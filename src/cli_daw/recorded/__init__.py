@@ -23,9 +23,10 @@ from .. import sfizz
 from ..errors import BLOCKED, IO, DawError
 from ..files import app_home, save_own_json, sha256, staging_name
 from . import own
+from .sfz import depth, keys
 
+__all__ = ["depth", "keys"]
 HOST = "https://raw.githubusercontent.com"
-NOTES = {"c": 0, "d": 2, "e": 4, "f": 5, "g": 7, "a": 9, "b": 11}
 
 
 @lru_cache
@@ -176,31 +177,3 @@ def lookup(name: str) -> dict[str, Any]:
     if not found:
         raise DawError("not_found", f"There is no recorded instrument named '{name}'.", "List them with 'daw recorded list'.")
     return found[0]
-
-
-def _key(text: str) -> int:
-    if re.fullmatch(r"-?\d+", text):
-        return int(text)
-    found = re.fullmatch(r"([a-gA-G])([#b]?)(-?\d)", text)
-    return NOTES[found[1].lower()] + {"#": 1, "b": -1, "": 0}[found[2]] + 12 * (int(found[3]) + 1) if found else -1
-
-
-def keys(path: Path) -> list[int]:
-    """Every MIDI key the instrument answers to."""
-    text = re.sub(r"//.*", "", path.read_text(encoding="utf-8", errors="replace"))
-    found: set[int] = set()
-    shared: dict[str, str] = {}
-    group: dict[str, str] = {}
-    for header, body in re.findall(r"<(\w+)>([^<]*)", text):
-        settings = dict(re.findall(r"\b(lokey|hikey|key)=(\S+)", body))
-        if both := settings.pop("key", None):
-            settings = {"lokey": both, "hikey": both, **settings}
-        if header in ("global", "master"):
-            shared, group = settings, settings
-        elif header == "group":
-            group = {**shared, **settings}
-        elif header == "region" and "sample=" in body:
-            merged = {**group, **settings}
-            low, high = (_key(merged.get(k, d)) for k, d in (("lokey", "0"), ("hikey", "127")))
-            found |= set(range(max(0, low), min(127, high) + 1))
-    return sorted(found)

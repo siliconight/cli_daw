@@ -76,7 +76,7 @@ last three, so songs do not all share one palette.
 ## Recorded instruments
 
 Synths alone give every song a synthetic flavor. Recordings of real instruments fix that: strings,
-brass, winds, harps, pianos, electric pianos, mallets, hand percussion and drums, 81 instruments in all.
+brass, winds, harps, pianos, electric pianos, mallets, hand percussion and drums, 118 instruments in all.
 
 ```powershell
 daw recorded plan
@@ -84,7 +84,7 @@ daw recorded install
 daw track add my-song harp --recorded "Folk harp"
 ```
 
-`plan` shows the source, license and size, and downloads nothing. `install` fetches 3 GB from
+`plan` shows the source, license and size, and downloads nothing. `install` fetches 4 GB from
 GitHub, checks each file against the reviewed fingerprint, and measures how each instrument
 sounds. If it is interrupted, run it again and it continues. Most recordings are from the
 [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) and the
@@ -92,12 +92,20 @@ sounds. If it is interrupted, run it again and it continues. Most recordings are
 are CC0, so you may use them in anything, without credit. The living room piano is from
 [FreePats](https://github.com/freepats/upright-piano-KW) (CC0), and the Rhodes from
 [Jeff Learman](https://github.com/sfzinstruments/jlearman.jRhodes3d) (no conditions when used in
-music). So no song needs a credit. [sfizz](https://sfz.tools/sfizz/) plays
+music). Smaller libraries add a zither, an organ, voices, a steel drum and more; [rights.md](rights.md) lists them. So no song needs a credit. [sfizz](https://sfz.tools/sfizz/) plays
 them. Install and approve it like any other plugin.
 
 Every composed song then mixes recordings with synths, with at least three recorded layers besides
 the drums. Each template has its own balance, and the seed decides which layers are real. Say `with real instruments` for as many as possible, or `electronic`
 for none. An instrument is only chosen if it can play all the notes of its part.
+
+**Quality.** Every sound gets a grade for how much life it holds. A recording scores for the levels of force and the takes
+that were recorded, and for how little each note is stretched. A synth scores for a tone that moves while a note is
+held, and for answering to how hard it is played. The grade counts most for melodies and chords. It cannot say
+whether a sound is beautiful: that takes ears. In the orchestra, only instruments recorded at several levels play alone.
+
+**Never bare.** Every part except the kick gets drive, tone shaping and some room. Light short notes are let go early, so
+bass and keys breathe. A song warns you if a part would still reach the mix dry.
 
 **Pianos.** An earthy upright often plays the keys. It is played an octave lower than other keys, with a
 warm channel strip that keeps the body and does not add brightness. The Rhodes can add soft, warm chords

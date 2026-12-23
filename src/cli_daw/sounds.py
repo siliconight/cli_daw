@@ -202,8 +202,37 @@ def analyze(audio: np.ndarray, role: str, rate: int = 48000, notes: tuple[int, .
                 close = np.abs(1200 * np.log2(np.maximum(freq, 1) / (root * partials))) < 40
                 near |= close & (partials <= (16 if root * 1.01 > 440 * 2 ** ((pitch - 69) / 12) else 1))
         heard = freq > 25
+        result["moves"] = _moves(body, rate)
         result["tuned"] = round(float(power[near & heard].sum() / (power[heard].sum() + 1e-15)), 2)
     return result
+
+
+def _moves(body: np.ndarray, rate: int) -> float:
+    """How much the tone changes while a note is held, in dB. A plain, unmoving wave is near 0."""
+    size = rate // 10
+    mono = body[int(0.3 * rate):].sum(1)
+    if len(mono) < size * 3:
+        return 0.0
+    frames = np.lib.stride_tricks.sliding_window_view(mono, size)[::size // 2] * np.hanning(size)
+    power, freq = np.abs(np.fft.rfft(frames)) ** 2, np.fft.rfftfreq(size, 1 / rate)
+    edges = [(60, 200), (200, 600), (600, 1500), (1500, 4000), (4000, 12000)]
+    bands = np.stack([power[:, (freq >= a) & (freq < b)].sum(1) for a, b in edges], 1) + 1e-12
+    share = 10 * np.log10(bands / bands.sum(1, keepdims=True))  # the tone, whatever the level does
+    heard = share.mean(0) > -30
+    return round(float(share[:, heard].std(0).mean()), 2)
+
+
+def quality(sound: Sound) -> float:
+    """0 to 1: how much life the sound itself holds. For a recording: how many levels of force and takes were
+    recorded, and how far each note is stretched. For a synth: whether its tone moves and answers to force."""
+    drum = "note" in sound
+    if (depth := sound.get("depth")) and not (drum and "analogue" in sound["tags"]):  # a drum machine never varied
+        force, takes = min(1, (depth["layers"] - 1) / 2), min(1, depth["takes"] - 1)
+        stretched = 0 if drum else min(1, max(0, depth["apart"] - 2) / 5)
+        return round(0.5 * force + (0.5 * takes if drum else 0.2 * takes + 0.3 * (1 - stretched)), 3)
+    if "recorded" in sound or "moves" not in sound["m"]:
+        return 0.5  # a drum synth, or not known yet
+    return round(0.6 * min(1, sound["m"]["moves"] / 2.5) + 0.4 * min(1, max(0, sound["m"]["velocity"]) / 10), 3)
 
 
 def problem(role: str, m: dict[str, Any]) -> str | None:
@@ -244,7 +273,8 @@ def _recorded_jobs() -> list[tuple[Path, str, Sound]]:
     for item in recorded.instruments():
         digest, keys = sha256(item["path"]), recorded.keys(item["path"])
         sound = {"synth": f"Recorded {item['family'].lower()}", "name": item["name"], "roles": item["roles"],
-                 "tags": sorted({"recorded", *item["tags"]}), "recorded": item["id"], "license": item["license"]}
+                 "tags": sorted({"recorded", *item["tags"]}), "recorded": item["id"], "license": item["license"],
+                 "depth": recorded.depth(item["path"])}
         if item["roles"] and item["roles"][0] in DRUMS:
             for key in keys[:16]:
                 name = f"{item['name']} {keys.index(key) + 1}" if len(keys) > 1 else item["name"]
@@ -287,7 +317,8 @@ def scan(folders: list[Path], *, limit: int | None = None, workers: int = 6,
         if sound and sound["roles"] and sound["synth"] in ready:
             digest = sha256(path)
             known = library["sounds"].get(digest)
-            if known and known["file"] == str(path) and set(known["measured"]) >= set(sound["roles"]):
+            if known and known["file"] == str(path) and set(known["measured"]) >= set(sound["roles"]) \
+                    and all("moves" in m for r, m in known["measured"].items() if r not in DRUMS):
                 continue
             jobs.append((path, digest, sound))
     if sfizz.PLUGIN_NAME in ready:
@@ -459,8 +490,10 @@ def rank(library: dict[str, Any], role: str, *, mood: list[str] | None = None, s
         response = sound["m"]["velocity"]
         parts = {"mood": _fit(tags, mood or []), "role": _suits(role, sound["m"]), "style": _fit(tags, style or []),
                  "contrast": min(near) if near else 0.5, "expression": min(1, max(0, response) / 8),
-                 "level": 1 - min(1, max(0, -28 - sound["m"]["lufs"]) / 18)}
-        weights = {"mood": 0.25, "role": 0.25, "style": 0.15, "contrast": 0.15, "expression": 0.10, "level": 0.10}
+                 "quality": quality(sound), "level": 1 - min(1, max(0, -28 - sound["m"]["lufs"]) / 18)}
+        # A melody or a chord part stands in front, so a lifeless sound costs more there than in the background.
+        weights = {"mood": 0.22, "role": 0.20, "style": 0.13, "contrast": 0.13, "expression": 0.05, "level": 0.07,
+                   "quality": 0.20 if role in ("lead", "keys", "pad") else 0.12}
         repeats = 0.05 * (used or {}).get(sound["synth"], 0)
         result.append({**sound, "tags": sorted(tags), "score": round(sum(weights[k] * parts[k] for k in weights) - repeats, 4),
                        "why": {k: round(v, 2) for k, v in parts.items()}})

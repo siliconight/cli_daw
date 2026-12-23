@@ -293,3 +293,17 @@ def test_the_limiter_may_not_crush_the_peaks(monkeypatch):
         short = {"buses": [{"id": "master"}]}
         assemble._spare_peaks(None, short, master, 1.0)
         assert master["trim_db"] == pytest.approx(expected) and [i["id"] for i in short["buses"][-1]["inserts"]] == ["glue"]
+
+
+def test_parts_that_are_bare_or_dry_are_reported():
+    song = {"buses": [{"id": "pad-bus", "inserts": [1], "sends": [1]}, {"id": "keys-bus", "inserts": [], "sends": [1]},
+                      {"id": "lead-bus", "inserts": [1]}, {"id": "kick-bus", "inserts": [1]}, {"id": "space"}, {"id": "master"}]}
+    assert assemble.dry_parts(song) == ["keys has no drive or tone shaping", "lead has no room around it"]
+
+
+def test_a_tone_that_moves_is_told_from_a_plain_one():
+    import numpy as np
+    t = np.arange(48000 * 2) / 48000
+    low, high = np.sin(2 * np.pi * 220 * t), np.sin(2 * np.pi * 2200 * t)
+    still, moving = low + 0.3 * high, low + 0.3 * high * (1.1 + np.sin(2 * np.pi * 1.5 * t))
+    assert sounds._moves(np.stack([still] * 2, 1), 48000) < 0.2 < 2 < sounds._moves(np.stack([moving] * 2, 1), 48000)
