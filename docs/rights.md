@@ -1,0 +1,24 @@
+# Rights to the default sounds
+
+Songs made with CLI DAW must be free to sell, without royalties and without credit. This page records why each
+default source allows that. It is our reading of the licenses, not legal advice.
+
+| Source | Songs | Effects inside a game or film | Sold as a sound pack | Evidence |
+|---|---|---|---|---|
+| VSCO 2 CE, VCSL, Upright Piano KW | Yes | Yes | Yes | CC0-1.0 |
+| jRhodes3d | Yes | Yes, by our reading | Not without credit | Its license: CC0 for musicians making music. Sharing the samples themselves needs credit |
+| Surge XT | Yes | Yes | Yes, by our reading | [Its FAQ](https://surge-synthesizer.github.io/faq): what you make may be sold and licensed. The license of the factory wavetables is not stated separately |
+| TyrellN6 | Yes | Likely, to be confirmed | **No** | Its license allows profit from "the music you create with it", and forbids "any sort of sample libraries or the likes" made from its sounds |
+| Podolski, ZebraCM | Yes, by our reading | To be confirmed | To be confirmed | Their license allows use "for any purposes" that its rules do not exclude. Music is not named |
+| Zebralette 3 | **Held back** | Held back | Held back | Its license file speaks of purchase and registration, although the synth is free |
+| Airwindows, sfizz | Yes | Yes | Yes | Open source effects and player. They add no sounds of their own |
+
+The TyrellN6 rule is most likely aimed at people who record the synth and sell the notes as their own one-shots.
+An effect that plays inside a finished game is a different thing. The wording is broad, though, and an exported
+effect can end up in a pack, so the FX route waits for the maker's answer.
+
+To do: ask u-he to confirm Zebralette 3, Podolski and ZebraCM, for music and for game sound effects. Until
+then, the FX route uses none of the u-he synths.
+
+"Free to release" covers the sounds. Whether a melody resembles another work is a separate question, and the
+originality check answers only part of it.

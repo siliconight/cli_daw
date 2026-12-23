@@ -32,6 +32,9 @@ EFFECTS: dict[str, dict[str, float]] = {
     "StereoChorus": {"speed": 0.3, "depth": 0.3},
     "Wider": {"width": 0.5, "center": 0.5, "mix": 1.0},  # 0.5 leaves the width alone
     "Tremolo": {"speed": 0.5, "depth": 1.0},  # speed 0.735 is about 5.5 Hz
+    "kWoodRoom": {"length": 0.5, "derez": 0.5, "filter": 0.25, "early": 0.5, "position": 0.75, "mix": 0.5},
+    "ToTape6": {"input": 0.5, "soften": 0.5, "head": 0.5, "flutter": 0.5, "output": 0.5, "mix": 1.0},  # 0.5 is 0 dB
+    "Pockey": {"rate": 0.0, "bits": 0.0, "mix": 1.0},  # an old sampler: higher is rougher
     "ADClip8": {"boost": 0.0, "ceiling": 0.883, "mode": 0.0},  # boost covers 0 to 18 dB
 }
 

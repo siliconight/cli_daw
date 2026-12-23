@@ -29,6 +29,18 @@ Evidence so far: one listener, the project owner, preferred the driven "Undertow
 that was not blind. Stronger evidence needs blind tests, more listeners, and comparisons against
 output from other AI tools. The first of these belong to gates 3.9 and F10.
 
+## Requirement: songs are free to release
+
+Set by the project owner, 2026-12-22:
+
+> Users can commercially release music created with CLI DAW in games, films, and other products without royalties
+> or required credit to CLI DAW. The default instruments, samples, and models must support that workflow without
+> adding attribution requirements to exported music.
+
+How it is kept: every default source is listed with its evidence in [rights.md](rights.md). A test refuses a default
+recording that asks for credit. The composer leaves out a sound whose terms are unclear, and an export warns when a
+song uses one. Any AI model or new sound source has to pass the same check before it becomes a default.
+
 ## Approach
 
 1. **Build a thin working path first, then widen it.** Every milestone ends with
@@ -211,6 +223,24 @@ default pack and offered only through an optional account-based pack.
 
 The benchmark harness starts in Phase 3 with a few briefs, so 5.7 confirms quality
 instead of discovering it.
+
+## What the listening showed, 2026-12-22
+
+The project owner heard four songs with new structures: "still too similar" and "sounds like 90s midi slop". The
+goal is a tool whose every song is better, not a few polished songs. Causes found in the code, and what changed:
+
+| Cause | Change |
+|---|---|
+| 18 to 20 stacked tracks in every song, all at similar levels | A lineup of a few players, picked for each song |
+| Random timing for every note | The group drifts together, and each player has a place in the beat |
+| Piano played one note at a time, without a pedal | Two hands, voicing and pedal |
+| Exposed solo recordings that cannot swell | Not cast for melodies |
+| A snare recorded without its wires | Refused by the sound check |
+| Slow attacks heard late | Played early by the measured attack |
+
+A check for programmed playing now runs on every song, and tests run it over a batch of styles, shapes and meters.
+It was built from two guides by the owner on humanizing MIDI. Whether songs now sound right needs listening.
+Not built yet: a recorded instrument that can swell, and controls checked by ear for each instrument.
 
 ## Later in composing: classical eras
 

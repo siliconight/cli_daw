@@ -23,6 +23,7 @@ from .paths import managed
 from .project import Project
 from .render_test import verify_wav
 from .song import MASTER, Song, find, track_events
+from .sounds import HELD
 from .timeline import Timeline
 from .wavefile import decode
 
@@ -346,6 +347,9 @@ def run(project: Project, *, stems: bool = False, mix: bool = False, with_midi: 
                 warnings.append(f"'{node_id}' does not respond to MIDI controllers {numbers}.")
             if node["pre_fader"]["silent"] and not span and any(t["id"] == node_id and t["clips"] for t in playing):
                 warnings.append(f"'{node_id}' has clips but makes no sound.")
+
+        warnings += [f"Check your rights to {name} before you release this song. {reason}"
+                     for name, reason in sorted(HELD.items()) if any(p["name"] == name for p in plugins)]
 
         manifest = {
             "schema_version": 1, "kind": "preview" if span else "bounce", "project_id": song["project_id"],

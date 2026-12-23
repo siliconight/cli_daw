@@ -191,6 +191,8 @@ def problem(role: str, m: dict[str, Any]) -> str | None:
         return "not a short hit"
     if role == "kick" and max(m["bands"][0], m["bands"][1]) < -6:
         return "no low end"
+    if role == "snare" and max(m["bands"][2:]) < -14:
+        return "a drum without its snares"
     if role == "hat" and max(m["bands"][3], m["bands"][4]) < -5:
         return "not bright enough"
     return None
@@ -333,6 +335,11 @@ def load(required: bool = True) -> dict[str, Any]:
     return {"version": VERSION, "sounds": {}}
 
 
+# Songs must be free to sell without royalties or credit. These sounds stay out of new songs until their
+# makers confirm that, unless someone asks for them by name. docs/rights.md has the evidence for each source.
+HELD = {"Zebralette3": "Its license file speaks of purchase and registration, so its terms for the free version are not clear."}
+
+
 def usable(library: dict[str, Any], role: str) -> list[Sound]:
     """Sounds that passed their checks for a role, in a stable order."""
     return [{"id": digest[:12], "sha256": digest, **{k: v for k, v in s.items() if k != "measured"}, "m": s["measured"][role]}
@@ -403,7 +410,7 @@ def rank(library: dict[str, Any], role: str, *, mood: list[str] | None = None, s
         raise DawError("role_unknown", f"There is no role '{role}'.", f"Choose from: {', '.join(ROLES)}.")
     result = []
     for sound in usable(library, role):
-        if plays_itself(sound["name"]):
+        if plays_itself(sound["name"]) or sound["synth"] in HELD and sound["synth"] not in (synths or ()):
             continue
         tags = tags_of(sound)
         if sound["id"] in (exclude or ()) or (synths and sound["synth"] not in synths) or tags & set(avoid or ()):

@@ -101,6 +101,13 @@ def reverb(project: Project, bpm: float, decay: float) -> list[dict[str, Any]]:
         return [space]
 
 
+def room(project: Project) -> list[dict[str, Any]]:
+    """One real-sounding room for everybody, for a return bus. Most of what glues a band together."""
+    effect, settings = cut_below(REVERB_CUT / 1.6)
+    return [{"id": "room", **edit.airwindows_spec(project, "kWoodRoom", {"length": 0.35, "mix": 1.0})},
+            {"id": "room-low-cut", **edit.airwindows_spec(project, effect, settings)}]
+
+
 def role_inserts(project: Project, target: str, role: str) -> list[dict[str, Any]]:
     """The standard effects for one part, ready to add to a track or bus."""
     if role not in ROLES:

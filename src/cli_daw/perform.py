@@ -9,6 +9,7 @@ from __future__ import annotations
 import math
 from typing import Any
 
+from . import players
 from .compose import DRUMS, STEP, Note, Score, Section, chance
 
 # part: usual velocity, how much accents matter, random range, delay in ms, timing range in ms
@@ -20,13 +21,15 @@ FEELS = {"straight": {}, "free": {"lead": 14, "keys": 6, "counter": 10},
          "behind": {"snare": 11, "lead": 10, "keys": 5, "hat": 3, "bass": 5, "perc": 6}}
 
 
-def play(score: Score, part: str, section: Section) -> list[dict[str, Any]]:
+def play(score: Score, part: str, section: Section, ahead: float = 0) -> list[dict[str, Any]]:
     """Notes as ticks and velocities, ready for a pattern of the section's length."""
     written = score.parts[part][section.id]
     how, bpm = score.spec["performance"], score.spec["bpm"]
     size = section.bars * score.meter.steps * STEP
     if how["style"] == "rigid":
         return _finish([(round(n.step * STEP), round(n.length * STEP), n.pitch, 90) for n in written], size)
+    if score.spec.get("band", players.LAYERED) != players.LAYERED:
+        return players.perform(score, part, section, size, ahead)
     base, accents, spread, delay, drift = FAMILIES[part]
     delay = FEELS[how["feel"]].get(part, delay)
     ms = 960 * bpm / 60_000  # ticks in a millisecond

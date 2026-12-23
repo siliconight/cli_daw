@@ -8,7 +8,7 @@ import math
 from pathlib import Path
 from typing import Any
 
-from . import assemble, bounce, brief, compose, edit, originality, production, pulse, recorded, sfizz, sounds
+from . import assemble, bounce, brief, compose, edit, listen, originality, players, production, pulse, recorded, sfizz, sounds
 from .catalog import Catalog
 from .errors import DawError
 from .project import Project, edited_outside, read_json
@@ -286,7 +286,7 @@ def cmd_compose(args: argparse.Namespace) -> Any:
     wishes, ignored = brief.read(args.words or "")
     if args.spec:
         wishes = {**wishes, **read_json(Path(args.spec))}
-    for name in ("template", "bpm", "meter", "key", "minutes", "bars", "seed", "shape", "chords"):
+    for name in ("template", "bpm", "meter", "key", "minutes", "bars", "seed", "shape", "chords", "band"):
         if (value := getattr(args, name)) is not None:
             wishes[name] = value
     if args.bars is not None:
@@ -315,7 +315,7 @@ def show_plan(spec: dict[str, Any], plan: dict[str, Any]) -> list[str]:
     seconds = plan["bars"] * 240 / spec["bpm"] * int(spec["meter"].split("/")[0]) / int(spec["meter"].split("/")[1])
     return [f"{spec.get('title', 'Untitled')}: {spec['template']}, {spec['key']}, {spec['meter']}, {spec['bpm']:g} BPM, "
             f"{plan['bars']} bars, {int(seconds // 60)}:{int(seconds % 60):02}",
-            "  " + ", ".join([*([f"Shape: {spec['shape']}"] if "shape" in spec else []), f"chords: {spec.get('chords', 'your own')}"])] + [
+            "  " + ", ".join([*([f"Players: {spec['band']}"] if "band" in spec else []), *([f"Shape: {spec['shape']}"] if "shape" in spec else []), f"chords: {spec.get('chords', 'your own')}"])] + [
         f"  Bar {s['start_bar']}: {s['name']}{' (raised key)' if s.get('raised') else ''}, {' '.join(c[2] for c in s['chords'][:8])}" for s in plan["sections"]]
 
 
@@ -448,6 +448,16 @@ def cmd_bounce(args: argparse.Namespace) -> Any:
         lines.append(f"Muted or not soloed: {', '.join(result['tracks_left_out'])}")
     lines += [f"Include this credit when you release it: {c}" for c in result["credits"]]
     return result, lines + [f"Warning: {w}" for w in result["warnings"]]
+
+
+def cmd_listen(args: argparse.Namespace) -> Any:
+    project = Project.open(Path(args.project))
+    if args.against:
+        made = listen.compare(project, Project.open(Path(args.against)), project.root / "renders" / "compare")
+        return made, [f"Saved A.wav and B.wav in {made['folder']}, both at {made['matched_lufs']} LUFS.",
+                      "Choose the one you prefer first. answer.json then says which is which."]
+    report = listen.run(project)
+    return report, listen.lines(report)
 
 
 def cmd_provenance(args: argparse.Namespace) -> Any:
@@ -603,6 +613,7 @@ def add_commands(commands: Any, common: argparse.ArgumentParser) -> None:
     p.add_argument("--seed", type=int)
     p.add_argument("--shape", choices=list(compose.SHAPES), help="how the song is laid out")
     p.add_argument("--chords", choices=compose.CHORD_STYLES, help="how the chords behave")
+    p.add_argument("--band", choices=[*players.BANDS, players.LAYERED], help="who plays the song")
     p.add_argument("--no-balance", action="store_true", help="skip the test render that sets the levels")
     p.add_argument("--plan", action="store_true", help="show the plan without creating a project")
     p = add("vary", cmd_vary, "write one layer of a composed song again")
@@ -649,6 +660,8 @@ def add_commands(commands: Any, common: argparse.ArgumentParser) -> None:
     which = p.add_mutually_exclusive_group(required=True)
     which.add_argument("--bars", help="such as 9:16")
     which.add_argument("--loop")
+    p = add("listen", cmd_listen, "measure the exported song against its plan")
+    p.add_argument("--against", metavar="PROJECT", help="save this song and another as blind clips at the same loudness")
     p = add("bounce", cmd_bounce, "export the finished song")
     p.add_argument("--stems", action="store_true", help="also one file per track and return, plus the mix")
     p.add_argument("--mix", action="store_true", help="also the mix before the master bus")

@@ -28,6 +28,8 @@ SHAPES = {"seamless": "(?:seamless|game|looping|looped|endless)(?: loops?)?|loop
 CHORDS = {"loop": "(?:four|4)[ -]chords?(?: loops?)?", "vamp": "(?:two|2)[ -]chords?(?: vamp)?|vamp", "drone": "(?:one|1|single)[ -]chord",
           "pedal": "pedal (?:point|note|tone|bass)|held bass(?: note)?", "long": "(?:long|eight[ -]chord|8[ -]chord) (?:chord )?progression",
           "blues": "(?:(?:12|twelve)[ -]bar )?blue(?:s|sy)", "descent": "(?:descending|falling|walking down) bass(?: ?line)?|lament"}
+BANDS = {"trio": "(?:(?:jazz|piano|live|acoustic) )?trio|live band", "machines": "drum machines?",
+         "chamber": "piano and strings|chamber"}
 PIANOS = {"Rhodes": "rhodes", "electric-piano": "electric pianos?|e-?pianos?|wurl(?:y|ie|i|itzer)s?|pianet", "earthy-piano": "(?:(?:earthy|warm|felt|real|upright|acoustic) )?pianos?"}
 WITHOUT = {"drums": ("kick", "snare", "hat", "perc"), "melody": ("lead", "counter"), "lead": ("lead", "counter"), "bass": ("bass",),
            "keys": ("keys",), "percussion": ("perc",)}
@@ -69,6 +71,10 @@ def read(text: str) -> tuple[dict[str, Any], list[str]]:
         spec["key_change"] = False
     elif take(r"\b(?:with a )?(?:key change|modulat\w+)\b"):
         spec["key_change"] = True
+    for name, pattern in BANDS.items():
+        if take(r"\b(?:" + pattern + r")\b"):
+            spec["band"] = name
+            break
     for field, choices in (("chords", CHORDS), ("shape", SHAPES)):
         for name, words in choices.items():
             if field not in spec and take(rf"\b(?:{words})\b"):

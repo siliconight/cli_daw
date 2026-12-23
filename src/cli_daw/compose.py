@@ -13,11 +13,12 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from . import players
 from .errors import DawError
 from .song import check_shape
 from .theory import Chord, Key, chord_at, chord_scale, nearest, parse_chord, parse_key, step_from, voicing
 
-VERSION = 4  # songs from another version cannot be rewritten one layer at a time
+VERSION = 5  # songs from another version cannot be rewritten one layer at a time
 STEP = 240  # ticks in a sixteenth note
 TEMPLATES = Path(__file__).parent / "templates"
 LAYERS = ("form", "harmony", "melody", "bass", "groove", "drums", "keys", "texture", "sounds")
@@ -58,6 +59,15 @@ def template(name: str) -> dict[str, Any]:
     return json.loads((TEMPLATES / f"{name}.json").read_text(encoding="utf-8"))
 
 
+def base_of(spec: Spec) -> dict[str, Any]:
+    """The template, with what the chosen band changes in it."""
+    base = template(spec.get("template", "ambient"))
+    if spec.get("band", players.LAYERED) != players.LAYERED:
+        base.update(players.BANDS[spec["band"]])
+        base["bpm"] = [round(b * base.get("bpm_scale", 1)) for b in base["bpm"]]
+    return base
+
+
 def chance(spec: Spec, layer: str, *where: object) -> random.Random:
     """Random choices for one layer in one place, independent of every other."""
     seed = spec.get("seeds", {}).get(layer, spec["seed"])
@@ -67,7 +77,14 @@ def chance(spec: Spec, layer: str, *where: object) -> random.Random:
 
 def complete(wishes: Spec) -> Spec:
     """Fill in everything the wishes leave open, so the finished spec says exactly what was made."""
-    base = template(wishes.get("template", "ambient"))
+    if "band" not in wishes:
+        wishes = {"seed": 1, **wishes}
+        wishes["template"] = wishes.get("template", "ambient")
+        wishes["band"] = players.lineup(template(wishes["template"]), wishes, chance(wishes, "sounds", "band"))
+    elif wishes["band"] not in (*players.BANDS, players.LAYERED):
+        raise DawError("invalid_music", f"There is no '{wishes['band']}' lineup.",
+                       f"Choose from: {', '.join((*players.BANDS, players.LAYERED))}.")
+    base = base_of(wishes)
     spec: Spec = {"schema_version": 1, "template": base["id"], "seed": 1, "mood": [], "avoid": [], "without": [],
                   "variation": 0.5, **wishes}
     pick = chance(spec, "form", "defaults")
@@ -301,7 +318,7 @@ def plan_form(spec: Spec, base: dict[str, Any], meter: Meter) -> list[Section]:
                 # New parts arrive one after another, so the section keeps growing.
                 wait = {"hat": 0, "kick": 0 if section.bars < 12 else 4, "bass": 0, "snare": 4, "perc": 4,
                         "keys": 0, "texture": 4, "counter": 4}.get(part, 0)
-            if part == "keys" and not section.start and not seamless:
+            if part == "keys" and not section.start and not seamless and "pad" in base["parts"]:
                 wait = min(section.bars // 2, 2 + 2 * rng.randint(0, 1))
             if part == "texture" and section.energy > 0.7 and rng.random() < 0.3 and part in seen:
                 continue
@@ -983,7 +1000,7 @@ def _raise_the_end(score: Score) -> None:
 
 def write(spec: Spec) -> Score:
     """Compose a complete score from a finished spec."""
-    base, key = template(spec["template"]), parse_key(spec["key"])
+    base, key = base_of(spec), parse_key(spec["key"])
     numerator, denominator = map(int, spec["meter"].split("/"))
     meter = Meter(numerator, denominator, spec.get("grouping"))
     score = Score(spec, base, key, meter, plan_form(spec, base, meter), write_motif(spec, meter, spec["density"]))
@@ -1006,11 +1023,15 @@ def write(spec: Spec) -> Score:
     write_melody(score)
     write_counter(score)
     write_drums(score, groove)
+    if spec.get("band", players.LAYERED) != players.LAYERED:
+        players.write(score)
     for part, sections in score.parts.items():  # nothing plays before its part has entered
         for section in score.sections:
             if section.id in sections:
                 first = section.enters.get(part, 0) * meter.steps
                 sections[section.id] = [n for n in sections[section.id] if n.step >= first]
+    if spec.get("band", players.LAYERED) != players.LAYERED:
+        players.arrange(score)
     _rest_before_peak(score)
     for section in (s for s in score.sections if s.shift):
         section.chords = [(b, n, _shifted(key, c, section.shift, section.shift)) for b, n, c in section.chords]

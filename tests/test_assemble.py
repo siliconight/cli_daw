@@ -88,7 +88,7 @@ def test_layers_differ_and_repeat_with_their_seed():
 def test_no_synth_dominates_a_song():
     library = make_library(12)
     for seed in range(6):
-        score = compose.write(compose.complete({"template": "trip-hop", "seed": seed, "minutes": 2}))
+        score = compose.write(compose.complete({"template": "trip-hop", "seed": seed, "minutes": 2, "band": "layered"}))
         chosen = assemble.choose_sounds(score, library)
         for layers in chosen.values():
             assert len({s["synth"] for s in layers}) == min(3, len(layers))
@@ -111,7 +111,7 @@ def studio(song, home, monkeypatch):
     monkeypatch.setattr(assemble, "_instrument", lambda project, sound: {"plugin": song.plugin("DawFixtureSynth")})
 
 
-WISHES = {"template": "trip-hop", "seed": 4, "minutes": 0.8}
+WISHES = {"template": "trip-hop", "seed": 4, "minutes": 0.8, "band": "layered"}
 
 
 def music(song):
@@ -208,7 +208,7 @@ def test_the_commands_work_together(studio, daw, tmp_path):
 
 def test_the_bass_becomes_a_sub_when_it_should():
     def shape(template="trip-hop", **wish):
-        score = compose.write(compose.complete({"template": template, "seed": 3, "minutes": 1, "sounds": wish}))
+        score = compose.write(compose.complete({"template": template, "seed": 3, "minutes": 1, "band": "layered", "sounds": wish}))
         chosen = assemble.choose_sounds(score, make_library())
         form = assemble.bass_shape(score, assemble._real(score))
         return form, assemble._sub_layer(score, form), len(chosen["bass"])
@@ -225,7 +225,7 @@ def test_the_bass_becomes_a_sub_when_it_should():
 
 
 def test_a_piano_strikes_chords_that_a_pad_would_hold():
-    score = compose.write(compose.complete({"template": "trip-hop", "seed": 3, "minutes": 1}))
+    score = compose.write(compose.complete({"template": "trip-hop", "seed": 3, "minutes": 1, "band": "layered"}))
     section, bar = score.sections[1], score.meter.steps * compose.STEP
     held = [{"tick": 5, "duration": 4 * bar - 10, "pitch": 60, "velocity": 70}]
     struck = assemble._struck(held, section, score.meter)

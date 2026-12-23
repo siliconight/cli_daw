@@ -15,7 +15,7 @@ SEEDS = range(1, 7)
 
 
 def score(template="trip-hop", meter="4/4", seed=1, **more):
-    return write(complete({"template": template, "meter": meter, "seed": seed, "minutes": 2, **more}))
+    return write(complete({"template": template, "meter": meter, "seed": seed, "minutes": 2, "band": "layered", **more}))
 
 
 @pytest.mark.parametrize("template,meter", CASES)
@@ -117,13 +117,13 @@ def test_the_melody_is_answered_and_the_peak_lands_in_a_gap():
 
 
 def test_the_same_spec_gives_the_same_music_and_seeds_are_independent():
-    spec = complete({"template": "trip-hop", "seed": 5})
+    spec = complete({"template": "trip-hop", "seed": 5, "band": "layered"})
     first, second = assemble.patterns(write(spec)), assemble.patterns(write(copy.deepcopy(spec)))
     assert first == second
     for layer, touched in compose.PARTS_OF.items():
         changed = assemble.patterns(write({**spec, "seeds": {layer: 77}}))
         different = {k.rpartition("-")[2] for k in first if changed.get(k, {}).get("notes") != first[k]["notes"]}
-        assert different and different <= set(touched), layer
+        assert different and different <= {*touched}, layer
     assert assemble.patterns(write({**spec, "seed": 6})) != first
 
 

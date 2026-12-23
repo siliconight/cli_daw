@@ -9,7 +9,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from . import bounce, compose, edit, meter, originality, perform, production, pulse, sounds
+from . import bounce, compose, edit, meter, originality, perform, players, production, pulse, sounds
 from .errors import BLOCKED, DawError
 from .files import sha256
 from .project import Project
@@ -76,7 +76,7 @@ def _bass_filters(project: Project, score: compose.Score, i: int, sub: int) -> l
 def _strip(project: Project, part: str, layers: list[sounds.Sound], mood: list[str], role: str | None = None) -> list[dict[str, Any]]:
     """The standard strip for the part, adjusted to these sounds and this mood."""
     role = role or STRIP_OF.get(part, part)
-    piano = sounds.piano_of(layers[0]) if role == "keys" else None
+    piano = sounds.piano_of(layers[0]) if role in ("keys", "lead") else None
     role = piano or role
     top = max(max(s["m"]["bands"][3], s["m"]["bands"][4]) for s in layers)
     air = max(-3.0, min(9.0, 4 + (-16 - top) * 0.45))  # dull sounds get more air, bright ones get less
@@ -107,14 +107,20 @@ def choose_sounds(score: compose.Score, library: dict[str, Any]) -> dict[str, li
                   if (p in compose.DRUMS) == (part in compose.DRUMS)]
         used = Counter(s["synth"] for s in family)
         count = len(real[part])
-        like = {0: piano} if part == "keys" and piano else {1: warm} if part == "pad" and warm and count > 1 else None
+        cast = players.cast(base, spec, part)
+        like = {0: cast} if cast else {0: piano} if part == "keys" and piano else {1: warm} if part == "pad" and warm and count > 1 else None
+        role = "keys" if cast and part == "lead" else ROLE_OF.get(part, part)
         pitches = {n.pitch for notes in score.parts[part].values() for n in notes}
-        result[part] = sounds.choose(library, ROLE_OF.get(part, part), count, f"{seed}/{part}", real=real[part],
+        result[part] = sounds.choose(library, role, count, f"{seed}/{part}", real=real[part],
                                      like=like, deep=_sub_layer(score, shape) if part == "bass" else None,
                                      pitches=pitches if part not in compose.DRUMS else None,
                                      mood=spec["mood"] or base["mood"], style=[*base["style"], *spec.get("style", [])],
                                      avoid=sorted({*avoid, "electric-piano"}), beside=family[-4:], used=used, synths=wanted.get("synths"),
                                      exclude={*wanted.get("exclude", []), *(s["id"] for s in family)})
+        if cast and "shift" in result[part][0] and sounds.piano_of(result[part][0]):
+            result[part][0]["shift"] = 0  # the band's notes are already written where the instrument is played
+    if {"keys", "lead"} <= set(result) and players.cast(base, spec, "lead") == players.cast(base, spec, "keys") != "":
+        result["lead"] = [dict(result["keys"][0])]  # both hands belong to one player, at one piano
     return result
 
 
@@ -135,7 +141,8 @@ def _real(score: compose.Score) -> dict[str, list[bool]]:
         chances = [*score.base["recorded"].get(part, []), 0, 0, 0]
         rng = compose.chance(score.spec, "sounds", "recorded", part)
         result[part] = [rng.random() < chances[i] for i in range(count)]
-    for part, i in REAL_FIRST:
+    first = REAL_FIRST if score.spec.get("band", players.LAYERED) == players.LAYERED else ()  # a lineup is already decided
+    for part, i in first:
         if sum(sum(v) for p, v in result.items() if p not in compose.DRUMS) >= REAL_LAYERS:
             break
         if part in result and i < len(result[part]):
@@ -145,7 +152,7 @@ def _real(score: compose.Score) -> dict[str, list[bool]]:
         if shape == "pure":
             result["bass"] = [False]
         result["bass"][sub] = False  # a synth holds a steady low note, a recorded bass does not
-        for part, i in REAL_FIRST:
+        for part, i in first:
             if sum(sum(v) for p, v in result.items() if p not in compose.DRUMS) >= REAL_LAYERS:
                 break
             if part in result and i < len(result[part]):
@@ -184,7 +191,7 @@ def _instrument(project: Project, sound: sounds.Sound) -> dict[str, Any]:
     return edit.plugin_spec(project, sound["synth"], patch=path, category="approved-library", license=sound["license"])
 
 
-def patterns(score: compose.Score, parts: list[str] | None = None) -> dict[str, dict[str, Any]]:
+def patterns(score: compose.Score, parts: list[str] | None = None, ahead: dict[str, float] | None = None) -> dict[str, dict[str, Any]]:
     """One performed pattern for each part in each section."""
     seeds = score.spec.get("seeds", {})
     result = {}
@@ -195,14 +202,15 @@ def patterns(score: compose.Score, parts: list[str] | None = None) -> dict[str, 
             if section.id not in sections:
                 continue
             size = section.bars * score.meter.steps * compose.STEP
-            notes = perform.play(score, part, section)
+            notes = perform.play(score, part, section, (ahead or {}).get(part, 0))
+            pedals = players.pedal(score, section, size) if part in score.base.get("pedal", ()) else []
             origin = {"category": "generated", "license": "Yours",
                       "source": f"cli-daw composer {compose.VERSION}, {score.spec['template']}, seed {score.spec['seed']}"
                                 + (f", changed {', '.join(f'{k} {v}' for k, v in sorted(seeds.items()))}" if seeds else "")}
             if part in ("lead", "counter"):
                 origin["parent"] = "motif"
             result[f"{section.id}-{part}"] = {"name": f"{section.name}: {part}", "length_ticks": size, "notes": notes,
-                                              "origin": origin}
+                                              **({"controllers": pedals} if pedals else {}), "origin": origin}
     return result
 
 
@@ -365,7 +373,8 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
             return []
 
     say("Loading sounds.")
-    played, shape = patterns(score), bass_shape(score, _real(score))
+    ahead = {p: players.early(layers[0]["m"]["attack_ms"]) for p, layers in chosen.items()}
+    played, shape = patterns(score, ahead=ahead), bass_shape(score, _real(score))
     sub = _sub_layer(score, shape)
     for part, layers in chosen.items():
         tracks[part] = []
@@ -404,11 +413,12 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
                                                   "sub" if part == "bass" and shape == "pure" else None),
                                    NO_STRIP)}
         buses.append(bus)
-    space = optional(lambda: production.reverb(project, spec["bpm"], base["reverb"]["decay"]),
-                     "Surge XT Effects is not installed, so there is no reverb.")
+    sends = base.get("sends", SENDS)
+    space = optional(lambda: production.room(project), NO_STRIP) if base.get("room") else optional(
+        lambda: production.reverb(project, spec["bpm"], base["reverb"]["decay"]), "Surge XT Effects is not installed, so there is no reverb.")
     if space:
         for bus in buses:
-            if (send := SENDS.get(bus["id"].removesuffix("-bus"))) is not None:
+            if (send := sends.get(bus["id"].removesuffix("-bus"))) is not None:
                 bus["sends"] = [{"bus": "space", "level_db": send}]
         buses.append({"id": "space", "name": "Shared reverb", "output": "master", "gain_db": 0, "inserts": space})
     song["buses"] = [*buses, master]
@@ -418,13 +428,16 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
     song, _ = pulse.arrange(song, form, project.head["revision"])
     _movement(song, score)
     master = song["buses"][-1]
+    tape = {"input": 0.55, "flutter": base.get("tape", 0), "soften": 0.55}
     master["inserts"] = optional(lambda: [
+        *([{"id": "tape", **edit.airwindows_spec(project, "ToTape6", tape)}] if base.get("tape") else []),
         {"id": "glue", **edit.airwindows_spec(project, "ButterComp2", {"compress": 0.25})},
         {"id": "limiter", **edit.airwindows_spec(project, "ADClip8", {"boost": 0.2})}],
         NO_STRIP)
     master["gain_db"] = -1 if master["inserts"] else -6
     song["tail"] = {"policy": "loop"} if score.seamless else {"policy": "append", "seconds": 6}
-    song["composition"] = {"schema_version": 1, "spec": spec, "plan": plan_of(score, chosen), "originality": report}
+    song["composition"] = {"schema_version": 1, "spec": spec, "plan": {**plan_of(score, chosen), "ahead_ms": ahead}, "originality": report}
+    warnings += [f"This may sound programmed: {fault}." for fault in players.stiffness(score, played)]
     if balance:
         say("Balancing the levels.")
         _even(project, song, score, chosen, sub)
@@ -444,9 +457,25 @@ def _movement(song: Song, score: compose.Score) -> None:
         song["buses"][[b["id"] for b in song["buses"]].index("pad-bus")]["gain_automation"] = _swells(song, score, "pad-bus", 2.5)
     if "lead" in parts:
         # The melody steps back in the quieter sections, whatever its sounds do with velocity.
+        depth = 6 if score.spec.get("band", players.LAYERED) == players.LAYERED else 3
         clock = Timeline(song)
         song["buses"][[b["id"] for b in song["buses"]].index("lead-bus")]["gain_automation"] = [
-            {"tick": clock.tick(s.start + 1), "value": round(6 * (s.energy - 1), 1), "step": True} for s in score.sections]
+            {"tick": clock.tick(s.start + 1), "value": round(depth * (s.energy - 1), 1), "step": True} for s in score.sections]
+    if "keys" in parts and score.base["keys"] == "hands":  # the hands play softer in quiet sections, and are heard softer too
+        clock = Timeline(song)
+        song["buses"][[b["id"] for b in song["buses"]].index("keys-bus")]["gain_automation"] = [
+            {"tick": clock.tick(s.start + 1), "value": round(7 * (s.energy - 1), 1), "step": True} for s in score.sections]
+    if score.spec.get("band", players.LAYERED) != players.LAYERED:  # the rhythm section grows with the song as well
+        clock = Timeline(song)
+        for track in song["tracks"]:  # a held chord does not get softer by itself, and it would cover a quiet melody
+            if track["id"].startswith(("pad-", "texture-")):
+                track["gain_automation"] = [{"tick": clock.tick(s.start + 1), "value": round(7 * (s.energy - 1), 1), "step": True}
+                                            for s in score.sections]
+        for bus in song["buses"]:
+            if bus["id"].removesuffix("-bus") in (*compose.DRUMS, "bass") and not bus.get("gain_automation") and \
+                    not (bus["id"] == "bass-bus" and score.base["pump"]):
+                bus["gain_automation"] = [{"tick": clock.tick(s.start + 1), "value": round(4 * (s.energy - 1), 1), "step": True}
+                                          for s in score.sections]
     end = song["length_ticks"]
     if not score.seamless:
         song["buses"][-1]["gain_automation"] = [  # the last sounds die away inside the added tail
@@ -519,6 +548,7 @@ def _even(project: Project, song: Song, score: compose.Score, chosen: dict[str, 
 def _balance(project: Project, song: Song, score: compose.Score) -> None:
     """Render the fullest section, measure it, and set the faders, tone and loudness to the template's targets."""
     goal = score.base["master"]
+    sends = score.base.get("sends", SENDS)
     levels = dict(score.base["levels"], space=score.base["reverb"]["level"])
     levels["bass"] += 2 * score.base["pump"]  # pumping lowers the average, and it is off during this test
     if bass_shape(score, _real(score)) == "pure":
@@ -526,6 +556,7 @@ def _balance(project: Project, song: Song, score: compose.Score) -> None:
     if "keys" in score.spec.get("sounds", {}):
         levels["keys"] += 2.5  # it was asked for by name, so it is a feature
     faders = {b["id"]: b for b in song["buses"]}
+    levelled: dict[str, Any] = {}  # each part of the fullest section, at its new level
     todo, sections = set(score.parts), sorted(score.sections, key=lambda s: (-s.energy, s.start))
     fullest, mix = sections[0], None
 
@@ -551,17 +582,20 @@ def _balance(project: Project, song: Song, score: compose.Score) -> None:
             if part == "kick":  # loudness hardly counts the deepest kicks, but speakers have to play them
                 change = min(change, levels[part] - 1 - meter.db((audio**2).mean()))
             faders[name]["gain_db"] = round(max(-60.0, min(24.0, -12 + change)), 1)
-            if part in SENDS:
-                power = 10 ** ((loud + SENDS[part]) / 10)
+            if part in sends:
+                power = 10 ** ((loud + sends[part]) / 10)
                 sent, raised = sent + power, raised + power * 10 ** (change / 10)
             if section is fullest:
                 audio = audio * 10 ** (change / 20)
+                levelled[part] = audio
                 mix = audio if mix is None else mix + audio
         if section is fullest and sent and "space" in heard:
             faders["space"]["gain_db"] = round(faders["space"]["gain_db"] - meter.db(raised / sent), 1)
         todo -= here
         if not todo:
             break
+    if score.spec.get("band", players.LAYERED) != players.LAYERED:
+        mix = _bring_out_melody(faders, levelled, mix)
     answers = [s for s in score.sections if s.theme in ("sparse", "fragment") and s.id in score.parts.get("counter", {})]
     if answers and "counter-bus" in faders and fullest.id in score.parts["counter"]:
         # Answers use other notes than the peak does, and many sounds are louder in another range.
@@ -597,6 +631,26 @@ def _balance(project: Project, song: Song, score: compose.Score) -> None:
         trim += missing
 
 
+LEAD_MARGIN = -1.0  # dB, how far the melody stands above the sum of all other parts in its own range
+
+
+def _bring_out_melody(faders: dict[str, Any], parts: dict[str, Any], mix: Any) -> Any:
+    """Loudness alone does not say what leads. Make room for the melody: the parts beside it give way, and it comes up."""
+    if "lead" not in parts or len(parts) < 2:
+        return mix
+    beside = [p for p in ("keys", "pad", "texture", "counter") if p in parts]
+    for _ in range(4):
+        rest = sum(x for p, x in parts.items() if p != "lead")
+        missing = LEAD_MARGIN - meter.margin(parts["lead"], rest)
+        if missing < 0.5:
+            break
+        up, down = min(1.5, missing / 2), min(1.5, missing / 2)
+        for part, change in [("lead", up), *((p, -down) for p in beside)]:
+            faders[f"{part}-bus"]["gain_db"] = round(faders[f"{part}-bus"]["gain_db"] + change, 1)
+            parts[part] = parts[part] * 10 ** (change / 20)
+    return sum(parts.values())
+
+
 def vary(project: Project, layer: str, seed: int | None = None) -> dict[str, Any]:
     """Write one layer again with a new seed. Every other note, sound and setting stays as it is."""
     made = project.song.get("composition")
@@ -616,7 +670,7 @@ def vary(project: Project, layer: str, seed: int | None = None) -> dict[str, Any
     touched = [p for p in compose.PARTS_OF[layer] if any(t["id"] == f"{p}-1" for t in song["tracks"])]
     if any(p in score.parts for p in compose.PARTS_OF[layer]) and not touched:
         raise DawError("not_found", f"The project has no {layer} part.")
-    fresh, count = patterns(score, touched), 0
+    fresh, count = patterns(score, touched, made["plan"].get("ahead_ms")), 0
     library = {s["recorded"]: s for s in sounds.load(required=False)["sounds"].values() if "recorded" in s}
     for part in touched:
         for track in (t for t in song["tracks"] if t["id"].rpartition("-")[0] == part):

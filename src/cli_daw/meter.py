@@ -34,9 +34,10 @@ def loudness(audio: np.ndarray, rate: int = 48000) -> float:
     block = int(0.4 * rate)
     if len(audio) < block:
         audio = np.vstack([audio, np.zeros((block - len(audio), 2))])
-    spectrum = np.fft.rfft(audio, axis=0)
-    weighted = np.fft.irfft(spectrum * np.sqrt(_weighting(np.fft.rfftfreq(len(audio), 1 / rate)))[:, None],
-                            len(audio), axis=0)
+    size = 1 << len(audio).bit_length()  # lengths with large prime factors take minutes
+    spectrum = np.fft.rfft(audio, size, axis=0)
+    weighted = np.fft.irfft(spectrum * np.sqrt(_weighting(np.fft.rfftfreq(size, 1 / rate)))[:, None],
+                            size, axis=0)[:len(audio)]
     total = np.vstack([[0.0, 0.0], np.cumsum(weighted**2, 0)])
     starts = np.arange(0, len(audio) - block + 1, block // 4)
     power = ((total[starts + block] - total[starts]) / block).sum(1)
@@ -50,10 +51,28 @@ def loudness(audio: np.ndarray, rate: int = 48000) -> float:
 
 def bands(audio: np.ndarray, rate: int = 48000) -> list[float]:
     """How the energy is spread over five bands, in dB relative to the whole."""
-    power = (np.abs(np.fft.rfft(audio * np.hanning(len(audio))[:, None], axis=0)) ** 2).sum(1)
-    freq = np.fft.rfftfreq(len(audio), 1 / rate)
+    size = 1 << len(audio).bit_length()
+    power = (np.abs(np.fft.rfft(audio * np.hanning(len(audio))[:, None], size, axis=0)) ** 2).sum(1)
+    freq = np.fft.rfftfreq(size, 1 / rate)
     whole = power.sum() + 1e-15
     return [round(max(-60.0, db(power[(freq >= a) & (freq < b)].sum() / whole)), 1) for a, b in BANDS]
+
+
+def presence(audio: np.ndarray, low: float, high: float, rate: int = 48000) -> float:
+    """Average level between two frequencies, in dB."""
+    size = 1 << len(audio).bit_length()
+    power = (np.abs(np.fft.rfft(audio, size, axis=0)) ** 2).sum(1)
+    freq = np.fft.rfftfreq(size, 1 / rate)
+    return db(power[(freq >= low) & (freq < high)].sum() / max(1, len(audio)) / size)
+
+
+def margin(tune: np.ndarray, rest: np.ndarray, rate: int = 48000) -> float:
+    """How far a melody stands above everything else, in dB: only while it sounds, and in the range that carries it."""
+    size = rate // 5
+    count = len(tune) // size
+    loud = (tune[:count * size].reshape(count, -1) ** 2).mean(1)
+    on = np.repeat(loud > loud.max() / 60, size)
+    return round(presence(tune[:count * size][on], 250, 4000, rate) - presence(rest[:count * size][on], 250, 4000, rate), 1)
 
 
 def width(audio: np.ndarray) -> float:

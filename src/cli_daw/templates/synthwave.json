@@ -29,6 +29,7 @@
  "density": 0.65,
  "swing": 0,
  "feel": "straight",
+ "bands": {"machines": 1},
  "shapes": {"journey": 2, "verse-chorus": 4, "build": 2, "aaba": 1.5},
  "chord_styles": {"loop": 3, "vamp": 1, "pedal": 2, "long": 2.5, "descent": 2},
  "bars_per_chord": 2,

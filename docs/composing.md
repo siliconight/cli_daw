@@ -91,6 +91,50 @@ little louder.
 A project stores the name and fingerprint of each recorded instrument, not the recordings. On
 another computer, install them there first.
 
+## Players
+
+Every song has a lineup: a few instruments with a clear job each. The seed picks one that suits the style, or you
+ask in words or with `--band`.
+
+| Lineup | Who plays | Used in |
+|---|---|---|
+| `trio` | Piano with both hands, upright bass, drummer | Trip-hop |
+| `electric` | Rhodes, synth bass, drummer, one quiet pad | Trip-hop |
+| `machines` | Layered synths and a drum machine | Synthwave, trip-hop |
+| `chamber` | Piano, with string sections far behind it | Ambient |
+| `drift` | Slow synth pads around one plucked instrument | Ambient |
+| `layered` | Recordings and synths stacked on every part, as in earlier versions | Only when you ask |
+
+How they play:
+
+- **Together.** The whole group drifts by a few milliseconds, and each player keeps a place in the beat. There is no
+  random timing for each note. A drum machine stays exact.
+- **With direction.** A melody grows toward the goal of each phrase, then lets go. Quiet sections are played softly.
+- **Like the instrument.** The piano has two hands that can reach their notes, a louder top note, and a pedal that
+  changes with the harmony. It makes room when the melody plays.
+- **On time.** A slow sound is played early, by its measured attack, so that it is heard on the beat.
+- **Honestly.** Recorded solo strings, winds and brass do not carry a melody. Their recordings cannot swell, and that
+  gives a song away. A snare recorded without its wires is not used.
+
+Each song is then checked for playing that sounds programmed: equal force, full force, exact timing or equal lengths
+from a person, bars that repeat unchanged, a pedal held too long, chords too wide for a hand, and parts that never
+rest. A fault is shown as a warning. The check covers the notes. It cannot tell whether a song is good.
+
+## Checking the result
+
+`daw listen PROJECT` measures the exported audio against the plan and saves `listening.json` beside it:
+
+- the loudness, tone and players of each section, compared with its planned energy
+- whether the melody stands out in its own range, and which part competes with it
+- neighboring sections that are too alike, gaps, clipping, and parts that vanish in mono
+- the spectrum every four seconds, and which parts share each frequency range at the high point
+
+Each finding has a time and one small change to try. The program cannot hear. It lists mood, feel, groove and
+sound as not assessed, and says where a person should listen.
+
+`daw listen NEW --against OLD` saves both songs as `A.wav` and `B.wav` at the same loudness, in a random order.
+Choose first, then open `answer.json`.
+
 ## Song shapes
 
 The seed and the mood choose a shape and a chord style, or you name them in words, with `--shape` and

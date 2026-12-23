@@ -1499,6 +1499,10 @@
     "drums": {
      "type": "boolean"
     },
+    "band": {
+     "enum": ["trio", "electric", "machines", "chamber", "drift", "layered"],
+     "description": "Who plays the song. layered stacks recordings and synths on every part"
+    },
     "shape": {
      "enum": ["journey", "verse-chorus", "aaba", "build", "through", "seamless"],
      "description": "How the song is laid out. seamless repeats without a gap"

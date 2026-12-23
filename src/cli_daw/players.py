@@ -1,0 +1,452 @@
+"""Who plays a song, and how they play it.
+
+Each song has a lineup: a few instruments with a clear job each, instead of many stacked sounds.
+Parts are written for the way their instrument is played. Timing belongs to the group and not to
+single notes: everyone drifts together, each player keeps a place in the beat, and nobody jumps
+around from one note to the next. A drum machine stays exact, because that is how it sounds right.
+"""
+
+from __future__ import annotations
+
+import math
+import random
+from typing import TYPE_CHECKING, Any
+
+from .theory import chord_scale, nearest
+
+if TYPE_CHECKING:
+    from .compose import Note, Score, Section
+
+KIT = {"kick": ["Bass Drum 1"], "snare": ["Snare Drum, Modern 1 2", "Snare Drum, Modern 1 4", "Snare Drum, Modern 2 2"],
+       "hat": ["Hi-Hat Cymbal 1", "Hi-Hat Cymbal 4"]}
+PLUCKED = ["Concert harp", "Folk harp", "Kalimba, Kenya", "Kalimba, Tanzania", "Vibraphone", "Marimba"]
+LIVE_SENDS = {"keys": -9, "lead": -8, "bass": -18, "kick": -13, "snare": -8, "hat": -11, "pad": -8}
+# What a lineup changes in the style's own settings. `cast` names the instruments that suit a part; one is
+# picked for each song. Recorded solo strings, winds and brass are never cast for the melody: they have
+# few layers and cannot swell, so on their own they give a song away as programmed.
+BANDS: dict[str, dict[str, Any]] = {
+    "trio": {  # piano, upright bass and drums, in one room
+        "swing": 0.3, "bpm_scale": 0.92, "pump": False, "warm_chords": 0, "pianos": {"earthy-piano": 1},
+        "keys": "hands", "bass": "riff", "drummer": True, "pedal": ["keys", "lead"], "room": True, "tape": 0.3,
+        "parts": {"keys": 0, "bass": 0.4, "lead": 0.5}, "drums": {"hat": 0.42, "kick": 0.45, "snare": 0.5},
+        "layers": {}, "recorded": {p: [1] for p in ("keys", "lead", "bass", "kick", "snare", "hat")},
+        "cast": {"keys": ["earthy-piano"], "lead": ["earthy-piano"], "bass": ["Double bass, plucked"], **KIT},
+        "levels": {"keys": -20.5, "lead": -18.5, "bass": -19.5, "kick": -21, "snare": -22, "hat": -31},
+        "sends": LIVE_SENDS, "reverb": {"level": -25, "decay": 0.3},
+        "master": {"loudness": -13, "highs": -16, "air": -23}},
+    "electric": {  # Rhodes, a synth bass and a drummer, with one synth pad behind them
+        "swing": 0.26, "pump": False, "warm_chords": 0, "pianos": {"electric-piano": 1},
+        "keys": "hands", "bass": "riff", "drummer": True, "pedal": ["keys"], "room": True, "tape": 0.35,
+        "parts": {"keys": 0, "bass": 0.4, "lead": 0.55, "pad": 0.7}, "drums": {"hat": 0.42, "kick": 0.45, "snare": 0.5, "perc": 0.8},
+        "layers": {"bass": 2}, "recorded": {"keys": [1], "kick": [1], "snare": [1], "hat": [1], "perc": [1]},
+        "cast": {"keys": ["Rhodes"], "lead": ["Vibraphone", "", ""], **KIT, "perc": ["Shaker, Small", "Tambourine", "Conga"]},
+        "levels": {"keys": -20.5, "lead": -19, "bass": -18.5, "pad": -27, "kick": -20, "snare": -21.5, "hat": -30, "perc": -31},
+        "sends": LIVE_SENDS, "reverb": {"level": -25.5, "decay": 0.3},
+        "master": {"loudness": -12, "highs": -15, "air": -21}},
+    "machines": {  # synths and a drum machine, with two or three layers on each main part
+        "synthetic": True, "warm_chords": 0, "pianos": {}, "recorded": {}, "cast": {}, "exact": True,
+        "parts": {"pad": 0, "keys": 0.38, "bass": 0.36, "lead": 0.55},
+        "drums": {"kick": 0.4, "hat": 0.48, "snare": 0.55, "perc": 0.85},
+        "layers": {"pad": 2, "keys": 1, "bass": 3, "lead": 2, "kick": 1, "snare": 2}},
+    "chamber": {  # a piano alone, then string sections far behind it
+        "warm_chords": 0, "pianos": {"earthy-piano": 1}, "keys": "hands", "pedal": ["keys", "lead"], "tape": 0.2,
+        "parts": {"keys": 0, "lead": 0.3, "bass": 0.45, "pad": 0.4, "texture": 0.7}, "drums": {},
+        "layers": {"pad": 2}, "recorded": {"keys": [1], "lead": [1], "pad": [1, 1]},
+        "cast": {"keys": ["earthy-piano"], "lead": ["earthy-piano"], "pad": ["Cellos", "Violas"]},
+        "levels": {"keys": -20.5, "lead": -18.5, "bass": -24, "pad": -26, "texture": -30, "kick": -27, "snare": -29, "hat": -34, "perc": -31},
+        "master": {"loudness": -16, "highs": -18, "air": -25}},
+    "drift": {  # synth pads that move slowly around one plucked instrument
+        "warm_chords": 0, "pianos": {}, "tape": 0.25,
+        "parts": {"pad": 0, "texture": 0.35, "keys": 0.3, "bass": 0.35, "lead": 0.5}, "drums": {"kick": 0.5, "hat": 0.6, "perc": 0.4, "snare": 2},
+        "layers": {"pad": 3, "texture": 2, "lead": 1}, "recorded": {"keys": [1]}, "cast": {"keys": PLUCKED}},
+}
+SPAN = 16  # semitones one hand can reach
+DRUMS = ("kick", "snare", "hat", "perc")
+LAYERED = "layered"  # the earlier way of building: recordings and synths stacked on every part
+
+
+def lineup(base: dict[str, Any], spec: dict[str, Any], rng: random.Random) -> str:
+    """The lineup for a song: one that can play what was asked for, picked by the seed."""
+    wanted, options = spec.get("sounds", {}), dict(base.get("bands", {}))
+    if wanted.get("recorded") == "none":
+        options = {b: w for b, w in options.items() if BANDS[b].get("synthetic")}
+    elif wanted.get("recorded") == "all":
+        options = {b: w for b, w in options.items() if b in ("trio", "chamber")}
+    elif "keys" in wanted:
+        options = {b: w for b, w in options.items() if BANDS[b].get("keys") == "hands"}
+    return rng.choices(list(options), list(options.values()))[0] if options else LAYERED
+
+
+def cast(base: dict[str, Any], spec: dict[str, Any], part: str) -> str:
+    """The instrument chosen for a part, or nothing if any fitting sound will do."""
+    from .compose import chance
+    wanted, names = spec.get("sounds", {}), base.get("cast", {}).get(part, [])
+    if not names or wanted.get("recorded") == "none" or part == "bass" and wanted.get("bass") == "sub":
+        return ""
+    if "keys" in wanted and (part == "keys" or part == "lead" and names == ["earthy-piano"]):
+        return wanted["keys"]
+    return chance(spec, "sounds", "cast", part).choice(names)
+
+
+# Two bars of chords for the right hand, as (step, length, weight). Taken over by the melody when it plays.
+COMPS = (
+    (((0, 6, 0.6), (6, 5, 0.35), (11, 5, 0.45)), ((0, 10, 0.55), (14, 2, 0.4))),
+    (((0, 3, 0.5), (6, 10, 0.6)), ((3, 5, 0.4), (10, 6, 0.55))),
+    (((0, 11, 0.6), (11, 5, 0.4)), ((4, 4, 0.35), (8, 3, 0.5), (14, 2, 0.4))),
+)
+# Two bars for the bass, as (step, length, degree, weight). "to" leads into the next chord.
+RIFFS = (
+    (((0, 6, "root", 0.9), (6, 3, "root", 0.45), (10, 4, "fifth", 0.6)), ((0, 9, "root", 0.85), (11, 3, "octave", 0.5), (14, 2, "to", 0.55))),
+    (((0, 9, "root", 0.9), (10, 6, "fifth", 0.55)), ((0, 6, "root", 0.85), (8, 4, "seventh", 0.55), (12, 4, "to", 0.6))),
+    (((0, 11, "root", 0.9), (14, 2, "root", 0.4)), ((3, 6, "root", 0.7), (10, 4, "fifth", 0.6), (14, 2, "to", 0.5))),
+)
+FILLS = (((14, 0.4),), ((11, 0.25), (14, 0.5)), ((13, 0.3), (14, 0.4), (15, 0.6)), ((10, 0.3), (12, 0.75), (15, 0.35)), ())
+
+
+def write(score: Score) -> None:
+    """Replace the written accompaniment with what the band plays. The harmony, form and melody stay."""
+    base = score.base
+    if "lead" in base.get("pedal", ()):
+        _melody(score)
+    if base["keys"] == "hands":
+        _piano(score)
+    if base["bass"] == "riff":
+        _bass(score)
+    if base.get("drummer") and score.spec["meter"] == "4/4":
+        _drums(score)
+
+
+def arrange(score: Score) -> None:
+    """Decide who rests, once it is known what everybody would play."""
+    _breathe(score)
+    _contrast(score)
+
+
+def _within(pattern: tuple[Any, ...], steps: int) -> list[Any]:
+    """The part of a 4/4 pattern that fits into a bar of this length."""
+    return [(s, min(n, steps - s), *rest) for s, n, *rest in pattern if s < steps]
+
+def _crowd(score: Score) -> list[str]:
+    """The parts, drums aside, that hardly ever rest."""
+    playing = {p: sum(s.bars for s in score.sections if v.get(s.id)) for p, v in score.parts.items() if p not in DRUMS}
+    return [p for p, bars in playing.items() if bars >= 0.95 * score.bars]
+
+
+def _breathe(score: Score) -> None:
+    """When too many parts play all the time, each takes a turn at resting in one of the quieter sections."""
+    quiet = sorted(score.sections, key=lambda s: (s.energy, s.start))[:max(1, len(score.sections) - 1)]
+    for turn, part in enumerate(p for p in ("texture", "pad", "keys", "lead", "counter") if p in _crowd(score)):
+        if len(_crowd(score)) <= 3 or len(score.sections) < 2:
+            break
+        section = quiet[turn % len(quiet)]
+        score.parts[part].pop(section.id, None)
+        section.enters.pop(part, None)
+
+
+def _contrast(score: Score) -> None:
+    """Two sections in a row never have the same players: in the calmer one, somebody sits out."""
+    def here(section: Section) -> set[str]:
+        return {p for p, v in score.parts.items() if v.get(section.id)}
+    rested: list[str] = []
+    order = score.sections
+    for i in [*range(len(order) - 1)] * 3:  # a change can make a section like its other neighbor
+        a, b = order[i], order[i + 1]
+        if len(here(a)) < 3 or here(a) != here(b):
+            continue
+        for at in sorted((i, i + 1), key=lambda k: order[k].energy):
+            calm = order[at]
+            big = calm.kind in ("chorus", "peak")  # keeps its backbeat and its tune
+            beside = [here(order[k]) for k in (at - 1, at + 1) if 0 <= k < len(order)]
+            options = [p for p in (("perc", "pad", "texture", "hat", "keys") if big else ("perc", "snare", "lead", "pad", "texture", "hat"))
+                       if p in here(calm) and here(calm) - {p} not in beside]
+            if options:
+                part = min(options, key=lambda p: (rested.count(p), options.index(p)))
+                rested.append(part)
+                score.parts[part].pop(calm.id)
+                calm.enters.pop(part, None)
+                break
+
+
+def _hand(voices: list[int], low: int, most: int = 4) -> list[int]:
+    """The top notes of a chord that one hand can reach."""
+    top = max(voices)
+    return [p for p in voices if p > low + 2 and top - p <= SPAN - 2][-most:]
+
+
+def _random(score: Score, layer: str, *where: object) -> random.Random:
+    from .compose import chance
+    return chance(score.spec, layer, "band", *where)
+
+
+def _melody(score: Score) -> None:
+    """The right hand sings: notes ring until the next one, some are approached from just below, and the
+    biggest sections add octaves."""
+    from .compose import Note
+    result = {}
+    for section in score.sections:
+        written = score.parts.get("lead", {}).get(section.id)
+        if not written:
+            continue
+        rng, notes = _random(score, "melody", section.id), []
+        end = section.bars * score.meter.steps
+        for i, n in enumerate(written):
+            gap = (written[i + 1].step if i + 1 < len(written) else end) - n.step
+            chord, _ = section.chord(n.step / score.meter.steps)
+            length = max(n.length, min(gap, 10)) if n.pitch % 12 in chord.tones else min(n.length, gap)
+            if n.length >= 3 and n.step >= 1 and rng.random() < 0.3:  # a crushed note, slipping in from below
+                notes.append(Note(n.step - 0.28, 0.45, n.pitch - (1 if n.pitch % 12 in chord.tones else 2), n.accent * 0.45))
+            notes.append(Note(n.step, length, n.pitch, n.accent))
+            if section.energy > 0.85 and n.accent > 0.9 and n.pitch - 12 > 59:
+                notes.append(Note(n.step, length, n.pitch - 12, n.accent * 0.55))
+        result[section.id] = sorted(notes, key=lambda n: n.step)
+    score.parts["lead"] = result
+
+
+def _piano(score: Score) -> None:
+    from .compose import Note
+    steps, result = score.meter.steps, {}
+    comp = _random(score, "keys", "comp").choice(COMPS)
+    for section in score.sections:
+        if "keys" not in section.enters:
+            continue
+        rng, notes = _random(score, "keys", section.id), []
+        sung = {int(n.step) // steps for n in score.parts.get("lead", {}).get(section.id, []) if n.accent > 0.3}
+        has_bass, solo = section.id in score.parts.get("bass", {}), section.energy < 0.45
+        starts = {bar for bar, _, _ in section.chords}
+        for bar in range(section.bars):
+            at = bar * steps
+            chord, voices = section.chord(bar)
+            # The left hand is the bass until a bass player arrives. Then it moves up and thins out.
+            low = nearest(52 if has_bass else 40, (chord.low,), 46 if has_bass else 33, 57 if has_bass else 45)
+            if bar in starts or not has_bass:
+                notes.append(Note(at, steps, low, 0.45 if has_bass else 0.6))
+                if not has_bass:
+                    notes.append(Note(at + (steps // 2 if solo else 6), steps // 2, low + (7 if (chord.low + 7) % 12 in chord.tones else 12), 0.35))
+            hand = _hand(voices, low)
+            if solo:  # alone, the chord is opened slowly instead of struck
+                spots = [s for s in ((2, 4, 6, 10) if bar % 2 == 0 else (4, 8, 11, 14)) if s < steps]
+                for spot, pitch in zip(spots, hand if bar % 2 == 0 else hand[::-1]):
+                    if rng.random() < 0.85:
+                        notes.append(Note(at + spot, steps - spot, pitch, 0.5 if pitch == max(hand) else 0.32))
+                continue
+            pattern = _within(comp[bar % 2], steps)
+            if bar in sung:
+                pattern = pattern[:1]
+            elif rng.random() < 0.2 and len(pattern) > 1:
+                pattern = pattern[:-1]
+            for step, length, weight in pattern:
+                now, voices_now = section.chord(bar + step / steps)
+                following = section.chord(min(section.bars - 0.01, bar + 1))[1]
+                chosen = following if step >= steps - 2 else voices_now  # late chords belong to the next bar
+                hand = _hand(chosen, low, 3 if bar in sung else 4)
+                for pitch in hand:
+                    notes.append(Note(at + step, length, pitch, weight * (1 if pitch == max(hand) and bar not in sung else 0.72)))
+        result[section.id] = sorted(notes, key=lambda n: (n.step, n.pitch))
+    score.parts["keys"] = result
+
+
+def _bass(score: Score) -> None:
+    from .compose import Note
+    steps, result, before = score.meter.steps, {}, 36
+    riff = _random(score, "bass", "riff").choice(RIFFS)
+    for section in score.sections:
+        if "bass" not in section.enters:
+            continue
+        rng, notes = _random(score, "bass", section.id), []
+        for bar in range(section.bars):
+            chord, _ = section.chord(bar)
+            before = root = nearest(before if abs(before - 35) < 7 else 35, (chord.low,), 29, 42)
+            following = section.chord(bar + 1)[0] if bar + 1 < section.bars else chord
+            for step, length, degree, weight in _within(riff[bar % 2], steps):
+                if step and section.energy < 0.5 and degree != "to":
+                    continue
+                if weight < 0.6 and rng.random() < 0.15:
+                    continue
+                pitch = {"root": root, "octave": root + 12, "fifth": nearest(root + 6, chord.tones[1:], root + 3, root + 10),
+                         "seventh": nearest(root + 10, chord_scale(chord, score.key), root + 8, root + 11)}.get(degree)
+                if pitch is None:
+                    goal = nearest(root, (following.low,), 29, 42)
+                    pitch = goal + (rng.choice((-1, 2)) if goal >= root else 1)
+                    if following.low == chord.low:
+                        pitch = nearest(root + 7, chord.tones, root + 3, root + 10)
+                notes.append(Note(bar * steps + step, length, pitch, weight))
+        result[section.id] = notes
+    score.parts["bass"] = result
+
+
+def _drums(score: Score) -> None:
+    from .compose import GROOVES, Note
+    steps = score.meter.steps
+    groove = GROOVES.get(score.spec["groove"], GROOVES["boom-bap"])
+    ghosts = _random(score, "drums", "ghosts").sample([s for s in (3, 7, 9, 11, 15) if s not in groove.snare], 2)
+    made: dict[str, dict[str, list[Note]]] = {d: {} for d in ("kick", "snare", "hat")}
+    for section in score.sections:
+        rng = _random(score, "drums", section.id)
+        rows: dict[str, list[Note]] = {d: [] for d in made}
+        for bar in range(section.bars):
+            at, last = bar * steps, bar == section.bars - 1
+            fill = rng.choice(FILLS) if bar % 4 == 3 or last else None
+            for s in groove.kick[bar % 2]:
+                if not (s not in (0, 8) and rng.random() < 0.15):
+                    rows["kick"].append(Note(at + s, 1, 36, 0.9 if s == 0 else 0.7 if s == 8 else 0.45))
+            for s in groove.snare:
+                rows["snare"].append(Note(at + s, 1, 60, 0.85))
+            rows["snare"] += [Note(at + s, 1, 60, 0.1) for s in ghosts if fill is None and rng.random() < 0.55]
+            rows["snare"] += [Note(at + s, 1, 60, w) for s, w in fill or () if s not in groove.snare]
+            for s in range(0, steps, 2):
+                if fill and s >= 14 or rng.random() < 0.04:
+                    continue
+                rows["hat"].append(Note(at + s, 1, 60, 0.7 if s % 8 == 0 else 0.5 if s % 4 == 0 else 0.25))
+            if rng.random() < 0.3:
+                rows["hat"].append(Note(at + rng.choice((7, 15)), 1, 60, 0.12))
+        for drum, notes in rows.items():
+            if drum in section.enters and score.spec["drums"] and drum not in score.spec["without"]:
+                made[drum][section.id] = sorted(notes, key=lambda n: n.step)
+    for drum in made:
+        score.parts.pop(drum, None)
+    score.parts.update({d: v for d, v in made.items() if v})
+
+
+# ---------------------------------------------------------------- how they play it
+
+# player: softest and loudest key press, place in the beat in ms, how far it wanders in ms
+PLAYERS = {"keys": (36, 84, 4, 6), "lead": (50, 104, 12, 8), "bass": (62, 104, 7, 4), "kick": (58, 104, 0, 3),
+           "snare": (22, 104, 14, 4), "hat": (34, 84, 3, 4), "perc": (34, 88, 5, 5), "pad": (48, 84, 0, 8),
+           "texture": (46, 78, 0, 10), "counter": (50, 88, 12, 8)}
+# Slow sounds are played early, so that they speak on time. Everything starts this much later to make room, in ms.
+HEADROOM = 40
+
+
+def early(attack_ms: float) -> float:
+    """How far ahead a sound is played. A note is felt before it has reached its full level."""
+    return min(HEADROOM, 0.7 * attack_ms)
+
+
+def _wander(score: Score, bar: float) -> float:
+    """Milliseconds the whole group is early or late. It moves slowly, so it is felt and not heard."""
+    rng = _random(score, "form", "time")
+    a, b, c = (rng.uniform(0, 2 * math.pi) for _ in range(3))
+    return 5 * math.sin(2 * math.pi * bar / 7.3 + a) + 4 * math.sin(2 * math.pi * bar / 3.1 + b) + 2 * math.sin(2 * math.pi * bar / 1.7 + c)
+
+
+def _phrases(onsets: list[tuple[float, float, int]], steps: int) -> dict[float, float]:
+    """How hard to lean on each melody note: every phrase grows toward its goal and then lets go.
+
+    The goal is the longest note, or the highest of the long ones. A rest ends a phrase.
+    """
+    result: dict[float, float] = {}
+    phrase: list[tuple[float, float, int]] = []
+    for i, note in enumerate(onsets):
+        phrase.append(note)
+        if i + 1 < len(onsets) and onsets[i + 1][0] - note[0] <= max(6, note[1] + 2) and onsets[i + 1][0] - phrase[0][0] < 2 * steps:
+            continue
+        goal = max(range(len(phrase)), key=lambda k: (min(phrase[k][1], 8) + phrase[k][2] / 12, k))
+        for k, (step, length, _) in enumerate(phrase):
+            near = (k + 1) / (goal + 1) if k <= goal else 1 - 0.75 * (k - goal) / (len(phrase) - goal)
+            result[step] = 0.34 + 0.4 * near - 0.08 * (length < 2 and k != goal)
+        phrase = []
+    return result
+
+
+def _held(score: Score, part: str) -> bool:
+    """Parts made of long, even notes: that is their job."""
+    return part in ("pad", "texture") or part == "bass" and score.base["bass"] == "sustain"
+
+
+def perform(score: Score, part: str, section: Section, size: int, ahead: float = 0) -> list[dict[str, Any]]:
+    from .compose import STEP
+    from .perform import _finish
+    low, high, place, loose = PLAYERS[part]
+    steps, ms, how = score.meter.steps, 960 * score.spec["bpm"] / 60_000, score.spec["performance"]
+    human = how["humanize"] * 2
+    machine = score.base.get("exact") or part in DRUMS and not score.base.get("drummer")
+    if machine:
+        place, loose = 0, 0 if part in DRUMS or part == "keys" else 3
+    held = _held(score, part)
+    rng, drift, result = _random(score, "form", "touch", part, section.id), 0.0, []
+    written, solo = score.parts[part][section.id], section.energy < 0.45 and not machine
+    onsets: dict[float, list[Note]] = {}
+    for n in written:
+        onsets.setdefault(n.step, []).append(n)
+    lean = _phrases([(s, max(n.length for n in c), max(n.pitch for n in c)) for s, c in sorted(onsets.items())], steps) \
+        if part in ("lead", "counter") or part == "keys" and score.base["keys"] == "drops" else {}
+    for step, chord in sorted(onsets.items()):
+        drift = 0.75 * drift + rng.gauss(0, loose * 0.66)  # each player drifts, and is pulled back
+        bar = step / steps
+        at = step * STEP + (how["swing"] * STEP if int(step) % 2 and step == int(step) and part not in ("pad", "texture") else 0)
+        shared = 0 if machine else _wander(score, section.start + bar)
+        at += (HEADROOM - ahead + place + (drift + shared) * human * (2.2 if solo else 1)) * ms
+        breath = 0.12 * math.sin(math.pi * min(1, bar % 4 / 4 * 1.15)) + (0.2 if lean else 0.4) * (section.energy - 0.75)
+        together = rng.gauss(0, 0.045 if part not in DRUMS or not machine else 0.015) * human
+        roll = 0 if machine else rng.uniform(5, 13) * (2.5 if solo else 1) * human  # ms between the fingers of a chord
+        for i, n in enumerate(sorted(chord, key=lambda n: n.pitch)):
+            weight = lean.get(step, 0.82 * n.accent) - (0.25 * (1 - n.accent) if n.pitch < max(c.pitch for c in chord) and lean else 0)
+            force = min(1, max(0.02, weight + breath + together + rng.gauss(0, 0.025) * human))
+            late = (i * roll if part in ("keys", "lead", "pad") else 0) * ms
+            length = n.length * STEP * (0.93 if part == "keys" else 0.97) * (1 if held or machine else rng.uniform(0.9, 1.04)) - late
+            result.append((round(at + late), round(max(length, STEP * 0.3)), n.pitch, round(low + (high - low) * force)))
+    return _finish(result, size)
+
+
+def pedal(score: Score, section: Section, size: int) -> list[dict[str, Any]]:
+    """The sustain pedal: up as the harmony changes and down again just after, at least once in each bar."""
+    from .compose import STEP
+    ms, steps = 960 * score.spec["bpm"] / 60_000, score.meter.steps
+    changes = {bar * steps * STEP for bar in range(section.bars)} | {round(b * steps * STEP) for b, _, _ in section.chords}
+    points = []
+    for begin in sorted(changes):
+        points += [{"tick": max(0, round(begin + (HEADROOM - 5) * ms)), "number": 64, "value": 0.0},
+                   {"tick": round(begin + (HEADROOM + 75) * ms), "number": 64, "value": 1.0}]
+    return [*points, {"tick": size - 1, "number": 64, "value": 0.0}]
+
+
+# ---------------------------------------------------------------- does it sound programmed?
+
+
+def stiffness(score: Score, played: dict[str, dict[str, Any]]) -> list[str]:
+    """What would give a performance away as programmed. Exact timing is only a fault for people, not for machines."""
+    from .compose import STEP
+    if score.spec["performance"]["style"] == "rigid":
+        return []
+    found, base, ms = [], score.base, 960 * score.spec["bpm"] / 60_000
+    bar = score.meter.steps * STEP
+    for part, sections in score.parts.items():
+        notes = [(s.start * bar + n["tick"], n) for s in score.sections if s.id in sections for n in played[f"{s.id}-{part}"]["notes"]]
+        if len(notes) < 12:
+            continue
+        person = not base.get("exact") and (part not in DRUMS or base.get("drummer"))
+        force = [n["velocity"] for _, n in notes]
+        middle = sum(force) / len(force)
+        places = {n.step % score.meter.steps for s in sections.values() for n in s}
+        if not _held(score, part) and (part not in DRUMS or len(places) > 2) and (sum((v - middle) ** 2 for v in force) / len(force)) ** 0.5 < 4:
+            found.append(f"{part}: every note is played equally hard")
+        if sum(v >= 120 for v in force) > 0.2 * len(force):
+            found.append(f"{part}: a fifth of the notes are at full force")
+        if person:
+            off = [(t + STEP / 2) % STEP - STEP / 2 for t, _ in notes]
+            if len({round(x / ms) for x in off}) < 5:
+                found.append(f"{part}: a person would not be this exact")
+            if part not in DRUMS and not _held(score, part) and len({n["duration"] // 60 for _, n in notes}) < 3:
+                found.append(f"{part}: all notes have the same length")
+        for s in (s for s in score.sections if s.id in sections):
+            here = played[f"{s.id}-{part}"]
+            bars: dict[int, list[tuple[int, int, int]]] = {}
+            for n in here["notes"]:
+                bars.setdefault(n["tick"] // bar, []).append((round(n["tick"] % bar / ms), n["pitch"], n["velocity"]))
+            same = sum(bars.get(b) == bars.get(b + 1) for b in range(s.bars - 1) if b in bars)
+            if same > 1 and (person or part not in DRUMS):
+                found.append(f"{part}: bars repeat without any change in {s.name}")
+            if part in base.get("pedal", ()):
+                ups = [c["tick"] for c in here.get("controllers", []) if c["number"] == 64 and c["value"] < 0.5]
+                if not ups or max(b - a for a, b in zip([0, *ups], ups)) > bar * 1.1:
+                    found.append(f"{part}: the pedal is not changed often enough in {s.name}")
+        if part == "keys" and base["keys"] == "hands":
+            for s in (s for s in score.sections if s.id in sections):
+                struck: dict[float, list[int]] = {}
+                for n in sections[s.id]:
+                    struck.setdefault(n.step, []).append(n.pitch)
+                if any(max(p) - sorted(p)[1] > SPAN for p in struck.values() if len(p) > 2):
+                    found.append(f"keys: a chord is too wide for the hands in {s.name}")
+    if len(crowd := _crowd(score)) > 3:
+        found.append(f"{', '.join(crowd)} play almost without a rest")
+    return list(dict.fromkeys(found))

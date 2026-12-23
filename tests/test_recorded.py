@@ -106,7 +106,7 @@ def test_songs_mix_recordings_with_synths(wanted):
     from test_assemble import make_library
     share = []
     for seed in range(6):
-        score = compose.write(compose.complete({"template": "trip-hop", "seed": seed, "minutes": 1, "sounds": {"recorded": wanted}}))
+        score = compose.write(compose.complete({"template": "trip-hop", "seed": seed, "minutes": 1, "band": "layered", "sounds": {"recorded": wanted}}))
         found = [s for layers in assemble.choose_sounds(score, add_recordings(make_library())).values() for s in layers]
         share.append(sum("recorded" in s for s in found) / len(found))
     assert {"none": max(share) == 0, "some": 0.2 < sum(share) / 6 < 0.7, "all": min(share) > 0.6}[wanted]
@@ -125,7 +125,7 @@ def test_recorded_drums_play_one_key_and_survive_vary(song, home, monkeypatch, t
     from test_assemble import make_library
     (home / "sounds.json").write_text(json.dumps(add_recordings(make_library())), encoding="utf-8")
     monkeypatch.setattr(assemble, "_instrument", lambda project, sound: {"plugin": song.plugin("DawFixtureSynth")})
-    project, _ = assemble.build(tmp_path / "s", {"template": "trip-hop", "seed": 4, "minutes": 0.8, "sounds": {"recorded": "all"}},
+    project, _ = assemble.build(tmp_path / "s", {"template": "trip-hop", "seed": 4, "minutes": 0.8, "band": "layered", "sounds": {"recorded": "all"}},
                                 balance=False)
 
     def keys(part):
@@ -193,7 +193,7 @@ def add_pianos(library):
 
 def keys_of(seed, **sounds_wish):
     from test_assemble import make_library
-    score = compose.write(compose.complete({"template": "trip-hop", "seed": seed, "minutes": 1, "sounds": sounds_wish}))
+    score = compose.write(compose.complete({"template": "trip-hop", "seed": seed, "minutes": 1, "band": "layered", "sounds": sounds_wish}))
     return assemble.choose_sounds(score, add_pianos(add_recordings(make_library())))
 
 
