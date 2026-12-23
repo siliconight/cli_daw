@@ -2,7 +2,7 @@
 
 import pytest
 
-from cli_daw import assemble, brief, intent, tune
+from cli_daw import assemble, brief, compose, intent, tune
 from cli_daw.compose import complete, write
 from cli_daw.theory import chord_scale
 
@@ -21,12 +21,15 @@ def way(a, b):
 def test_the_idea_keeps_its_line_and_comes_back():
     for template, seed in SONGS:
         s = song(template, seed)
-        told = [h for h in s.history if h["change"] in ("statement", "sequence", "same")]
+        told = [h for h in s.history if h["change"] in tune.TOLD]
         assert len(told) >= 2, (template, seed)
         for h in told:
             section = next(x for x in s.sections if x.id == h["section"])
             begin = (h["bar"] - 1 - section.start) * s.meter.steps
-            idea = s.idea(section)
+            slow = 2 if h["change"] == "broad" else 1
+            if slow == 2 and s.history[s.history.index(h) - 1]["change"] == "broad":
+                continue  # the second half of the slow telling, already checked
+            idea = [(a * slow, n, d) for a, n, d in s.idea(section)]
             sung = {n.step - begin: n.pitch for n in s.parts["lead"][section.id]}
             line = [(sung[a], d) for a, _, d in idea[:-1] if a in sung]
             assert len(line) == len(idea) - 1, (template, seed, h)
@@ -148,14 +151,17 @@ def test_the_words_say_what_the_music_is_for(words, purpose):
 
 
 def test_background_music_stays_out_of_the_way():
+    total = [0, 0]
     for template, seed in SONGS[::3]:
         near, far = (song(template, seed, purpose=p) for p in ("listen", "background"))
         count = [sum(len(n) for n in s.parts.get("lead", {}).values()) for s in (near, far)]
-        assert far.turn is None and count[1] < count[0]
+        assert far.turn is None and not any(h["change"] in ("broad", "glimpse") for h in far.history)
+        total = [a + b for a, b in zip(total, count)]
+    assert total[1] < 0.9 * total[0]
 
 
 def test_the_plan_says_what_the_song_means():
-    said = assemble.plan_of(song(mood=["melancholic"]), {})["intent"]
+    said = assemble.plan_of(song(mood=["melancholic"], chords="loop"), {})["intent"]
     assert said["says"] == intent.MEANINGS["melancholic"][0] and said["for"] == "listen"
     assert said["path"][0]["does"] == "opens the space" and said["turn"]["breaks_in_bar"] > said["turn"]["holds_from_bar"]
 
@@ -184,3 +190,35 @@ def test_eq_controls_read_back():
         assert abs(production.eq_db(production.eq_gain(db)) - db) < 0.05
     name, settings = production.eq((200, 0), (3500, 3), (9000, -2))
     assert airwindows.settings_of(airwindows.effect_state(name, settings))[1] == pytest.approx(settings["treble"], abs=1e-5)
+
+
+def test_the_idea_goes_through_something_and_gets_home():
+    seen = {k: 0 for k in ("broad", "urgent", "interrupted", "glimpse")}
+    for template, band in (("synthwave", "orchestra"), ("trip-hop", "machines"), ("ambient", "chamber")):
+        for seed in range(10):
+            s = song(template, seed, band=band, mood=["tense"], purpose="listen", minutes=2.5)
+            steps = s.meter.steps
+            for i, h in enumerate(s.history):
+                if h["change"] not in seen:
+                    continue
+                seen[h["change"]] += 1
+                section = next(x for x in s.sections if x.id == h["section"])
+                begin = (h["bar"] - 1 - section.start) * steps
+                notes = [n for n in s.parts["lead"].get(section.id, []) if begin <= n.step < begin + 4 * steps]
+                if h["change"] == "broad" and s.history[i - 1]["change"] != "broad":
+                    starts = [n.step - begin for n in notes]
+                    assert {2 * a for a, _, _ in s.idea(section)} <= set(starts), "the same rhythm, twice as slow"
+                if h["change"] == "broad":
+                    assert section.kind == "peak"
+                if h["change"] in ("urgent", "interrupted"):
+                    assert section.id in s.challenged
+    assert all(n > 3 for n in seen.values()), seen
+
+
+def test_the_strongest_draft_is_kept():
+    call = [(0, 4, 0), (4, 4, 0), (8, 4, 4), (12, 4, 3), (16, 8, 2)]
+    ladder = [(0, 4, 0), (4, 4, 1), (8, 4, 2), (12, 4, 3)]
+    assert tune.strength(call) > 2 > tune.strength(ladder)
+    spec = compose.complete({"template": "ambient", "seed": 4})
+    ideas = [tune.write_motif({**spec, "seed": n}, compose.Meter(4, 4), 0.4) for n in range(60)]
+    assert len({tuple(i) for i in ideas}) > 50 and min(map(tune.strength, ideas)) > 1.2

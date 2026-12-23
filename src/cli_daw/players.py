@@ -13,6 +13,7 @@ import math
 import random
 from typing import TYPE_CHECKING, Any
 
+from . import orchestra
 from .theory import chord_scale, nearest
 
 if TYPE_CHECKING:
@@ -62,6 +63,7 @@ BANDS: dict[str, dict[str, Any]] = {
         "layers": {"pad": 3, "texture": 2, "lead": 2, "keys": 2, "bass": 2},
         "recorded": {"keys": [1], "pad": [0, 0.6, 0.5], "lead": [0, 0.4]}, "cast": {"keys": PLUCKED}},
 }
+BANDS["orchestra"] = orchestra.BAND
 SPAN = 16  # semitones one hand can reach
 DRUMS = ("kick", "snare", "hat", "perc")
 LAYERED = "layered"  # the earlier way of building: recordings and synths stacked on every part
@@ -114,12 +116,16 @@ def write(score: Score) -> None:
         _piano(score)
     if base["bass"] == "riff":
         _bass(score)
+    if base.get("seated"):
+        orchestra.write(score)
     if base.get("drummer") and score.spec["meter"] == "4/4":
         _drums(score)
 
 
 def arrange(score: Score) -> None:
     """Decide who rests, once it is known what everybody would play."""
+    if score.base.get("seated"):
+        return  # an orchestra has its own plan for who plays when
     _breathe(score)
     _contrast(score)
 
@@ -315,14 +321,15 @@ def _drums(score: Score) -> None:
 # player: softest and loudest key press, place in the beat in ms, how far it wanders in ms
 PLAYERS = {"keys": (36, 84, 4, 6), "lead": (50, 104, 12, 8), "bass": (62, 104, 7, 4), "kick": (58, 104, 0, 3),
            "snare": (22, 104, 14, 4), "hat": (34, 84, 3, 4), "perc": (34, 88, 5, 5), "pad": (48, 84, 0, 8),
-           "texture": (46, 78, 0, 10), "counter": (50, 88, 12, 8)}
+           "texture": (46, 78, 0, 10), "counter": (50, 88, 12, 8),
+           "horns": (40, 104, 6, 7), "winds": (44, 88, 4, 8), "timpani": (30, 112, 0, 4)}
 # Slow sounds are played early, so that they speak on time. Everything starts this much later to make room, in ms.
 HEADROOM = 40
 
 
-def early(attack_ms: float) -> float:
+def early(attack_ms: float, most: float = HEADROOM) -> float:
     """How far ahead a sound is played. A note is felt before it has reached its full level."""
-    return min(HEADROOM, 0.7 * attack_ms)
+    return min(most, 0.7 * attack_ms)
 
 
 def _wander(score: Score, bar: float) -> float:
@@ -330,6 +337,15 @@ def _wander(score: Score, bar: float) -> float:
     rng = _random(score, "form", "time")
     a, b, c = (rng.uniform(0, 2 * math.pi) for _ in range(3))
     return 5 * math.sin(2 * math.pi * bar / 7.3 + a) + 4 * math.sin(2 * math.pi * bar / 3.1 + b) + 2 * math.sin(2 * math.pi * bar / 1.7 + c)
+
+
+def ease(score: Score, section: Section, bar: float) -> float:
+    """Milliseconds by which everybody leans back into the end of a phrase. The next bar is on time again."""
+    if score.spec.get("purpose") == "dance" or score.base.get("exact"):
+        return 0.0
+    left = min(4 - bar % 4 if bar % 8 >= 4 else 9.0, section.bars - bar)
+    far = (90 if score.base.get("seated") else 45) * min(1.0, 75 / score.spec["bpm"]) * (0.3 if score.base.get("drummer") else 1.0)
+    return far * (1 - left) ** 2 * (1.0 if section.bars - bar <= 1 else 0.6) if 0 < left < 1 else 0.0
 
 
 def _phrases(onsets: list[tuple[float, float, int]], steps: int) -> dict[float, float]:
@@ -345,6 +361,9 @@ def _phrases(onsets: list[tuple[float, float, int]], steps: int) -> dict[float, 
             continue
         goal = max(range(len(phrase)), key=lambda k: (min(phrase[k][1], 8) + phrase[k][2] / 12, k))
         for k, (step, length, _) in enumerate(phrase):
+            if len(phrase) == 1:  # notes that stand alone make their phrase together, over four bars
+                result[step] = 0.34 + 0.4 * math.sin(math.pi * (0.12 + 0.76 * (step / steps % 4) / 4))
+                continue
             near = (k + 1) / (goal + 1) if k <= goal else 1 - 0.75 * (k - goal) / (len(phrase) - goal)
             result[step] = 0.34 + 0.4 * near - 0.08 * (length < 2 and k != goal)
         phrase = []
@@ -353,13 +372,14 @@ def _phrases(onsets: list[tuple[float, float, int]], steps: int) -> dict[float, 
 
 def _held(score: Score, part: str) -> bool:
     """Parts made of long, even notes: that is their job."""
-    return part in ("pad", "texture") or part == "bass" and score.base["bass"] == "sustain"
+    return part in ("pad", "texture", "horns", "winds") or part == "bass" and score.base["bass"] == "sustain"
 
 
 def perform(score: Score, part: str, section: Section, size: int, ahead: float = 0) -> list[dict[str, Any]]:
     from .compose import STEP
     from .perform import _finish
     low, high, place, loose = PLAYERS[part]
+    room = score.base.get("headroom", HEADROOM)
     steps, ms, how = score.meter.steps, 960 * score.spec["bpm"] / 60_000, score.spec["performance"]
     human = how["humanize"] * 2
     machine = score.base.get("exact") or part in DRUMS and not score.base.get("drummer")
@@ -380,7 +400,8 @@ def perform(score: Score, part: str, section: Section, size: int, ahead: float =
         bar = step / steps
         at = step * STEP + (how["swing"] * STEP if int(step) % 2 and step == int(step) and part not in ("pad", "texture") else 0)
         shared = 0 if machine else _wander(score, section.start + bar)
-        at += (HEADROOM - ahead + place + (drift + shared) * human * (2.2 if solo else 1)) * ms
+        slower = 0 if machine else ease(score, section, bar) * min(1.0, human)
+        at += (room - ahead + slower + place + (drift + shared) * human * (2.2 if solo else 1)) * ms
         breath = 0.17 * math.sin(math.pi * min(1, bar % 4 / 4 * 1.15)) + (0.2 if lean else 0.4) * (section.energy - 0.75)
         together = rng.gauss(0, 0.045 if part not in DRUMS or not machine else 0.015) * human
         roll = 0 if machine else rng.uniform(5, 13) * (2.5 if solo else 1) * human  # ms between the fingers of a chord

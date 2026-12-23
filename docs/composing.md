@@ -119,6 +119,7 @@ ask in words or with `--band`.
 | `machines` | Layered synths and a drum machine | Synthwave, trip-hop |
 | `chamber` | Piano, with string sections and synths around it | Ambient |
 | `drift` | Slow synth pads around one plucked instrument | Ambient |
+| `orchestra` | String sections, winds, horns, low brass and drums, with a quiet synth behind them | When you ask: "orchestral", "symphonic" |
 | `layered` | Recordings and synths stacked on every part, as in earlier versions | Only when you ask |
 
 Early lineups had mostly single sounds, and lost a blind test to the stacked version in four songs out of four.
@@ -131,13 +132,26 @@ How they play:
 - **With direction.** A melody grows toward the goal of each phrase, then lets go. Quiet sections are played softly.
 - **Like the instrument.** The piano has two hands that can reach their notes, a louder top note, and a pedal that
   changes with the harmony. It makes room when the melody plays.
+- **With room to breathe.** Everybody leans back a little into the end of a phrase, and is on time again in the next bar.
 - **On time.** A slow sound is played early, by its measured attack, so that it is heard on the beat.
-- **Honestly.** Recorded solo strings, winds and brass do not carry a melody alone. Their recordings cannot swell, and that
-  gives a song away. A snare recorded without its wires is not used.
+- **Honestly.** In the smaller lineups, recorded solo strings, winds and brass do not carry a melody alone. Their recordings
+  cannot swell, and that gives a song away. In the orchestra they do, with volume curves that rise and fall with the phrase. A snare recorded without its wires is not used.
 
 Each song is then checked for playing that sounds programmed: equal force, full force, exact timing or equal lengths
 from a person, bars that repeat unchanged, a pedal held too long, chords too wide for a hand, and parts that never
 rest. A fault is shown as a warning. The check covers the notes. It cannot tell whether a song is good.
+
+## Voices
+
+A chord is four melodies that happen at once. The whole song is searched for lines that keep shared notes, move by step, lead
+active notes where they want to go, and do not run in parallel. Then a voice may hold its note into the next chord and give way,
+pass between two chords, or leave a long chord and come back. The plan lists each of these under `inner_voices`. The top voice climbs as the song opens.
+
+In the `orchestra` lineup every voice has its own section, and the tune is passed around: a soloist tells it first,
+other instruments take it on, and at the peak everybody has it. The plan says who under `tune_told_by`.
+
+Some synth sounds are mono: they play one note at a time. They get single lines, and a chord on one is recorded once for each voice.
+A sound whose maker does not say is treated as mono.
 
 ## Drive without crackle
 
@@ -197,6 +211,21 @@ Before any note is written, the plan answers four questions, and `--plan` shows 
   and as the song grows, the mix opens in level, highs and width. Bridges bring an idea that argues with the first one.
 - **What is the one idea?** A gesture of one bar with a held note to land on. It is heard early, and it comes back.
 
+The motif is chosen from a few drafts. It needs a rhythm you could recognize if it were only tapped, a leap that the next
+steps explain, or a repeated note that insists, and a place to land. A clear draft is kept. The composer does not always take the
+highest score, because then all songs would sound alike.
+
+Then something happens to it, and `motif_changes` in the plan lists every step:
+
+| Change | Where | What it does |
+|---|---|---|
+| `glimpse` | The opening, in some songs | Only the head of the idea, as a promise |
+| `statement`, `same`, `sequence` | The tellings | The idea whole, held over new chords, or moved up or down |
+| `urgent` | A development or bridge that fights | The first idea in half the time |
+| `interrupted` | The end of that section | It starts to come down, and is cut off |
+| `broad` | The peak, in many songs made for listening | The complete idea in notes twice as long |
+| `cadence` | Ends of phrases | Comes to rest. At the peak it ends on the key note of its chord |
+
 The melody is made of phrases, in two old forms. One says the idea, says it again higher or lower, climbs, and comes to rest.
 The other asks a question and answers it. Often the tune is repeated note for note while the chords move under it: it stays the
 same, but feels different. A phrase often ends with a sigh: a note one step too high, which then gives way.
@@ -213,10 +242,12 @@ When a chord changes under the idea, its notes adapt but its line stays the same
 | `long` | eight-chord progression | Eight chords that do not repeat halfway |
 | `blues` | 12-bar blues | Twelve-bar form. Not in phrygian or lydian |
 | `descent` | descending bass | The bass walks down under the chords |
+| `romantic` | rich harmony, romantic chords | Phrases that borrow darker or brighter chords, are led astray once, and come home |
 
 Every song must pass these checks before it is saved:
 
-- Each chord has one form in the whole song, so G9 and Gm9 never meet.
+- Each chord has one form in the whole song, so G9 and Gm9 never meet. Only `romantic` songs may have two, because
+  a major chord that turns minor is one of their strongest gestures.
 - All sections change chords at the same pace.
 - The number of different chords is limited: two for a drone, five for a loop, six for a long progression,
   seven for a through-composed song.

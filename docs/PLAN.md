@@ -234,10 +234,28 @@ promise about what a listener feels.
 | Swell | Pitch, loudness and texture rise together | The theme returns higher with strings; the fullest sound waits for the peak | Level, highs and width open together. The theme does not climb with them yet |
 | Intimacy | One exposed instrument, few notes, rests | Before and after the big moments | The first telling stands alone |
 | Restlessness | The expected ending is redirected | The phrase goes on into another harmony | Missing |
-| Transformation | A known theme gets other chords, rhythm, register or players | After it has been heard whole, when the story turns | Other chords: done. Rhythm, register and players: missing |
+| Transformation | A known theme gets other chords, rhythm, register or players | After it has been heard whole, when the story turns | Done in the composer: chords, rhythm, and players in the orchestra. Not judged by ear |
 | Phrasing | Timing, touch and loudness follow the direction of the phrase | It eases into the arrival and relaxes after it, with the pulse intact | Loudness and touch: done. Timing: missing |
 
-The missing ones come first. Voice leading still needs a theory source of its own.
+The owner's second guide, on voice leading, filled the gap the overview left. It cites its theory sources, and keeps theory apart
+from its own suggestions. Built from it on 2026-12-22, for every lineup and not only for orchestras:
+
+- Four voices are led through the whole song at once. Shared notes stay, leading notes rise, sevenths fall. In 120 songs with
+  4,807 chords there are no parallel fifths or octaves, no crossed voices and no leaps beyond six half steps.
+- Inner voices move for a reason: a held note that gives way, a passing note, a neighbor. They listen to the tune and stay clear of it.
+- `romantic` chords: phrases that borrow from the other mode, are led astray once and come home. The bars before the peak hold
+  the dominant. This settles "restlessness" in the table, and "longing" in the inner voices.
+- An `orchestra` lineup: every voice has its own section, winds breathe where the tune is silent, and the tune passes from
+  a soloist to the strings and then to everybody. Volume curves give the recorded instruments the swell they lack.
+- Everybody leans back into the end of a phrase, which settles "phrasing". The pulse returns on the next bar.
+- A mono synth plays one note at a time. It now gets a single line, or is recorded once for each voice of a chord. Before,
+  the piano lineups gave octaves to mono synths, which played only one of the two notes.
+
+- The owner's third guide, on motifs, gave the theme a story: a glimpse, the whole idea, an argument that presses it into short
+  notes and cuts it off, and a complete, slower return at the peak. Its end is held back until then.
+
+Still missing: changes of key by a shared note, and instruments chosen for the character of each telling (hesitant, determined,
+fulfilled). None of this has been judged by ear yet.
 
 Techniques are learned as traits. No piece is copied. Each step is checked on synth lineups and recorded ones.
 
@@ -344,6 +362,12 @@ ignored, and every melody passes the originality check.
 Baroque, Classical and Contemporary come first, because their sounds are here. All of them need one new
 ability: several independent melodies at once. The scoring styles for picture need it too. Medieval and
 Renaissance wait for a free choir that needs no credit.
+
+## A wildcard for the endgame: sounds with character
+
+Some presets carry a song and others do not, and the difference is not in their tags. Sounds are now chosen by mood, tone, level
+and touch, which says nothing about whether one is special. Great records share something here that is worth chasing at some
+point: learn which voices have range, character and use from what the owner keeps and rejects, without ending up with one flavor.
 
 ## After the phases: one-button setup
 

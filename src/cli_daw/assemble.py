@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import dataclasses
 import shutil
 import tempfile
 from collections import Counter
@@ -11,7 +12,7 @@ from typing import Any
 
 import numpy as np
 
-from . import airwindows, bounce, compose, edit, intent, meter, originality, perform, players, production, pulse, sounds, tune
+from . import airwindows, bounce, compose, edit, intent, meter, orchestra, originality, perform, players, production, pulse, sounds, tune
 from .errors import BLOCKED, DawError
 from .files import sha256
 from .project import Project
@@ -19,7 +20,7 @@ from .song import Song
 from .timeline import Timeline
 
 ROLE_OF = {"counter": "lead"}  # which kind of sound a part uses, when the names differ
-STRIP_OF = {"counter": "keys", "hat": "hats", "perc": "hats"}
+STRIP_OF = {"horns": "pad", "winds": "pad", "timpani": "piano", "counter": "keys", "hat": "hats", "perc": "hats"}
 PANS = {"pad": (-0.35, 0.35, 0), "texture": (0, 0.2), "keys": (-0.4, 0.4), "lead": (0, 0.35, -0.4), "counter": (-0.25,),
         "bass": (0, 0, 0), "kick": (0, 0), "snare": (0.04, 0), "hat": (-0.2,), "perc": (0.35,)}
 SENDS = {"pad": -9, "texture": -5, "keys": -9, "lead": -8, "counter": -6, "snare": -13, "hat": -19, "perc": -10}
@@ -40,6 +41,8 @@ def _deep(score: compose.Score) -> bool:
 
 
 def _drop(layers: list[sounds.Sound], i: int, sub: int | None = None, deep: bool = False) -> int:
+    if "seat" in layers[i]:
+        return layers[i]["seat"]["drop"]
     if sub is not None and len(layers) > 1:
         if deep:
             return 0 if i == sub else DEEP_DROP[min(1, sum(n != sub for n in range(i)))]
@@ -57,7 +60,7 @@ def bass_shape(score: compose.Score, real: dict[str, list[bool]]) -> str:
     """
     wishes = score.spec.get("sounds", {})
     wanted = wishes.get("bass")
-    if "bass" not in score.parts or wanted == "open":
+    if "bass" not in score.parts or wanted == "open" or score.base.get("seated"):
         return "open"
     if wanted == "sub":
         return "pure"
@@ -114,6 +117,8 @@ def choose_sounds(score: compose.Score, library: dict[str, Any]) -> dict[str, li
     avoid = {t for word in spec["avoid"] for t in
              ([word] if word not in sounds.WORDS else [k for k, v in sounds.WORDS[word].items() if v >= 1])}
     result: dict[str, list[sounds.Sound]] = {}
+    if base.get("seated"):
+        return orchestra.cast(score, library, avoid=sorted({*avoid, "electric-piano"}), synths=wanted.get("synths"), exclude=set(wanted.get("exclude", [])))
     real = _real(score)
     shape = bass_shape(score, real)
     piano, warm = _piano(score, real["keys"][0]) if "keys" in real else None, _warm_chords(score)
@@ -136,6 +141,7 @@ def choose_sounds(score: compose.Score, library: dict[str, Any]) -> dict[str, li
             result[part][0]["shift"] = 0  # the band's notes are already written where the instrument is played
     if {"keys", "lead"} <= set(result) and players.cast(base, spec, "lead") == players.cast(base, spec, "keys") != "":
         result["lead"] = [dict(result["keys"][0]), *result["lead"][1:]]  # both hands belong to one player, at one piano
+    orchestra.lines_for_mono(result, ENTRY, PANS, LAYER_DROP)
     return result
 
 
@@ -224,6 +230,12 @@ def patterns(score: compose.Score, parts: list[str] | None = None, ahead: dict[s
                                 + (f", changed {', '.join(f'{k} {v}' for k, v in sorted(seeds.items()))}" if seeds else "")}
             if part in ("lead", "counter"):
                 origin["parent"] = "motif"
+            for ending in orchestra.ENDINGS.get(part, ()):  # single lines, for a seat or for a mono synth
+                if some := orchestra.heard(sections[section.id], ending):
+                    alone = dataclasses.replace(score, parts={**score.parts, part: {**sections, section.id: some}})
+                    result[f"{section.id}-{part}{ending}"] = {
+                        "name": f"{section.name}: {part}, {'one line' if ending == '-line' else 'voice ' + ending[2:]}", "length_ticks": size,
+                        "notes": perform.play(alone, part, section, (ahead or {}).get(part, 0)), "origin": dict(origin)}
             result[f"{section.id}-{part}"] = {"name": f"{section.name}: {part}", "length_ticks": size, "notes": notes,
                                               **({"controllers": pedals} if pedals else {}), "origin": origin}
     return result
@@ -231,7 +243,8 @@ def patterns(score: compose.Score, parts: list[str] | None = None, ahead: dict[s
 
 def arrangement(score: compose.Score, tracks: dict[str, list[str]], singing: set[str],
                 shifts: dict[str, int] | None = None, struck: set[str] = frozenset(),  # type: ignore[assignment]
-                dry: set[str] = frozenset()) -> dict[str, Any]:  # type: ignore[assignment]
+                dry: set[str] = frozenset(),  # type: ignore[assignment]
+                seated: dict[str, dict[str, Any]] | None = None, single: set[str] = frozenset()) -> dict[str, Any]:  # type: ignore[assignment]
     """The Pulse spec: which layers play in each section, and when they enter.
 
     `shifts` move a track's notes to where its recorded instrument has them.
@@ -243,16 +256,20 @@ def arrangement(score: compose.Score, tracks: dict[str, list[str]], singing: set
             if section.id not in score.parts.get(part, {}):
                 continue
             for i, track in enumerate(ids):
-                needed = ENTRY.get(part, (0, 0.25, 0.6))[i]
-                if section.energy < needed:
+                seat = (seated or {}).get(track)
+                needed = seat["floor"] if seat else ENTRY.get(part, (0, 0.25, 0.6))[i]
+                if section.energy < needed or seat and section.id not in seat.get("only", [section.id]):
+                    continue
+                ending = "-line" if track in single else orchestra.tag(seat)
+                if ending.startswith("-v") and not orchestra.heard(score.parts[part][section.id], ending):
                     continue
                 suffix = "-sung" if track in singing else "-hits" if part == "perc" and track in (shifts or {}) else \
                     "-struck" if track in struck else "-dry" if track in dry else ""
-                layer: dict[str, Any] = {"track": track, "pattern": f"{section.id}-{part}{suffix}"}
+                layer: dict[str, Any] = {"track": track, "pattern": f"{section.id}-{part}{ending}{suffix}"}
                 if section.enters.get(part):
                     layer["enter_bar"] = section.enters[part] + 1
                     layer["pattern"] += "-late"
-                move = (shifts or {}).get(track, 12 if part == "lead" and i == 2 else 0)
+                move = (shifts or {}).get(track, 12 if part == "lead" and i == 2 and not seat else 0)
                 if move:
                     layer["transpose"] = move
                 layers.append(layer)
@@ -332,14 +349,15 @@ def _swells(song: Song, score: compose.Score, target: str, rise: float) -> list[
 def plan_of(score: compose.Score, chosen: dict[str, list[sounds.Sound]]) -> dict[str, Any]:
     """A readable record of the musical decisions."""
     return {
-        "composer": compose.VERSION, "intent": intent.described(score), "bars": score.bars, "motif": [[a / 4, n / 4, d] for a, n, d in score.motif], "motif_changes": score.history,
+        "composer": compose.VERSION, "intent": intent.described(score), "bars": score.bars, "motif": [[a / 4, n / 4, d] for a, n, d in score.motif], "motif_changes": score.history, "inner_voices": score.strokes,
+        **({"tune_told_by": {k: list(v) for k, v in orchestra.tellers(score).items()}} if score.base.get("seated") else {}),
         "sections": [{"id": s.id, "name": s.name, "start_bar": s.start + 1, "bars": s.bars, "energy": s.energy,
                       "chords": [[s.start + b + 1, n, c.name] for b, n, c in s.chords],
                       "parts": {p: s.start + w + 1 for p, w in s.enters.items() if s.id in score.parts.get(p, {})},
                       **({"raised": s.shift} if s.shift else {})}
                      for s in score.sections],
-        "sounds": {p: [{"id": s["id"], "synth": s["synth"], "name": s["name"], "tags": s["tags"], "score": s["score"],
-                        "why": s["why"]} for s in chosen_part] for p, chosen_part in chosen.items()}}
+        "sounds": {p: [{"id": s["id"], "synth": s["synth"], "name": s["name"], "tags": s["tags"], "score": s.get("score", 1.0),
+                        "why": s.get("why", {"seat": 1.0})} for s in chosen_part] for p, chosen_part in chosen.items()}}
 
 
 def original_score(spec: compose.Spec, project_id: str = "") -> tuple[compose.Score, dict[str, Any]]:
@@ -395,7 +413,10 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
             return []
 
     say("Loading sounds.")
-    ahead = {p: players.early(layers[0]["m"]["attack_ms"]) for p, layers in chosen.items()}
+    room = base.get("headroom", players.HEADROOM)
+    ahead = {p: players.early(layers[0]["m"]["attack_ms"], room) for p, layers in chosen.items()}
+    seated: dict[str, dict[str, Any]] = {}
+    single: set[str] = set()
     played, shape = patterns(score, ahead=ahead), bass_shape(score, _real(score))
     sub = _sub_layer(score, shape)
     for part, layers in chosen.items():
@@ -410,7 +431,7 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
             gain += max(-3.0, min(12.0, softer * measured["velocity"]))
             track = {"id": f"{part}-{i + 1}", "name": f"{part}: {sound['name']}"[:200], "type": "instrument",
                      "output": f"{part}-bus", "clips": [], "instrument": _instrument(project, sound),
-                     "gain_db": round(max(-40.0, min(24.0, gain)), 1), "pan": PANS[part][i]}
+                     "gain_db": round(max(-40.0, min(24.0, gain)), 1), "pan": sound["seat"]["pan"] if "seat" in sound else PANS[part][i]}
             if sounds.piano_of(sound):
                 track["pan"] = -0.1  # already wide, and often the center of the song
             if sounds.piano_of(sound) == "electric-piano":
@@ -421,6 +442,12 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
                     struck.add(track["id"])
             if part == "bass" and sub is not None:
                 track["inserts"] = optional(lambda: _bass_filters(project, score, i, sub), NO_STRIP)
+            if "seat" in sound:
+                seated[track["id"]] = sound["seat"]
+                if sound.get("octave"):
+                    shifts[track["id"]] = sound["octave"]
+            if part in ("lead", "counter", "texture", "keys") and not orchestra.tag(sound.get("seat")) and sounds.mono(sound):
+                single.add(track["id"])
             song["tracks"].append(track)
             tracks[part].append(track["id"])
             if "note" in sound:
@@ -447,7 +474,7 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
         buses.append({"id": "space", "name": "Shared reverb", "output": "master", "gain_db": 0, "inserts": space})
     song["buses"] = [*buses, master]
 
-    form = arrangement(score, tracks, singing, shifts, struck, dry)
+    form = arrangement(score, tracks, singing, shifts, struck, dry, seated, single)
     song["patterns"] = _variants(played, form, score)
     song, _ = pulse.arrange(song, form, project.head["revision"])
     _movement(song, score)
@@ -479,6 +506,20 @@ def lead_melodies(song: Song) -> list[originality.Melody]:
     return [originality.melody_of(p["notes"]) for k, p in song["patterns"].items() if k.endswith(("-lead", "-lead-sung"))]
 
 
+def _bows(song: Song, score: compose.Score, depth: float, swell: float) -> list[dict[str, Any]]:
+    """Bow and breath: every four bars lean toward the third one and let go, and the last bars before a bigger
+    section grow into it. Recorded notes cannot swell by themselves."""
+    clock, points = Timeline(song), []
+    for s, after in zip(score.sections, [*score.sections[1:], None]):
+        level, grows = depth * (s.energy - 1), after is not None and after.energy > s.energy + 0.1
+        for bar in range(0, s.bars, 4):
+            size, last = min(4, s.bars - bar), bar + 4 >= s.bars
+            points += [{"tick": clock.tick(s.start + bar + 1), "value": round(level - swell, 2)},
+                       {"tick": clock.tick(s.start + bar + 1 + max(1, size - 2)), "value": round(level, 2)},
+                       {"tick": clock.tick(s.start + bar + 1 + size) - 240, "value": round(level + (1.5 if last and grows else -swell), 2)}]
+    return points
+
+
 def _movement(song: Song, score: compose.Score) -> None:
     parts, seed = set(score.parts), score.spec["seed"]
     if "pad" in parts:
@@ -504,6 +545,12 @@ def _movement(song: Song, score: compose.Score) -> None:
                     not (bus["id"] == "bass-bus" and score.base["pump"]):
                 bus["gain_automation"] = [{"tick": clock.tick(s.start + 1), "value": round(4 * (s.energy - 1), 1), "step": True}
                                           for s in score.sections]
+    if score.base.get("seated"):
+        for bus in song["buses"]:
+            if bend := {"lead": (4, 2.5), "pad": (5, 3), "horns": (5, 3), "winds": (4, 2.5), "counter": (4, 2.5)}.get(bus["id"].removesuffix("-bus")):
+                bus["gain_automation"] = _bows(song, score, *bend)
+        for track in song["tracks"]:
+            track.pop("gain_automation", None)
     end = song["length_ticks"]
     if not score.seamless:
         song["buses"][-1]["gain_automation"] = [  # the last sounds die away inside the added tail
@@ -513,9 +560,9 @@ def _movement(song: Song, score: compose.Score) -> None:
         production.pump(song, "bass-bus", follow="kick-1" if "kick" in parts and song["tempo_map"][0]["bpm"] >= production.SLOW_BPM else None)
     if "texture" in parts:
         production.lfo(song, "texture-bus", "sine", control="pan", bars=8, depth=0.35)
-    if "pad" in parts and any(t["id"] == "pad-2" for t in song["tracks"]):
+    if "pad" in parts and not score.base.get("seated") and any(t["id"] == "pad-2" for t in song["tracks"]):
         production.lfo(song, "pad-2", "sine" if score.seamless else "random", control="pan", bars=4, depth=0.45, seed=seed)
-    if "keys" in parts and any(t["id"] == "keys-2" for t in song["tracks"]):
+    if "keys" in parts and not score.base.get("seated") and any(t["id"] == "keys-2" for t in song["tracks"]):
         production.lfo(song, "keys-2", "triangle", control="pan", bars=4, depth=0.35)
 
 
@@ -553,24 +600,33 @@ def _listen(project: Project, short: Song, *, stems: bool) -> dict[str, Any]:
 
 def _even(project: Project, song: Song, score: compose.Score, chosen: dict[str, list[sounds.Sound]], sub: int | None = None) -> None:
     """Hear every layer by itself, as it is really played, and set it to its place beside the first one."""
-    fullest = max(score.sections, key=lambda s: (s.energy, -s.start))
-    late = max((fullest.enters.get(p, 0) for p in score.parts if fullest.id in score.parts[p]), default=0)
-    short = _excerpt(song, fullest, min(fullest.bars, max(late + 4, 8)))
-    short["buses"] = [{"id": "master", "name": "Master", "gain_db": -24}]
-    short["tracks"] = [{**t, "output": "master", "gain_db": 0, "pan": 0} for t in short["tracks"] if t["clips"]
-                       and t["id"].rpartition("-")[0] not in compose.DRUMS]
-    for t in short["tracks"]:
-        t.pop("pan_automation", None)
-    loud = {k: meter.loudness(v) for k, v in _listen(project, short, stems=True).items()}
-    tracks = {t["id"]: t for t in song["tracks"]}
-    for name, level in loud.items():
-        part, _, number = name.rpartition("-")
-        first = f"{part}-1"
-        if number == "1" or level < -60 or loud.get(first, -99) < -60:
-            continue
-        lower = [_drop(chosen[part], i, sub if part == "bass" else None, _deep(score)) for i in (0, int(number) - 1)]
-        goal = loud[first] + tracks[first]["gain_db"] - lower[1] + lower[0]
-        tracks[name]["gain_db"] = round(max(-40.0, min(24.0, goal - level)), 1)
+    tracks, first = {t["id"]: t for t in song["tracks"]}, {}
+    todo = {t["id"] for t in song["tracks"] if t["clips"] and t["id"].rpartition("-")[0] not in compose.DRUMS}
+    clock = Timeline(song)
+    for number, section in enumerate(sorted(score.sections, key=lambda s: (-s.energy, s.start))):
+        begin, end = clock.tick(section.start + 1), clock.tick(section.start + 1 + section.bars)
+        here = {i for i in todo if any(c["start_tick"] < end and c["start_tick"] + c["length_ticks"] > begin for c in tracks[i]["clips"])}
+        if number and not (score.base.get("seated") and here):
+            continue  # only an orchestra has players who sit out the fullest section
+        late = max((section.enters.get(p, 0) for p in score.parts if section.id in score.parts[p]), default=0)
+        short = _excerpt(song, section, min(section.bars, max(late + 4, 8)))
+        short["buses"] = [{"id": "master", "name": "Master", "gain_db": -24}]
+        short["tracks"] = [{**t, "output": "master", "gain_db": 0, "pan": 0} for t in short["tracks"] if t["clips"] and t["id"] in here]
+        for t in short["tracks"]:
+            t.pop("pan_automation", None)
+        for name, level in sorted((k, meter.loudness(v)) for k, v in _listen(project, short, stems=True).items()):
+            part, _, nth = name.rpartition("-")
+            if level < -60:
+                continue
+            todo.discard(name)
+            drop = _drop(chosen[part], int(nth) - 1, sub if part == "bass" else None, _deep(score))
+            if part not in first:  # the level that a layer with no drop has
+                first[part] = level + tracks[name]["gain_db"] + drop
+                if nth == "1":
+                    continue
+            tracks[name]["gain_db"] = round(max(-40.0, min(24.0, first[part] - drop - level)), 1)
+        if not todo:
+            break
 
 
 # The preamp clips once peaks pass about -10 dBFS. Synths may lean into it, because that is their weight.

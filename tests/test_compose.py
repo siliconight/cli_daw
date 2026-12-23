@@ -4,10 +4,10 @@ import copy
 
 import pytest
 
-from cli_daw import assemble, brief, compose, originality, perform
+from cli_daw import assemble, brief, compose, originality, perform, voices
 from cli_daw.compose import STEP, chance, complete, write, write_harmony
 from cli_daw.errors import DawError
-from cli_daw.theory import chord_scale, parse_chord, parse_key, voicing
+from cli_daw.theory import chord_scale, parse_chord, parse_key
 from cli_daw.tune import rubs
 
 CASES = [("ambient", "4/4"), ("trip-hop", "4/4"), ("synthwave", "4/4"), ("trip-hop", "6/8"), ("synthwave", "7/8"),
@@ -62,7 +62,7 @@ def test_it_develops_instead_of_looping():
         assert len({tuple(x) for x in leads}) == len(leads)
         assert len({c["change"] for c in s.history}) >= 3
         # The motif itself comes back, unchanged in rhythm, in more than one section.
-        assert len({c["section"] for c in s.history if c["change"] in ("statement", "sequence", "same")}) >= 2
+        assert len({c["section"] for c in s.history if c["change"] in ("statement", "sequence", "same", "broad")}) >= 2
         entries = [frozenset(x.enters) for x in s.sections]
         assert len(set(entries)) >= 3  # the instrumentation changes
 
@@ -125,7 +125,7 @@ def test_the_same_spec_gives_the_same_music_and_seeds_are_independent():
     assert first == second
     for layer, touched in compose.PARTS_OF.items():
         changed = assemble.patterns(write({**spec, "seeds": {layer: 77}}))
-        different = {k.rpartition("-")[2] for k in first if changed.get(k, {}).get("notes") != first[k]["notes"]}
+        different = {next(p for p in reversed(k.split("-")) if p != "line" and p[:2] not in ("v0", "v1", "v2", "v3")) for k in first if changed.get(k, {}).get("notes") != first[k]["notes"]}
         assert different and different <= {*touched}, layer
     assert assemble.patterns(write({**spec, "seed": 6})) != first
 
@@ -254,7 +254,7 @@ def test_voices_move_smoothly():
         s = score(seed=seed)
         moves = [min(abs(n - o) for o in a) for x in s.sections for a, b in zip(x.voicings, x.voicings[1:]) for n in b]
         assert sum(moves) / len(moves) < 2.6 and max(moves) <= 9
-    low = voicing(parse_chord("Dm9"), None, 48, 70, 4)
+    low = voices.lead([parse_chord("Dm9")])[0]
     assert all(b - a >= 3 for a, b in zip(low, low[1:]) if a < 57)
 
 

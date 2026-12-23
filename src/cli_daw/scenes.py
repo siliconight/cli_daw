@@ -123,8 +123,15 @@ def read(text: str) -> tuple[list[Wishes], list[str]]:
             # Three moods at most: the scene's own, unless the words name others.
             cue: Wishes = {**wanted, **said, "mood": list(dict.fromkeys([*said.get("mood", [])[:2], *wanted.get("mood", [])[:2 if colors else 3], *colors, *mood]))[:3]}
             if real:  # played by people: recordings on every part, or piano and strings when there are no drums
+                small = SCENES[scene][1] < 0.5 if names else cue.get("template", "ambient") == "ambient"
                 cue["sounds"] = {**cue.get("sounds", {}), "recorded": "all"}
-                cue["band"] = "chamber" if cue.get("template", "ambient") == "ambient" else "layered"
+                cue["band"] = said.get("band") or ("chamber" if cue.get("template", "ambient") == "ambient" else "layered" if small else "orchestra")
+            if re.search(r"\borchestra(?:l)?\b|\bsymphon", text) and "band" not in said:
+                cue["band"] = "orchestra"  # one orchestra plays the whole soundtrack
+            if cue.get("band") == "orchestra":  # its real players keep a synth behind them
+                cue["sounds"] = {k: v for k, v in cue.get("sounds", {}).items() if k != "recorded" or "acoustic" in text}
+                cue["chords"] = "romantic"
+                cue.pop("groove", None)
             if re.search(rf"\b(?:{TALK})\b", part):
                 cue["purpose"] = "background"  # voices come first
             cues.append({**cue, "scene": scene, **({"choice": part.strip()} if both else {})})

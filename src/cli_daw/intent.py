@@ -98,8 +98,9 @@ def take_the_turn(score: Score) -> None:
     chord, _ = section.chord(turn.falls)
     scale, count = chord_scale(chord, score.key), 4 if steps >= 14 else 3
     pitches = [step_from(arrival[0].pitch + peak.shift, 1 + size * (count - 1 - i) - (i == 0) * (size - 2), scale) for i in range(count)]
-    while max(pitches) > 90:
-        pitches = [p - 12 if p > 90 else p for p in pitches]
+    top = 84 if score.base.get("seated") else 90
+    if max(pitches) > top:  # all of them, because the falling line is the point
+        pitches = [p - 12 for p in pitches]
     start = turn.falls * steps + steps - 3 * count
     falling = [Note(start + 3 * i, 3, p, 0.35 + 0.15 * i) for i, p in enumerate(pitches)]
     score.parts["lead"].setdefault(section.id, []).extend(falling)

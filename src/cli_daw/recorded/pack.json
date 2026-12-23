@@ -141,8 +141,8 @@
      "file": "Timpani.sfz",
      "name": "Timpani",
      "family": "Percussion",
-     "roles": [],
-     "tags": ["dark", "natural", "big", "drums"]
+     "roles": ["bass"],
+     "tags": ["dark", "natural", "big", "drums", "seat-only"]
     },
     {
      "file": "TromboneSus.sfz",

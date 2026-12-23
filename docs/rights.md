@@ -24,7 +24,7 @@ then, the FX route uses none of the u-he synths.
 
 | Source | What we know | Still open |
 |---|---|---|
-| BBC Symphony Orchestra Discover (Spitfire) | Free with an account, VST3. [Spitfire says](https://support.spitfireaudio.com/en/articles/11815239-are-spitfire-audio-sample-libraries-royalty-free-and-can-i-use-them-on-commercial-recordings) recordings made with its libraries are royalty free, also commercially | We have not read the license itself: rules on sound effects, and on music written by software |
+| BBC Symphony Orchestra Discover (Spitfire) | Free with an account, VST3. [Spitfire says](https://support.spitfireaudio.com/en/articles/11815239-are-spitfire-audio-sample-libraries-royalty-free-and-can-i-use-them-on-commercial-recordings) recordings made with its libraries are royalty free, also commercially | Its [license](https://www.spitfireaudio.com/en-us/pages/spitfire-audio-end-user-license-agreement), read 2026-12-22: your own original music, mixed with other sounds, is allowed, and no credit is asked for. Games are not named. Training AI on the sounds is forbidden; music written by software is not mentioned. It forbids sharing the instruments, any use outside a piece of music, so no sound effects, and use "in relation to" competing products that are sold. One person, two computers. **An extra that a user may install, never a default** |
 | LABS (Splice INSTRUMENT) | Original packs are free with an account. [The terms](https://splice.com/terms) allow commercial music, games and film | They forbid passing presets on alone as sound effects or samples, so it does not suit the FX route. The license lasts as long as the account |
 
 "Free to release" covers the sounds. Whether a melody resembles another work is a separate question, and the

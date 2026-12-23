@@ -1500,7 +1500,7 @@
      "type": "boolean"
     },
     "band": {
-     "enum": ["trio", "electric", "machines", "chamber", "drift", "layered"],
+     "enum": ["trio", "electric", "machines", "chamber", "drift", "orchestra", "layered"],
      "description": "Who plays the song. layered stacks recordings and synths on every part"
     },
     "purpose": {
@@ -1512,7 +1512,7 @@
      "description": "How the song is laid out. seamless repeats without a gap"
     },
     "chords": {
-     "enum": ["loop", "vamp", "pedal", "drone", "long", "blues", "descent"],
+     "enum": ["loop", "vamp", "pedal", "drone", "long", "blues", "descent", "romantic"],
      "description": "How the chords behave"
     },
     "key_change": {

@@ -122,6 +122,24 @@ def wheel_adds_vibrato(sound: Sound) -> bool:
     return bool(re.search(r"\b(MW|ModW|Mod ?Wheel)\s*[=-]\s*vibrato\b", note, re.I))
 
 
+def mono(sound: Sound) -> bool:
+    """Whether a synth sound plays one note at a time. Unless its maker is clear about it, it is treated as if it does."""
+    if "recorded" in sound:
+        return False
+    tags = set(sound["tags"])
+    if sound["synth"] != surge.PLUGIN_NAME:
+        return "poly" not in tags or "mono" in tags
+    try:
+        text = Path(sound["file"]).read_bytes().decode("latin-1")
+    except OSError:
+        return True
+    def setting(name: str) -> str:
+        found = re.search(rf'<{name} type="\d" value="(-?\d+)"', text)
+        return found[1] if found else "0"
+    scenes = ["ab"[setting("scene_active") == "1"]] if setting("scenemode") == "0" else ["a", "b"]
+    return any(setting(f"{s}_polymode") != "0" for s in scenes)
+
+
 WRITTEN = {"kick": 36, "snare": 60, "hat": 60, "perc": 60}  # the key the composer writes for each drum
 PITCH = {"bass": (38,), "lead": (74,), "keys": (69,), "pad": (53, 57, 60, 64), "texture": (57, 64)}
 _PPQ, _SECONDS = 1000, {"pad": 4.0, "texture": 4.0, "kick": 1.2, "snare": 1.2, "hat": 1.2, "perc": 1.2}
@@ -343,7 +361,8 @@ HELD = {"Zebralette3": "Its license file speaks of purchase and registration, so
 def usable(library: dict[str, Any], role: str) -> list[Sound]:
     """Sounds that passed their checks for a role, in a stable order."""
     return [{"id": digest[:12], "sha256": digest, **{k: v for k, v in s.items() if k != "measured"}, "m": s["measured"][role]}
-            for digest, s in sorted(library["sounds"].items()) if role in s["measured"] and role not in s["problems"]]
+            for digest, s in sorted(library["sounds"].items())
+            if role in s["measured"] and role not in s["problems"] and "seat-only" not in s["tags"]]
 
 
 def tags_of(sound: Sound) -> set[str]:

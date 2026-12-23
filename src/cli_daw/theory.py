@@ -1,8 +1,7 @@
-"""Scales, chords and voice leading. Pitches are MIDI numbers, and 60 is C4."""
+"""Scales and chords. Pitches are MIDI numbers, and 60 is C4."""
 
 from __future__ import annotations
 
-import itertools
 import re
 from dataclasses import dataclass
 
@@ -14,7 +13,7 @@ FLATS = ("C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B")
 SCALES = {"major": (0, 2, 4, 5, 7, 9, 11), "minor": (0, 2, 3, 5, 7, 8, 10), "dorian": (0, 2, 3, 5, 7, 9, 10),
           "phrygian": (0, 1, 3, 5, 7, 8, 10), "lydian": (0, 2, 4, 6, 7, 9, 11), "mixolydian": (0, 2, 4, 5, 7, 9, 10)}
 # Intervals above the root, most characteristic first after the root.
-QUALITIES = {"": (0, 4, 7), "m": (0, 3, 7), "5": (0, 7), "dim": (0, 3, 6), "sus2": (0, 2, 7), "sus4": (0, 5, 7),
+QUALITIES = {"": (0, 4, 7), "m": (0, 3, 7), "5": (0, 7), "dim": (0, 3, 6), "dim7": (0, 3, 9, 6), "sus2": (0, 2, 7), "sus4": (0, 5, 7),
              "6": (0, 4, 9, 7), "m6": (0, 3, 9, 7), "69": (0, 4, 9, 14, 7), "add9": (0, 4, 14, 7), "madd9": (0, 3, 14, 7),
              "7": (0, 4, 10, 7), "maj7": (0, 4, 11, 7), "m7": (0, 3, 10, 7), "m7b5": (0, 3, 10, 6),
              "7sus4": (0, 5, 10, 7), "9sus4": (0, 5, 10, 14, 7), "9": (0, 4, 10, 14, 7), "maj9": (0, 4, 11, 14, 7),
@@ -82,7 +81,8 @@ def chord_at(key: Key, steps: int, quality: str, bass: int | None = None) -> Cho
         low = chord_at(key, bass, "")
         return Chord(root, quality, f"{chord_at(key, steps, quality).name}/{low.name}", low.root)
     flat = "b" in key.name.split()[0] or key.name.split()[0] in ("F", "C", "D", "G") and key.dark
-    return Chord(root, quality, (FLATS if flat or steps in (1, 3, 8, 10) else SHARPS)[root] + quality)
+    flat = (flat or key.name == "F major" or steps in (1, 3, 8, 10)) and not (steps == 11 and key.dark)  # a leading note is sharp
+    return Chord(root, quality, (FLATS if flat else SHARPS)[root] + quality)
 
 
 def chord_scale(chord: Chord, key: Key) -> tuple[int, ...]:
@@ -96,38 +96,6 @@ def chord_scale(chord: Chord, key: Key) -> tuple[int, ...]:
             else:
                 scale.append(tone)
     return tuple(sorted(set(scale)))
-
-
-def voicing(chord: Chord, before: list[int] | None, low: int, high: int, voices: int, root_in_bass: bool = True) -> list[int]:
-    """Notes for a chord that move as little as possible from the chord before.
-
-    With a bass playing the root, the root is the first note to leave out. Close intervals stay
-    out of the low register, where they sound muddy.
-    """
-    tones = list(chord.tones)
-    if root_in_bass and len(tones) > voices:
-        tones = tones[1:]
-    tones = tones[:voices]
-    best: tuple[float, list[int]] | None = None
-    places = [[p for p in range(low, high + 1) if p % 12 == t] for t in tones]
-    for combo in itertools.product(*places):
-        notes = sorted(combo)
-        gaps = [b - a for a, b in zip(notes, notes[1:])]
-        if any(g < 3 and a < 57 or g < 2 for a, g in zip(notes, gaps)) or max(gaps, default=0) > 12:
-            continue
-        cost = 0.12 * abs(sum(notes) / len(notes) - (low + high) / 2) + 0.05 * (notes[-1] - notes[0])
-        cost += 1.5 * sum(g == 1 for g in gaps)
-        if before:
-            # Total movement both ways, so that voices neither jump nor pile up.
-            cost += sum(min(abs(n - o) for o in before) for n in notes)
-            cost += 2 * sum(max(0, min(abs(n - o) for o in before) - 5) for n in notes)  # no voice leaps
-            cost += 0.6 * sum(min(abs(n - o) for n in notes) for o in before)
-            cost += 0.7 * max(0, abs(notes[-1] - before[-1]) - 2)
-        if best is None or cost < best[0]:
-            best = cost, notes
-    if best is None:
-        raise DawError("invalid_music", f"{chord.name} does not fit between the notes {low} and {high}.")
-    return best[1]
 
 
 def nearest(pitch: float, classes: tuple[int, ...], low: int = 0, high: int = 127) -> int:

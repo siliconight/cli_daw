@@ -97,7 +97,7 @@ def test_the_seed_and_the_wishes_choose_the_lineup():
     assert bands(sounds={"recorded": "none"}) == {"machines"} and bands("ambient", sounds={"recorded": "none"}) == {"layered"}
     assert bands(sounds={"recorded": "all"}) == {"trio"} and bands(sounds={"keys": "Rhodes"}) == {"trio", "electric"}
     with pytest.raises(compose.DawError):
-        complete({"template": "ambient", "band": "orchestra"})
+        complete({"template": "ambient", "band": "brass-band"})
 
 
 def test_a_snare_needs_its_wires():

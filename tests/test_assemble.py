@@ -25,7 +25,7 @@ def make_library(count=6):
         for i in range(count):
             bands = [b - i * (k - 2) for k, b in enumerate(shapes.get(role, (-20, -8, -3, -10, -18)))]
             library["sounds"][f"{r:02}{i:02}" + "0" * 60] = {
-                "synth": f"Synth {i % 3}", "name": f"{role} {i}", "roles": [role], "tags": ["soft"] if i % 2 else ["aggressive"],
+                "synth": f"Synth {i % 3}", "name": f"{role} {i}", "roles": [role], "tags": ["soft" if i % 2 else "aggressive", "poly"],
                 "file": f"{role}{i}.h2p", "license": "test", "problems": {},
                 "measured": {role: measured(bands, attack_ms=10 + 60 * i)}}
     return library

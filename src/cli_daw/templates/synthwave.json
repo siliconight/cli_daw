@@ -31,7 +31,7 @@
  "feel": "straight",
  "bands": {"machines": 1},
  "shapes": {"journey": 2, "verse-chorus": 4, "build": 2, "aaba": 1.5},
- "chord_styles": {"loop": 3, "vamp": 1, "pedal": 2, "long": 2.5, "descent": 2},
+ "chord_styles": {"loop": 3, "vamp": 1, "pedal": 2, "long": 2.5, "descent": 2, "romantic": 0.7},
  "bars_per_chord": 2,
  "groove": "four",
  "grooves": {"four": 3, "backbeat": 3, "two-step": 2},

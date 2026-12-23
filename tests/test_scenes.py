@@ -54,7 +54,10 @@ def test_a_kind_of_story_colors_what_happens():
 def test_old_worlds_and_orchestras_are_played_by_people():
     for words in ("an orchestral battle", "a dragon fight", "a medieval village"):
         cue = scenes.read(words)[0][0]
-        assert cue["sounds"]["recorded"] == "all" and cue["band"] in ("layered", "chamber"), words
+        assert cue["band"] == ("layered" if "village" in words else "orchestra"), words
+        assert cue["band"] == "orchestra" or cue["sounds"]["recorded"] == "all", words
+    everything = scenes.read("an orchestral battle and calm music for the tavern")[0]
+    assert [c["band"] for c in everything] == ["orchestra", "orchestra"]
 
 
 def test_other_words_give_another_theme():

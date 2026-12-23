@@ -27,9 +27,11 @@ SHAPES = {"seamless": "(?:seamless|game|looping|looped|endless)(?: loops?)?|loop
           "build": "slow build|builds?(?:[ -]?up)?(?: slowly)?|crescendo|trailer", "through": "through[ -]composed|straight through"}
 CHORDS = {"loop": "(?:four|4)[ -]chords?(?: loops?)?", "vamp": "(?:two|2)[ -]chords?(?: vamp)?|vamp", "drone": "(?:one|1|single)[ -]chord",
           "pedal": "pedal (?:point|note|tone|bass)|held bass(?: note)?", "long": "(?:long|eight[ -]chord|8[ -]chord) (?:chord )?progression",
-          "blues": "(?:(?:12|twelve)[ -]bar )?blue(?:s|sy)", "descent": "(?:descending|falling|walking down) bass(?: ?line)?|lament"}
+          "blues": "(?:(?:12|twelve)[ -]bar )?blue(?:s|sy)", "descent": "(?:descending|falling|walking down) bass(?: ?line)?|lament",
+          "romantic": "romantic(?: harmony| chords?)?|(?:rich|chromatic|classical) (?:harmony|chords?)"}
 BANDS = {"trio": "(?:(?:jazz|piano|live|acoustic) )?trio|live band", "machines": "drum machines?",
-         "chamber": "piano and strings|chamber"}
+         "chamber": "piano and strings|chamber",
+         "orchestra": "(?:full |whole |symphony |symphonic )?orchestra(?:l)?|symphon(?:ic|y)|philharmonic"}
 PURPOSES = {"background": "background|underscore|under(?:neath)? (?:a |the )?(?:dialog(?:ue)?|scene|voice|speech)|(?:for |while )?(?:studying|working|reading)|menu",
             "dance": "danc(?:e|ing|eable)|club|party", "listen": "(?:for )?(?:close|focused) listening"}
 PIANOS = {"Rhodes": "rhodes", "electric-piano": "electric pianos?|e-?pianos?|wurl(?:y|ie|i|itzer)s?|pianet", "earthy-piano": "(?:(?:earthy|warm|felt|real|upright|acoustic) )?pianos?"}
