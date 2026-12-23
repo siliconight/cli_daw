@@ -225,7 +225,19 @@ Romantic music is the first model, because its aims match the owner's: feeling, 
 - A wide range from very soft to very loud, and the full range of the piano.
 - Orchestra in blocks, like changing the stops of an organ.
 
-The overview says little about voice leading, cadences, rubato or how swells are made. Those need theory sources of their own.
+Those are traits the overview names. The table is our own: general theory turned into something to try and judge by ear, with no
+promise about what a listener feels.
+
+| Purpose | What changes | How it unfolds | State |
+| --- | --- | --- | --- |
+| Longing | A note is held into a chord it does not belong to | It gives way by step, later than expected | The melody leans at phrase ends. Not yet in inner voices |
+| Swell | Pitch, loudness and texture rise together | The theme returns higher with strings; the fullest sound waits for the peak | Level, highs and width open together. The theme does not climb with them yet |
+| Intimacy | One exposed instrument, few notes, rests | Before and after the big moments | The first telling stands alone |
+| Restlessness | The expected ending is redirected | The phrase goes on into another harmony | Missing |
+| Transformation | A known theme gets other chords, rhythm, register or players | After it has been heard whole, when the story turns | Other chords: done. Rhythm, register and players: missing |
+| Phrasing | Timing, touch and loudness follow the direction of the phrase | It eases into the arrival and relaxes after it, with the pulse intact | Loudness and touch: done. Timing: missing |
+
+The missing ones come first. Voice leading still needs a theory source of its own.
 
 Techniques are learned as traits. No piece is copied. Each step is checked on synth lineups and recorded ones.
 
