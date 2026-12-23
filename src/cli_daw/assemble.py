@@ -475,6 +475,10 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
             if (send := sends.get(bus["id"].removesuffix("-bus"))) is not None:
                 bus["sends"] = [{"bus": "space", "level_db": send}]
         buses.append({"id": "space", "name": "Shared reverb", "output": "master", "gain_db": 0, "inserts": space})
+    if "plate" in base and (glue := optional(lambda: production.plate(project), NO_STRIP)):
+        for bus in buses:
+            bus["sends"] = [*bus.get("sends", []), {"bus": "plate", "level_db": 0}]
+        buses.append({"id": "plate", "name": "Plate for the whole mix", "output": "master", "gain_db": base["plate"], "inserts": glue})
     song["buses"] = [*buses, master]
 
     form = arrangement(score, tracks, singing, shifts, struck, dry, seated, single)
@@ -483,12 +487,16 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
     _movement(song, score)
     master = song["buses"][-1]
     tape = {"input": 0.55, "flutter": base.get("tape", 0), "soften": 0.55}
+    rumble, below = production.cut_below(production.RUMBLE)
     master["inserts"] = optional(lambda: [
+        {"id": "rumble", **edit.airwindows_spec(project, rumble, below)},
         *([{"id": "tape", **edit.airwindows_spec(project, "ToTape6", tape)}] if base.get("tape") else []),
-        {"id": "glue", **edit.airwindows_spec(project, "ButterComp2", {"compress": 0.25})},
+        {"id": "glue", **edit.airwindows_spec(project, *production.glue(base["master"]["loudness"]))},
         {"id": "limiter", **edit.airwindows_spec(project, "ADClip8", {"boost": 0.2})}],
         NO_STRIP)
-    master["gain_db"] = -1 if master["inserts"] else -6
+    # Layered synths rise further between the samples than recordings do. Both must stay under -1 dBTP.
+    layered = spec.get("band", players.LAYERED) in (players.LAYERED, "machines")
+    master["gain_db"] = (-1.7 if layered else -1) if master["inserts"] else -6
     song["tail"] = {"policy": "loop"} if score.seamless else {"policy": "append", "seconds": 6}
     song["composition"] = {"schema_version": 1, "spec": spec, "plan": {**plan_of(score, chosen), "ahead_ms": ahead}, "originality": report}
     warnings += [f"This may sound programmed: {fault}." for fault in players.stiffness(score, played)]
@@ -500,6 +508,7 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
         if not score.seamless:
             say("Opening the song up.")
             _open_up(project, song, score)
+        _soften(project, song)
     project.commit(song, f"Compose {spec['title']}")
     originality.remember(song["project_id"], song["name"], lead_melodies(song))
     return project, {"warnings": warnings, "originality": report}
@@ -731,17 +740,26 @@ def _balance(project: Project, song: Song, score: compose.Score) -> None:
                 {"tick": clock.tick(s.start + 1), "value": change if s in answers else 0.0, "step": True} for s in score.sections]
     if mix is None:
         return
-    master, trim, lift = song["buses"][-1], goal["loudness"] - 1.5 - meter.loudness(mix), [0.0, 0.0]
+    if "plate" in faders:
+        short = excerpt(fullest, set(fullest.enters) & set(score.parts))
+        short["buses"][-1]["gain_db"] = -24
+        heard = _listen(project, short, stems=True)
+        wet = meter.loudness(heard.pop("plate"))
+        if wet > -60:
+            change = score.base["plate"] + meter.loudness(np.sum(list(heard.values()), axis=0)) - wet
+            faders["plate"]["gain_db"] = round(max(-40.0, min(12.0, faders["plate"]["gain_db"] + change)), 1)
+    master, trim, lift = song["buses"][-1], goal["loudness"] - 1.5 - meter.loudness(mix), [0.0, 0.0, 0.0]
     if chain := master.get("inserts"):
-        chain.insert(0, {})
+        chain.insert(-1, {})  # after the compressor, so that it hears the mix and not the EQ
     spread = meter.bands(mix)
     # Each step hears the whole chain, because the compressor and limiter change the result.
     for step in range(4):
         if chain:
             # Dull sounds leave a dull mix, so the highs are lifted as far as this mix needs.
-            lift = [max(-3.0, min(8.0, lift[n] + goal[k] - spread[n + 3])) for n, k in enumerate(("highs", "air"))]
-            tone, settings = production.eq((200, 0), (3500, lift[0]), (9000, lift[1]))
-            chain[0] = {"id": "tone", **edit.airwindows_spec(project, tone, settings)}
+            wanted = [goal.get("low", spread[0]) - spread[0], goal["highs"] - spread[3], goal["air"] - spread[4]]
+            lift = [max(-m, min(m, was + more)) for was, more, m in zip(lift, wanted, (1.5, production.MASTER_MOST, production.MASTER_MOST))]
+            tone, settings = production.master_tone(*lift)
+            chain[-2] = {"id": "tone", **edit.airwindows_spec(project, tone, settings)}
         master["trim_db"] = round(max(-18.0, min(18.0, trim)), 1)
         if step == 3:
             break
@@ -812,6 +830,26 @@ def _open_up(project: Project, song: Song, score: compose.Score) -> None:
     width = {"id": "aperture", **edit.airwindows_spec(project, "Wider", {"width": 0.5})}
     width["automation"] = [{"id": WIDER, "points": line([0.53 - 0.3 * (1 - w) for w in open_])}]
     master["inserts"].insert(1, width)
+
+
+def _soften(project: Project, song: Song) -> None:
+    """A dynamic EQ that knows what is coming: the finished mix is heard first, and only moments that would hurt are turned down."""
+    master = song["buses"][-1]
+    if not any(i["id"] == "tone" for i in master.get("inserts", [])):
+        return
+    whole = copy.deepcopy(song)
+    whole.pop("composition", None)
+    step = song["timebase"]["ppq"] // 2
+    second = song["tempo_map"][0]["bpm"] / 60 * song["timebase"]["ppq"]
+    cuts = production.harsh_cuts(_listen(project, whole, stems=False)["master"], round(step / second * song["sample_rate"]))
+    cuts = cuts[:song["length_ticks"] // step]
+    if not cuts.any():
+        return
+    points = [{"tick": i * step + step // 2, "value": round(production.eq_gain(-c), 4)} for i, c in enumerate(cuts)]
+    points = [p for i, p in enumerate(points) if i in (0, len(points) - 1) or len({q["value"] for q in points[i - 1:i + 2]}) > 1]
+    effect, settings = production.eq((200, 0), (production.HARSH, 0), (9000, 0))
+    master["inserts"].insert(-1, {"id": "harshness", **edit.airwindows_spec(project, effect, settings),
+                                  "automation": [{"id": HIGH, "points": points}]})
 
 
 def _darker(control: float, db: float) -> float:

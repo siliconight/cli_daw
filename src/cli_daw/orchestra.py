@@ -38,7 +38,7 @@ BAND: dict[str, Any] = {
                "timpani": -23, "kick": -22, "snare": -28, "hat": -40, "perc": -40},
     "sends": {"pad": -8, "lead": -8, "keys": -8, "bass": -15, "texture": -6, "counter": -7, "winds": -6, "horns": -5, "timpani": -7,
               "kick": -9, "snare": -6},
-    "reverb": {"level": -24, "decay": 0.55}, "master": {"loudness": -14, "highs": -17, "air": -25}}
+    "reverb": {"level": -24, "decay": 0.55}, "plate": -14, "master": {"loudness": -14, "low": -4.5, "highs": -17, "air": -25}}
 
 
 def fights(score: Score) -> bool:

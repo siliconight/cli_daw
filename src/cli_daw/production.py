@@ -11,6 +11,8 @@ import math
 import random
 from typing import Any
 
+import numpy as np
+
 from . import edit
 from .errors import DawError
 from .project import Project
@@ -60,6 +62,40 @@ def eq(low: tuple[float, float], high: tuple[float, float], treble: tuple[float,
     return "Parametric", {"low-freq": _cube(low[0], 20, 2200), "low": _gain(low[1]),
                           "high-freq": _cube(high[0], 600, 6400), "high": _gain(high[1]),
                           "treble-freq": _cube(treble[0], 1500, 14500), "treble": _gain(treble[1])}
+
+
+MASTER_MOST = 3.0  # dB. A master that needs more has a problem in one of its parts
+RUMBLE = 25  # Hz, below what music needs and speakers can play
+HARSH = 2900  # Hz, where ears are most easily hurt
+
+
+def master_tone(low: float, high: float, air: float) -> tuple[str, dict[str, float]]:
+    """Wide, gentle moves on the finished mix: weight at 80 Hz, presence at 3.5 kHz, air at 11 kHz."""
+    low, high, air = (max(-MASTER_MOST, min(MASTER_MOST, v)) for v in (low, high, air))
+    return eq((80, low), (3500, high), (11000, air))
+
+
+def glue(loudness: float) -> tuple[str, dict[str, float]]:
+    """A bus compressor, 2:1. Its 20 ms let the attacks through. The threshold follows the loudness this master aims for.
+
+    Measured on the fullest section of an orchestral battle: 1.1 dB less in the loudest moments, 1.5 dB at most.
+    """
+    return "Logical4", {"threshold": round((loudness + 8 + 20) / 40, 4), "ratio": round((1 / 15) ** 0.5, 4),
+                        "speed": round((19 / 99) ** 0.5, 4), "makeup": 0.55}
+
+
+def harsh_cuts(audio: np.ndarray, frame: int) -> np.ndarray:
+    """How far to turn 2 to 4 kHz down in each frame, in dB: only where it jumps out of what this song usually has there."""
+    size = 1 << len(audio).bit_length()
+    spectrum, freq = np.fft.rfft(audio, size, axis=0), np.fft.rfftfreq(size, 1 / 48000)
+    spectrum[(freq < 2000) | (freq >= 4000)] = 0
+    count = len(audio) // frame
+    if not count:
+        return np.zeros(0)
+    band = np.fft.irfft(spectrum, size, axis=0)[:count * frame]
+    level = 10 * np.log10((band.reshape(count, -1) ** 2).mean(1) + 1e-12)
+    usual = np.percentile(level[level > level.max() - 25], 75)
+    return np.clip((level - usual - 3) * 0.6, 0, MASTER_MOST)
 
 
 # Each preamp setting expects about -18 LUFS going in; quieter material stays cleaner.
@@ -120,6 +156,17 @@ def room(project: Project) -> list[dict[str, Any]]:
     effect, settings = cut_below(REVERB_CUT / 1.6)
     return [{"id": "room", **edit.airwindows_spec(project, "kWoodRoom", {"length": 0.35, "mix": 1.0})},
             {"id": "room-low-cut", **edit.airwindows_spec(project, effect, settings)}]
+
+
+def plate(project: Project) -> list[dict[str, Any]]:
+    """A plate for the whole mix, for a return that every bus feeds alike. That puts all players in the same place.
+
+    Of the six plates we can use, this one dies away most evenly: 1.2 to 1.5 seconds from 250 Hz to 4 kHz. Its own low cut
+    is too gentle, so another one comes first. It waits 20 ms, and then needs 8 ms more to begin.
+    """
+    effect, settings = cut_below(REVERB_CUT)
+    return [{"id": "plate-low-cut", **edit.airwindows_spec(project, effect, settings)},
+            {"id": "plate-reverb", **edit.airwindows_spec(project, "kPlateB", {"decay": 0.15, "predelay": 0.2, "mix": 1.0})}]
 
 
 def role_inserts(project: Project, target: str, role: str) -> list[dict[str, Any]]:

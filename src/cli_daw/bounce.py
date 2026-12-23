@@ -15,7 +15,7 @@ from typing import Any
 import mido
 import numpy as np
 
-from . import __version__, engine, midi, recorded, sfizz
+from . import __version__, engine, meter, midi, recorded, sfizz
 from .catalog import Catalog
 from .errors import IO, DawError
 from .files import app_home, promote, sha256
@@ -341,6 +341,15 @@ def run(project: Project, *, stems: bool = False, mix: bool = False, with_midi: 
         if not span and not lead and (master["end_peak_dbfs"] or -200) > -60:
             warnings.append("The sound is cut off at the end. End the notes earlier, fade the master, "
                             "or add a tail with 'daw set --tail SECONDS'.")
+        listening = None
+        if song.get("composition") and not span and not master["silent"]:
+            finished = decode((staged / master["file"]).read_bytes()).samples
+            listening = {"true_peak_dbtp": meter.true_peak(finished), **meter.translation(finished)}
+            warnings += [text for bad, text in (
+                (listening["true_peak_dbtp"] > -1, "The master rises above -1 dBTP between its samples. Some players will distort it."),
+                (listening["whisper_loss"] > 2, "Turned down low, this loses much of itself: too much of it is bass."),
+                (listening["loud_sub"] > -8, "Turned up loud, the bass takes over."),
+                (listening["loud_edge"] > -2, "Turned up loud, the highs are sharp.")) if bad]
         for node_id, node in report["nodes"].items():
             if node["unmapped_controllers"]:
                 numbers = ", ".join(map(str, node["unmapped_controllers"]))
@@ -355,7 +364,7 @@ def run(project: Project, *, stems: bool = False, mix: bool = False, with_midi: 
             "schema_version": 1, "kind": "preview" if span else "bounce", "project_id": song["project_id"],
             "name": song["name"], "revision": project.head["revision"], "snapshot": project.head["snapshot"],
             "seed": song.get("seed", 0), "sample_rate": rate, "channels": 2, "start_frame": start, "frames": frames,
-            "seconds": frames / rate, "tail": tail, "files": files, "stem_residual_dbfs": residual,
+            "seconds": frames / rate, "tail": tail, "files": files, "stem_residual_dbfs": residual, "listening": listening,
             "tracks_left_out": omitted, "nodes": report["nodes"],
             "plugins": [{k: p[k] for k in ("name", "vendor", "version", "class_id", "fingerprint")} for p in plugins],
             "sources": provenance(song), "engine_version": __version__, "os": platform.platform(),

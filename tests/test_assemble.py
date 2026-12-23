@@ -6,7 +6,7 @@ import json
 import numpy as np
 import pytest
 
-from cli_daw import assemble, bounce, brief, compose, edit, sounds
+from cli_daw import assemble, bounce, brief, compose, edit, production, sounds
 from cli_daw.errors import DawError
 from cli_daw.project import Project
 
@@ -137,6 +137,27 @@ def test_building_twice_gives_the_same_song(studio, tmp_path):
         song.pop("project_id")
         song["composition"].pop("originality")  # the second one knows about the first
     assert songs[0] == songs[1]
+
+
+def test_the_whole_orchestra_plays_through_one_plate(song, studio, tmp_path, monkeypatch):
+    from cli_daw import meter
+    monkeypatch.setattr(production, "plate", lambda project: [{"id": "plate-reverb", "plugin": song.plugin("DawFixtureGain")}])
+    project, _ = assemble.build(tmp_path / "song", {**WISHES, "band": "orchestra"})
+    buses = {b["id"]: b for b in project.song["buses"]}
+    plate, master = buses.pop("plate"), buses.pop("master")
+    assert plate["output"] == "master" and "sends" not in plate and master["id"] == project.song["buses"][-1]["id"]
+    for bus in buses.values():  # everybody alike, so it is one room and not a place for each part
+        assert [s["level_db"] for s in bus["sends"] if s["bus"] == "plate"] == [0], bus["id"]
+    score = compose.write(project.song["composition"]["spec"])
+    peak = max(score.sections, key=lambda s: s.energy)
+    heard = assemble._listen(project, assemble._excerpt(project.song, peak, peak.bars), stems=True)
+    wet = meter.loudness(heard.pop("plate"))
+    assert wet - meter.loudness(sum(heard.values())) == pytest.approx(score.base["plate"], abs=1.5)
+
+
+def test_other_bands_get_no_plate(studio, tmp_path, monkeypatch):
+    monkeypatch.setattr(production, "plate", lambda project: pytest.fail("only an orchestra has one"))
+    assemble.build(tmp_path / "song", dict(WISHES), balance=False)
 
 
 def test_balancing_reaches_the_target_levels(studio, tmp_path):

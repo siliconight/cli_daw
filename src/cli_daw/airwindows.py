@@ -18,6 +18,8 @@ SLOTS = 10
 # Every control runs from 0 to 1. The values here apply when a setting is left out.
 EFFECTS: dict[str, dict[str, float]] = {
     "ButterComp2": {"compress": 0.3, "output": 0.5, "mix": 1.0},
+    # A bus compressor. Threshold runs from -20 to 20 dB, ratio is 1 + 15 times its square, speed 1 to 100 ms (squared).
+    "Logical4": {"threshold": 0.5, "ratio": 0.2, "speed": 0.19202, "makeup": 0.5, "mix": 1.0},
     "VariMu": {"intensity": 0.2, "speed": 0.3, "output": 1.0, "mix": 1.0},
     "Tube2": {"input": 0.5, "tube": 0.3},
     "Mackity": {"input": 0.1, "output": 1.0},
@@ -34,6 +36,10 @@ EFFECTS: dict[str, dict[str, float]] = {
     "Wider": {"width": 0.5, "center": 0.5, "mix": 1.0},  # 0.5 leaves the width alone
     "Tremolo": {"speed": 0.5, "depth": 1.0},  # speed 0.735 is about 5.5 Hz
     "kWoodRoom": {"length": 0.5, "derez": 0.5, "filter": 0.25, "early": 0.5, "position": 0.75, "mix": 0.5},
+    # Plates keep the dry sound whole up to mix 0.5 and only add to it. Predelay is squared, up to half a second.
+    **{f"kPlate{n}": {"input": 1.0, "decay": 0.5, "lowcut": 1.0, "predelay": 0.0, "mix": 0.25} for n in "ABCD"},
+    # The newer plates have no low cut. A lower derez is darker and larger.
+    **{f"kPlate{n}": {"input": 1.0, "decay": 0.5, "derez": 1.0, "predelay": 0.0, "mix": 0.25} for n in ("140", "240")},
     "ToTape6": {"input": 0.5, "soften": 0.5, "head": 0.5, "flutter": 0.5, "output": 0.5, "mix": 1.0},  # 0.5 is 0 dB
     "Pockey": {"rate": 0.0, "bits": 0.0, "mix": 1.0},  # an old sampler: higher is rougher
     "ADClip8": {"boost": 0.0, "ceiling": 0.883, "mode": 0.0},  # boost covers 0 to 18 dB

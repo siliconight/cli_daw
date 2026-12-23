@@ -287,6 +287,33 @@ decides it yourself.
 All parts share one reverb, and it stays out of the way of the dry sound. Its wet signal has the lows
 cut below 280 Hz. A predelay of a 1/64 note, 20 to 60 ms, lets each attack be heard first.
 
+An `orchestra` also shares one plate. The whole mix goes through it, the reverb included, and every part goes in at the same
+level. The reverb gives each section its own depth; the plate puts them all in one place. It sits 14 dB under the mix, starts
+after 28 ms, dies away in about 1.3 seconds, and has the same low cut, so basses and drums stay firm. The tape, compressor and limiter on
+the master then hear the players and the room together. To change the amount: `daw bus set PROJECT plate --gain -6`.
+
+The plate is Airwindows kPlateB. Of the six plates in that package it dies away most evenly from low to high notes.
+
+## The master
+
+Every composed song ends in the same chain. It is gentle on purpose: if a master needs more than 3 dB somewhere, one of the parts is wrong.
+
+| Step | What it does |
+|---|---|
+| Low cut at 25 Hz | Removes what nobody hears, but what takes up headroom |
+| Tape | A little warmth |
+| Compressor, 2:1, 20 ms | Holds the mix together. About 1 dB in loud moments of an orchestral battle, and attacks pass through |
+| Broad EQ | Weight at 80 Hz, presence at 3.5 kHz, air at 11 kHz. It is set by measuring the mix, never more than 3 dB |
+| Dynamic EQ around 2.9 kHz | Turns 2 to 4 kHz down by up to 3 dB, only in moments that jump out. It hears the song in advance |
+| Clipper | Catches the last peaks. The result stays under -1 dBTP |
+
+Quiet sections are also darker and narrower on purpose, so that the song can open up. That is part of the arrangement and not limited to 3 dB.
+
+**Quiet and loud playback.** Ears hear less bass and treble at low volume. These curves (ISO 226) are never used as an EQ, because they
+change with the volume. Instead, `daw bounce` checks the finished master as heard at a very low and at a high volume. It warns when the
+music disappears without its bass, when the bass takes over, when the highs get sharp, or when the true peak is above -1 dBTP. The
+numbers are in the manifest under `listening`. Whether it sounds good is still for ears to decide.
+
 ## Originality
 
 Every melody is compared, in any key and at any speed, with a short list of public domain tunes

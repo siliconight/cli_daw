@@ -17,6 +17,11 @@ def test_state_names_the_effect_and_its_settings():
     assert [float(root.get(f"awp_{i}")) for i in range(3)] == [0.5, 0.7, 0.0]
 
 
+def test_the_plates_are_known():
+    for name in ("kPlateA", "kPlateB", "kPlateC", "kPlateD", "kPlate140", "kPlate240"):
+        assert airwindows.settings_of(airwindows.effect_state(name, {"predelay": 0.2, "mix": 1.0}))[3:5] == [0.2, 1.0]
+
+
 @pytest.mark.parametrize("text", ["Nope", "Tube2:warmth=0.5", "Tube2:tube=2", "Tube2:tube=nan", "Tube2:tube=x", "Tube2:tube"])
 def test_unknown_names_and_values_are_refused(text):
     with pytest.raises(DawError):

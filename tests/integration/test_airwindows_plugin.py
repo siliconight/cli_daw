@@ -21,6 +21,7 @@ def test_every_listed_effect_loads_by_name(daw, approve, midi_file, tmp_path):
     assert code == 0 and out["result"]["confined"]
     song = tmp_path / "song"
     daw("init", song, "--bars", 1)
+    daw("set", song, "--tail", 5)  # some of them are reverbs
     daw("bus", "set", song, "master", "--gain", -30)
     notes = midi_file(note(0, 1920))
     moved = {"Baxandall2": "bass=0.75", "Parametric": "high=0.8", "ADClip8": "boost=0.5",
