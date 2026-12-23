@@ -199,6 +199,9 @@ to challenge or strengthen the idea. The composer now checks the bare tune befor
 Measuring finished songs also found faults that the notes alone did not show: one song began with eight silent seconds,
 intros were 17 dB under what followed, and builds hardly grew. All three are fixed in the tool.
 
+**Verdict, 2026-12-22:** the owner heard the battle theme with only a piano and a backbeat, and said it works. This is the first
+theme from the new writing to be judged. The full battle and spy pieces are not judged yet.
+
 **Goal for the end user:** one plain sentence in, a fitting soundtrack out. `daw soundtrack` is the first version. It knows a list
 of scenes; the Phase 5 planner should understand free text.
 
