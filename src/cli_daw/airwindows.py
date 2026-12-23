@@ -7,6 +7,7 @@ controls were checked against its source, are accepted.
 
 from __future__ import annotations
 
+import re
 import struct
 
 from .errors import DawError
@@ -58,3 +59,8 @@ def effect_state(name: str, settings: dict[str, float] | None = None) -> bytes:
     xml = (f'<?xml version="1.0" encoding="UTF-8"?> <awconsolidated streamingVersion="8524" '
            f'currentProcessorName="{name}" {controls} inlev="{UNITY}" outlev="{UNITY}" monoBehaviour="0"/>').encode()
     return struct.pack("<II", 0x21324356, len(xml)) + xml + b"\0"
+
+
+def settings_of(state: bytes) -> list[float]:
+    """The control values inside a state this module made."""
+    return [float(v) for _, v in sorted((int(i), v) for i, v in re.findall(r'awp_(\d+)="([\d.]+)"', state[8:-1].decode()))]

@@ -8,7 +8,7 @@ import math
 from pathlib import Path
 from typing import Any
 
-from . import assemble, bounce, brief, compose, edit, intent, listen, originality, players, production, pulse, recorded, sfizz, sounds
+from . import assemble, bounce, brief, compose, edit, intent, listen, originality, players, production, pulse, recorded, scenes, sfizz, sounds
 from .catalog import Catalog
 from .errors import DawError
 from .project import Project, edited_outside, read_json
@@ -311,6 +311,33 @@ def cmd_compose(args: argparse.Namespace) -> Any:
             "not_used": ignored, **result}, lines + [f"Created {project.root}. Hear it: daw bounce \"{project.root}\""]
 
 
+def cmd_soundtrack(args: argparse.Namespace) -> Any:
+    cues, ignored = scenes.read(args.words)
+    if not cues:
+        raise DawError("scene_unknown", "No scene was recognized in those words.",
+                       f"Name what happens, such as: {', '.join(sorted(scenes.SCENES))}. For a single song, use 'daw compose'.")
+    names, pieces, lines = [c["scene"] for c in cues], scenes.one_world(cues, args.seed, args.minutes), []
+    folder, made = Path(args.folder), []
+    if not args.plan:
+        folder.mkdir(parents=True, exist_ok=True)
+    for name, wishes in zip(names, pieces):
+        wishes = {**wishes, "title": name.capitalize()}
+        lines.append(f"{name.capitalize()}:")
+        if args.plan:
+            score, _ = assemble.original_score(compose.complete(wishes))
+            plan, spec = assemble.plan_of(score, {}), score.spec
+        else:
+            wishes["sounds"] = {**wishes.get("sounds", {}), "exclude": sorted(brief.recent_sounds())}
+            project, result = assemble.build(folder / name, wishes, say=lambda text: None if args.json else print(text, flush=True))
+            spec, plan = project.song["composition"]["spec"], project.song["composition"]["plan"]
+            brief.remember_sounds([s["id"] for part in plan["sounds"].values() for s in part])
+            lines += [f"Warning: {w}" for w in result["warnings"]]
+        made.append({"scene": name, "spec": spec, "plan": plan, **({} if args.plan else {"project": str(folder / name)})})
+        lines += show_plan(spec, plan)
+    lines += [f"Not used: {w}." for w in ignored] + (["Nothing was saved."] if args.plan else [f"Hear one: daw bounce \"{folder / names[0]}\""])
+    return {"pieces": made, "not_used": ignored}, lines
+
+
 def show_plan(spec: dict[str, Any], plan: dict[str, Any]) -> list[str]:
     seconds = plan["bars"] * 240 / spec["bpm"] * int(spec["meter"].split("/")[0]) / int(spec["meter"].split("/")[1])
     return [f"{spec.get('title', 'Untitled')}: {spec['template']}, {spec['key']}, {spec['meter']}, {spec['bpm']:g} BPM, "
@@ -603,6 +630,13 @@ def add_commands(commands: Any, common: argparse.ArgumentParser) -> None:
     p.add_argument("--curve-down", type=number, default=0, help="bend the fall: -1 early, 0 straight, 1 late")
     p.add_argument("--mix", type=number, default=1, help="0 to 1: how much of the movement to blend in")
     p.add_argument("--seed", type=int, default=1, help="for the random shape")
+    p = commands.add_parser("soundtrack", parents=[common], help="write the pieces for a game or film from one sentence")
+    p.set_defaults(project_run=cmd_soundtrack)
+    p.add_argument("folder", help="a folder for the pieces, one project each")
+    p.add_argument("words", help='such as "a space battle, with noir spy themes while talking to pilots"')
+    p.add_argument("--minutes", type=number, default=2)
+    p.add_argument("--seed", type=int, default=1)
+    p.add_argument("--plan", action="store_true", help="show the plan without creating projects")
     p = add("compose", cmd_compose, "write an original song")
     p.add_argument("words", nargs="?", help='such as "slow, melancholic trip-hop, 3 minutes"')
     p.add_argument("--spec", help="a CompositionSpec in a JSON file")

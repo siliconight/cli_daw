@@ -381,7 +381,7 @@ def perform(score: Score, part: str, section: Section, size: int, ahead: float =
         at = step * STEP + (how["swing"] * STEP if int(step) % 2 and step == int(step) and part not in ("pad", "texture") else 0)
         shared = 0 if machine else _wander(score, section.start + bar)
         at += (HEADROOM - ahead + place + (drift + shared) * human * (2.2 if solo else 1)) * ms
-        breath = 0.12 * math.sin(math.pi * min(1, bar % 4 / 4 * 1.15)) + (0.2 if lean else 0.4) * (section.energy - 0.75)
+        breath = 0.17 * math.sin(math.pi * min(1, bar % 4 / 4 * 1.15)) + (0.2 if lean else 0.4) * (section.energy - 0.75)
         together = rng.gauss(0, 0.045 if part not in DRUMS or not machine else 0.015) * human
         roll = 0 if machine else rng.uniform(5, 13) * (2.5 if solo else 1) * human  # ms between the fingers of a chord
         for i, n in enumerate(sorted(chord, key=lambda n: n.pitch)):

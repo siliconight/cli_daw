@@ -215,6 +215,7 @@ class Score:
     sections: list[Section]
     motif: list[tuple[int, int, int]]
     pace: int = 1  # bars for each chord
+    challenged: set[str] = field(default_factory=set)  # sections that tell the contrasting idea
     turn: intent.Turn | None = None  # where the music gets stuck, and what frees it
     written: dict[str, list[Chord]] = field(default_factory=dict)  # each part's own chords, before anything is held
     raised: bool = False  # the notes and chords after a key change have been moved up
@@ -225,6 +226,9 @@ class Score:
     @property
     def bars(self) -> int:
         return sum(s.bars for s in self.sections)
+
+    def idea(self, section: Section) -> list[tuple[int, int, int]]:
+        return self.motifs["contrast"] if section.id in self.challenged else self.motifs.get(section.harmony, self.motif)
 
     @property
     def seamless(self) -> bool:
@@ -334,6 +338,8 @@ def plan_form(spec: Spec, base: dict[str, Any], meter: Meter) -> list[Section]:
             if part == "texture" and section.energy > 0.7 and rng.random() < 0.3 and part in seen:
                 continue
             section.enters[part] = wait
+        if section.theme in ("full", "sparse", "fragment") and "lead" in base["parts"] and "lead" not in spec["without"]:
+            section.enters["lead"] = 0  # a section that is meant to tell the tune always does
         if section.theme == "none":
             section.enters.pop("lead", None)
             section.enters.pop("counter", None)
@@ -431,7 +437,8 @@ def _color(key: Key, steps: int, moods: set[str], leads_home: bool, rng: random.
         chord = chord_at(key, steps, quality)
         if set(chord.tones) <= set(key.scale) and (steps in (7, 10) or quality not in SUSPENDED):
             options.append(quality)
-            weights.append(weight * (1 + 1.5 * len(set(favored) & moods)))
+            cozy = quality in ("69", "9") and bool(moods & {"dark", "tense", "aggressive", "unsettling", "cold"})
+            weights.append(weight * (0.05 if cozy else 1 + 1.5 * len(set(favored) & moods)))
     if key.mode == "minor" and steps == 7 and leads_home and moods & {"tense", "dark"}:
         options.append("7b9")  # the classic pull back to a minor key chord
         weights.append(2.0)
@@ -614,7 +621,7 @@ def _hold_over_chords(notes: list[Note], section: Section, meter: Meter) -> list
 def _answers(score: Score, section: Section, lead: list[Note]) -> list[Note]:
     """The end of the motif, handed to another instrument in the two-bar gaps the lead leaves."""
     steps, notes = score.meter.steps, []
-    motif = score.motifs.get(section.harmony, score.motif)
+    motif = score.idea(section)
     tail = motif[len(motif) // 2:]
     for slot in range(0, section.bars - 1, 2):
         begin = slot * steps
@@ -644,7 +651,7 @@ def write_counter(score: Score) -> None:
         if "counter" not in section.enters:
             continue
         lead, notes, before = score.parts.get("lead", {}).get(section.id, []), [], 62
-        if section.theme in ("sparse", "fragment") and lead:
+        if section.theme in ("sparse", "fragment") and lead and section.id not in score.challenged:
             result[section.id] = _hold_over_chords(_answers(score, section, lead), section, score.meter)
             continue
         for bar, length, chord in section.chords:
@@ -922,13 +929,18 @@ def write(spec: Spec) -> Score:
     write_drums(score, groove)
     if spec.get("band", players.LAYERED) != players.LAYERED:
         players.write(score)
+    if spec.get("band", players.LAYERED) != players.LAYERED:
+        players.arrange(score)
+    intent.start_from_the_core(score)
+    opening = score.sections[0]
+    waits = [opening.enters.get(p, 0) for p, v in score.parts.items() if v.get(opening.id)]
+    for part in opening.enters:  # when the one who should begin sits out, somebody else does
+        opening.enters[part] = max(0, opening.enters[part] - min(waits, default=0))
     for part, sections in score.parts.items():  # nothing plays before its part has entered
         for section in score.sections:
             if section.id in sections:
                 first = section.enters.get(part, 0) * meter.steps
                 sections[section.id] = [n for n in sections[section.id] if n.step >= first]
-    if spec.get("band", players.LAYERED) != players.LAYERED:
-        players.arrange(score)
     intent.take_the_turn(score)
     _rest_before_peak(score)
     for section in (s for s in score.sections if s.shift):

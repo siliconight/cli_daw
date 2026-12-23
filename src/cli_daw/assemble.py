@@ -11,7 +11,7 @@ from typing import Any
 
 import numpy as np
 
-from . import bounce, compose, edit, intent, meter, originality, perform, players, production, pulse, sounds
+from . import airwindows, bounce, compose, edit, intent, meter, originality, perform, players, production, pulse, sounds, tune
 from .errors import BLOCKED, DawError
 from .files import sha256
 from .project import Project
@@ -350,6 +350,10 @@ def original_score(spec: compose.Spec, project_id: str = "") -> tuple[compose.Sc
         tunes = [originality.melody_of([{"tick": round(n.step * compose.STEP), "duration": round(n.length * compose.STEP),
                                          "pitch": n.pitch} for n in notes])
                  for part in ("lead", "counter") for notes in score.parts.get(part, {}).values()]
+        fixed = "motif" in spec or "melody" in spec.get("locked", [])
+        if not fixed and attempt < ATTEMPTS // 2 and tune.problems(score):  # the bare tune has to work first
+            spec.setdefault("seeds", {})["melody"] = spec.get("seeds", {}).get("melody", spec["seed"]) + 1
+            continue
         report = originality.check(tunes, project_id)
         known = [f for f in report["findings"] if not f["source"].startswith("your song")]
         first = first or known
@@ -357,7 +361,7 @@ def original_score(spec: compose.Spec, project_id: str = "") -> tuple[compose.Sc
             if first:
                 report["rewritten"] = {"attempts": attempt, "because_of": sorted({f["source"] for f in first})}
             return score, report
-        if "motif" in spec or "melody" in spec.get("locked", []):
+        if fixed:
             break
         spec.setdefault("seeds", {})["melody"] = spec.get("seeds", {}).get("melody", spec["seed"]) + 1
     raise DawError("melody_not_original", f"The melody resembles {known[0]['source']}.",
@@ -463,6 +467,9 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
         _even(project, song, score, chosen, sub)
         _drive(project, song, score, chosen)
         _balance(project, song, score)
+        if not score.seamless:
+            say("Opening the song up.")
+            _open_up(project, song, score)
     project.commit(song, f"Compose {spec['title']}")
     originality.remember(song["project_id"], song["name"], lead_melodies(song))
     return project, {"warnings": warnings, "originality": report}
@@ -686,6 +693,78 @@ def _balance(project: Project, song: Song, score: compose.Score) -> None:
     if chain:
         _spare_peaks(project, excerpt(fullest, set(fullest.enters) & set(score.parts)), master,
                      CUT_LAYERED if score.spec.get("band", players.LAYERED) in (players.LAYERED, "machines") else CUT_PLAYED)
+
+
+WIDER, TREBLE, HIGH = 797433692, 797433693, 797433696  # Airwindows controls: first, second and fifth
+ARC = 11.0  # dB between silence and the fullest section, measured on the finished mix
+HELD = 3.5  # dB, how far the held bars fall back
+
+
+def _stretches(score: compose.Score) -> list[tuple[int, int, float, float]]:
+    """First bar, last bar, aperture and wanted level under the peak, for every stretch of the song."""
+    most, found = max(s.energy for s in score.sections), []
+    for s in score.sections:
+        level, wide = -ARC * (1 - s.energy / most), intent.aperture(s)
+        if score.turn and score.turn.section == s.id:
+            if score.turn.hold:
+                found.append((s.start, s.start + score.turn.hold, wide, level))
+            found.append((s.start + score.turn.hold, s.start + s.bars, wide * 0.4, level - HELD))
+        else:
+            found.append((s.start, s.start + s.bars, wide, level))
+    return found
+
+
+def _open_up(project: Project, song: Song, score: compose.Score) -> None:
+    """The song starts small and dark in the middle, and opens in level, highs and width where it grows."""
+    clock, whole = Timeline(song), copy.deepcopy(song)
+    whole.pop("composition", None)
+    heard, rate = _listen(project, whole, stems=False)["master"], song["sample_rate"]
+    second = song["tempo_map"][0]["bpm"] / 60 * song["timebase"]["ppq"]
+    beat, end, parts = song["timebase"]["ppq"], song["length_ticks"], _stretches(score)
+    pieces = [heard[round(clock.tick(a + 1) / second * rate):round(clock.tick(b + 1) / second * rate)] for a, b, *_ in parts]
+    loud = [meter.loudness(p) for p in pieces]
+    goal = max(l for l, (*_, want) in zip(loud, parts) if want > -0.1)
+    gains = [max(-9.0, min(15.0, goal + want - l, max(0.0, -1.5 - meter.db(float(np.abs(p).max()) ** 2))))
+             for l, p, (*_, want) in zip(loud, pieces, parts)]
+
+    def line(values: list[float]) -> list[dict[str, Any]]:
+        points = [{"tick": 0, "value": round(values[0], 3)}]
+        for before, now, (a, *_) in zip(values, values[1:], parts[1:]):
+            at = clock.tick(a + 1)
+            points += [{"tick": at - beat, "value": round(before, 3)}, {"tick": at, "value": round(now, 3)}]
+        return points
+    master = song["buses"][-1]
+    fade = master["gain_automation"][-1]
+    levels = [{"tick": 0, "value": round(gains[0], 3)}]
+    for before, now, (a, *_) in zip(gains, gains[1:], parts[1:]):
+        # Never louder while the loud part still plays: a rise waits for the change, a fall is over before it.
+        begin, done = (clock.tick(a + 1) + beat // 4, clock.tick(a + 1) + beat) if now > before else \
+            (clock.tick(a + 1) - beat * (4 if before - now > 4 else 1), clock.tick(a + 1) - beat // 4)
+        levels += [{"tick": begin, "value": round(before, 3)}, {"tick": done, "value": round(now, 3)}]
+    master["gain_automation"] = [*levels, {"tick": end, "value": round(gains[-1], 3)}, fade]
+    tone = next((i for i in master.get("inserts", []) if i["id"] == "tone"), None)
+    if tone is None:
+        return
+    open_, settings = [wide for _, _, wide, _ in parts], airwindows.settings_of((project.root / tone["state"]["file"]).read_bytes())
+    tone["automation"] = [{"id": TREBLE, "points": line([_darker(settings[1], 7 * (1 - w)) for w in open_])},
+                          {"id": HIGH, "points": line([_darker(settings[4], 4 * (1 - w)) for w in open_])}]
+    width = {"id": "aperture", **edit.airwindows_spec(project, "Wider", {"width": 0.5})}
+    width["automation"] = [{"id": WIDER, "points": line([0.53 - 0.3 * (1 - w) for w in open_])}]
+    master["inserts"].insert(1, width)
+
+
+def _darker(control: float, db: float) -> float:
+    return production.eq_gain(production.eq_db(control) - db)
+
+
+def sketch_of(spec: compose.Spec) -> compose.Spec:
+    """The same song with nothing but its tune and chords on one piano, and a backbeat if it has drums.
+    If this does not work, no orchestra will help."""
+    spec = copy.deepcopy(spec)
+    spec.pop("locked", None)
+    spec["title"] = f"{spec.get('title', 'Song')} (sketch)"
+    return {**spec, "band": "trio", "sounds": {}, "key_change": spec.get("key_change", False),
+            "without": sorted({*spec["without"], "kick", "hat", "perc", "bass", "pad", "texture", "counter"})}
 
 
 CEILING = -3.7  # dBFS going into the final limiter, measured: this is where it begins to cut

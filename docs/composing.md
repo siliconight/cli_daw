@@ -16,6 +16,17 @@ add more. u-he presets are in the `Presets` folder of each synth. Approve the sy
 (`daw plugins approve`). For the full sound, also approve Airwindows Consolidated and Surge XT
 Effects. Without them the song is still made, with a warning.
 
+## A soundtrack from one sentence
+
+```powershell
+daw soundtrack my-game "a great battle soundtrack for my game about spaceships, with noir spy themes while talking to pilots"
+```
+
+This makes one project for each scene it finds, here `battle` and `spy`. All pieces share one idea and one home note, so
+they belong to the same world, while tempo, players and chords fit each scene. When people talk in a scene, its music stays
+under the voices. Known scenes: battle, chase, victory, spy, stealth, horror, exploring, loss, rest and menu. Space, city and past
+color every piece. Say "looping" for pieces that repeat without a gap. Words that were not understood are listed.
+
 ## What the words can say
 
 | | Examples |
@@ -177,10 +188,13 @@ Before any note is written, the plan answers four questions, and `--plan` shows 
 - **Where does it hold, and where does it let go?** Before the peak, the chords stop moving for two to four bars and
   the tune falls silent. Then a few high notes fall, and the last one steps into the peak. Blues, falling bass
   lines, game loops and chords of your own keep their own shape.
+- **How does it open up?** The first telling is only the tune and one instrument with the chords. The others join around it,
+  and as the song grows, the mix opens in level, highs and width. Bridges bring an idea that argues with the first one.
 - **What is the one idea?** A gesture of one bar with a held note to land on. It is heard early, and it comes back.
 
 The melody is made of phrases, in two old forms. One says the idea, says it again higher or lower, climbs, and comes to rest.
-The other asks a question and answers it. A phrase often ends with a sigh: a note one step too high, which then gives way.
+The other asks a question and answers it. Often the tune is repeated note for note while the chords move under it: it stays the
+same, but feels different. A phrase often ends with a sigh: a note one step too high, which then gives way.
 When a chord changes under the idea, its notes adapt but its line stays the same: what rose still rises.
 
 ## Harmony

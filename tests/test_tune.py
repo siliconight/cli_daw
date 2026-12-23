@@ -21,12 +21,12 @@ def way(a, b):
 def test_the_idea_keeps_its_line_and_comes_back():
     for template, seed in SONGS:
         s = song(template, seed)
-        told = [h for h in s.history if h["change"] in ("statement", "sequence")]
+        told = [h for h in s.history if h["change"] in ("statement", "sequence", "same")]
         assert len(told) >= 2, (template, seed)
         for h in told:
             section = next(x for x in s.sections if x.id == h["section"])
             begin = (h["bar"] - 1 - section.start) * s.meter.steps
-            idea = s.motifs.get(section.harmony, s.motif)
+            idea = s.idea(section)
             sung = {n.step - begin: n.pitch for n in s.parts["lead"][section.id]}
             line = [(sung[a], d) for a, _, d in idea[:-1] if a in sung]
             assert len(line) == len(idea) - 1, (template, seed, h)
@@ -38,6 +38,60 @@ def test_the_tune_is_heard_before_the_peak():
         s = song(template, seed)
         peak = next(i for i, x in enumerate(s.sections) if x.kind == "peak")
         assert any(h["section"] == x.id for x in s.sections[:peak] for h in s.history), (template, seed)
+
+
+def test_a_tune_can_hold_still_while_the_chords_change():
+    held = moved = 0
+    for template, seed in SONGS:
+        s = song(template, seed)
+        for h in (h for h in s.history if h["change"] == "same"):
+            section = next(x for x in s.sections if x.id == h["section"])
+            begin, two = (h["bar"] - 1 - section.start) * s.meter.steps, 2 * s.meter.steps
+            if s.turn and s.turn.section == section.id and begin + two > s.turn.hold * s.meter.steps:
+                continue
+            here = {n.step: n.pitch for n in s.parts["lead"][section.id]}
+            notes = [k for k in here if begin - two <= k < begin]
+            assert notes and all(here[k + two] == here[k] for k in notes if k + two in here)
+            held += 1
+            moved += any(section.chord(k / s.meter.steps)[0] != section.chord((k + two) / s.meter.steps)[0] for k in notes)
+    assert held >= 8 and moved >= held * 0.6
+
+
+def test_the_first_telling_stands_alone_and_the_song_opens_up_around_it():
+    alone = 0
+    for band in ("trio", "machines", "electric", "chamber", "drift"):
+        for seed in range(300, 306):
+            s = song("ambient" if band in ("chamber", "drift") else "trip-hop", seed, band=band, purpose="listen")
+            first = next(x for x in s.sections if s.parts["lead"].get(x.id))
+            bars = first.bars if first.theme == "hint" else 4
+            if first.kind == "peak" or bars == 4 and first.theme != "hint" and first.bars < 8:
+                continue
+            until = bars * s.meter.steps
+            playing = {p for p, v in s.parts.items() if any(n.step < until for n in v.get(first.id, []))}
+            assert "lead" in playing and len(playing) <= 2, (band, seed, playing)
+            alone += 1
+    assert alone >= 20
+
+
+def test_a_song_never_starts_with_silence():
+    for band in ("trio", "machines", "electric", "chamber", "drift", "layered"):
+        for seed in range(400, 410):
+            s = song("ambient" if band in ("chamber", "drift") else "trip-hop", seed, band=band)
+            opening = s.sections[0].id
+            assert min(n.step for v in s.parts.values() for n in v.get(opening, [])) < s.meter.steps, (band, seed)
+
+
+def test_a_bridge_argues_with_the_idea():
+    s = song(shape="aaba", seed=4, minutes=3)
+    bridge = next(x for x in s.sections if x.kind == "bridge")
+    assert bridge.id in s.challenged and s.idea(bridge) != s.motif == s.idea(s.sections[1])
+
+
+def test_the_sketch_is_the_same_song():
+    s = song(band="machines", seed=305)
+    bare = write(assemble.sketch_of(s.spec))
+    assert set(bare.parts) <= {"lead", "keys", "snare"} and bare.motif == s.motif
+    assert [c.name for x in bare.sections for *_, c in x.chords] == [c.name for x in s.sections for *_, c in x.chords]
 
 
 def test_ideas_are_short_and_can_be_sung():
@@ -111,3 +165,22 @@ def test_gestures_have_a_line_for_every_rhythm():
         for size, choices in lines.items():
             assert all(len(line) == size and line[0] == 0 for line in choices)
         assert set(lines) == {3, 4, 5}
+
+
+def test_the_picture_opens_with_the_song():
+    s = song(band="machines", shape="aaba", seed=4, minutes=3)
+    parts = assemble._stretches(s)
+    assert parts[0][0] == 0 and all(a[1] == b[0] for a, b in zip(parts, parts[1:])) and parts[-1][1] == s.bars
+    peak = next(x for x in s.sections if x.kind == "peak")
+    assert max(p[3] for p in parts) == 0 == next(p[3] for p in parts if p[0] == peak.start)
+    held = next(p for p in parts if p[0] == next(x.start for x in s.sections if x.id == s.turn.section) + s.turn.hold)
+    before = parts[parts.index(held) - 1]
+    assert held[3] < before[3] - 3 and held[2] < before[2]
+
+
+def test_eq_controls_read_back():
+    from cli_daw import airwindows, production
+    for db in (-9, -3, 0, 2, 8):
+        assert abs(production.eq_db(production.eq_gain(db)) - db) < 0.05
+    name, settings = production.eq((200, 0), (3500, 3), (9000, -2))
+    assert airwindows.settings_of(airwindows.effect_state(name, settings))[1] == pytest.approx(settings["treble"], abs=1e-5)

@@ -81,12 +81,16 @@ def take_the_turn(score: Score) -> None:
         return
     at = next(i for i, s in enumerate(score.sections) if s.id == turn.section)
     section, peak, steps = score.sections[at], score.sections[at + 1], score.meter.steps
-    for part in ("lead", "counter", "snare", "perc"):
+    playing = {p for p in score.parts if score.parts[p].get(section.id)}
+    hum = {"bass", "texture", "kick", "pad" if "pad" in playing else "keys"}
+    for part in playing - hum:
         if notes := score.parts.get(part, {}).get(section.id):
             kept = [n for n in notes if n.step < turn.hold * steps]
             for n in kept:
                 n.length = min(n.length, turn.hold * steps - n.step)
             score.parts[part][section.id] = kept
+    silent = range(section.start + turn.hold + 1, section.start + section.bars + 1)
+    score.history = [h for h in score.history if h["bar"] not in silent]
     arrival = sorted(score.parts.get("lead", {}).get(peak.id, []), key=lambda n: (n.step, -n.pitch))
     if not arrival or arrival[0].step >= steps:
         return
@@ -100,6 +104,31 @@ def take_the_turn(score: Score) -> None:
     falling = [Note(start + 3 * i, 3, p, 0.35 + 0.15 * i) for i, p in enumerate(pitches)]
     score.parts["lead"].setdefault(section.id, []).extend(falling)
     section.enters.setdefault("lead", 0)
+
+
+def start_from_the_core(score: Score) -> None:
+    """The first time the idea is told, it stands alone: the tune and one instrument with the chords.
+    The others come in after four bars, around a core that does not change."""
+    if score.seamless or score.spec.get("purpose") == "dance" or "sections" in score.spec:
+        return
+    first = next((s for s in score.sections if s.theme != "echo" and score.parts.get("lead", {}).get(s.id)), None)
+    if first is None or first.kind == "peak" or first.theme != "hint" and first.bars < 8:
+        return
+    chords = next((p for p in ("keys", "pad") if score.parts.get(p, {}).get(first.id)), None)
+    if chords is None:
+        return
+    first.enters[chords] = first.enters["lead"] = 0
+    for part in [p for p in score.parts if p not in ("lead", chords) and score.parts[p].get(first.id)]:
+        if first.theme == "hint":
+            score.parts[part].pop(first.id)
+            first.enters.pop(part, None)
+        else:
+            first.enters[part] = max(4, first.enters.get(part, 0))
+
+
+def aperture(section: Section) -> float:
+    """How far the picture is open, from 0 (small and focused) to 1 (as wide, low and bright as it gets)."""
+    return max(0.0, min(1.0, (section.energy - 0.25) / 0.6))
 
 
 def described(score: Score) -> dict[str, Any]:

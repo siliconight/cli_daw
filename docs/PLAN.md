@@ -193,6 +193,15 @@ the peak. The writing now starts from what the song says (see "What a song says"
 every return of the idea keeps its line, and every song has at least two. Whether it moves anyone is for the
 owner to say.
 
+**The owner's way of building a song, 2026-12-22:** the idea has to work with a piano, a voice and a clap. It is first told in a
+small, focused view; then the picture opens in highs, lows, width and players around the same core. Something is changed only
+to challenge or strengthen the idea. The composer now checks the bare tune before it orchestrates, and starts from the core.
+Measuring finished songs also found faults that the notes alone did not show: one song began with eight silent seconds,
+intros were 17 dB under what followed, and builds hardly grew. All three are fixed in the tool.
+
+**Goal for the end user:** one plain sentence in, a fitting soundtrack out. `daw soundtrack` is the first version. It knows a list
+of scenes; the Phase 5 planner should understand free text.
+
 **First listening, 2026-12-22** (one listener, the project owner; no scores given yet):
 
 - The three composed songs "sound great", but share a synthetic flavor.

@@ -31,6 +31,17 @@ def _gain(db: float) -> float:
     return round(0.5 + (level / 4 if change > 0 else -level / 2), 4)
 
 
+def eq_gain(db: float) -> float:
+    return max(0.0, min(1.0, _gain(db)))
+
+
+def eq_db(control: float) -> float:
+    """The boost or cut that an EQ control gives."""
+    level = 4 * (control - 0.5) if control > 0.5 else 2 * (control - 0.5)
+    change = -(level**2) if level < 0 else level**2 if level <= 1 else level**3
+    return 20 * math.log10(max(0.001, 1 + change))
+
+
 REVERB_CUT = 280  # Hz
 TREMOLO = {"speed": 0.735, "depth": 0.12}  # for electric pianos
 

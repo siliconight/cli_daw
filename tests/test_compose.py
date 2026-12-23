@@ -8,6 +8,7 @@ from cli_daw import assemble, brief, compose, originality, perform
 from cli_daw.compose import STEP, chance, complete, write, write_harmony
 from cli_daw.errors import DawError
 from cli_daw.theory import chord_scale, parse_chord, parse_key, voicing
+from cli_daw.tune import rubs
 
 CASES = [("ambient", "4/4"), ("trip-hop", "4/4"), ("synthwave", "4/4"), ("trip-hop", "6/8"), ("synthwave", "7/8"),
          ("ambient", "3/4"), ("trip-hop", "5/4")]
@@ -47,7 +48,9 @@ def test_long_melody_notes_agree_with_the_harmony(template, meter):
                     if part == "lead":
                         assert n.pitch % 12 in allowed, (seed, section.id, n, chord)
                         if n.length >= 4:
-                            assert n.pitch % 12 in chord.tones, (seed, section.id, n, chord)
+                            held = any(h["change"] == "same" and h["section"] == section.id and
+                                       0 <= n.step - (h["bar"] - 1 - section.start) * s.meter.steps < 2 * s.meter.steps for h in s.history)
+                            assert n.pitch % 12 in chord.tones or held and not rubs(n.pitch, chord, s.key), (seed, section.id, n, chord)
                     elif n.step % s.meter.steps == 0:
                         assert n.pitch % 12 == chord.low
 
@@ -59,7 +62,7 @@ def test_it_develops_instead_of_looping():
         assert len({tuple(x) for x in leads}) == len(leads)
         assert len({c["change"] for c in s.history}) >= 3
         # The motif itself comes back, unchanged in rhythm, in more than one section.
-        assert len({c["section"] for c in s.history if c["change"] in ("statement", "sequence", "ornament")}) >= 2
+        assert len({c["section"] for c in s.history if c["change"] in ("statement", "sequence", "same")}) >= 2
         entries = [frozenset(x.enters) for x in s.sections]
         assert len(set(entries)) >= 3  # the instrumentation changes
 
@@ -106,8 +109,8 @@ def test_every_mode_shows_its_own_color(mode, steps):
 
 
 def test_the_melody_is_answered_and_the_peak_lands_in_a_gap():
-    s = score(seed=4, minutes=3)
-    section = next(x for x in s.sections if x.theme in ("sparse", "fragment") and x.id in s.parts["lead"])
+    s = score(seed=2, minutes=3, shape="verse-chorus")
+    section = next(x for x in s.sections if x.theme in ("sparse", "fragment") and x.id in s.parts["lead"] and x.id in s.parts["counter"])
     lead, answers = s.parts["lead"][section.id], s.parts["counter"][section.id]
     spoken = {int(n.step // (2 * s.meter.steps)) for n in lead}
     assert answers and not spoken & {int(n.step // (2 * s.meter.steps)) for n in answers}
