@@ -26,6 +26,22 @@ def test_scenes_are_found(words, names):
     assert [c["scene"] for c in scenes.read(words)[0]] == names
 
 
+def test_the_dominant_scene_leads_and_the_rest_only_colors():
+    cues, _ = scenes.read("an epic battle in space where a spy fights a dogfight against starships in a neon city")
+    assert [c["scene"] for c in cues] == ["battle"] and len(cues[0]["mood"]) <= 3
+
+
+def test_two_equal_readings_become_a_choice():
+    cues, _ = scenes.read("music for a funeral battle")
+    assert {c["scene"] for c in cues} == {"battle", "loss"} and all("choice" in c for c in cues)
+    assert not any("choice" in c for c in scenes.read(GALAXY)[0])
+
+
+def test_a_long_list_keeps_a_few_strong_pieces():
+    cues, ignored = scenes.read("a battle, a chase, a heist, a funeral, a horror scene")
+    assert len(cues) == 3 and any("left out" in w for w in ignored)
+
+
 def test_unknown_words_are_reported():
     assert "'penguins'" in scenes.read("a battle of penguins")[1]
 

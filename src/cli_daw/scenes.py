@@ -49,12 +49,29 @@ FRAME = {"give", "great", "soundtrack", "soundtracks", "score", "video", "game",
          "write", "create", "called", "there", "be", "by", "from", "into", "or", "ship", "ships", "between", "large", "big", "huge", "own", "level", "fun"}
 
 
+MOST = 3  # pieces from one sentence; more would each get less of a face
+APART = 0.4  # how differently two scenes must move before they cannot share one piece
+
+
 def _named(text: str) -> list[str]:
-    return [name for name, (words, *_) in SCENES.items() if re.search(rf"\b(?:{words})\b", text)]
+    """The scenes in these words, the one that dominates first: named most often, then named first."""
+    hits = {name: [m.start() for m in re.finditer(rf"\b(?:{words})\b", text)] for name, (words, *_) in SCENES.items()}
+    return sorted((n for n, at in hits.items() if at), key=lambda n: (-len(hits[n]), hits[n][0]))
+
+
+def _two_ways(text: str, names: list[str]) -> bool:
+    """Whether two scenes weigh the same and want opposite music. Mixing them would give neither."""
+    def weight(name: str) -> int:
+        return len(re.findall(rf"\b(?:{SCENES[name][0]})\b", text))
+    return len(names) > 1 and weight(names[0]) == weight(names[1]) and abs(SCENES[names[0]][1] - SCENES[names[1]][1]) >= APART
 
 
 def read(text: str) -> tuple[list[Wishes], list[str]]:
-    """The pieces the text asks for, loudest first, and the words nobody understood."""
+    """The pieces the text asks for, liveliest first, and the words nobody understood.
+
+    What dominates leads, and the rest only colors it. When two scenes in one breath weigh the same and pull
+    apart, both are written as a choice, and marked with the same `choice`.
+    """
     text = text.lower()
     parts: list[str] = []
     for clause in re.split(r"[.;,\n]|\b(?:with|then|but|plus|also|and)\b", text):
@@ -70,19 +87,25 @@ def read(text: str) -> tuple[list[Wishes], list[str]]:
         names = _named(part)
         if not names:
             continue
-        scene = names[0]
-        words, _, wanted = SCENES[scene]
         rest = re.sub(r"\b(?:video ?)?games?\b", " ", part)  # what it is for, not a wish for an endless loop
         for pattern in [*(SCENES[n][0] for n in names), *(w for w, _ in PLACES.values()), TALK]:
             rest = re.sub(rf"\b(?:{pattern})\b", " ", rest)
         said, unknown = brief.read(rest)
-        cue: Wishes = {**wanted, **said, "mood": list(dict.fromkeys([*said.get("mood", []), *wanted.get("mood", []), *mood]))[:4]}
-        if re.search(rf"\b(?:{TALK})\b", part):
-            cue["purpose"] = "background"  # voices come first
-        cue["scene"] = scene
-        cues.append(cue)
+        both = _two_ways(part, names)
+        for scene in names[:2 if both else 1]:
+            wanted = SCENES[scene][2]
+            # Three moods at most: the scene's own, unless the words name others.
+            cue: Wishes = {**wanted, **said, "mood": list(dict.fromkeys([*said.get("mood", [])[:2], *wanted.get("mood", []), *mood]))[:3]}
+            if re.search(rf"\b(?:{TALK})\b", part):
+                cue["purpose"] = "background"  # voices come first
+            cues.append({**cue, "scene": scene, **({"choice": part.strip()} if both else {})})
         ignored += [w for w in unknown if w.strip("'") not in FRAME]
-    cues.sort(key=lambda c: -SCENES[c["scene"]][1])
+    seen: dict[str, Wishes] = {}
+    for cue in cues:  # one piece for each scene
+        seen.setdefault(cue["scene"], cue)
+    kept = list(seen.values())
+    left = [f"'{c['scene']}' (left out, so that the first {MOST} pieces are strong)" for c in kept[MOST:]]
+    cues, ignored = sorted(kept[:MOST], key=lambda c: -SCENES[c["scene"]][1]), left + ignored
     return cues, list(dict.fromkeys(ignored))
 
 
@@ -90,7 +113,7 @@ def one_world(cues: list[Wishes], seed: int, minutes: float) -> list[Wishes]:
     """Give every piece the first one's idea and home note. Tempo, players and chords stay their own."""
     made: list[Wishes] = []
     for i, cue in enumerate(cues):
-        cue = {"seed": seed + i, "minutes": minutes, **{k: v for k, v in cue.items() if k != "scene"}}
+        cue = {"seed": seed + i, "minutes": minutes, **{k: v for k, v in cue.items() if k not in ("scene", "choice")}}
         if made:
             tonic = made[0]["key"].split()[0]
             cue["key"] = f"{tonic} {cue.get('key', 'D minor').split()[1]}"

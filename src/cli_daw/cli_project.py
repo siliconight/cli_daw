@@ -317,6 +317,8 @@ def cmd_soundtrack(args: argparse.Namespace) -> Any:
         raise DawError("scene_unknown", "No scene was recognized in those words.",
                        f"Name what happens, such as: {', '.join(sorted(scenes.SCENES))}. For a single song, use 'daw compose'.")
     names, pieces, lines = [c["scene"] for c in cues], scenes.one_world(cues, args.seed, args.minutes), []
+    if choices := [c["scene"] for c in cues if "choice" in c]:
+        lines.append(f"Those words can be read in two ways, so here are both: {' and '.join(choices)}. Keep the one that fits.")
     folder, made = Path(args.folder), []
     if not args.plan:
         folder.mkdir(parents=True, exist_ok=True)

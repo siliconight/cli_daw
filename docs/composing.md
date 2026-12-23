@@ -27,6 +27,9 @@ they belong to the same world, while tempo, players and chords fit each scene. W
 under the voices. Known scenes: battle, chase, victory, spy, stealth, horror, exploring, loss, rest and menu. Space, city and past
 color every piece. Say "looping" for pieces that repeat without a gap. Words that were not understood are listed.
 
+When a sentence piles up ideas, the scene that dominates leads, and the rest only colors it. One sentence gives three pieces
+at most. When two scenes in one breath weigh the same and pull apart, such as "a funeral battle", you get both as a choice.
+
 ## What the words can say
 
 | | Examples |
