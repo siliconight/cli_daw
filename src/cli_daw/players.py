@@ -159,7 +159,8 @@ def _contrast(score: Score) -> None:
             calm = order[at]
             big = calm.kind in ("chorus", "peak")  # keeps its backbeat and its tune
             beside = [here(order[k]) for k in (at - 1, at + 1) if 0 <= k < len(order)]
-            options = [p for p in (("perc", "pad", "texture", "hat", "keys") if big else ("perc", "snare", "lead", "pad", "texture", "hat"))
+            tunes = sum(bool(v) for v in score.parts.get("lead", {}).values())
+            options = [p for p in (("perc", "pad", "texture", "hat", "keys") if big else ("perc", "snare", "pad", "texture", "hat", *(["lead"] if tunes > 3 else [])))
                        if p in here(calm) and here(calm) - {p} not in beside]
             if options:
                 part = min(options, key=lambda p: (rested.count(p), options.index(p)))
@@ -181,7 +182,7 @@ def _random(score: Score, layer: str, *where: object) -> random.Random:
 
 
 def _melody(score: Score) -> None:
-    """The right hand sings: notes ring until the next one, some are approached from just below, and the
+    """The right hand sings: notes ring until the next one, a few held ones are approached from just below, and the
     biggest sections add octaves."""
     from .compose import Note
     result = {}
@@ -194,8 +195,8 @@ def _melody(score: Score) -> None:
         for i, n in enumerate(written):
             gap = (written[i + 1].step if i + 1 < len(written) else end) - n.step
             chord, _ = section.chord(n.step / score.meter.steps)
-            length = max(n.length, min(gap, 10)) if n.pitch % 12 in chord.tones else min(n.length, gap)
-            if n.length >= 3 and n.step >= 1 and rng.random() < 0.3:  # a crushed note, slipping in from below
+            length = max(n.length, min(gap, 8)) if n.pitch % 12 in chord.tones else min(n.length, gap)
+            if n.length >= 6 and n.accent > 0.9 and n.step >= 1 and rng.random() < 0.2:  # a crushed note, slipping in from below
                 notes.append(Note(n.step - 0.28, 0.45, n.pitch - (1 if n.pitch % 12 in chord.tones else 2), n.accent * 0.45))
             notes.append(Note(n.step, length, n.pitch, n.accent))
             if section.energy > 0.85 and n.accent > 0.9 and n.pitch - 12 > 59:

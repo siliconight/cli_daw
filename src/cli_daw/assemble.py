@@ -11,7 +11,7 @@ from typing import Any
 
 import numpy as np
 
-from . import bounce, compose, edit, meter, originality, perform, players, production, pulse, sounds
+from . import bounce, compose, edit, intent, meter, originality, perform, players, production, pulse, sounds
 from .errors import BLOCKED, DawError
 from .files import sha256
 from .project import Project
@@ -332,7 +332,7 @@ def _swells(song: Song, score: compose.Score, target: str, rise: float) -> list[
 def plan_of(score: compose.Score, chosen: dict[str, list[sounds.Sound]]) -> dict[str, Any]:
     """A readable record of the musical decisions."""
     return {
-        "composer": compose.VERSION, "bars": score.bars, "motif": [[a / 4, n / 4, d] for a, n, d in score.motif], "motif_changes": score.history,
+        "composer": compose.VERSION, "intent": intent.described(score), "bars": score.bars, "motif": [[a / 4, n / 4, d] for a, n, d in score.motif], "motif_changes": score.history,
         "sections": [{"id": s.id, "name": s.name, "start_bar": s.start + 1, "bars": s.bars, "energy": s.energy,
                       "chords": [[s.start + b + 1, n, c.name] for b, n, c in s.chords],
                       "parts": {p: s.start + w + 1 for p, w in s.enters.items() if s.id in score.parts.get(p, {})},

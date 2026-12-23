@@ -166,6 +166,23 @@ A `seamless` song is exported so that its end leads into its start. Reverb and r
 nothing clicks. In Godot, turn looping on when you import the file. Any project of your own can do this with
 `daw set PROJECT --loop`.
 
+## What a song says
+
+Before any note is written, the plan answers four questions, and `--plan` shows the answers:
+
+- **What does it say, and what should you feel?** Taken from the mood words. It decides whether the melody
+  sinks, climbs, circles or stays open.
+- **What is it for?** `listen`, `dance` or `background`. Say "to dance to", "for studying" or "under dialogue", or
+  use `--purpose`. Dance music gets a pulse that feet can find. Background music sings less and has no big turn.
+- **Where does it hold, and where does it let go?** Before the peak, the chords stop moving for two to four bars and
+  the tune falls silent. Then a few high notes fall, and the last one steps into the peak. Blues, falling bass
+  lines, game loops and chords of your own keep their own shape.
+- **What is the one idea?** A gesture of one bar with a held note to land on. It is heard early, and it comes back.
+
+The melody is made of phrases, in two old forms. One says the idea, says it again higher or lower, climbs, and comes to rest.
+The other asks a question and answers it. A phrase often ends with a sigh: a note one step too high, which then gives way.
+When a chord changes under the idea, its notes adapt but its line stays the same: what rose still rises.
+
 ## Harmony
 
 | Chords | Ask for | What happens |

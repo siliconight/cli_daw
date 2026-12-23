@@ -187,6 +187,12 @@ loudness, in random order. The listener picks A, B or no preference.
 two versions, but they cannot say how to write something moving. From here, finished songs go out for plain notes,
 each note is traced to its cause in the tool, and the work goes into the writing. Blind tests are kept for gates.
 
+**What the melodies looked like, 2026-12-22:** note by note, the old ideas were random steps picked by a score. Repeats
+were bent to fit the chords until they could not be recognized, and in the short test songs the tune was often first heard at
+the peak. The writing now starts from what the song says (see "What a song says" in composing.md). In 180 test songs,
+every return of the idea keeps its line, and every song has at least two. Whether it moves anyone is for the
+owner to say.
+
 **First listening, 2026-12-22** (one listener, the project owner; no scores given yet):
 
 - The three composed songs "sound great", but share a synthetic flavor.

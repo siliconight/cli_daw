@@ -8,7 +8,7 @@ import math
 from pathlib import Path
 from typing import Any
 
-from . import assemble, bounce, brief, compose, edit, listen, originality, players, production, pulse, recorded, sfizz, sounds
+from . import assemble, bounce, brief, compose, edit, intent, listen, originality, players, production, pulse, recorded, sfizz, sounds
 from .catalog import Catalog
 from .errors import DawError
 from .project import Project, edited_outside, read_json
@@ -286,7 +286,7 @@ def cmd_compose(args: argparse.Namespace) -> Any:
     wishes, ignored = brief.read(args.words or "")
     if args.spec:
         wishes = {**wishes, **read_json(Path(args.spec))}
-    for name in ("template", "bpm", "meter", "key", "minutes", "bars", "seed", "shape", "chords", "band"):
+    for name in ("template", "bpm", "meter", "key", "minutes", "bars", "seed", "shape", "chords", "band", "purpose"):
         if (value := getattr(args, name)) is not None:
             wishes[name] = value
     if args.bars is not None:
@@ -315,7 +315,9 @@ def show_plan(spec: dict[str, Any], plan: dict[str, Any]) -> list[str]:
     seconds = plan["bars"] * 240 / spec["bpm"] * int(spec["meter"].split("/")[0]) / int(spec["meter"].split("/")[1])
     return [f"{spec.get('title', 'Untitled')}: {spec['template']}, {spec['key']}, {spec['meter']}, {spec['bpm']:g} BPM, "
             f"{plan['bars']} bars, {int(seconds // 60)}:{int(seconds % 60):02}",
-            "  " + ", ".join([*([f"Players: {spec['band']}"] if "band" in spec else []), *([f"Shape: {spec['shape']}"] if "shape" in spec else []), f"chords: {spec.get('chords', 'your own')}"])] + [
+            "  " + ", ".join([*([f"Players: {spec['band']}"] if "band" in spec else []), *([f"Shape: {spec['shape']}"] if "shape" in spec else []), f"chords: {spec.get('chords', 'your own')}"]),
+        f"  It says: {plan['intent']['says']} To feel: {plan['intent']['feel']}. Made for: {plan['intent']['for']}.",
+        *([f"  It holds still from bar {turn['holds_from_bar']}, and breaks in bar {turn['breaks_in_bar']}."] if (turn := plan["intent"].get("turn")) else [])] + [
         f"  Bar {s['start_bar']}: {s['name']}{' (raised key)' if s.get('raised') else ''}, {' '.join(c[2] for c in s['chords'][:8])}" for s in plan["sections"]]
 
 
@@ -614,6 +616,7 @@ def add_commands(commands: Any, common: argparse.ArgumentParser) -> None:
     p.add_argument("--shape", choices=list(compose.SHAPES), help="how the song is laid out")
     p.add_argument("--chords", choices=compose.CHORD_STYLES, help="how the chords behave")
     p.add_argument("--band", choices=[*players.BANDS, players.LAYERED], help="who plays the song")
+    p.add_argument("--purpose", choices=intent.PURPOSES, help="what the music is for")
     p.add_argument("--no-balance", action="store_true", help="skip the test render that sets the levels")
     p.add_argument("--plan", action="store_true", help="show the plan without creating a project")
     p = add("vary", cmd_vary, "write one layer of a composed song again")

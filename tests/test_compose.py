@@ -5,7 +5,7 @@ import copy
 import pytest
 
 from cli_daw import assemble, brief, compose, originality, perform
-from cli_daw.compose import STEP, change_motif, chance, complete, write, write_harmony
+from cli_daw.compose import STEP, chance, complete, write, write_harmony
 from cli_daw.errors import DawError
 from cli_daw.theory import chord_scale, parse_chord, parse_key, voicing
 
@@ -145,7 +145,7 @@ def test_chords_never_wander():
             s = score(template, seed=seed, key=keys[seed % 6], mood=moods[seed % 4], variation=(seed % 3) / 2, chords="loop",
                       key_change=seed % 5 == 0)
             assert compose.harmony_problems(s) == []
-            for section in [x for x in s.sections[1:-1] if not s.raised]:  # the last four chords of eight repeat the first four, but for the turn at the end
+            for section in [x for x in s.sections[1:-1] if not s.raised and not (s.turn and s.turn.section == x.id)]:  # the last four chords of eight repeat the first four, but for the turn at the end
                 line = [section.chord(b)[0].name for b in range(0, section.bars, s.base["bars_per_chord"])]
                 assert line[4:7] == line[:3][:len(line[4:7])]
 
@@ -371,9 +371,5 @@ def test_names_are_never_imitated():
     assert "band" not in str(spec) and "names are not imitated" in ignored[0]
 
 
-def test_motif_changes_keep_their_identity():
-    motif, rng = [(0, 4, 0), (4, 2, 2), (6, 6, 4), (12, 4, 3)], chance({"template": "x", "seed": 1}, "melody")
-    assert change_motif(motif, "inversion", rng) == [(0, 4, 0), (4, 2, -2), (6, 6, -4), (12, 4, -3)]
-    assert change_motif(motif, "augmentation", rng)[1] == (8, 4, 2)
-    assert change_motif(motif, "fragment", rng)[:2] == motif[:2]
+def test_keys_are_read_in_any_case():
     assert parse_key("f# minor").tonic == 6

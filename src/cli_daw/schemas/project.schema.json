@@ -1503,6 +1503,10 @@
      "enum": ["trio", "electric", "machines", "chamber", "drift", "layered"],
      "description": "Who plays the song. layered stacks recordings and synths on every part"
     },
+    "purpose": {
+     "enum": ["listen", "dance", "background"],
+     "description": "What the music is for. background stays out of the way of something else"
+    },
     "shape": {
      "enum": ["journey", "verse-chorus", "aaba", "build", "through", "seamless"],
      "description": "How the song is laid out. seamless repeats without a gap"

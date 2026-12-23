@@ -30,6 +30,8 @@ CHORDS = {"loop": "(?:four|4)[ -]chords?(?: loops?)?", "vamp": "(?:two|2)[ -]cho
           "blues": "(?:(?:12|twelve)[ -]bar )?blue(?:s|sy)", "descent": "(?:descending|falling|walking down) bass(?: ?line)?|lament"}
 BANDS = {"trio": "(?:(?:jazz|piano|live|acoustic) )?trio|live band", "machines": "drum machines?",
          "chamber": "piano and strings|chamber"}
+PURPOSES = {"background": "background|underscore|under(?:neath)? (?:a |the )?(?:dialog(?:ue)?|scene|voice|speech)|(?:for |while )?(?:studying|working|reading)|menu",
+            "dance": "danc(?:e|ing|eable)|club|party", "listen": "(?:for )?(?:close|focused) listening"}
 PIANOS = {"Rhodes": "rhodes", "electric-piano": "electric pianos?|e-?pianos?|wurl(?:y|ie|i|itzer)s?|pianet", "earthy-piano": "(?:(?:earthy|warm|felt|real|upright|acoustic) )?pianos?"}
 WITHOUT = {"drums": ("kick", "snare", "hat", "perc"), "melody": ("lead", "counter"), "lead": ("lead", "counter"), "bass": ("bass",),
            "keys": ("keys",), "percussion": ("perc",)}
@@ -75,7 +77,7 @@ def read(text: str) -> tuple[dict[str, Any], list[str]]:
         if take(r"\b(?:" + pattern + r")\b"):
             spec["band"] = name
             break
-    for field, choices in (("chords", CHORDS), ("shape", SHAPES)):
+    for field, choices in (("chords", CHORDS), ("shape", SHAPES), ("purpose", PURPOSES)):
         for name, words in choices.items():
             if field not in spec and take(rf"\b(?:{words})\b"):
                 spec[field] = name
