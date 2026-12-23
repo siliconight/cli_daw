@@ -194,19 +194,28 @@ def analyze(audio: np.ndarray, role: str, rate: int = 48000, notes: tuple[int, .
               "release": round(20 * math.log10((np.sqrt((after**2).mean()) + 1e-9) / top), 1),
               "velocity": round(meter.db((hard**2).mean()) - meter.db((soft**2).mean()), 1)}
     if not drum:
-        size = 1 << 18
-        mono = body.sum(1) * np.hanning(len(body))
-        power, freq = np.abs(np.fft.rfft(mono, size)) ** 2, np.fft.rfftfreq(size, 1 / rate)
-        near = np.zeros(len(freq), bool)
-        for pitch in notes or PITCH[role]:
-            for root in (440 * 2 ** ((pitch - 69) / 12) * m for m in (0.25, 0.5, 1)):
-                partials = np.maximum(1, np.round(freq / root))
-                close = np.abs(1200 * np.log2(np.maximum(freq, 1) / (root * partials))) < 40
-                near |= close & (partials <= (16 if root * 1.01 > 440 * 2 ** ((pitch - 69) / 12) else 1))
-        heard = freq > 25
         result["moves"] = _moves(body, rate)
-        result["tuned"] = round(float(power[near & heard].sum() / (power[heard].sum() + 1e-15)), 2)
+        result["tuned"] = in_tune(body, notes or PITCH[role], rate)
     return result
+
+
+def in_tune(body: np.ndarray, pitches: tuple[int, ...], rate: int = 48000, *, below: bool = False) -> float:
+    """0 to 1: how much of the sound belongs to the notes that were asked for, or to one of their octaves below.
+    `below` also counts every overtone of a sound that is itself an octave lower."""
+    size = 1 << 18
+    mono = body.sum(1) * np.hanning(len(body))
+    power, freq = np.abs(np.fft.rfft(mono, size)) ** 2, np.fft.rfftfreq(size, 1 / rate)
+    most = 40 if below else 16
+    near, blur = np.zeros(len(freq), bool), 2 * rate / len(body)  # a short note cannot be told apart more finely than this
+    for pitch in pitches:
+        for root in (440 * 2 ** ((pitch - 69) / 12) * m for m in (0.25, 0.5, 1)):
+            partials = np.maximum(1, np.round(freq / root))
+            close = np.abs(1200 * np.log2(np.maximum(freq, 1) / (root * partials))) < 40
+            if len(body) < rate:
+                close |= np.abs(freq - root * partials) < blur
+            near |= close & (partials <= (most if root * (2.02 if below else 1.01) > 440 * 2 ** ((pitch - 69) / 12) else 1))
+    heard = freq > 25
+    return round(float(power[near & heard].sum() / (power[heard].sum() + 1e-15)), 2)
 
 
 def _moves(body: np.ndarray, rate: int) -> float:
@@ -307,10 +316,16 @@ def shift_into(keys: list[int], pitches: set[int], margin: int = 0, low: bool = 
     return None
 
 
+def _ranged(known: Sound) -> bool:
+    """Whether every part this sound suits was also tried across its range."""
+    return all("range" in m or role in known["problems"] for role, m in known["measured"].items())
+
+
 def scan(folders: list[Path], *, limit: int | None = None, workers: int = 6,
          say: Callable[[str], None] = lambda _: None) -> dict[str, Any]:
-    """Play every usable preset through its real synth and measure it. Known sounds are skipped."""
-    from . import render_test
+    """Play every usable preset through its real synth and measure it. Known sounds are skipped.
+    One that suits its part is then played across its whole range as well (audition.py)."""
+    from . import audition, render_test
     library = load(required=False)
     if vcse.ready():
         folders = [*folders, vcse.FOLDER]
@@ -322,7 +337,7 @@ def scan(folders: list[Path], *, limit: int | None = None, workers: int = 6,
             digest = sha256(path)
             known = library["sounds"].get(digest)
             if known and known["file"] == str(path) and set(known["measured"]) >= set(sound["roles"]) \
-                    and all("moves" in m for r, m in known["measured"].items() if r not in DRUMS):
+                    and all("moves" in m for r, m in known["measured"].items() if r not in DRUMS) and _ranged(known):
                 continue
             jobs.append((path, digest, sound))
     if sfizz.PLUGIN_NAME in ready:
@@ -334,13 +349,13 @@ def scan(folders: list[Path], *, limit: int | None = None, workers: int = 6,
             if digest in library["sounds"]:
                 library["sounds"][digest].update(sound)
         jobs += [j for j in found if (known := library["sounds"].get(j[1])) is None
-                 or known["file"] != str(j[0]) or set(known["measured"]) | set(known.get("unfit", ())) < set(j[2]["roles"])]
+                 or known["file"] != str(j[0]) or set(known["measured"]) | set(known.get("unfit", ())) < set(j[2]["roles"]) or not _ranged(known)]
     jobs = jobs[:limit]
     failed = 0
 
     def measure(job: tuple[Path, str, Sound]) -> tuple[str, Sound | None]:
         path, digest, sound = job
-        measured, unfit = {}, []
+        measured, unfit, problems = {}, [], {}
         for role in sound["roles"]:
             notes, play = (), {"patch": path}
             if "recorded" in sound:
@@ -358,7 +373,12 @@ def scan(folders: list[Path], *, limit: int | None = None, workers: int = 6,
             try:
                 render_test.render(sfizz.PLUGIN_NAME if "recorded" in sound else sound["synth"], song, out, **play,
                                    seconds=_SECONDS.get(role, 2.2), sample_format="float32")
-                measured[role] = analyze(meter.read_float(out), role, notes=notes)
+                m = measured[role] = analyze(meter.read_float(out), role, notes=notes)
+                if not (fault := problem(role, m)):
+                    m["range"] = audition.check({**sound, "file": str(path)}, role, work)
+                    fault = audition.problem(role, m["range"], real="recorded" in sound)
+                if fault:
+                    problems[role] = fault
             except DawError:
                 return digest, None
             finally:
@@ -367,8 +387,7 @@ def scan(folders: list[Path], *, limit: int | None = None, workers: int = 6,
         license = "Included with Surge XT" if sound["synth"] == surge.PLUGIN_NAME else f"Included with {sound['synth']}"
         if unfit:
             sound = {**sound, "unfit": unfit}
-        return digest, {"license": license, **sound, "file": str(path), "measured": measured,
-                        "problems": {r: p for r, m in measured.items() if (p := problem(r, m))}}
+        return digest, {"license": license, **sound, "file": str(path), "measured": measured, "problems": problems}
 
     with tempfile.TemporaryDirectory(prefix="cli-daw-sounds-") as folder:
         work = Path(folder)
@@ -404,8 +423,46 @@ def load(required: bool = True) -> dict[str, Any]:
 # Songs must be free to sell without royalties or credit. These sounds stay out of new songs until their
 # makers confirm that, unless someone asks for them by name. docs/rights.md has the evidence for each source.
 HELD = {"Zebralette3": "Its license file speaks of purchase and registration, so its terms for the free version are not clear."}
-# Our own instruments join new songs once someone has heard and approved them. Until then, ask for them by name.
+# Our own instruments join new songs once a listener gives them at least 4 of 5. Until then, ask for them by name.
 UNHEARD = {vcse.PLUGIN_NAME}
+APPROVED, REFUSED = 4, 2
+
+
+def ratings() -> dict[str, dict[str, Any]]:
+    """What listeners said, by sound and role. The ones that come with the program count until the user says otherwise."""
+    result: dict[str, dict[str, Any]] = {}
+    for path in (Path(__file__).parent / "ratings.json", app_home() / "ratings.json"):
+        try:
+            result |= {k: v for k, v in json.loads(path.read_text(encoding="utf-8"))["ratings"].items() if v["score"] in range(1, 6)}
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            continue
+    return result
+
+
+def rate(library: dict[str, Any], name: str, score: int, role: str | None = None, note: str = "") -> list[Sound]:
+    """Remember what a listener thinks of a sound: 1 fails, 3 is usable, 5 carries a song. Without a role, it counts for all of them."""
+    if score not in range(1, 6):
+        raise DawError("rating_invalid", "A rating is a whole number from 1 to 5.", "1 fails, 3 is usable, 5 carries a song.")
+    exact = [d for d, s in library["sounds"].items() if name.lower() in (s["name"].lower(), d[:12])]
+    if len(exact) != 1:
+        close = sorted({s["name"] for s in library["sounds"].values() if name.lower() in s["name"].lower()})[:8]
+        raise DawError("not_found", f"{len(exact) or 'No'} sounds are called '{name}'.",
+                       "Use the ID that 'daw presets search' shows." if exact else f"Did you mean: {', '.join(close)}?" if close else "Check the name.")
+    sound = library["sounds"][exact[0]]
+    roles = [r for r in sound["measured"] if role in (None, r)]
+    if not roles:
+        raise DawError("role_unknown", f"{sound['name']} is not a {role} sound.", f"Choose from: {', '.join(sound['measured'])}.")
+    path = app_home() / "ratings.json"
+    try:
+        mine = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        mine = {"ratings": {}}
+    except (OSError, ValueError) as e:  # never write over opinions that cannot be read
+        raise DawError("ratings_unreadable", f"{path} cannot be read.", "Repair or move that file, then try again.") from e
+    for r in roles:
+        mine["ratings"][f"{exact[0]}:{r}"] = {"name": sound["name"], "synth": sound["synth"], "score": score, **({"note": note} if note else {})}
+    save_own_json(path, mine)
+    return [{"id": exact[0][:12], "name": sound["name"], "synth": sound["synth"], "role": r, "score": score} for r in roles]
 
 
 def usable(library: dict[str, Any], role: str) -> list[Sound]:
@@ -467,20 +524,24 @@ def _suits(role: str, m: dict[str, Any]) -> float:
 def rank(library: dict[str, Any], role: str, *, mood: list[str] | None = None, style: list[str] | None = None,
          avoid: list[str] | None = None, beside: list[Sound] | None = None, exclude: set[str] | None = None,
          synths: list[str] | None = None, used: dict[str, int] | None = None,
-         pitches: set[int] | None = None, real: bool | None = None, like: str | None = None) -> list[Sound]:
+         pitches: set[int] | None = None, real: bool | None = None, like: str | None = None,
+         unheard: bool = False) -> list[Sound]:
     """Usable sounds for a role, best first, each with its score and the reasons.
 
     `avoid` words are strict: a sound with that tag is left out. `beside` are sounds already chosen,
     so a sound that differs from them scores higher. `used` counts the sounds each synth already
     plays. Every synth has a flavor of its own, so a song that leans on one sounds like one.
     `pitches` are the notes to be played, because a real instrument has a range. `real` asks for
-    only recordings (True) or only synths (False), and `like` for a tag or a name.
+    only recordings (True) or only synths (False), and `like` for a tag or a name. `unheard` lets in
+    our own instruments before anyone has approved them, so that they can be judged.
     """
     if role not in ROLES:
         raise DawError("role_unknown", f"There is no role '{role}'.", f"Choose from: {', '.join(ROLES)}.")
-    result = []
+    result, heard = [], ratings()
     for sound in usable(library, role):
-        if plays_itself(sound["name"]) or (sound["synth"] in HELD or sound["synth"] in UNHEARD) and sound["synth"] not in (synths or ()):
+        rating = heard.get(f"{sound['sha256']}:{role}", {}).get("score")
+        held = sound["synth"] in HELD or sound["synth"] in UNHEARD and not unheard and (rating or 0) < APPROVED or (rating or 5) <= REFUSED
+        if plays_itself(sound["name"]) or held and sound["synth"] not in (synths or ()):
             continue
         tags = tags_of(sound)
         if sound["id"] in (exclude or ()) or (synths and sound["synth"] not in synths) or tags & set(avoid or ()):
@@ -501,8 +562,10 @@ def rank(library: dict[str, Any], role: str, *, mood: list[str] | None = None, s
         weights = {"mood": 0.22, "role": 0.20, "style": 0.13, "contrast": 0.13, "expression": 0.05, "level": 0.07,
                    "quality": 0.20 if role in ("lead", "keys", "pad") else 0.12}
         repeats = 0.05 * (used or {}).get(sound["synth"], 0)
-        result.append({**sound, "tags": sorted(tags), "score": round(sum(weights[k] * parts[k] for k in weights) - repeats, 4),
-                       "why": {k: round(v, 2) for k, v in parts.items()}})
+        # An ear counts for more than any measurement, but not so much that every song uses the same few sounds.
+        liked = 0.03 * (rating - 3) if rating else 0
+        result.append({**sound, **({"rating": rating} if rating else {}), "tags": sorted(tags),
+                       "score": round(sum(weights[k] * parts[k] for k in weights) - repeats + liked, 4), "why": {k: round(v, 2) for k, v in parts.items()}})
     result.sort(key=lambda s: (-s["score"], s["id"]))
     return result
 

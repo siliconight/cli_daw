@@ -189,6 +189,13 @@ the starting point for each role in 3.5a, and composed songs use a driven strip 
 comparison in 3.4. Recorded instruments now play in projects (3.5). Still open: pack certification (3.5),
 and the gate (3.9).
 
+**Pack certification, 2026-12-23.** The machine's half is built: every sound is now played across its whole part, not only on one
+note. Of about 2,000 sounds that had passed, 103 failed: 46 never stopped, 29 went out of tune somewhere in their range, 23 got
+quieter when played harder, and 5 nearly vanished on some notes. They are out of new songs. The other half is ears: `daw presets audition` makes
+clips of five sounds, `daw presets rate` records 1 to 5, and `daw presets status` shows what is missing. Approved ratings can ship
+with the program (`src/cli_daw/ratings.json`), so a new user starts with sounds that someone has liked. No sound is rated yet, so 3.5
+stays open.
+
 **Second blind test, rules set 2026-12-22, before any vote.** Twelve pairs of clips from six new songs, at equal
 loudness, in random order. The listener picks A, B or no preference.
 

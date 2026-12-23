@@ -9,7 +9,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from . import assemble, bounce, brief, compose, edit, intent, listen, originality, players, production, pulse, recorded, render_test, scenes, sfizz, sounds, vcse
+from . import assemble, audition, bounce, brief, compose, edit, intent, listen, originality, players, production, pulse, recorded, render_test, scenes, sfizz, sounds, vcse
 from .catalog import Catalog
 from .errors import BLOCKED, DawError
 from .project import Project, edited_outside, read_json
@@ -378,11 +378,25 @@ def cmd_presets(args: argparse.Namespace) -> Any:
         result = sounds.scan([Path(f) for f in args.folder], say=lambda text: None if args.json else print(text, flush=True))
         return result, [f"Measured {result['measured']} new sounds, {result['failed']} failed.",
                         *(f"  {role}: {count} usable" for role, count in result["roles"].items())]
+    if args.action == "audition":
+        order = audition.reel(sounds.load(), args.role, Path(args.out), args.count)
+        return {"output": str(Path(args.out).absolute()), "sounds": order}, [
+            f"Saved {args.out}. The {args.role} sounds in it, in order:",
+            *(f"  {int(s['at']) // 60}:{int(s['at']) % 60:02}  {s['name']} ({s['synth']}), ID {s['id']}" for s in order),
+            f"Say what you think with: daw presets rate ID 1-5 --role {args.role}"]
+    if args.action == "rate":
+        rated = sounds.rate(sounds.load(), args.sound, args.score, args.role, args.note or "")
+        effect = "New songs will not use it." if args.score <= sounds.REFUSED else "New songs will prefer it." if args.score > 3 else "Noted."
+        return {"rated": rated}, [f"{rated[0]['name']} ({', '.join(r['role'] for r in rated)}): {args.score} of 5. {effect}"]
+    if args.action == "status":
+        found = audition.status(sounds.load())
+        return {"roles": found}, [f"{role}: {s['usable']} usable, {s['rated']} rated, {len(s['approved'])} of {s['needed']} approved"
+                                  + (f" ({', '.join(s['approved'])})" if s["approved"] else "") for role, s in found.items()]
     words = [w for text in args.mood or [] for w in text.lower().split(",")]
     unknown = [w for w in words if w not in sounds.WORDS and w not in sounds.CHARACTERS]
     found = sounds.rank(sounds.load(), args.role, mood=words, avoid=args.avoid)[:args.top]
     return {"sounds": found, "unknown_words": unknown}, [
-        f"{s['score']:.2f}  {s['name']} ({s['synth']}): {', '.join(s['tags'])}" for s in found] + [
+        f"{s['score']:.2f}  {s['name']} ({s['synth']}, ID {s['id']}): {', '.join(s['tags'])}" for s in found] + [
         f"No measured meaning for '{w}'." for w in unknown] or ["No sound fits. Try fewer words to avoid."]
 
 
@@ -696,6 +710,19 @@ def add_commands(commands: Any, common: argparse.ArgumentParser) -> None:
     p.add_argument("--mood", action="append", metavar="WORDS", help="such as melancholic,warm")
     p.add_argument("--avoid", action="append", metavar="WORD", help="leave out sounds with this tag")
     p.add_argument("--top", type=int, default=10)
+    p.set_defaults(project_run=cmd_presets)
+    p = library.add_parser("audition", parents=[common], help="save a listening clip of sounds nobody has rated yet")
+    p.add_argument("--role", required=True, choices=list(sounds.ROLES))
+    p.add_argument("--out", required=True, metavar="FILE.wav")
+    p.add_argument("--count", type=int, choices=range(1, 9), default=5)
+    p.set_defaults(project_run=cmd_presets)
+    p = library.add_parser("rate", parents=[common], help="say how good a sound is, from 1 to 5")
+    p.add_argument("sound", help="its name or ID")
+    p.add_argument("score", type=int, help="1 fails, 3 is usable, 5 carries a song")
+    p.add_argument("--role", choices=list(sounds.ROLES), help="only when it plays this part")
+    p.add_argument("--note", help="what you heard")
+    p.set_defaults(project_run=cmd_presets)
+    p = library.add_parser("status", parents=[common], help="show which parts have approved sounds")
     p.set_defaults(project_run=cmd_presets)
     own = group("instruments", "instruments of our own synth")
     p = own.add_parser("list", parents=[common], help="show them")

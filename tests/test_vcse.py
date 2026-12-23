@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 from conftest import note, read_wav
 
-from cli_daw import bounce, catalog, edit, render_test, sounds, uhe, vcse
+from cli_daw import audition, bounce, catalog, edit, render_test, sounds, uhe, vcse
 from cli_daw.errors import DawError
 from cli_daw.project import Project
 
@@ -26,6 +26,28 @@ def test_every_recipe_plays_in_tune_and_answers_to_force(path, tmp_path):
     m = sounds.analyze(read_wav(tmp_path / "a.wav"), role)
     assert sounds.problem(role, m) is None, m
     assert m["peak"] < 0 and m["velocity"] > 4, m
+
+
+@pytest.mark.parametrize("path", ALL, ids=lambda p: p.stem)
+def test_every_recipe_holds_up_across_its_range(path, tmp_path):
+    vcse.ready()
+    sound = {**sounds.describe(path), "file": str(path)}
+    m = audition.check(sound, sound["roles"][0], tmp_path)
+    assert audition.problem(sound["roles"][0], m) is None, m
+
+
+def test_scan_audition_rate_and_song_choice(daw, tmp_path):
+    assert daw("presets", "scan")[0] == 0
+    library = sounds.load()
+    assert len(library["sounds"]) == len(ALL) and all(sounds._ranged(s) and not s["problems"] for s in library["sounds"].values())
+    assert sounds.scan([])["measured"] == 0  # nothing is played twice
+    assert sounds.rank(library, "bass") == []  # not in songs yet, but offered to the listener
+    code, said = daw("presets", "audition", "--role", "bass", "--out", tmp_path / "a.wav")
+    assert code == 0 and "Iron Floor" in json.dumps(said) and (tmp_path / "a.wav").stat().st_size > 1e6, said
+    code, said = daw("presets", "rate", "Iron Floor", 4, "--note", "deep")
+    assert code == 0, said
+    assert '"approved": ["Iron Floor"]' in json.dumps(daw("presets", "status")[1])
+    assert [s["name"] for s in sounds.rank(library, "bass")] == ["Iron Floor"]
 
 
 def test_the_synth_needs_no_approval_and_stays_confined(home):

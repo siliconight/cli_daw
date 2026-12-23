@@ -95,10 +95,10 @@ PHRASES: dict[str, list[tuple[float, float, int, float]]] = {
 }
 
 
-def write_phrase(role: str, out: Path) -> float:
+def write_phrase(role: str, out: Path, notes: list[tuple[float, float, int, float]] | None = None) -> float:
     """Saves the phrase as MIDI. Returns its length in seconds, with room for the last note to end."""
     import mido
-    notes = PHRASES.get(role, PHRASES["lead"])
+    notes = notes or PHRASES.get(role, PHRASES["lead"])
     events = sorted([(round(at * 960), 1, p, round(1 + 126 * f)) for at, _, p, f in notes] +
                     [(round((at + length) * 960), 0, p, 0) for at, length, p, _ in notes])
     track, now = mido.MidiTrack([mido.MetaMessage("set_tempo", tempo=600_000)]), 0

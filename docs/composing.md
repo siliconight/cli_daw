@@ -73,6 +73,22 @@ velocity response and level. Its tags come from its maker and from measurements.
 the command says so and never substitutes something else. New songs leave out the sounds of your
 last three, so songs do not all share one palette.
 
+**Checked across the whole part.** The scan first plays one note. A sound that suits its part then plays its range in octaves, one
+note at three strengths, and silence. It is left out if it goes out of tune, falls silent or drops far in level somewhere, gets
+quieter when played harder, or does not stop after the last note.
+
+**Your ear decides.** Measurements find faults. They cannot say whether a sound is good.
+
+```powershell
+daw presets audition --role lead --out leads.wav
+daw presets rate "Velvet Current" 4 --role lead --note "warm, sings"
+daw presets status
+```
+
+The clip holds five sounds that you have not rated yet, playing the same phrase equally loud, with a light echo on melodies and
+chords. Ratings go from 1 to 5. New songs prefer 4 and 5, and never use 1 and 2 by themselves. Our own synth's instruments join
+new songs only with a 4 or 5. `status` shows how far each part is: synth parts want three approved sounds, drums one.
+
 ## Recorded instruments
 
 Synths alone give every song a synthetic flavor. Recordings of real instruments fix that: strings,

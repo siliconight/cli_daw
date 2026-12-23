@@ -111,7 +111,7 @@ like every other plugin. A recipe is also the plugin's saved state, so a new sou
 | S1.5 | Partly | Dry clips at equal loudness exist beside sounds the owner kept. Clips with one stage removed do not |
 | S1.6 | Built, ear open | All four are in tune, unclipped and pass the checks of the sound library |
 | S1.7 | Done | In a song, all other parts stay identical, sample for sample |
-| S1.8 | **Open** | Waits for ears |
+| S1.8 | **Open** | Waits for ears. `daw presets rate "Iron Floor" 4` lets an instrument into new songs |
 
 Cost: 32 notes with every feature on take about 70% of one core at 48 kHz. That is fine offline and too much for live playing (S3.6).
 The Steinberg validator passes all 47 tests.
