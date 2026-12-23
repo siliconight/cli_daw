@@ -115,7 +115,7 @@ your computer and are never committed to this repository.
 | F4 | Variations: `daw fx vary`, proven with 100 gunshots and 50 footsteps | No near-duplicates by measurement; loudness matched; a listener accepts at least 9 of 10 |
 | F5 | `daw fx new` with foley, weapon, weather, vehicle and city recipes | One command gives finished files with no source chosen by the user; a listener names the sound without being told, for at least 8 of 10 |
 | F6 | Seamless loops and ambiences: rain, wind, water, city, engines | No audible seam over 10 repeats; the loop point is stored in the file |
-| F7 | Built-in noise, sweep and impact generators; movement, interface, sci-fi and magic recipes | Same seed gives the same audio; same naming test as F5 |
+| F7 | Built-in noise, sweep and impact generators; movement, interface, sci-fi and magic recipes | Same seed gives the same audio; same naming test as F5. [Our own synth](synth-plan.md) can supply these from S4.3 |
 | F8 | Godot export: a folder to drop into a project, as described below | A new Godot 4 project imports it without edits or warnings; loops loop and families vary, checked by running Godot |
 | F9 | Film: place effects against picture by timecode at 23.976 to 30 fps | A hit lands within one sample of its intended time after 10 minutes |
 | F10 | Gate: a 100-gunshot pack, a 30-sound foley pack and a 30-second film scene | Listening scores recorded; blind preference over the raw source sounds |

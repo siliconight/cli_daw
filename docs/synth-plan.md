@@ -1,0 +1,207 @@
+# Synth: our own instruments, made from virtual circuits
+
+**Status:** planned, 2026-12-23. Nothing here is built, measured or heard yet.
+
+The project owner's design, *Virtual Circuit Synthesis Engine (VCSE) TDD v0.3*, describes a native synthesis engine: original
+instruments built from sources, gain stages, resonances and memory, played from MIDI and exported as reproducible audio. That
+document is the authority on requirements (§ and R numbers point to it). This file is the authority on order, on how it fits
+this codebase, and on status. Its principle decides every trade-off below: make the raw source worth hearing first, and
+only then make the circuit clever.
+
+## Why it belongs here
+
+It answers problems this project has already run into:
+
+| Problem found so far | What our own synth changes |
+|---|---|
+| Songs shared a synthetic flavor, because the same few vendor synths kept playing | A new palette, and families of related sounds that nobody else has |
+| Vendor presets need license checks, and some cannot be used for sound effects at all | Our own recipes: free to release in songs, games and effects, with no credit |
+| Recordings cannot swell, so volume curves stand in for breath | Sounds that change *tone* with effort, not only level |
+| It is often unclear whether a preset is mono or poly, how fast it speaks or what the mod wheel does | Every instrument declares it, and tests prove it |
+| Copies of one plugin share hidden state, so they run one after another in a fixed order | No shared state between tracks, so they can run side by side |
+| Special presets are rare, and tags do not find them ([the wildcard goal](PLAN.md#a-wildcard-for-the-endgame-sounds-with-character)) | An offline lab makes candidates, and the owner's ear picks |
+| The [FX route](fx-plan.md) needs impacts, risers and textures (F7) | The same engine, triggered by a note |
+
+It tests the project's [hypothesis](PLAN.md#the-hypothesis) at the source: a sound that is strong when completely dry.
+
+## Rules that hold in every phase
+
+1. **It never blocks the DAW.** Songs keep working with today's sounds. An instrument joins the library when it has passed, not before.
+2. **Dry first.** No reverb, chorus, widening or mastering in a gate. An effect must not hide a weak source.
+3. **Simple first.** Every circuit is compared with the simplest thing that could do the job, at equal loudness. If nobody hears
+   the difference, the simple one ships.
+4. **Two kinds of proof.** Measurements find defects. Only listening says that a sound is good. The tool cannot hear, so every
+   sound gate waits for people.
+5. **No claim without its test.** "As good as hardware" stays unproven until it is compared with hardware. No instrument copies a
+   brand, preset or recording.
+6. **Nothing clever while playing.** No AI, search, file access, memory allocation or open-ended solving in the audio callback.
+7. **A failed idea is a result.** Each experiment ends as keep, iterate or drop, with its evidence.
+
+## How it fits the code
+
+What exists, and what has to change:
+
+| Piece | Today | For the synth |
+|---|---|---|
+| Notes and time | `engine/src/timeline`: exact ticks to samples, note IDs, no stuck notes | Used as it is. Controllers already carry pitch bend and aftertouch |
+| Instruments in the renderer | Each track holds one VST3 plugin | A small `Source` interface with two forms: a VST3 plugin, or one of ours. Mixer, sends, stems and latency stay the same |
+| The core | None | `engine/synth/`: portable C++20 that knows nothing of VST3, Windows, files or JSON, so that games or a plugin can use it later |
+| Recipes | None | `src/cli_daw/instruments/*.json` with a schema. JSON, not the YAML of the TDD's example, because the project already validates JSON and YAML would add a dependency |
+| Checking recipes | `jsonschema` in Python | Python checks form and gives clear errors. C++ checks again and refuses anything out of bounds |
+| Finding sounds | `sounds.py` measures and ranks every preset | Ours enter the same library, with true facts: mono or poly, range, attack, controls, cost |
+| Playing | `players.py` sets force, timing and swells | Mapped to meaning: force changes tone, a swell changes effort. Later the [character of a telling](composing.md) can too |
+| Commands | `daw ...` | `daw synth validate, list, audition, render, analyze, compare, benchmark`. One tool, not a second program |
+| Real time | Offline rendering only. Live playback is milestone 4.1 | The core is built for it from the start. Live gates wait for 4.1 |
+
+## Findings to settle before building
+
+Checked on paper against the design:
+
+- **The electrical figures are right.** Filter frequencies (2.34 kHz, 482 Hz, 1.06 kHz), the bell's three modes (440, 660 and
+  1,034 Hz ringing 557, 171 and 47 ms) and the two brass resonances (750 and 1,401 Hz) follow from the listed parts. They can serve as test values.
+- **The partial budget is too small for bass.** 64 partials on a low E (41 Hz) end at 2.6 kHz; reaching 16 kHz takes about 390. The
+  gain stages add highs, but the source itself would be dull. **Plan:** a band-limited classic oscillator for low and bright notes,
+  and partials where each one needs a life of its own: bells, glass, pads. S1.2 compares both.
+- **The clean target needs a fixed meaning.** "Below -80 dBc" is tested on listed notes, with a stated window. Driven sounds are compared
+  with a heavily oversampled version of themselves instead.
+- **Live figures cannot be measured yet.** Until 4.1 exists, a test program times each block against its deadline. The 10-minute live test comes later.
+- **Two companion documents were not available:** the component-level schematics (PDF) and the product guide. The design refers to DAW TDD
+  v1.3; this plan was written from v1.2. All three should be compared before S1.4.
+- **Three reviewers are asked for.** With only the owner, results are marked "limited confidence", as the design allows.
+
+## Phase S1: a raw sound worth hearing
+
+A test of whether this is worth doing at all. Fixed circuits, no general framework.
+
+| # | Milestone | Done when |
+|---|---|---|
+| S1.1 | Core and test bench: `engine/synth/`, block renderer, seeded randomness, reference PC written down | The same note rendered in blocks of 1, 64, 128 and 512 gives the same audio |
+| S1.2 | Sources: sine, band-limited saw and pulse, partials, shaped noise, impulse | Tuning within ±1 cent; stray tones under -80 dBc on the listed notes; no click when partials come and go. Decision on oscillator or partials for each role |
+| S1.3 | Voice: envelopes, pitch, velocity that changes tone apart from level, note on and off | A velocity ladder at *equal loudness* still sounds different; releases do not click |
+| S1.4 | Tone path: conditioning, gain stage A1, tone filter, gain stage A2, a protected low path | RC and gain curves match their formulas; the low path never cancels the main one across the range; no added DC |
+| S1.5 | Honest comparisons: `daw synth compare` with aligned time and equal loudness, one stage removed at a time | Each stage has a clip with it and a clip without it, and its cost |
+| S1.6 | Four voices: **Iron Floor** (bass), **Velvet Current** (lead), **Glass Ember** (pluck), **Air Grain** (noise tick) | Each plays its fixtures dry, in its full range, without NaN, clipping or clicks |
+| S1.7 | First use in a song: the `Source` interface, and one song whose bass is ours | The rest of the song is identical, sample for sample |
+| S1.8 | **Gate: go or no-go** | Blind and equally loud: the three pitched voices are told apart by ear, and bass and lead hold their own against good software synths. If not, S1 continues or the workstream stops |
+
+## Phase S2: circuits that respond
+
+| # | Milestone | Done when |
+|---|---|---|
+| S2.1 | Better gain cells: bias, drive, headroom, conditioning between stages, protection against aliasing | Two-tone and chord tests; compared with a finer reference |
+| S2.2 | Memory: a virtual supply that gives way under load, stiff by default (EE-02), and a slow state that remembers recent playing (EE-06) | Same result at any block size; full recovery after silence; heard as better than the stiff one, or dropped |
+| S2.3 | Resonators, first alone, then coupled | Modes match the calculated pitch and decay; the coupled system is proven stable as a whole, with a margin |
+| S2.4 | Movement: separate envelopes for partials and bands, one shared body for many voices | Motion follows the playing and repeats with the seed |
+| S2.5 | Component registry and compiler: typed connections, limits, no illegal loops | A bad recipe is refused before any sound, with a reason. Built only now, from cells that have proven themselves |
+| S2.6 | Four voices: **Copper Bloom** (chords), **Molten Choir** (pad), **Obsidian Bell** (struck), **Voltage Fracture** (driven lead and impact) | Chords stay clear at 1, 4, 8, 16 and 32 voices, and in mono |
+| S2.7 | **Gate: premium when dry** | Bass, lead, chords and pad compared with quality instruments. Without hardware the result says "hardware not tested". Nothing exotic starts before this passes |
+
+## Phase S3: instruments you can play
+
+| # | Milestone | Done when |
+|---|---|---|
+| S3.1 | The full MIDI contract (§5.2): sustain, bend, pressure, CC 1, 7, 11 and 74, legato, overlapping notes, panic | One test for each row; no stuck note under random input |
+| S3.2 | Voices: pool, stealing without clicks, mono, poly and legato | The most voices allowed, plus fast controllers, without a click |
+| S3.3 | Controls with meaning, such as warmth, motion and expression, listed for each instrument | A control that is not mapped is reported, never silently ignored |
+| S3.4 | Library: instruments enter `daw presets`, stable IDs, saved versions, migration, missing instrument handled | An old project reopens and sounds the same, or says why not |
+| S3.5 | The composer plays them: force, swells and the character of a telling drive tone | Songs choose them by fit, among all others. No song uses only ours unless asked |
+| S3.6 | Speed: vector code with a plain fallback, block timing, no allocation while playing | Goal: 32 moderate voices at 48 kHz and 128 samples; 99% of blocks in under a quarter of their time |
+| S3.7 | Four voices: **Midnight Pressure** (dark bass), **Aurora Body** (pad), **Threadlight** (singing lead), **Foundry Keys** (keyboard) | The same phrase at five levels of effort differs in tone, not only in level |
+| S3.8 | Live playing, after 4.1: keyboard input, seek, loop | 10 minutes on the reference PC without a dropout |
+| S3.9 | **Gate: it plays music** | Solo, chords, fast runs and a full song are judged by ear, dry and in context |
+
+## Phase S4: sounds nobody has heard, and effects
+
+| # | Milestone | Done when |
+|---|---|---|
+| S4.1 | Lab: bounded variations with seeds, measured, filtered, sent to a person, then frozen | Unstable and near-identical candidates never reach the listener. Every pick keeps its recipe, seed and notes |
+| S4.2 | Three experiments from the backlog below, one at a time, each for a sound with a purpose | Each has an experiment record and ends as keep, iterate or drop. At least three kinds of behavior survive |
+| S4.3 | Effects triggered by a note: exact length, tails, loops, risers in tempo | A riser ends on the exact sample; a loop has no audible seam over 10 repeats |
+| S4.4 | Seven sounds: **Living Crystal**, **Liquid Brass**, **Stellar Dust**, **Gravity Rise**, **Rift Opening**, **Signal Decay**, **Pulseveil** | They differ in behavior, not only in EQ |
+| S4.5 | Feeds F7 of the FX route | `daw fx` recipes use them as attack, body, texture or tail |
+| S4.6 | **Gate: new and useful** | People choose them in a real cue over a conventional sound |
+
+## Phase S5: a library to rely on
+
+| # | Milestone | Done when |
+|---|---|---|
+| S5.1 | Hardening: long runs, damaged files, reproducible builds, checksums, license list | All pass on a clean machine, together with 5.6 |
+| S5.2 | Release pack: at least one approved instrument for bass, lead, chords or keys, pad, pluck or mallet, texture, rhythm and effects | Each has a range, controls, cost and a dry clip. Failed ideas are left out or labeled |
+| S5.3 | Proof of growth: one new instrument from existing parts, and one new part | Neither changes the DAW or an old project |
+| S5.4 | Five original mini cues and a set of one-shots for games | Quiet wonder, industrial urgency, uncanny exploration, cinematic escalation, intimate resolution |
+| S5.5 | **Gate: release** | Every promise has evidence, or is listed as not reached |
+
+A VST3 version for other DAWs is possible after S3, and optional. Mac, CLAP and game engine versions would each need a gate of their own.
+
+## The experiment backlog
+
+Ideas borrowed from other fields of electronics. Only the first two and the steady engineering are part of the foundation. The rest wait for S4.
+
+| ID | Borrowed from | Musical aim | When |
+|---|---|---|---|
+| EE-02 | Power supplies | Accents that push back, chords that breathe | S2.2 |
+| EE-06 | Heat and memory in parts | Tone that remembers how you just played | S2.2, more in S4 |
+| EE-10 | Chip design | More voices for the same sound | Always |
+| EE-01 | Robot motion | Filters and expression with weight and a natural overshoot | Simple form in S1, full form first in S4 |
+| EE-03 or EE-05 | Radio mixing, or reflections in cables | Tuned metal, or strings and cavities | Second in S4 |
+| EE-04 or EE-07 | Oscillators that lock, or switches with two thresholds | Disorder that finds its chord, or a sudden change of temper | Third in S4 |
+| EE-08, EE-09 | Clocked charge, self-regulation | Rhythmic color, clarity in dense chords | Only for a sound that needs it. EE-09 stays off by default |
+
+EE-04 is worth an early look: two voices that beat against each other and then lock is tension and release inside one sound, which is what the composer already
+writes with notes.
+
+## Proof
+
+- **Fixtures:** the fixtures of §7.1 and §7.6 (MIDI, FX, DSP, TONE and EE) become files in `tests/synth/`. A small set runs on every push. Long renders run on the reference PC.
+- **Listening:** 1 to 5 for core, body, character, expression, life, clarity, fit and artifacts. A gate needs a median of 4 for core, character and fit, and
+  no unresolved fault.
+- **Records:** `docs/evidence/synth-N.md` holds results, limits and decisions. Our own clips may be published. Clips of other synths stay on the owner's PC.
+
+## Order
+
+| When | Synth | Beside it |
+|---|---|---|
+| Now | None. This plan only | Finish the composer: gate 3.9 |
+| Next | S1, a short test that decides the rest | Order against F1 to F4 is the owner's decision |
+| Then | S2 | F1 to F4, the first FX steps |
+| With Phase 4 | S3, because live playing needs 4.1 | F5 to F8; S4.3 helps F7 |
+| After S3 | S4 | Phase 5 |
+| Before release | S5 | 5.9 and the one-button setup |
+
+Recommendation: S1 before F1. It is the smallest step with the largest unknown, and its result changes what the FX route has to
+find elsewhere. The owner earlier decided that F1 to F4 follow the composer, so this needs their yes.
+
+## What needs a person
+
+| Needed | For |
+|---|---|
+| Order of S1 and F1 to F4 | Starting |
+| The two companion documents and DAW TDD v1.3 | S1.4 |
+| The owner's ear, and if possible two more listeners | Every gate |
+| Access to a good analog synth, if a hardware claim is wanted | S2.7 |
+| Yes to each new dependency. None is planned for the core | Any phase |
+
+## Risks
+
+| Risk | Early sign | Response |
+|---|---|---|
+| Months of circuits, and nothing worth hearing | S1.8 | Stop or simplify there. That is the purpose of S1 |
+| It becomes a circuit simulator | A general solver before S2.5 | Fixed cells until two real instruments need more |
+| Feedback runs away | S2.3 | Prove stability on paper, then stress it. A limiter is not proof |
+| Too slow for many voices | S2.6 | Measure each cell's cost; oversample only the part that needs it |
+| Our sounds become the new single flavor | The library count for each song | The same limit that holds for every other synth |
+| It takes time from the composer | Gate 3.9 slips | 3.9 comes first |
+
+## Coverage of the design's requirements
+
+| Requirement | Where | Requirement | Where |
+|---|---|---|---|
+| R01 clean sources | S1.2 | R10 extension | S2.5, S5.3 |
+| R02 harmonics, resonance, feedback | S1.4, S2.1 to S2.3 | R11 safety | S2.5, S5.1 |
+| R03 recipes, IDs, migration | S1.6, S2.5, S3.4 | R12 original, no purchases | All, S5.2 |
+| R04 MIDI, live and offline | S1.3, S3.1, S3.8 | R13 tone engine | S1.4, S2.1, S2.2 |
+| R05 real-time core | S1.1, S3.6, S3.8 | R14 early comparison | S1.8, S2.7 |
+| R06 reference and fast rendering | S1.5, S2.1, S3.6 | R15 four circuits | S1.6, S2.6, S4.4 |
+| R07 dry, context, technical gates | Every gate | R16 component rules | S1.4, S2.3, S2.5 |
+| R08 DAW adapter, no AI needed | S1.7, S3.4, S3.5 | R17 expression | S1.3, S3.3, S3.7 |
+| R09 lab and provenance | S4.1 | R18 bounded experiments | S2.2, S4.2 |

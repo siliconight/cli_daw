@@ -8,7 +8,7 @@ and status.
 **Status:** Phase 1 is done, provisionally: it still needs a check on a clean Windows
 machine. Phase 2 is done. Phase 3 is under way: [`daw compose`](composing.md) writes, builds and
 mixes whole songs, and its gate (3.9) waits for listening scores. Next is the
-[FX route](fx-plan.md) for games.
+[FX route](fx-plan.md) for games. A third workstream is planned: [our own synth](synth-plan.md).
 
 ## The hypothesis
 
@@ -375,6 +375,24 @@ Some presets carry a song and others do not, and the difference is not in their 
 and touch, which says nothing about whether one is special. Great records share something here that is worth chasing at some
 point: learn which voices have range, character and use from what the owner keeps and rejects, without ending up with one flavor.
 
+The [synth workstream](synth-plan.md) gives this a tool: a lab that makes candidates, and the owner's ear to pick (S4.1).
+
+## Our own synth: virtual circuits
+
+Requested by the project owner, 2026-12-23, with a design of its own (VCSE TDD v0.3). A native engine for original
+instruments and effects: strong when dry, alive under the fingers, and free to release. It never blocks the DAW.
+[The full plan](synth-plan.md) has milestones, tests, risks and the coverage of every requirement.
+
+| Phase | Outcome | Gate |
+|---|---|---|
+| S1 | Four raw voices, and one of them in a song | Go or no-go: bass and lead hold their own, dry and equally loud |
+| S2 | Circuits that respond to playing | Premium when dry, also in chords |
+| S3 | Playable instruments that the composer uses by itself | It plays music. The live part waits for 4.1 |
+| S4 | New behaviors, and effects for the FX route | People choose them in a real cue |
+| S5 | A library to rely on | Every promise has evidence |
+
+S1 starts after the Phase 3 gate at the earliest. Whether it comes before or after F1 to F4 is the owner's decision.
+
 ## After the phases: one-button setup
 
 Requested by the project owner, 2026-12-22. Once every phase is done and the tool feels good to use,
@@ -418,7 +436,7 @@ provisional, until they happen.
 | Music is correct but dull | 3.4, 3.9 | Reopen composition or performance work before adding features |
 | Free pack leaves a role uncovered | 3.5 | Report the gap; certify another candidate |
 | Automatic mixing makes things worse | 4.4 | Matched-level comparison with bypass; prefer doing less |
-| Scope growth | Any | Optional items (5.8) are cut first |
+| Scope growth | Any | Optional items (5.8) are cut first. The synth can stop at its first gate without harm to the rest |
 
 ## Version control
 
@@ -435,9 +453,10 @@ provisional, until they happen.
 |---|---|---|
 | 1. Real instrument proof | Done, provisional (clean machine check left) | [phase-1.md](evidence/phase-1.md) |
 | 2. Multitrack foundation | Done | [phase-2.md](evidence/phase-2.md) |
-| 3. Composition and sounds | Not started | |
+| 3. Composition and sounds | Under way; 3.4, 3.5 and 3.9 are open | |
 | 4. Production quality | Not started | |
 | 5. Plain language and release | Not started | |
 | FX route: games first, then film | Planned, after Phase 3 | [fx-plan.md](fx-plan.md) |
+| Own synth, S1 to S5 | Planned, after the Phase 3 gate; order against F1 to F4 open | [synth-plan.md](synth-plan.md) |
 | Classical eras | Planned, after the Phase 3 gate | |
 | One-button setup | Planned, after all phases | |
