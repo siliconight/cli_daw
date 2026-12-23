@@ -67,6 +67,9 @@ ROLES: dict[str, Chain] = {
                        eq((280, 1), (1700, 3), (6000, 0))],
     "bass": [cut_below(32), ("VariMu", {"intensity": 0.25}), ("Mackity", {"input": 0.22}),
              eq((280, -4), (900, 6), (3000, 2))],
+    # Slow styles: the weight is in the lowest octave, and the layer above it only hints at the tone.
+    "deep-bass": [cut_below(28), ("VariMu", {"intensity": 0.2}), ("Mackity", {"input": 0.18}),
+                  eq((280, -4), (900, -2), (3000, -6))],
     # Only the lowest octave. The bass's high cut comes after it, so no EQ is needed.
     "sub": [cut_below(28), ("VariMu", {"intensity": 0.2}), ("Mackity", {"input": 0.16})],
     "texture": [cut_below(300), ("VariMu", {"intensity": 0.2}), ("Tube2", {"input": 1.0, "tube": 0.8}),

@@ -28,12 +28,21 @@ NO_STRIP = "Airwindows Consolidated is not installed, so the parts are not drive
 PIANO_DROP = 7  # a synth under a piano is a glow around it, not a second instrument
 LAYER_DROP = (0, 3, 4)  # how far the second and third layers sit under the first, in dB
 SUB_DROP = 5  # a sub measures quieter than it feels, so it sits this far under the layer that carries the tone
+DEEP_DROP = (3, 6)  # in slow styles the sub leads instead, and the layers with tone sit this far under it
+DEEP_TONE = 420  # Hz, where those layers are cut above, so the bass is felt more than it is heard
 REAL_LAYERS = 3  # the fewest recorded layers in a song, not counting drums
 ATTEMPTS = 6
 
 
-def _drop(layers: list[sounds.Sound], i: int, sub: int | None = None) -> int:
+def _deep(score: compose.Score) -> bool:
+    """Whether the bass is mostly a sub. A driving riff has to be heard, so it keeps its tone."""
+    return score.base["bass"] != "pulse" and score.spec.get("sounds", {}).get("bass") != "open"
+
+
+def _drop(layers: list[sounds.Sound], i: int, sub: int | None = None, deep: bool = False) -> int:
     if sub is not None and len(layers) > 1:
+        if deep:
+            return 0 if i == sub else DEEP_DROP[min(1, sum(n != sub for n in range(i)))]
         return SUB_DROP if i == sub else LAYER_DROP[sum(n != sub for n in range(i))]
     return PIANO_DROP if i and sounds.piano_of(layers[0]) else LAYER_DROP[i]
 
@@ -71,8 +80,12 @@ def _bass_filters(project: Project, score: compose.Score, i: int, sub: int) -> l
     pitches = sorted(n.pitch for notes in score.parts["bass"].values() for n in notes)
     top = 440 * 2 ** ((pitches[len(pitches) * 3 // 4] - 69) / 12)
     hz = max(80.0, min(130.0, 1.5 * top))
-    effect, settings = production.cut_above(hz, project.song["sample_rate"]) if i == sub else production.cut_below(90)
-    return [{"id": f"bass-{i + 1}-{'sub' if i == sub else 'cut'}", **edit.airwindows_spec(project, effect, settings)}]
+    rate = project.song["sample_rate"]
+    if i == sub:
+        cuts = {"sub": production.cut_above(hz, rate)}
+    else:
+        cuts = {"cut": production.cut_below(90), **({"soften": production.cut_above(DEEP_TONE, rate)} if _deep(score) else {})}
+    return [{"id": f"bass-{i + 1}-{name}", **edit.airwindows_spec(project, *cut)} for name, cut in cuts.items()]
 
 
 def _strip(project: Project, part: str, layers: list[sounds.Sound], mood: list[str], role: str | None = None) -> list[dict[str, Any]]:
@@ -110,7 +123,7 @@ def choose_sounds(score: compose.Score, library: dict[str, Any]) -> dict[str, li
         used = Counter(s["synth"] for s in family)
         count = len(real[part])
         cast = players.cast(base, spec, part)
-        like = {0: cast} if cast else {0: piano} if part == "keys" and piano else {1: warm} if part == "pad" and warm and count > 1 else None
+        like = {int(part == "bass" and count > 1): cast} if cast else {0: piano} if part == "keys" and piano else {1: warm} if part == "pad" and warm and count > 1 else None
         role = "keys" if cast and part == "lead" else ROLE_OF.get(part, part)
         pitches = {n.pitch for notes in score.parts[part].values() for n in notes}
         result[part] = sounds.choose(library, role, count, f"{seed}/{part}", real=real[part],
@@ -122,7 +135,7 @@ def choose_sounds(score: compose.Score, library: dict[str, Any]) -> dict[str, li
         if cast and "shift" in result[part][0] and sounds.piano_of(result[part][0]):
             result[part][0]["shift"] = 0  # the band's notes are already written where the instrument is played
     if {"keys", "lead"} <= set(result) and players.cast(base, spec, "lead") == players.cast(base, spec, "keys") != "":
-        result["lead"] = [dict(result["keys"][0])]  # both hands belong to one player, at one piano
+        result["lead"] = [dict(result["keys"][0]), *result["lead"][1:]]  # both hands belong to one player, at one piano
     return result
 
 
@@ -217,7 +230,8 @@ def patterns(score: compose.Score, parts: list[str] | None = None, ahead: dict[s
 
 
 def arrangement(score: compose.Score, tracks: dict[str, list[str]], singing: set[str],
-                shifts: dict[str, int] | None = None, struck: set[str] = frozenset()) -> dict[str, Any]:  # type: ignore[assignment]
+                shifts: dict[str, int] | None = None, struck: set[str] = frozenset(),  # type: ignore[assignment]
+                dry: set[str] = frozenset()) -> dict[str, Any]:  # type: ignore[assignment]
     """The Pulse spec: which layers play in each section, and when they enter.
 
     `shifts` move a track's notes to where its recorded instrument has them.
@@ -233,7 +247,7 @@ def arrangement(score: compose.Score, tracks: dict[str, list[str]], singing: set
                 if section.energy < needed:
                     continue
                 suffix = "-sung" if track in singing else "-hits" if part == "perc" and track in (shifts or {}) else \
-                    "-struck" if track in struck else ""
+                    "-struck" if track in struck else "-dry" if track in dry else ""
                 layer: dict[str, Any] = {"track": track, "pattern": f"{section.id}-{part}{suffix}"}
                 if section.enters.get(part):
                     layer["enter_bar"] = section.enters[part] + 1
@@ -258,11 +272,13 @@ def _variants(found: dict[str, dict[str, Any]], form: dict[str, Any], score: com
             wanted = layer["pattern"]
             if wanted in result:
                 continue
-            made = copy.deepcopy(found[wanted.removesuffix("-late").removesuffix("-sung").removesuffix("-hits").removesuffix("-struck")])
+            made = copy.deepcopy(found[wanted.removesuffix("-late").removesuffix("-sung").removesuffix("-hits").removesuffix("-struck").removesuffix("-dry")])
             if "-sung" in wanted:
                 made["controllers"] = perform.vibrato(made["notes"], made["length_ticks"])
             if "-hits" in wanted:
                 made["notes"] = _hits(made["notes"])
+            if "-dry" in wanted:
+                made.pop("controllers", None)
             if "-struck" in wanted:
                 made["notes"] = _struck(made["notes"], next(s for s in score.sections if s.id == section["id"]), score.meter)
             if wanted.endswith("-late"):
@@ -362,7 +378,7 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
     project = Project.create(root, song)
     warnings: list[str] = []
     song = copy.deepcopy(project.song)
-    master, tracks, singing, shifts, buses, struck = song["buses"][-1], {}, set(), {}, [], set()
+    master, tracks, singing, shifts, buses, struck, dry = song["buses"][-1], {}, set(), {}, [], set(), set()
 
     def optional(make: Any, without: str) -> Any:
         try:
@@ -385,7 +401,7 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
         for i, sound in enumerate(layers):
             measured, drum = sound["m"], part in compose.DRUMS
             # Every layer reaches the strip at a similar level, so the strip is driven the same way each time.
-            gain = (-4 - measured["peak"] if drum else -21 - measured["lufs"]) - _drop(layers, i, sub if part == "bass" else None)
+            gain = (-4 - measured["peak"] if drum else -21 - measured["lufs"]) - _drop(layers, i, sub if part == "bass" else None, _deep(score))
             # Sounds are measured at velocity 100. Real instruments lose far more level than synths when played softly.
             gain += max(-3.0, min(12.0, softer * measured["velocity"]))
             track = {"id": f"{part}-{i + 1}", "name": f"{part}: {sound['name']}"[:200], "type": "instrument",
@@ -407,12 +423,14 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
                 shifts[track["id"]] = sound["note"] - sounds.WRITTEN[part]
             elif "keys" in sound:
                 shifts[track["id"]] = sound["shift"]
+            if part in base.get("pedal", ()) and not sounds.piano_of(sound):
+                dry.add(track["id"])  # only pianos have a pedal; it would smear the layers around them
             if part in ("lead", "counter") and spec["performance"]["style"] == "expressive" and sounds.wheel_adds_vibrato(sound):
                 singing.add(track["id"])
         bus = {"id": f"{part}-bus", "name": f"{part.capitalize()} group", "output": "master",
                "gain_db": round(base["levels"][part] + 17.0, 1),
                "inserts": optional(lambda: _strip(project, part, layers, spec["mood"] or base["mood"],
-                                                  "sub" if part == "bass" and shape == "pure" else None),
+                                                  None if part != "bass" else "sub" if shape == "pure" else "deep-bass" if shape == "split" and _deep(score) else None),
                                    NO_STRIP)}
         buses.append(bus)
     sends = base.get("sends", SENDS)
@@ -425,7 +443,7 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
         buses.append({"id": "space", "name": "Shared reverb", "output": "master", "gain_db": 0, "inserts": space})
     song["buses"] = [*buses, master]
 
-    form = arrangement(score, tracks, singing, shifts, struck)
+    form = arrangement(score, tracks, singing, shifts, struck, dry)
     song["patterns"] = _variants(played, form, score)
     song, _ = pulse.arrange(song, form, project.head["revision"])
     _movement(song, score)
@@ -543,7 +561,7 @@ def _even(project: Project, song: Song, score: compose.Score, chosen: dict[str, 
         first = f"{part}-1"
         if number == "1" or level < -60 or loud.get(first, -99) < -60:
             continue
-        lower = [_drop(chosen[part], i, sub if part == "bass" else None) for i in (0, int(number) - 1)]
+        lower = [_drop(chosen[part], i, sub if part == "bass" else None, _deep(score)) for i in (0, int(number) - 1)]
         goal = loud[first] + tracks[first]["gain_db"] - lower[1] + lower[0]
         tracks[name]["gain_db"] = round(max(-40.0, min(24.0, goal - level)), 1)
 
@@ -728,7 +746,7 @@ def vary(project: Project, layer: str, seed: int | None = None) -> dict[str, Any
         for track in (t for t in song["tracks"] if t["id"].rpartition("-")[0] == part):
             for clip in track["clips"]:
                 base, late = clip["pattern"].removesuffix("-late"), clip["pattern"].endswith("-late")
-                name = base.removesuffix("-sung").removesuffix("-hits").removesuffix("-struck")
+                name = base.removesuffix("-sung").removesuffix("-hits").removesuffix("-struck").removesuffix("-dry")
                 if name not in fresh:
                     continue
                 new, before = copy.deepcopy(fresh[name]), song["patterns"][clip["pattern"]]
@@ -736,6 +754,8 @@ def vary(project: Project, layer: str, seed: int | None = None) -> dict[str, Any
                     new["controllers"] = perform.vibrato(new["notes"], new["length_ticks"])
                 if base.endswith("-hits"):
                     new["notes"] = _hits(new["notes"])
+                if base.endswith("-dry"):
+                    new.pop("controllers", None)
                 if base.endswith("-struck"):
                     new["notes"] = _struck(new["notes"], next(s for s in score.sections if name == f"{s.id}-{part}"), score.meter)
                 skip = new["length_ticks"] - before["length_ticks"] if late else 0

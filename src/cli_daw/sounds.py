@@ -382,7 +382,8 @@ def _suits(role: str, m: dict[str, Any]) -> float:
     if role == "pad":
         return min(1, m["tuned"]) * (1 - min(1, max(0, -m["sustain"] - 8) / 20)) * (1 if m["attack_ms"] > 30 else 0.75)
     if role == "bass":
-        return min(1, max(0.2, 1 + (max(b[0], b[1] - 2) + 2) / 12)) * m["tuned"]
+        stops_dead = m.get("release", 0) < -100  # sounds chopped off wherever a note ends
+        return min(1, max(0.2, 1 + (max(b[0], b[1] - 2) + 2) / 12)) * m["tuned"] * (0.8 if stops_dead else 1)
     if role == "lead":
         return m["tuned"] * (1 - min(0.7, m["attack_ms"] / 400)) * (1 - min(0.6, max(0, -m["sustain"] - 6) / 40))
     if role == "keys":

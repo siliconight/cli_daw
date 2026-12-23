@@ -134,3 +134,28 @@ def test_neighboring_sections_have_different_players(template, band):
             who = [{p for p, v in s.parts.items() if v.get(x.id)} for x in s.sections]
             assert all(a != b for a, b in zip(who, who[1:]) if len(a) > 3), (seed, extra)
             assert len(who[max(range(len(who)), key=lambda i: s.sections[i].energy)]) >= 3
+
+
+@pytest.mark.parametrize("template,band", BANDS)
+def test_every_lineup_has_depth(template, band):
+    # Lineups of single sounds lost a blind test to stacked ones.
+    s = score(template, band, 2)
+    real = assemble._real(s)
+    assert len(real["pad"]) == 3 and len(real["lead"]) >= 2 and sum(len(v) for p, v in real.items() if p not in players.DRUMS) >= 8
+
+
+def test_a_held_bass_has_no_holes():
+    s = score("ambient", "drift", 3)
+    for x in s.sections:
+        if x.id in s.parts["bass"]:
+            notes = assemble.patterns(s, ["bass"])[f"{x.id}-bass"]["notes"]
+            written = s.parts["bass"][x.id]
+            for i, (a, b) in enumerate(zip(notes, notes[1:])):
+                if written[i + 1].step - written[i].step - written[i].length < 1.5 and a["pitch"] != b["pitch"]:
+                    assert a["tick"] + a["duration"] >= b["tick"], (x.id, i)
+
+
+def test_slow_songs_get_a_deep_bass():
+    three = [{"tags": [], "m": {}}] * 3
+    assert assemble._deep(score()) and assemble._deep(score("ambient", "drift")) and not assemble._deep(score("synthwave", "machines"))
+    assert [assemble._drop(three, i, 0, True) for i in range(3)] == [0, 3, 6]

@@ -93,17 +93,20 @@ another computer, install them there first.
 
 ## Players
 
-Every song has a lineup: a few instruments with a clear job each. The seed picks one that suits the style, or you
+Every song has a lineup: a few instruments with a clear job each, and softer layers around them. The seed picks one that suits the style, or you
 ask in words or with `--band`.
 
 | Lineup | Who plays | Used in |
 |---|---|---|
-| `trio` | Piano with both hands, upright bass, drummer | Trip-hop |
-| `electric` | Rhodes, synth bass, drummer, one quiet pad | Trip-hop |
+| `trio` | Piano with both hands, upright bass, drummer, with pads and strings behind them | Trip-hop |
+| `electric` | Rhodes, synth bass, drummer, with synths and strings behind them | Trip-hop |
 | `machines` | Layered synths and a drum machine | Synthwave, trip-hop |
-| `chamber` | Piano, with string sections far behind it | Ambient |
+| `chamber` | Piano, with string sections and synths around it | Ambient |
 | `drift` | Slow synth pads around one plucked instrument | Ambient |
 | `layered` | Recordings and synths stacked on every part, as in earlier versions | Only when you ask |
+
+Early lineups had mostly single sounds, and lost a blind test to the stacked version in four songs out of four.
+That is why every lineup now has two or three layers on its main parts.
 
 How they play:
 
@@ -113,7 +116,7 @@ How they play:
 - **Like the instrument.** The piano has two hands that can reach their notes, a louder top note, and a pedal that
   changes with the harmony. It makes room when the melody plays.
 - **On time.** A slow sound is played early, by its measured attack, so that it is heard on the beat.
-- **Honestly.** Recorded solo strings, winds and brass do not carry a melody. Their recordings cannot swell, and that
+- **Honestly.** Recorded solo strings, winds and brass do not carry a melody alone. Their recordings cannot swell, and that
   gives a song away. A snare recorded without its wires is not used.
 
 Each song is then checked for playing that sounds programmed: equal force, full force, exact timing or equal lengths
@@ -196,7 +199,7 @@ A steep high cut turns a synth bass into a low sub. The composer decides when:
 | Bass | When |
 |---|---|
 | Only a sub | You ask for it, or long bass notes sit under a piano that already fills the range above |
-| One sub layer, the others cut below 90 Hz | The bass has two or three layers. Quiet sections play only the sub, and a driving synthwave riff keeps its tone first |
+| One sub layer, the others cut below 90 Hz | The bass has two or three layers. In slow styles the sub is the loudest layer, and the others are also cut above 420 Hz. Quiet sections play only the sub, and a driving synthwave riff keeps its tone first |
 | No cut | A single layer that must also be heard on small speakers, or a song with only real instruments |
 
 The cut follows the notes, between 80 and 130 Hz. In a spec file, `"sounds": {"bass": "sub"}` or `"open"`

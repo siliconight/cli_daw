@@ -173,6 +173,20 @@ loudness, in random order. The listener picks A, B or no preference.
   work goes into the writing itself, whatever the preferences say.
 - One listener is a check, not proof.
 
+**Results.** Neither comparison passed.
+
+- New lineups: 1 win, 4 losses, 1 tie. All four losses were lineups thinned to mostly single sounds. The win and
+  the tie were the machine lineup, which still had two or three layers. So depth was lost, and layers came back to
+  every lineup. That this was the cause is likely, but not proven.
+- New playing: 4 wins, 1 loss, 1 tie, against no preference last time. 3.4 stays open.
+- "Neither feels meant" was chosen twice: once for the synthwave lineup pair, once for the electric playing pair.
+- Two notes on the bass: one stopped dead between notes, one had too much tone. In slow styles the bass is now
+  mostly a sub, the layer above it is softened, and held notes are tied together.
+
+**Decision, 2026-12-22:** the owner doubts that blind tests are the way to better music. They can choose between
+two versions, but they cannot say how to write something moving. From here, finished songs go out for plain notes,
+each note is traced to its cause in the tool, and the work goes into the writing. Blind tests are kept for gates.
+
 **First listening, 2026-12-22** (one listener, the project owner; no scores given yet):
 
 - The three composed songs "sound great", but share a synthetic flavor.
