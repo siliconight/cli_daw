@@ -362,7 +362,7 @@ def _phrases(onsets: list[tuple[float, float, int]], steps: int) -> dict[float, 
         goal = max(range(len(phrase)), key=lambda k: (min(phrase[k][1], 8) + phrase[k][2] / 12, k))
         for k, (step, length, _) in enumerate(phrase):
             if len(phrase) == 1:  # notes that stand alone make their phrase together, over four bars
-                result[step] = 0.34 + 0.4 * math.sin(math.pi * (0.12 + 0.76 * (step / steps % 4) / 4))
+                result[step] = 0.1 + 0.7 * math.sin(math.pi * (0.12 + 0.76 * (step / steps % 4) / 4))
                 continue
             near = (k + 1) / (goal + 1) if k <= goal else 1 - 0.75 * (k - goal) / (len(phrase) - goal)
             result[step] = 0.34 + 0.4 * near - 0.08 * (length < 2 and k != goal)
@@ -454,7 +454,8 @@ def stiffness(score: Score, played: dict[str, dict[str, Any]]) -> list[str]:
             off = [(t + STEP / 2) % STEP - STEP / 2 for t, _ in notes]
             if len({round(x / ms) for x in off}) < 5:
                 found.append(f"{part}: a person would not be this exact")
-            if part not in DRUMS and not _held(score, part) and len({n["duration"] // 60 for _, n in notes}) < 3:
+            rings = part == "keys" and base.get("seated") and not orchestra.fights(score)  # a harp, whose strings fade by themselves
+            if part not in DRUMS and not rings and not _held(score, part) and len({n["duration"] // 60 for _, n in notes}) < 3:
                 found.append(f"{part}: all notes have the same length")
         for s in (s for s in score.sections if s.id in sections):
             here = played[f"{s.id}-{part}"]

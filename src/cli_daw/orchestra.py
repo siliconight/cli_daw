@@ -80,9 +80,9 @@ def _driving(score: Score, section: Any) -> list[Note]:
         for step in range(0, steps, 2):
             _, here = section.chord(bar + step / steps)
             strong, turn = step in accents, bar % 4 == 3 and step >= steps - 4
-            notes.append(Note(bar * steps + step, 1.5, here[1] if strong or turn else here[0], 0.95 if strong else 0.45 + 0.1 * (step % 4 == 0), 0))
+            notes.append(Note(bar * steps + step, 1.9 if strong else 1.3, here[1] if strong or turn else here[0], 0.95 if strong else 0.45 + 0.1 * (step % 4 == 0), 0))
             if not strong or bar % 2:
-                notes.append(Note(bar * steps + step, 1.5, here[3] if step % 4 else here[2], 0.7 if strong else 0.4, 2))
+                notes.append(Note(bar * steps + step, 1.6 if strong else 1.0, here[3] if step % 4 else here[2], 0.7 if strong else 0.4, 2))
     return notes
 
 

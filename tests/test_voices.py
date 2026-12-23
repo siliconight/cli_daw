@@ -82,7 +82,7 @@ def test_a_romantic_song_is_led_astray_once_and_comes_home():
 @pytest.mark.parametrize("template,mood", [("synthwave", ["tense"]), ("ambient", ["serene"])])
 def test_an_orchestra_passes_the_tune_around(template, mood):
     for seed in range(6):
-        s = song(template, seed, band="orchestra", mood=mood, drums=True, minutes=2)
+        s = song(template, seed, band="orchestra", mood=mood, drums=True, minutes=1.75, purpose="listen")
         told = orchestra.tellers(s)
         assert len({n for names in told.values() for n in names}) >= 3
         first = next(s_.id for s_ in s.sections if s_.id in told)
