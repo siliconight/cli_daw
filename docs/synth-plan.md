@@ -8,6 +8,10 @@ document is the authority on requirements (§ and R numbers point to it). This f
 this codebase, and on status. Its principle decides every trade-off below: make the raw source worth hearing first, and
 only then make the circuit clever.
 
+Two companion documents by the owner are worked in as well: the *Product and Implementation Guide*, which says how to judge an
+instrument, and the *Component-Level Virtual Schematics* of four instruments. The TDD wins where they differ, because the guide was written for an
+earlier version. The TDD mentions a version 1.3 of the DAW design. That is a mistake: 1.2 is current.
+
 ## Why it belongs here
 
 It answers problems this project has already run into:
@@ -36,6 +40,11 @@ It tests the project's [hypothesis](PLAN.md#the-hypothesis) at the source: a sou
    brand, preset or recording.
 6. **Nothing clever while playing.** No AI, search, file access, memory allocation or open-ended solving in the audio callback.
 7. **A failed idea is a result.** Each experiment ends as keep, iterate or drop, with its evidence.
+8. **A sound card before a circuit.** One page for each instrument: purpose, what is heard in the first second, how it changes in time, range,
+   controls, place in a mix, and what would make us reject it.
+9. **Few and excellent.** Eight clearly different instruments beat a hundred presets. The 19 named sounds are ideas to test, not a quota.
+10. **The project owner owns the sound.** Sounds are heard during the work, not only at a gate. Without an ear on it, a sound is
+    called a preview, never premium.
 
 ## How it fits the code
 
@@ -55,7 +64,7 @@ What exists, and what has to change:
 
 ## Findings to settle before building
 
-Checked on paper against the design:
+Checked by calculation against the design and the schematics. None of this says how anything sounds:
 
 - **The electrical figures are right.** Filter frequencies (2.34 kHz, 482 Hz, 1.06 kHz), the bell's three modes (440, 660 and
   1,034 Hz ringing 557, 171 and 47 ms) and the two brass resonances (750 and 1,401 Hz) follow from the listed parts. They can serve as test values.
@@ -65,8 +74,17 @@ Checked on paper against the design:
 - **The clean target needs a fixed meaning.** "Below -80 dBc" is tested on listed notes, with a stated window. Driven sounds are compared
   with a heavily oversampled version of themselves instead.
 - **Live figures cannot be measured yet.** Until 4.1 exists, a test program times each block against its deadline. The 10-minute live test comes later.
-- **Two companion documents were not available:** the component-level schematics (PDF) and the product guide. The design refers to DAW TDD
-  v1.3; this plan was written from v1.2. All three should be compared before S1.4.
+- **Iron Floor's two paths blend safely.** Main path and protected low path drift apart by 41 degrees at most, at 1.06 kHz. In the linear
+  case that costs 0.5 dB, so nothing cancels. The gain stages can change this, so S1.4 still tests it.
+- **Copper Bloom's split is exact.** Low and high path add up to the untouched signal before color is added.
+- **The bell's equal mixing makes it harsh.** A short strike starts mode 2 at 10 dB and mode 3 at 21 dB above the fundamental. The mixer has to
+  make up for that, by ear.
+- **The bell cannot be tuned by its coil alone.** One octave up, its ring falls from 557 to 139 ms and the strike gets 12 dB louder; two octaves
+  down it rings for 9 seconds. The resistance has to follow the coil, and how long high notes ring becomes a choice.
+- **The suggested coupling of 0.1 can hardly be heard.** The bell's modes are so narrow that they barely touch: under 1 dB, and only in the
+  gap between them. Liquid Brass changes by 0.3 dB at its main resonance. Interaction needs modes that lie close together, or a much stronger coupling.
+- **The coupling is stable, with room.** Each resonator passes at most what it gets, so the loop cannot grow while the two couplings multiplied stay
+  below 1. This holds for fixed values. Moving resonances (Liquid Brass) need a proof of their own.
 - **Three reviewers are asked for.** With only the owner, results are marked "limited confidence", as the design allows.
 
 ## Phase S1: a raw sound worth hearing
@@ -76,13 +94,21 @@ A test of whether this is worth doing at all. Fixed circuits, no general framewo
 | # | Milestone | Done when |
 |---|---|---|
 | S1.1 | Core and test bench: `engine/synth/`, block renderer, seeded randomness, reference PC written down | The same note rendered in blocks of 1, 64, 128 and 512 gives the same audio |
-| S1.2 | Sources: sine, band-limited saw and pulse, partials, shaped noise, impulse | Tuning within ±1 cent; stray tones under -80 dBc on the listed notes; no click when partials come and go. Decision on oscillator or partials for each role |
+| S1.2 | Sources: sine, band-limited saw and pulse, partials, shaped noise, impulse, and one struck resonator | Tuning within ±1 cent; stray tones under -80 dBc on the listed notes; no click when partials come and go. For bass, lead and pluck, two or three simple methods play the same phrase, and the owner picks the winner by ear |
 | S1.3 | Voice: envelopes, pitch, velocity that changes tone apart from level, note on and off | A velocity ladder at *equal loudness* still sounds different; releases do not click |
 | S1.4 | Tone path: conditioning, gain stage A1, tone filter, gain stage A2, a protected low path | RC and gain curves match their formulas; the low path never cancels the main one across the range; no added DC |
 | S1.5 | Honest comparisons: `daw synth compare` with aligned time and equal loudness, one stage removed at a time | Each stage has a clip with it and a clip without it, and its cost |
-| S1.6 | Four voices: **Iron Floor** (bass), **Velvet Current** (lead), **Glass Ember** (pluck), **Air Grain** (noise tick) | Each plays its fixtures dry, in its full range, without NaN, clipping or clicks |
+| S1.6 | Three flagship voices, **Iron Floor** (bass), **Velvet Current** (lead) and **Glass Ember** (pluck), and **Air Grain**, a small noise tick to test attacks | Each fits its card below and plays its fixtures dry, in its full range, without NaN, clipping or clicks. Iron Floor starts stiff, without headroom memory |
 | S1.7 | First use in a song: the `Source` interface, and one song whose bass is ours | The rest of the song is identical, sample for sample |
 | S1.8 | **Gate: go or no-go** | Blind and equally loud: the three pitched voices are told apart by ear, and bass and lead hold their own against good software synths. If not, S1 continues or the workstream stops |
+
+The three flagships stay the same through S2 and get better there. New sounds do not replace them.
+
+| Card | What you should hear | Rejected if |
+|---|---|---|
+| **Iron Floor** | Authority from the center. Warm but not dull, and its notes can be followed on a small speaker | It is a loud sine, beats without control, is muddy, or buzzes |
+| **Velvet Current** | A close, smooth lead that you recognize again. Soft and expressive | It is a plain oscillator, drifts at random, is harsh on top, or needs reverb |
+| **Glass Ember** | A crystal pluck you can almost touch: a careful attack, then a ringing body | It is a click followed by a tone, scrapes, smears, or whistles in high notes |
 
 ## Phase S2: circuits that respond
 
@@ -90,7 +116,7 @@ A test of whether this is worth doing at all. Fixed circuits, no general framewo
 |---|---|---|
 | S2.1 | Better gain cells: bias, drive, headroom, conditioning between stages, protection against aliasing | Two-tone and chord tests; compared with a finer reference |
 | S2.2 | Memory: a virtual supply that gives way under load, stiff by default (EE-02), and a slow state that remembers recent playing (EE-06) | Same result at any block size; full recovery after silence; heard as better than the stiff one, or dropped |
-| S2.3 | Resonators, first alone, then coupled | Modes match the calculated pitch and decay; the coupled system is proven stable as a whole, with a margin |
+| S2.3 | Resonators, first alone, then coupled | Modes match the calculated pitch and decay on every note, with strike levels balanced; the coupled system is proven stable as a whole, with a margin; coupling is heard, or dropped |
 | S2.4 | Movement: separate envelopes for partials and bands, one shared body for many voices | Motion follows the playing and repeats with the seed |
 | S2.5 | Component registry and compiler: typed connections, limits, no illegal loops | A bad recipe is refused before any sound, with a reason. Built only now, from cells that have proven themselves |
 | S2.6 | Four voices: **Copper Bloom** (chords), **Molten Choir** (pad), **Obsidian Bell** (struck), **Voltage Fracture** (driven lead and impact) | Chords stay clear at 1, 4, 8, 16 and 32 voices, and in mono |
@@ -102,7 +128,7 @@ A test of whether this is worth doing at all. Fixed circuits, no general framewo
 |---|---|---|
 | S3.1 | The full MIDI contract (§5.2): sustain, bend, pressure, CC 1, 7, 11 and 74, legato, overlapping notes, panic | One test for each row; no stuck note under random input |
 | S3.2 | Voices: pool, stealing without clicks, mono, poly and legato | The most voices allowed, plus fast controllers, without a click |
-| S3.3 | Controls with meaning, such as warmth, motion and expression, listed for each instrument | A control that is not mapped is reported, never silently ignored |
+| S3.3 | Three to six controls with meaning for each instrument, such as warmth, motion and expression | Useful at 0, 25, 50, 75 and 100%, alone and in pairs, also while notes ring. A control that is not mapped is reported, never silently ignored |
 | S3.4 | Library: instruments enter `daw presets`, stable IDs, saved versions, migration, missing instrument handled | An old project reopens and sounds the same, or says why not |
 | S3.5 | The composer plays them: force, swells and the character of a telling drive tone | Songs choose them by fit, among all others. No song uses only ours unless asked |
 | S3.6 | Speed: vector code with a plain fallback, block timing, no allocation while playing | Goal: 32 moderate voices at 48 kHz and 128 samples; 99% of blocks in under a quarter of their time |
@@ -154,7 +180,10 @@ writes with notes.
 
 - **Fixtures:** the fixtures of §7.1 and §7.6 (MIDI, FX, DSP, TONE and EE) become files in `tests/synth/`. A small set runs on every push. Long renders run on the reference PC.
 - **Listening:** 1 to 5 for core, body, character, expression, life, clarity, fit and artifacts. A gate needs a median of 4 for core, character and fit, and
-  no unresolved fault.
+  no unresolved fault. Also in mono, at low level and on a small speaker.
+- **Three questions, three kinds of evidence:** Is it correct? Is the fast version true to the careful one? Would someone choose to play it? Passing the
+  first two says nothing about the third.
+- **Verdicts:** technical failure, product failure, inconclusive, different on purpose, or pass. "Inconclusive" is tested again and never counted as a pass.
 - **Records:** `docs/evidence/synth-N.md` holds results, limits and decisions. Our own clips may be published. Clips of other synths stay on the owner's PC.
 
 ## Order
@@ -176,8 +205,8 @@ find elsewhere. The owner earlier decided that F1 to F4 follow the composer, so 
 | Needed | For |
 |---|---|
 | Order of S1 and F1 to F4 | Starting |
-| The two companion documents and DAW TDD v1.3 | S1.4 |
-| The owner's ear, and if possible two more listeners | Every gate |
+| The reference PC, named, and two or three synths to compare with | S1.1, S1.5 |
+| The owner's ear, during the work and at every gate, and if possible two more listeners, one of them a musician | Every phase |
 | Access to a good analog synth, if a hardware claim is wanted | S2.7 |
 | Yes to each new dependency. None is planned for the core | Any phase |
 
