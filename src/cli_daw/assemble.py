@@ -697,6 +697,7 @@ def _balance(project: Project, song: Song, score: compose.Score) -> None:
 
 WIDER, TREBLE, HIGH = 797433692, 797433693, 797433696  # Airwindows controls: first, second and fifth
 ARC = 11.0  # dB between silence and the fullest section, measured on the finished mix
+BOOST_CEILING = -5.0  # dBFS, where peaks of a lifted section may reach; a narrower picture still adds a few dB to them
 HELD = 3.5  # dB, how far the held bars fall back
 
 
@@ -724,7 +725,7 @@ def _open_up(project: Project, song: Song, score: compose.Score) -> None:
     pieces = [heard[round(clock.tick(a + 1) / second * rate):round(clock.tick(b + 1) / second * rate)] for a, b, *_ in parts]
     loud = [meter.loudness(p) for p in pieces]
     goal = max(l for l, (*_, want) in zip(loud, parts) if want > -0.1)
-    gains = [max(-9.0, min(15.0, goal + want - l, max(0.0, -1.5 - meter.db(float(np.abs(p).max()) ** 2))))
+    gains = [max(-9.0, min(15.0, goal + want - l, max(0.0, BOOST_CEILING - meter.db(float(np.abs(p).max()) ** 2))))
              for l, p, (*_, want) in zip(loud, pieces, parts)]
 
     def line(values: list[float]) -> list[dict[str, Any]]:
