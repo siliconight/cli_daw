@@ -307,3 +307,27 @@ def test_a_tone_that_moves_is_told_from_a_plain_one():
     low, high = np.sin(2 * np.pi * 220 * t), np.sin(2 * np.pi * 2200 * t)
     still, moving = low + 0.3 * high, low + 0.3 * high * (1.1 + np.sin(2 * np.pi * 1.5 * t))
     assert sounds._moves(np.stack([still] * 2, 1), 48000) < 0.2 < 2 < sounds._moves(np.stack([moving] * 2, 1), 48000)
+
+
+def test_the_echo_keeps_time_with_the_song(monkeypatch):
+    """The formula is the effect's own: its tape holds 88200 samples and runs at 1 + 25 * time ** 4."""
+    class Song:
+        song = {"sample_rate": 48000}
+    monkeypatch.setattr(production.edit, "airwindows_spec", lambda project, name, settings: {"effect": name, **settings})
+    for bpm in (60, 77, 78, 100, 136, 180):
+        for rate in (44100, 48000, 96000):
+            Song.song["sample_rate"] = rate
+            tape, *cuts = production.echo(Song, bpm)
+            assert "highpass" in cuts[0] and "frequency" in cuts[1]  # only the wet sound loses its lows and highs
+            heard = 88200 * int(rate / 44100) / (1 + 25 * tape["time"] ** 4) / rate
+            assert heard == pytest.approx(production.echo_seconds(bpm), abs=0.001)
+            assert heard / (60 / bpm) == pytest.approx(0.5 if bpm < 78 else 0.75, abs=0.01)
+
+
+def test_melodies_and_chords_are_echoed(song, studio, tmp_path, monkeypatch):
+    monkeypatch.setattr(production, "echo", lambda project, bpm: [{"id": "tape-echo", "plugin": song.plugin("DawFixtureGain")}])
+    project, _ = assemble.build(tmp_path / "song", dict(WISHES), balance=False)
+    buses = {b["id"]: b for b in project.song["buses"]}
+    assert "pan_automation" in buses["echo"]
+    fed = {k for k, b in buses.items() if any(s["bus"] == "echo" for s in b.get("sends", []))}
+    assert "lead-bus" in fed and not fed & {"kick-bus", "bass-bus", "snare-bus", "echo", "master"}

@@ -45,6 +45,7 @@ def eq_db(control: float) -> float:
 
 
 REVERB_CUT = 280  # Hz
+ECHO_BAND = (350, 4000)  # Hz. Lows in the echoes make mud, and highs compete with the notes.
 TREMOLO = {"speed": 0.735, "depth": 0.12}  # for electric pianos
 
 
@@ -155,6 +156,23 @@ def reverb(project: Project, bpm: float, decay: float) -> list[dict[str, Any]]:
         if e.code not in ("plugin_not_found", "plugin_unapproved", "plugin_missing"):
             raise
         return [space]
+
+
+def echo_seconds(bpm: float) -> float:
+    """Three sixteenths, which fall between the notes of a straight rhythm, or two in a slow song."""
+    return 60 / bpm * (0.75 if bpm >= 78 else 0.5)
+
+
+def echo(project: Project, bpm: float) -> list[dict[str, Any]]:
+    """A tape echo in time with the song, for a return bus. Each repeat is darker and thinner than the last,
+    so the echoes stay behind the notes. Only the wet sound loses its lows and highs."""
+    rate = project.song["sample_rate"]
+    speed = 88200 * max(1, min(4, int(rate / 44100))) / (rate * echo_seconds(bpm))
+    settings = {"time": round(((speed - 1) / 25) ** 0.25, 6), "regen": 0.62, "frequency": round(((1100 / rate - 0.0001) / 0.4) ** (1 / 3), 6),
+                "resonance": 0.5, "flutter": 0.45, "mix": 1.0}
+    low, high = cut_below(ECHO_BAND[0]), cut_above(ECHO_BAND[1], rate)
+    return [{"id": "tape-echo", **edit.airwindows_spec(project, "TapeDelay2", settings)},
+            {"id": "echo-low-cut", **edit.airwindows_spec(project, *low)}, {"id": "echo-high-cut", **edit.airwindows_spec(project, *high)}]
 
 
 def room(project: Project) -> list[dict[str, Any]]:

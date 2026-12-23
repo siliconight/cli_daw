@@ -34,7 +34,7 @@ BANDS: dict[str, dict[str, Any]] = {
         "layers": {"bass": 2, "lead": 3, "pad": 3}, "recorded": {**{p: [1] for p in ("keys", "lead", "kick", "snare", "hat")}, "bass": [0, 1], "pad": [0, 0.5, 0.6]},
         "cast": {"keys": ["earthy-piano"], "lead": ["earthy-piano"], "bass": ["Double bass, plucked"], **KIT},
         "levels": {"keys": -20.5, "lead": -18.5, "bass": -19.5, "pad": -23.5, "texture": -28, "kick": -21, "snare": -22, "hat": -31},
-        "sends": LIVE_SENDS, "reverb": {"level": -25, "decay": 0.3},
+        "echo_less": 4, "sends": LIVE_SENDS, "reverb": {"level": -25, "decay": 0.3},
         "master": {"loudness": -13, "highs": -16, "air": -23}},
     "electric": {  # Rhodes, a synth bass and a drummer, with synths and strings behind them
         "swing": 0.26, "pump": False, "warm_chords": 0, "pianos": {"electric-piano": 1},
@@ -43,7 +43,7 @@ BANDS: dict[str, dict[str, Any]] = {
         "layers": {"bass": 2, "lead": 3, "pad": 3}, "recorded": {"keys": [1], "pad": [0, 0.5, 0.6], "kick": [1], "snare": [1], "hat": [1], "perc": [1]},
         "cast": {"keys": ["Rhodes"], "lead": ["Vibraphone", "", ""], **KIT, "perc": ["Shaker, Small", "Tambourine", "Conga"]},
         "levels": {"keys": -20.5, "lead": -19, "bass": -18.5, "pad": -23.5, "texture": -28, "kick": -20, "snare": -21.5, "hat": -30, "perc": -31},
-        "sends": LIVE_SENDS, "reverb": {"level": -25.5, "decay": 0.3},
+        "echo_less": 4, "sends": LIVE_SENDS, "reverb": {"level": -25.5, "decay": 0.3},
         "master": {"loudness": -12, "highs": -15, "air": -21}},
     "machines": {  # synths and a drum machine, with two or three layers on each main part
         "synthetic": True, "warm_chords": 0, "pianos": {}, "recorded": {}, "cast": {}, "exact": True,

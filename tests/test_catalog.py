@@ -123,10 +123,10 @@ def test_damaged_catalog_is_reported_and_kept(daw, home):
     assert (home / "catalog.json").read_text() == "{oops"
 
 
-def test_secrets_are_not_passed_to_plugins(monkeypatch):
+def test_secrets_are_not_passed_to_plugins(monkeypatch, tmp_path):
     monkeypatch.setenv("GITHUB_TOKEN", "secret")
     monkeypatch.setenv("ANTHROPIC_API_KEY", "secret")
-    assert "secret" not in json.dumps([engine.worker_env(Path("x"), c) for c in (True, False)])
+    assert "secret" not in json.dumps([engine.worker_env(tmp_path, c) for c in (True, False)])
 
 
 def probe(copy_plugin, tmp_path):

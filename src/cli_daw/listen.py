@@ -88,7 +88,7 @@ def judge(song: Song, master: np.ndarray, parts: dict[str, np.ndarray], rate: in
     # Does it travel as planned?
     levels = [round(meter.loudness(cut(master, a, b), rate), 1) for a, b in times]
     tones = [meter.bands(cut(master, a, b), rate) for a, b in times]
-    playing = [{p for p, x in parts.items() if p != "space" and meter.db((cut(x, a, b) ** 2).mean()) > -55} for a, b in times]
+    playing = [{p for p, x in parts.items() if p not in ("space", "echo") and meter.db((cut(x, a, b) ** 2).mean()) > -55} for a, b in times]
     peak = max(range(len(plan)), key=lambda i: plan[i]["energy"])
     calm = min(range(len(plan)), key=lambda i: plan[i]["energy"])
     if levels[peak] < max(levels) - 1:
@@ -111,7 +111,7 @@ def judge(song: Song, master: np.ndarray, parts: dict[str, np.ndarray], rate: in
                 continue
             margin = meter.margin(cut(parts["lead"], a, b), sum(cut(x, a, b) for p, x in parts.items() if p != "lead"), rate)
             leads.append(margin)
-            rivals = {p: meter.presence(cut(x, a, b), 250, 4000, rate) for p, x in parts.items() if p not in ("lead", "space", *DRUMS)}
+            rivals = {p: meter.presence(cut(x, a, b), 250, 4000, rate) for p, x in parts.items() if p not in ("lead", "space", "echo", *DRUMS)}
             if margin < -4:
                 rival = max(rivals, key=rivals.__getitem__) if rivals else "loudest part"
                 find("focus", a, b, f"The melody is {-margin:.1f} dB under everything else in its range.",
@@ -119,7 +119,7 @@ def judge(song: Song, master: np.ndarray, parts: dict[str, np.ndarray], rate: in
     # What is left when both speakers become one?
     for part, audio in {**parts, "whole mix": master}.items():
         both, middle = float((audio**2).mean()), float((audio.mean(1) ** 2).mean())
-        if part != "space" and both > 1e-7 and (loss := meter.db(both) - meter.db(middle)) > 4.5:  # unrelated sides lose 3 dB, which is harmless
+        if part not in ("space", "echo") and both > 1e-7 and (loss := meter.db(both) - meter.db(middle)) > 4.5:  # unrelated sides lose 3 dB, which is harmless
             find("mono", 0, end, f"The {part} loses {loss:.1f} dB in mono.", "Phones and many small speakers play one channel.",
                  "Listen in mono first. If the part matters there, use less width.")
     return {"schema_version": 1, "seconds": round(len(master) / rate, 1), "sections": [

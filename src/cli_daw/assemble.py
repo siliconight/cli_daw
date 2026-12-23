@@ -24,6 +24,8 @@ STRIP_OF = {"horns": "pad", "winds": "pad", "timpani": "piano", "counter": "keys
 PANS = {"pad": (-0.35, 0.35, 0), "texture": (0, 0.2), "keys": (-0.4, 0.4), "lead": (0, 0.35, -0.4), "counter": (-0.25,),
         "bass": (0, 0, 0), "kick": (0, 0), "snare": (0.04, 0), "hat": (-0.2,), "perc": (0.35,)}
 SENDS = {"pad": -9, "texture": -5, "keys": -9, "lead": -8, "counter": -6, "bass": -20, "snare": -13, "hat": -19, "perc": -10}
+# How much of each part is echoed. Sounds as they come from a synth or a sample are too dry to live.
+ECHOES = {"lead": -7, "counter": -9, "keys": -9, "pad": -15}
 ENTRY = {"lead": (0, 0.5, 0.85), "kick": (0, 0.7), "snare": (0, 0.6)}  # energy a section needs for each layer
 NO_STRIP = "Airwindows Consolidated is not installed, so the parts are not driven."
 PIANO_DROP = 7  # a synth under a piano is a glow around it, not a second instrument
@@ -484,6 +486,15 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
         for bus in buses:
             bus["sends"] = [*bus.get("sends", []), {"bus": "plate", "level_db": 0}]
         buses.append({"id": "plate", "name": "Plate for the whole mix", "output": "master", "gain_db": base["plate"], "inserts": glue})
+    echoes = {b["id"]: ECHOES[p] - base.get("echo_less", 0) for b in buses if (p := b["id"].removesuffix("-bus")) in ECHOES}
+    if echoes and (repeats := optional(lambda: production.echo(project, spec["bpm"]), NO_STRIP)):
+        for bus in buses:
+            if bus["id"] in echoes:
+                bus["sends"] = [*bus.get("sends", []), {"bus": "echo", "level_db": echoes[bus["id"]]}]
+        back = {"id": "echo", "name": "Shared echo", "output": "master", "gain_db": 0, "inserts": repeats}
+        if space:  # the echoes stand in the same room as the players
+            back["sends"] = [{"bus": "space", "level_db": -10}]
+        buses.insert(next((i for i, b in enumerate(buses) if b["id"] == "space"), len(buses)), back)
     song["buses"] = [*buses, master]
 
     form = arrangement(score, tracks, singing, shifts, struck, dry, seated, single)
@@ -591,6 +602,8 @@ def _movement(song: Song, score: compose.Score) -> None:
             {"tick": end + round(4.5 * song["tempo_map"][0]["bpm"] / 60 * song["timebase"]["ppq"]), "value": -60.0}]
     if "bass" in parts and score.base["pump"]:
         production.pump(song, "bass-bus", follow="kick-1" if "kick" in parts and song["tempo_map"][0]["bpm"] >= production.SLOW_BPM else None)
+    if any(b["id"] == "echo" for b in song["buses"]):
+        production.lfo(song, "echo", "sine", control="pan", bars=2, depth=0.5)  # the repeats wander from side to side
     if "texture" in parts:
         production.lfo(song, "texture-bus", "sine", control="pan", bars=8, depth=0.35)
     if "pad" in parts and not score.base.get("seated") and any(t["id"] == "pad-2" for t in song["tracks"]):
@@ -681,7 +694,7 @@ def _drive(project: Project, song: Song, score: compose.Score, chosen: dict[str,
         for bus in short["buses"]:
             bus.update(inserts=[], gain_db=-24)
             bus.pop("sends", None)
-        short["buses"] = [b for b in short["buses"] if b["id"] != "space"]
+        short["buses"] = [b for b in short["buses"] if b["id"] not in ("space", "echo")]
         heard = _listen(project, short, stems=True)
         for bus in song["buses"][:-1]:
             part = bus["id"].removesuffix("-bus")

@@ -41,6 +41,9 @@ EFFECTS: dict[str, dict[str, float]] = {
     # The newer plates have no low cut. A lower derez is darker and larger.
     **{f"kPlate{n}": {"input": 1.0, "decay": 0.5, "derez": 1.0, "predelay": 0.0, "mix": 0.25} for n in ("140", "240")},
     "ToTape6": {"input": 0.5, "soften": 0.5, "head": 0.5, "flutter": 0.5, "output": 0.5, "mix": 1.0},  # 0.5 is 0 dB
+    # A tape echo. Its speed is 1 + 25 times the 4th power of time; see production.echo. Regen is squared, and the
+    # tone is a band around a frequency that is cubic. Mix 0.5 is all of the dry and all of the wet sound.
+    "TapeDelay2": {"time": 1.0, "regen": 0.0, "frequency": 0.5, "resonance": 0.0, "flutter": 0.0, "mix": 1.0},
     "Pockey": {"rate": 0.0, "bits": 0.0, "mix": 1.0},  # an old sampler: higher is rougher
     "ADClip8": {"boost": 0.0, "ceiling": 0.883, "mode": 0.0},  # boost covers 0 to 18 dB
 }

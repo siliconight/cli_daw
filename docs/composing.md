@@ -104,7 +104,10 @@ that were recorded, and for how little each note is stretched. A synth scores fo
 held, and for answering to how hard it is played. The grade counts most for melodies and chords. It cannot say
 whether a sound is beautiful: that takes ears. In the orchestra, only instruments recorded at several levels play alone.
 
-**Never bare.** Every part except the kick gets drive, tone shaping and some room. Light short notes are let go early, so
+**Never bare.** Every part except the kick gets drive, tone shaping and some room. Melodies, answers, keys
+and pads also feed a tape echo that keeps time with the song: three sixteenths, or two in a song under 78 BPM. Each repeat is
+darker and about 9 dB softer, and the repeats wander from side to side. The echoes keep only 350 Hz to 4 kHz, so they add no mud; the dry
+sound is not touched. A live band gets less echo, and an orchestra only a trace. Light short notes are let go early, so
 bass and keys breathe. A song warns you if a part would still reach the mix dry.
 
 **Pianos.** An earthy upright often plays the keys. It is played an octave lower than other keys, with a
