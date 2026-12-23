@@ -28,6 +28,8 @@
  "density": 0.5,
  "swing": 0.16,
  "feel": "behind",
+ "shapes": {"journey": 3, "verse-chorus": 3, "build": 2, "aaba": 1.5, "through": 1},
+ "chord_styles": {"loop": 3, "vamp": 2.5, "pedal": 1, "long": 2, "blues": 1, "descent": 2},
  "bars_per_chord": 1,
  "groove": "lazy",
  "grooves": {"lazy": 3, "boom-bap": 3, "half-time": 3, "funk": 2, "one-drop": 2},

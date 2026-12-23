@@ -142,6 +142,16 @@
     },
     {
      "type": "object",
+     "required": ["policy"],
+     "additionalProperties": false,
+     "properties": {
+      "policy": {
+       "const": "loop"
+      }
+     }
+    },
+    {
+     "type": "object",
      "required": [
       "policy",
       "seconds"
@@ -1489,6 +1499,18 @@
     "drums": {
      "type": "boolean"
     },
+    "shape": {
+     "enum": ["journey", "verse-chorus", "aaba", "build", "through", "seamless"],
+     "description": "How the song is laid out. seamless repeats without a gap"
+    },
+    "chords": {
+     "enum": ["loop", "vamp", "pedal", "drone", "long", "blues", "descent"],
+     "description": "How the chords behave"
+    },
+    "key_change": {
+     "type": "boolean",
+     "description": "Raise the last big section to a higher key"
+    },
     "progression": {
      "type": "array",
      "minItems": 1,
@@ -1549,7 +1571,7 @@
        "kind": {
         "enum": [
          "intro",
-         "verse",
+         "verse", "chorus", "bridge", "build",
          "development",
          "theme",
          "break",
@@ -1569,8 +1591,7 @@
        },
        "harmony": {
         "enum": [
-         "A",
-         "B"
+         "A", "B", "C", "D"
         ]
        },
        "theme": {

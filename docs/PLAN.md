@@ -163,6 +163,8 @@ and the gate (3.9).
   bright, and the reverb's wet signal gets a low cut and a little predelay. No instrument may need a credit.
 - Chord changes were "all over the place", so songs now use four-chord loops, and guardrails check every
   song before it is saved. A synth bass gets a high cut when only a low sub is wanted.
+- "We need more arrangement styles than just 4 chord songs": there are now seven chord styles and six song
+  shapes, chosen by seed and mood or by words, and any song can be exported as a seamless loop for games.
 
 **From the owner's composition guide.** Added: named drum grooves, the signature chord of each mode, different
 groupings for 5/8 and 7/8, a second instrument that answers the melody, and a rest before the
@@ -209,6 +211,26 @@ default pack and offered only through an optional account-based pack.
 
 The benchmark harness starts in Phase 3 with a few briefs, so 5.7 confirms quality
 instead of discovering it.
+
+## Later in composing: classical eras
+
+Requested by the project owner, 2026-12-22, "without copying". An era is a way of writing, so each one is
+built from general traits as its own set of rules, never from a composer's pieces. Names of composers stay
+ignored, and every melody passes the originality check.
+
+| Era | What the composer must learn | Sounds |
+|---|---|---|
+| Medieval | One unaccompanied line in free rhythm, then a second line in open fifths; modes instead of chords | Have: recorders, folk harp, bells. Missing: voices |
+| Renaissance | Four or more equal, smooth voices that enter one after another | Have: recorders, Renaissance organ. Missing: choir |
+| Baroque | Steady motor rhythm, imitation between voices, a walking bass with chords above it, ornaments | Have: harpsichord, organ, strings, oboe, trumpet |
+| Classical | Balanced four-bar questions and answers, light accompaniment figures, contrast between two themes | Have: piano, strings, winds, horns. Missing: a bright early piano |
+| Romantic | Long melodies, rich and shifting harmony, tempo that breathes, big swells | Have: orchestra sections, harp, piano. Missing: a large string section |
+| Modernist | Harmony without a key, shifting meters, scales of equal steps, repeating cells | Have most instruments |
+| Contemporary | Slow change, patterns drifting out of step, acoustic and electronic sounds together | Have most instruments |
+
+Baroque, Classical and Contemporary come first, because their sounds are here. All of them need one new
+ability: several independent melodies at once. The scoring styles for picture need it too. Medieval and
+Renaissance wait for a free choir that needs no credit.
 
 ## After the phases: one-button setup
 
@@ -274,4 +296,5 @@ provisional, until they happen.
 | 4. Production quality | Not started | |
 | 5. Plain language and release | Not started | |
 | FX route: games first, then film | Planned, after Phase 3 | [fx-plan.md](fx-plan.md) |
+| Classical eras | Planned, after the Phase 3 gate | |
 | One-button setup | Planned, after all phases | |

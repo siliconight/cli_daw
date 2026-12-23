@@ -17,7 +17,7 @@ from .errors import DawError
 from .song import check_shape
 from .theory import Chord, Key, chord_at, chord_scale, nearest, parse_chord, parse_key, step_from, voicing
 
-VERSION = 3  # songs from another version cannot be rewritten one layer at a time
+VERSION = 4  # songs from another version cannot be rewritten one layer at a time
 STEP = 240  # ticks in a sixteenth note
 TEMPLATES = Path(__file__).parent / "templates"
 LAYERS = ("form", "harmony", "melody", "bass", "groove", "drums", "keys", "texture", "sounds")
@@ -87,6 +87,10 @@ def complete(wishes: Spec) -> Spec:
     if spec["meter"] in ("5/8", "7/8"):  # where the long pulse falls
         shapes = ([2, 3], [3, 2]) if spec["meter"] == "5/8" else ([2, 2, 3], [3, 2, 2], [2, 3, 2])
         spec.setdefault("grouping", chance(spec, "form", "grouping").choice(shapes))
+    if spec.get("chords") == "blues" and parse_key(spec["key"]).mode not in BLUES:
+        if "key" in wishes:
+            raise DawError("invalid_music", f"The blues does not fit {spec['key']}.", f"Use one of: {', '.join(BLUES)}.")
+        spec["key"] = f"{tonic} minor"
     if "progression" in spec and "key" not in wishes:
         first = parse_chord(spec["progression"][0])
         spec["key"] = f"{spec['progression'][0][:1 + (spec['progression'][0][1:2] in ('#', 'b'))]} " \
@@ -95,6 +99,17 @@ def complete(wishes: Spec) -> Spec:
         spec.setdefault("minutes", 3)
     if not base["use_drums"] and "drums" not in spec:
         spec["drums"] = False
+    if "sections" not in spec:
+        spec.setdefault("shape", _lean(base["shapes"], SHAPE_MOODS, spec["mood"], chance(spec, "form", "shape")))
+        if spec["shape"] == "seamless" and not {"minutes", "bars"} & set(wishes):
+            spec["minutes"] = 1.5  # long enough not to tire, short enough to load
+    if "progression" not in spec:
+        styles = {k: w for k, w in base["chord_styles"].items() if (k != "blues" or parse_key(spec["key"]).mode in BLUES)
+                  and (k != "drone" or spec.get("shape") in ("build", "journey"))}
+        spec.setdefault("chords", _lean(styles, CHORD_MOODS, spec["mood"], chance(spec, "harmony", "style")))
+    if spec.get("shape") in ("verse-chorus", "aaba", "journey"):
+        lifted = 0.3 if {"hopeful", "energetic", "bright"} & set(spec["mood"]) else 0.04
+        spec.setdefault("key_change", chance(spec, "form", "key change").random() < lifted)
     spec.setdefault("drums", True)
     spec.setdefault("density", base["density"])
     spec["performance"] = {"schema_version": 1, "style": "expressive", "swing": base["swing"], "feel": base["feel"],
@@ -161,6 +176,8 @@ class Section:
     chords: list[tuple[int, int, Chord]] = field(default_factory=list)  # bar, length in bars, chord
     voicings: list[list[int]] = field(default_factory=list)
     enters: dict[str, int] = field(default_factory=dict)  # part: first bar, counted from 0
+    tune: str = ""  # sections with the same tune sing the same melody
+    shift: int = 0  # semitones above the song's key
 
     def chord(self, bar: float) -> tuple[Chord, list[int]]:
         i = max(i for i, c in enumerate(self.chords) if c[0] <= bar)
@@ -175,6 +192,9 @@ class Score:
     meter: Meter
     sections: list[Section]
     motif: list[tuple[int, int, int]]
+    pace: int = 1  # bars for each chord
+    raised: bool = False  # the notes and chords after a key change have been moved up
+    motifs: dict[str, list[tuple[int, int, int]]] = field(default_factory=dict)  # new ideas, by harmony letter
     history: list[dict[str, Any]] = field(default_factory=list)
     parts: dict[str, dict[str, list[Note]]] = field(default_factory=dict)  # part, section, notes
 
@@ -182,39 +202,94 @@ class Score:
     def bars(self) -> int:
         return sum(s.bars for s in self.sections)
 
+    @property
+    def seamless(self) -> bool:
+        return self.spec.get("shape") == "seamless"
+
 
 # ---------------------------------------------------------------- form
+
+def _part(id: str, name: str, kind: str, share: float, energy: float, harmony: str, theme: str, tune: str = "") -> dict[str, Any]:
+    return {"id": id, "name": name, "kind": kind, "share": share, "energy": energy, "harmony": harmony, "theme": theme, "tune": tune}
+
+
+# Ways to lay out a song. "journey" is each template's own. Sections with the same tune repeat their
+# melody, so a chorus is recognized. Energy decides which parts and layers play.
+SHAPES: dict[str, list[dict[str, Any]]] = {
+    "journey": [],
+    "verse-chorus": [
+        _part("intro", "Intro", "intro", 0.08, 0.28, "A", "none"), _part("verse", "Verse 1", "verse", 0.18, 0.5, "A", "sparse"),
+        _part("chorus", "Chorus 1", "chorus", 0.17, 0.8, "B", "full", "chorus"),
+        _part("verse-2", "Verse 2", "verse", 0.15, 0.56, "A", "sparse"),
+        _part("chorus-2", "Chorus 2", "chorus", 0.16, 0.86, "B", "full", "chorus"),
+        _part("bridge", "Bridge", "bridge", 0.1, 0.45, "A", "fragment"),
+        _part("peak", "Final chorus", "peak", 0.17, 1.0, "B", "full", "chorus"), _part("outro", "Outro", "outro", 0.08, 0.3, "A", "echo")],
+    "aaba": [
+        _part("intro", "Intro", "intro", 0.08, 0.28, "A", "none"), _part("first", "A, first time", "theme", 0.19, 0.5, "A", "full", "a"),
+        _part("second", "A, second time", "theme", 0.19, 0.66, "A", "full", "a"),
+        _part("bridge", "B, the bridge", "bridge", 0.18, 0.76, "B", "fragment"),
+        _part("peak", "A, the return", "peak", 0.24, 1.0, "A", "full", "a"), _part("outro", "Outro", "outro", 0.1, 0.3, "A", "echo")],
+    "build": [
+        _part("intro", "Seed", "intro", 0.14, 0.2, "A", "none"), _part("rise", "First rise", "build", 0.17, 0.42, "A", "none"),
+        _part("rise-2", "Second rise", "build", 0.17, 0.58, "A", "sparse"), _part("rise-3", "Third rise", "build", 0.18, 0.78, "A", "fragment"),
+        _part("peak", "Peak", "peak", 0.24, 1.0, "A", "full"), _part("outro", "Release", "outro", 0.1, 0.25, "A", "echo")],
+    "through": [
+        _part("intro", "Opening", "intro", 0.1, 0.28, "A", "none"), _part("scene-1", "First scene", "verse", 0.2, 0.5, "A", "sparse"),
+        _part("scene-2", "Second scene", "development", 0.2, 0.66, "B", "full"), _part("scene-3", "Third scene", "development", 0.18, 0.45, "C", "sparse"),
+        _part("peak", "Last scene", "peak", 0.22, 1.0, "D", "full"), _part("outro", "Closing", "outro", 0.1, 0.3, "A", "echo")],
+    # Starts with the full band and never settles, because the end leads straight back to the start.
+    "seamless": [
+        _part("part-1", "Part 1", "theme", 0.27, 0.7, "A", "sparse"), _part("part-2", "Part 2", "theme", 0.25, 0.84, "B", "full"),
+        _part("part-3", "Part 3", "development", 0.22, 0.6, "A", "fragment"), _part("part-4", "Part 4", "peak", 0.26, 0.92, "A", "full")]}
+SHAPE_MOODS = {"build": ("tense", "energetic", "dark", "aggressive"), "verse-chorus": ("hopeful", "energetic", "bright", "nostalgic"),
+               "aaba": ("nostalgic", "warm"), "through": ("dreamy", "unsettling", "cold"), "journey": ()}
+
+
+def _lean(options: dict[str, float], favored: dict[str, tuple[str, ...]], moods: list[str], rng: random.Random) -> str:
+    return rng.choices(list(options), [w * (1 + 0.8 * len(set(favored.get(k, ())) & set(moods))) for k, w in options.items()])[0]
+
 
 def plan_form(spec: Spec, base: dict[str, Any], meter: Meter) -> list[Section]:
     if "sections" in spec:
         made = [Section(s["id"], s.get("name", s["id"].capitalize()), s.get("kind", "verse"), s["bars"], s["energy"],
-                        s.get("harmony", "A"), s.get("theme", "full" if s["energy"] > 0.6 else "none"))
-                for s in spec["sections"]]
+                        s.get("harmony", "A"), s.get("theme", "full" if s["energy"] > 0.6 else "none"),
+                        tune="chorus" if s.get("kind") == "chorus" else "") for s in spec["sections"]]
     else:
-        bars = spec.get("bars") or max(20, round(spec["minutes"] * spec["bpm"] * 4 / meter.steps / 4) * 4)
-        shapes = list(base["sections"])
-        while len(shapes) > 3 and len(shapes) * 6 > bars or len(shapes) * 4 > bars:  # a short piece has fewer sections, and keeps its start, peak and end
+        blues = spec.get("chords") == "blues"
+        whole_bars = (12 if blues else 8) if spec["shape"] == "seamless" else 4  # a loop ends where its chords do
+        bars = spec.get("bars") or max(24 if whole_bars > 4 else 20, round(spec["minutes"] * spec["bpm"] * 4 / meter.steps / whole_bars) * whole_bars)
+        shapes = list(SHAPES[spec["shape"]] or base["sections"])
+
+        def unit(shape: dict[str, Any]) -> int:
+            """Sections grow in steps of four bars, or of a whole 12-bar blues."""
+            return 3 if blues and shape["kind"] not in ("intro", "outro") else whole_bars // 4
+
+        roomy = 4 if spec["shape"] == "build" else 6  # a build is made of steps, so it keeps short ones
+        while len(shapes) > 3 and len(shapes) * roomy > bars or sum(map(unit, shapes)) * 4 > bars and len(shapes) > 1:
+            # A short piece has fewer sections, and keeps its start, peak and end.
             shapes.remove(min((s for s in shapes if s["kind"] not in ("intro", "peak", "outro")),
                               key=lambda s: s["share"], default=shapes[0]))
-        units, whole = max(len(shapes), bars // 4), sum(s["share"] for s in shapes)
-        ideal = [s["share"] / whole * units for s in shapes]
-        sizes = [max(1, int(i)) for i in ideal]
-        while sum(sizes) != units:  # hand out what rounding left over, fairly
-            grow = sum(sizes) < units
-            i = max(range(len(sizes)), key=lambda i: ((ideal[i] - sizes[i]) * (1 if grow else -1), -i)
-                    if grow or sizes[i] > 1 else (-99, 0))
-            sizes[i] += 1 if grow else -1
+        units, whole = max(1, bars // 4), sum(s["share"] for s in shapes)
+        ideal, steps = [s["share"] / whole * units for s in shapes], [unit(s) for s in shapes]
+        sizes = [max(n, round(i / n) * n) for i, n in zip(ideal, steps)]
+        while sum(sizes) > units and any(z > n for z, n in zip(sizes, steps)):  # settle what rounding changed, fairly
+            i = max((i for i in range(len(sizes)) if sizes[i] > steps[i]), key=lambda i: (sizes[i] - ideal[i]) / steps[i])
+            sizes[i] -= steps[i]
+        while grow := [i for i in range(len(sizes)) if steps[i] <= units - sum(sizes)]:
+            i = max(grow, key=lambda i: ((ideal[i] - sizes[i]) / steps[i], -i))
+            sizes[i] += steps[i]
         lengths = [4 * n for n in sizes]
         lengths[-1] += bars - sum(lengths)
-        made = [Section(s["kind"], s["name"], s["kind"], n, s["energy"], s["harmony"], s["theme"])
+        made = [Section(s.get("id", s["kind"]), s["name"], s["kind"], n, s["energy"], s["harmony"], s["theme"], tune=s.get("tune", ""))
                 for s, n in zip(shapes, lengths)]
     at = 0
     for section in made:
         section.start, at = at, at + section.bars
     if len({s.id for s in made}) != len(made):
         raise DawError("invalid_music", "Two sections have the same ID.")
-    seen: set[str] = set()
     thresholds = {**base["parts"], **(base["drums"] if spec["drums"] else {})}
+    seamless = spec.get("shape") == "seamless"
+    seen: set[str] = set(thresholds) if seamless else set()  # a loop is already playing when it starts
     if spec["drums"] and not base["use_drums"]:
         thresholds["snare"] = 0.75
     for section in made:
@@ -226,7 +301,7 @@ def plan_form(spec: Spec, base: dict[str, Any], meter: Meter) -> list[Section]:
                 # New parts arrive one after another, so the section keeps growing.
                 wait = {"hat": 0, "kick": 0 if section.bars < 12 else 4, "bass": 0, "snare": 4, "perc": 4,
                         "keys": 0, "texture": 4, "counter": 4}.get(part, 0)
-            if part == "keys" and not section.start:
+            if part == "keys" and not section.start and not seamless:
                 wait = min(section.bars // 2, 2 + 2 * rng.randint(0, 1))
             if part == "texture" and section.energy > 0.7 and rng.random() < 0.3 and part in seen:
                 continue
@@ -245,8 +320,7 @@ def plan_form(spec: Spec, base: dict[str, Any], meter: Meter) -> list[Section]:
 
 # ---------------------------------------------------------------- harmony
 
-# A song is built on two loops of four chords. Each number is steps above the key note. The home
-# loop (A) starts on the key chord. The away loop (B) starts somewhere else. In the four modes
+# Loops of four chords. Each number is steps above the key note. The home loop (A) starts on the key chord. The away loop (B) starts somewhere else. In the four modes
 # that have a color of their own, every home loop holds the chord that shows it.
 LOOPS: dict[str, dict[str, tuple[tuple[int, ...], ...]]] = {
     "minor": {"A": ((0, 8, 3, 10), (0, 10, 8, 10), (0, 5, 8, 10), (0, 3, 10, 8), (0, 8, 5, 7), (0, 10, 5, 8), (0, 3, 8, 10), (0, 5, 3, 10),
@@ -271,112 +345,233 @@ COLORS: tuple[tuple[str, float, tuple[str, ...]], ...] = (
     ("9", 0.8, ("warm",)), ("9sus4", 0.6, ("energetic",)), ("7sus4", 0.6, ("dreamy",)))
 SUSPENDED = ("9sus4", "7sus4")
 LEANS = {"hopeful": (3, 5), "nostalgic": (3, 9), "melancholic": (5, 9), "dark": (7, 1), "tense": (7, 1), "unsettling": (1,)}
-MAX_CHORDS = 5  # different chords in one song
-MAX_BORROWED = 1  # of those, chords with notes from outside the key
+
+# How the chords of a song behave. Every number is steps above the key note, and in the modes with
+# a color of their own, the first choices show it.
+CHORD_STYLES = ("loop", "vamp", "pedal", "drone", "long", "blues", "descent")
+CHORD_MOODS = {"vamp": ("gritty", "energetic", "dark"), "pedal": ("tense", "serene", "unsettling"), "drone": ("cold", "unsettling", "serene"),
+               "long": ("hopeful", "nostalgic", "dreamy"), "blues": ("gritty", "melancholic"), "descent": ("melancholic", "dark", "nostalgic")}
+VAMPS = {"minor": (8, 10, 5, 3, 7), "dorian": (5,), "phrygian": (1,), "major": (5, 9, 2, 7, 4), "lydian": (2,), "mixolydian": (10,)}
+NEIGHBORS = {"minor": (3, 5, 8, 10), "dorian": (3, 5, 7, 10), "phrygian": (3, 5, 8, 10), "major": (2, 4, 5, 7, 9), "lydian": (4, 7, 9, 2),
+             "mixolydian": (2, 5, 7, 9, 10)}
+# Twelve bars: at home, away and back, then the turn. The second form starts away from home.
+BLUES = {"minor": ((0, 0, 0, 0, 5, 5, 0, 0, 8, 7, 0, 7), (0, 5, 0, 0, 5, 5, 0, 0, 8, 7, 0, 7), (5, 5, 0, 0, 5, 5, 0, 0, 8, 8, 7, 7)),
+         "dorian": ((0, 0, 0, 0, 5, 5, 0, 0, 7, 5, 0, 7), (0, 5, 0, 0, 5, 5, 0, 0, 7, 5, 0, 7), (5, 5, 0, 0, 5, 5, 0, 0, 7, 7, 5, 7)),
+         "major": ((0, 0, 0, 0, 5, 5, 0, 0, 7, 5, 0, 7), (0, 5, 0, 0, 5, 5, 0, 0, 7, 5, 0, 7), (5, 5, 0, 0, 5, 5, 0, 0, 7, 7, 5, 7))}
+BLUES["mixolydian"] = BLUES["major"]
+# Chords as (root, bass). The bass walks down while the chords above it change.
+DESCENTS: dict[str, dict[str, tuple[tuple[tuple[int, int], ...], ...]]] = {
+    "minor": {"A": (((0, 0), (7, 10), (8, 8), (7, 7)), ((0, 0), (10, 10), (8, 8), (7, 7)), ((0, 0), (0, 10), (8, 8), (3, 7)),
+                    ((0, 0), (3, 10), (5, 8), (7, 7))),
+              "B": (((8, 8), (3, 7), (5, 5), (0, 3)), ((5, 5), (0, 3), (10, 2), (0, 0)), ((3, 3), (10, 2), (0, 0), (0, 10)))},
+    "dorian": {"A": (((0, 0), (10, 10), (5, 9), (7, 7)), ((0, 0), (7, 10), (5, 9), (3, 7))),
+               "B": (((5, 5), (0, 3), (10, 2), (0, 0)), ((10, 10), (5, 9), (0, 7), (5, 5)))},
+    "phrygian": {"A": (((0, 0), (10, 10), (8, 8), (1, 5)), ((0, 0), (3, 10), (1, 8), (0, 7))),
+                 "B": (((5, 5), (0, 3), (1, 1), (0, 0)), ((8, 8), (0, 7), (1, 5), (0, 3)))},
+    "major": {"A": (((0, 0), (7, 11), (9, 9), (0, 7)), ((0, 0), (4, 11), (5, 9), (0, 7)), ((0, 0), (7, 11), (9, 9), (7, 7))),
+              "B": (((5, 5), (0, 4), (2, 2), (0, 0)), ((9, 9), (0, 7), (5, 5), (0, 4)), ((5, 5), (0, 4), (2, 2), (7, 11)))},
+    "lydian": {"A": (((0, 0), (7, 11), (2, 9), (0, 7)), ((0, 0), (4, 11), (9, 9), (2, 6))),
+               "B": (((9, 9), (0, 7), (2, 6), (4, 4)), ((4, 4), (2, 2), (0, 0), (7, 11)))},
+    "mixolydian": {"A": (((0, 0), (10, 10), (5, 9), (0, 7)), ((0, 0), (10, 10), (9, 9), (0, 7))),
+                   "B": (((5, 5), (0, 4), (10, 2), (0, 0)), ((10, 10), (5, 9), (0, 7), (5, 5)))}}
+PLAIN = {"add9", "madd9", "m7", "maj7"}  # clear chords, for when the bass plays another note
 
 
-def _color(key: Key, steps: int, moods: set[str], leads_home: bool, rng: random.Random) -> Chord:
-    """The one form that this chord has in the whole song."""
+@dataclass(frozen=True)
+class Limits:
+    chords: int  # different chords in one song
+    fresh: int  # new ones a part may bring that the main part lacks
+    borrowed: int = 1  # chords with notes from outside the key
+
+
+LIMITS = {"loop": Limits(5, 1), "vamp": Limits(3, 1), "pedal": Limits(5, 1), "drone": Limits(2, 1), "long": Limits(6, 1),
+          "blues": Limits(4, 2, 3), "descent": Limits(5, 2)}
+Line = tuple[tuple[int, int], ...]  # chords as (root, bass)
+
+
+def limits_of(spec: Spec) -> Limits:
+    limits = LIMITS[spec.get("chords", "loop")]
+    return Limits(7, 3, limits.borrowed) if spec.get("shape") == "through" and spec.get("chords") not in ("drone", "blues") else limits
+
+
+def _color(key: Key, steps: int, moods: set[str], leads_home: bool, rng: random.Random, only: set[str] | None = None) -> str:
+    """The type that this chord has in the whole song."""
     options, weights = [], []
     for quality, weight, favored in COLORS:
+        if only and quality not in only:
+            continue
         chord = chord_at(key, steps, quality)
         if set(chord.tones) <= set(key.scale) and (steps in (7, 10) or quality not in SUSPENDED):
-            options.append(chord)
+            options.append(quality)
             weights.append(weight * (1 + 1.5 * len(set(favored) & moods)))
     if key.mode == "minor" and steps == 7 and leads_home and moods & {"tense", "dark"}:
-        options.append(chord_at(key, 7, "7b9"))  # the classic pull back to a minor key chord
+        options.append("7b9")  # the classic pull back to a minor key chord
         weights.append(2.0)
     return rng.choices(options, weights)[0]
 
 
-def write_harmony(spec: Spec, key: Key) -> dict[str, list[Chord]]:
-    """Eight chords for A and B: a loop of four, then the same loop, sometimes with another last chord."""
+def _lines(style: str, mode: str) -> tuple[list[Line], list[Line]]:
+    """Every main line and every other line that this style allows in this mode."""
+    def plain(roots: tuple[int, ...]) -> Line:
+        return tuple((r, r) for r in roots)
+
+    def held(roots: tuple[int, ...]) -> Line:
+        return tuple((r, 0) for r in roots)
+
+    home, away = LOOPS[mode]["A"], LOOPS[mode]["B"]
+    if style == "vamp":
+        near = NEIGHBORS[mode]
+        return [plain((0, x)) for x in VAMPS[mode]], [plain((y, x)) for y in near for x in (0, *near) if x != y]
+    if style == "pedal":
+        return [held(x) for x in home], [held(x) for x in away]
+    if style == "drone":
+        still = [held((0, 0, 0, 0))] if mode in ("minor", "major") else [held((0, 0, 0, x)) for x in VAMPS[mode]]
+        return still, [held((0, 0, x, x)) for x in VAMPS[mode]]
+    if style == "long":
+        return ([plain(a + b) for a in home for b in away if b[0] != a[3] and b[3] != 0 and len({*a, *b}) > 4],
+                [plain(b + c) for b in away for c in (*away, *home) if c[0] != b[3] and set(b) != set(c) or b[1:] + b[:1] == c])
+    if style == "blues":
+        *first, other = BLUES[mode]
+        return [plain(x) for x in first], [plain(other)]
+    if style == "descent":
+        return list(DESCENTS[mode]["A"]), list(DESCENTS[mode]["B"])
+    return [plain(x) for x in home], [plain(x) for x in away]
+
+
+def write_harmony(spec: Spec, key: Key, letters: str = "AB") -> dict[str, list[Chord]]:
+    """The chords of each part. The main part comes first, and the others stay close to it."""
     if given := spec.get("progression"):
         chords = [parse_chord(c) for c in given]
-        turn = max(1, len(chords) // 2)  # B is the same chords from another starting point
+        turn = max(1, len(chords) // 2)  # the other parts play the same chords from another starting point
         return {letter: [some[i % len(some)] for i in range(max(8, len(some)))]
-                for letter, some in (("A", chords), ("B", chords[turn:] + chords[:turn]))}
-    moods, loops = set(spec["mood"]), LOOPS[key.mode]
+                for letter, some in zip("ABCD", (chords, chords[turn:] + chords[:turn]) * 2) if letter in {"A", *letters}}
+    style, moods, limits = spec.get("chords", "loop"), set(spec["mood"]), limits_of(spec)
     leaning = {steps for mood in moods for steps in LEANS.get(mood, ())}
+    mains, others = _lines(style, key.mode)
 
-    def pick(options: list[tuple[int, ...]], rng: random.Random) -> tuple[int, ...]:
-        return rng.choices(options, [1 + 0.5 * len(leaning & set(o)) for o in options])[0]
+    def pick(options: list[Line], rng: random.Random) -> Line:
+        return rng.choices(options, [1 + 0.5 * len(leaning & {r for r, _ in o}) for o in options])[0]
 
-    home = pick(list(loops["A"]), chance(spec, "harmony", "A"))
-    # The away loop brings at most one new chord, so every section belongs to the same song.
-    near = [b for b in loops["B"] if len(set(b) - set(home)) <= 1] or [home[2:] + home[:2]]
-    away = pick(near, chance(spec, "harmony", "B"))
-    result: dict[str, list[int]] = {}
-    pool = sorted({*home, *away})
-    for letter, loop in (("A", home), ("B", away)):
-        rng, last = chance(spec, "harmony", letter, "turn"), loop[3]
-        others = [s for s in pool if s not in (0, loop[2], loop[3])]
-        if others and rng.random() < 0.2 + 0.6 * spec["variation"]:
-            last = rng.choice(others)
-        result[letter] = [*loop, *loop[:3], last]
+    def roots(line: Line) -> set[int]:
+        return {r for r, _ in line}
+
+    lines = {"A": pick([x for x in mains if len(roots(x)) <= limits.chords] or mains, chance(spec, "harmony", "A"))}
+    for letter in sorted({*letters} - {"A"}):
+        home, pool = lines["A"], set().union(*map(roots, lines.values()))
+        near = [x for x in others if x not in lines.values() and len(roots(x) - roots(home)) <= limits.fresh
+                and len(pool | roots(x)) <= limits.chords]
+        half = len(home) // 2
+        turned = lines.get("B", home) if style == "descent" else home[half:] + home[:half]
+        lines[letter] = pick(near or [turned], chance(spec, "harmony", letter))
+    pool = sorted(set().union(*map(roots, lines.values())))
+    if style in ("loop", "pedal"):  # the second time round, the last chord may be another one
+        for letter, loop in lines.items():
+            rng, last = chance(spec, "harmony", letter, "turn"), loop[3]
+            spare = [s for s in pool if s not in (0, loop[2][0], loop[3][0])]
+            if spare and rng.random() < 0.2 + 0.6 * spec["variation"]:
+                last = (s := rng.choice(spare), 0 if style == "pedal" else s)
+            lines[letter] = (*loop, *loop[:3], last)
     colors = {}
+    moving = any(r != b for line in lines.values() for r, b in line)
     for steps in pool:
-        after = {line[(i + 1) % 8] for line in result.values() for i, s in enumerate(line) if s == steps}
-        colors[steps] = _color(key, steps, moods, after == {0}, chance(spec, "harmony", "color", steps))
-    return {letter: [colors[s] for s in line] for letter, line in result.items()}
+        after = {line[(i + 1) % len(line)][0] for line in lines.values() for i, (r, _) in enumerate(line) if r == steps}
+        colors[steps] = _color(key, steps, moods, after == {0}, chance(spec, "harmony", "color", steps), PLAIN if moving else None)
+    if style == "blues" and not key.dark:
+        colors = {steps: "7" if steps == 0 else "9" for steps in pool}  # the blues bends the major scale
+    return {letter: [chord_at(key, r, colors[r], b) for r, b in line] for letter, line in lines.items()}
+
+
+def pace_of(spec: Spec, base: dict[str, Any], sections: list[Section]) -> int:
+    """Bars for each chord, the same in the whole song."""
+    pace, style = base["bars_per_chord"], spec.get("chords")
+    if style == "blues" or style == "long" and max(s.bars for s in sections) < 8 * pace:
+        return 1  # otherwise the full line would never be heard
+    return chance(spec, "harmony", "pace").choice((1, 2)) if style == "vamp" else pace
 
 
 def place_harmony(score: Score, harmony: dict[str, list[Chord]]) -> None:
     """Give each section its chords, all at one pace, and connect the voices."""
-    pace = score.base["bars_per_chord"]
+    pace = score.pace
     before: list[int] | None = None
-    for section in score.sections:
+    raised = next((s for s in score.sections if s.shift), None)
+    for number, section in enumerate(score.sections):
         chords, at, i = harmony[section.harmony], 0, 0
         while at < section.bars:
             length = min(pace, section.bars - at)
             chord = chords[i % len(chords)]
-            if section is score.sections[-1] and at + length >= section.bars:
+            last = at + length >= section.bars
+            if last and section is score.sections[-1] and not score.seamless:
                 chord = harmony["A"][0]  # end at home
-            if section.chords and section.chords[-1][2] == chord:
+            if last and at and raised and number + 1 < len(score.sections) and score.sections[number + 1] is raised:
+                chord = chord_at(score.key, (raised.shift + 7) % 12, "7sus4")  # opens the door to the new key
+            if section.chords and section.chords[-1][2] == chord and section.chords[-1][1] + length <= 4:
                 section.chords[-1] = (section.chords[-1][0], section.chords[-1][1] + length, chord)
             else:
                 section.chords.append((at, length, chord))
             at, i = at + length, i + 1
         lift = 3 if section.kind == "peak" else 0
         for _, _, chord in section.chords:
-            before = voicing(chord, before, 50 + lift, 72 + lift, 4)
+            before = voicing(chord, before, 50 + lift, 72 + lift, 4, root_in_bass=chord.bass is None)
             section.voicings.append(before)
 
 
 def harmony_problems(score: Score) -> list[str]:
-    """What would make the chords wander. Every composed song must pass with an empty list."""
-    pace, found = score.base["bars_per_chord"], []
+    """What would make the chords wander. Every composed song must pass with an empty list.
+
+    Each chord style has limits of its own, and some have a rule that makes them what they are.
+    The chord that opens a key change belongs to both keys, so it is left out.
+    """
+    pace, found, style, limits = score.pace, [], score.spec.get("chords", "loop"), limits_of(score.spec)
+    placed = {s.id: [(b, n, _shifted(score.key, c, -s.shift, 0) if score.raised else c) for b, n, c in s.chords] for s in score.sections}
+    first, last = placed[score.sections[0].id][0][2], placed[score.sections[-1].id][-1][2]
+    for section, following in zip(score.sections, score.sections[1:]):
+        if following.shift != section.shift and len(section.chords) > 1:
+            placed[section.id].pop()
+    every = [c for chords in placed.values() for _, _, c in chords]
     forms: dict[int, set[str]] = {}
+    for chord in every:
+        forms.setdefault(chord.root, set()).add(chord.name.partition("/")[0])
     for section in score.sections:
-        for bar, length, chord in section.chords:
-            forms.setdefault(chord.root, set()).add(chord.name)
-            if bar % pace or length % pace and bar + length != section.bars:
-                found.append(f"{section.name} changes chords at another pace than the song.")
+        if any(bar % pace or length % pace and bar + length != section.bars for bar, length, _ in section.chords):
+            found.append(f"{section.name} changes chords at another pace than the song.")
     found += [f"One chord has several forms: {', '.join(sorted(names))}." for names in forms.values() if len(names) > 1]
-    if len(forms) > MAX_CHORDS:
-        found.append(f"The song has {len(forms)} different chords, more than {MAX_CHORDS}.")
-    borrowed = {c.name for s in score.sections for _, _, c in s.chords if not set(c.tones) <= set(score.key.scale)}
-    if len(borrowed) > MAX_BORROWED:
+    if len(forms) > limits.chords:
+        found.append(f"The song has {len(forms)} different chords, more than {limits.chords}.")
+    borrowed = {c.name for c in every if not set(c.tones) <= set(score.key.scale)}
+    if len(borrowed) > limits.borrowed:
         found.append(f"Too many chords come from outside the key: {', '.join(sorted(borrowed))}.")
-    own = {s.harmony: {c.root for x in score.sections if x.harmony == s.harmony for _, _, c in x.chords} for s in score.sections}
-    if "A" in own:
-        found += [f"Part {k} shares too few chords with the main loop." for k, roots in own.items() if len(roots - own["A"]) > 1]
-    first, last = score.sections[0].chords[0][2], score.sections[-1].chords[-1][2]
-    if last.root != score.key.tonic or score.sections[0].harmony == "A" and first.root != score.key.tonic:
+    own: dict[str, set[int]] = {}
+    for s in score.sections:
+        own.setdefault(s.harmony, set()).update(c.root for _, _, c in placed[s.id])
+    if "A" in own and style not in ("drone", "vamp") and score.spec.get("shape") != "through":
+        found += [f"Part {k} shares too few chords with the main part." for k, roots in own.items() if len(roots - own["A"]) > limits.fresh]
+    if score.sections[0].harmony == "A" and first.low != score.key.tonic or not score.seamless and last.low != score.key.tonic:
         found.append("The song does not start and end at home.")
+    if score.seamless and style != "drone" and last == first:
+        found.append("The loop stops at home instead of leading back to its start.")
+    if style in ("pedal", "drone") and {c.low for c in every} != {score.key.tonic}:
+        found.append("The held bass note moves.")
+    if style == "descent":
+        for s in score.sections:
+            lows = [c.low for _, _, c in placed[s.id]]
+            lows = lows[:-1] if s is score.sections[-1] else lows
+            if any(i % 4 and not 1 <= (a - b) % 12 <= 4 for i, (a, b) in enumerate(zip(lows, lows[1:]), 1)):
+                found.append(f"The bass does not step down in {s.name}.")
+    if style == "blues" and "sections" not in score.spec and "bars" not in score.spec:
+        found += [f"{s.name} breaks the 12-bar form." for s in score.sections if s.kind not in ("intro", "outro") and s.bars % 12]
     return found
 
 
 # ---------------------------------------------------------------- melody
 
-def write_motif(spec: Spec, meter: Meter, density: float) -> list[tuple[int, int, int]]:
+def write_motif(spec: Spec, meter: Meter, density: float, letter: str = "") -> list[tuple[int, int, int]]:
     """A short figure to remember, as (start, length, scale steps from its first note).
 
     Many are tried. The best has a clear rhythm, one leap that is then filled in, and room to breathe.
     """
     if "motif" in spec:
         return [(round(m[0] * 4), max(1, round(m[1] * 4)), m[2]) for m in spec["motif"]]
-    rng = chance(spec, "melody", "motif")
+    rng = chance(spec, "melody", "motif", *letter)
     lengths = [2, 3, 4, 6, 8] if density < 0.45 else [1, 2, 2, 3, 4, 6]
     best: tuple[float, list[tuple[int, int, int]]] = (-99, [])
     for _ in range(300):
@@ -444,8 +639,8 @@ def write_melody(score: Score) -> None:
     for section in score.sections:
         if "lead" not in section.enters:
             continue
-        rng = chance(spec, "melody", section.id)
-        home = 71 + (5 if section.kind == "peak" else 0) - (3 if section.theme in ("sparse", "echo") else 0)
+        rng, motif = chance(spec, "melody", section.tune or section.id), score.motifs.get(section.harmony, score.motif)
+        home = 71 + (3 if section.tune else 5 if section.kind == "peak" else 0) - (3 if section.theme in ("sparse", "echo") else 0)
         notes: list[Note] = []
         plans = {"full": ("statement", "sequence", "fragment", "cadence"), "sparse": ("statement", None, "sequence", "cadence"),
                  "fragment": ("fragment", None, "inversion", "cadence"), "echo": ("augmentation", None, None, None)}
@@ -461,9 +656,9 @@ def write_melody(score: Score) -> None:
                 how = "inversion"
             if how is None:
                 continue
-            if not score.history and how != "augmentation":
+            if not (notes if section.tune else score.history) and how != "augmentation":
                 how = "statement"  # the motif is heard whole before it is taken apart
-            shape, room = change_motif(score.motif, how, rng), (min(4 if how == "augmentation" else 2, section.bars - slot)) * meter.steps
+            shape, room = change_motif(motif, how, rng), (min(4 if how == "augmentation" else 2, section.bars - slot)) * meter.steps
             shape = [(a, min(n, room - a), d) for a, n, d in shape if a < room - 1]
             anchor_chord, _ = section.chord(slot)
             target = home + {"statement": 0, "ornament": 0, "sequence": rng.choice((2, 4, 5)), "fragment": rng.choice((3, 5)),
@@ -506,7 +701,8 @@ def _hold_over_chords(notes: list[Note], section: Section, meter: Meter) -> list
 def _answers(score: Score, section: Section, lead: list[Note]) -> list[Note]:
     """The end of the motif, handed to another instrument in the two-bar gaps the lead leaves."""
     steps, notes = score.meter.steps, []
-    tail = score.motif[len(score.motif) // 2:]
+    motif = score.motifs.get(section.harmony, score.motif)
+    tail = motif[len(motif) // 2:]
     for slot in range(0, section.bars - 1, 2):
         begin = slot * steps
         if any(begin <= n.step < begin + 2 * steps for n in lead):
@@ -668,10 +864,10 @@ def write_bass(score: Score, groove: list[list[int]]) -> None:
         for bar in range(section.bars):
             chord, _ = section.chord(bar)
             if bar in starts:
-                before = nearest(before if abs(before - 37) < 8 else 37, (chord.root,), 31, 45)
+                before = nearest(before if abs(before - 37) < 8 else 37, (chord.low,), 31, 45)
             root, at = before, bar * meter.steps
             following = starts.get(bar + 1)
-            fifth = root + 7 if (chord.root + 7) % 12 in chord.tones else root + 12
+            fifth = root + 7 if (chord.low + 7) % 12 in chord.tones else root + 12
             if style == "sustain":
                 if bar in starts:
                     length = next(n for b, n, _ in section.chords if b == bar) * meter.steps
@@ -692,8 +888,8 @@ def write_bass(score: Score, groove: list[list[int]]) -> None:
                 end = onsets[i + 1][0] if i + 1 < len(onsets) else meter.steps
                 pitch = fifth if jump == 7 else root + jump
                 last = i == len(onsets) - 1 and step >= meter.steps - 4
-                if last and following and following.root != chord.root:
-                    goal = nearest(root, (following.root,), 31, 45)  # lean into the next chord
+                if last and following and following.low != chord.low:
+                    goal = nearest(root, (following.low,), 31, 45)  # lean into the next chord
                     pitch = goal + rng.choice((-1, -2, 2) if goal > root else (1, 2, -2))
                     if pitch % 12 not in chord_scale(chord, score.key) and abs(pitch - goal) != 1:
                         pitch = nearest(pitch, chord_scale(chord, score.key))
@@ -767,6 +963,24 @@ def _rest_before_peak(score: Score) -> None:
                 score.parts[part][section.id] = kept
 
 
+def _shifted(key: Key, chord: Chord, by: int, spelled: int) -> Chord:
+    """The same chord moved by some semitones, spelled as in the key that lies `spelled` above this one."""
+    if not by:
+        return chord
+    there = parse_key(f"{chord_at(key, spelled, '').name} {key.mode}")
+    root, low = ((n + by - there.tonic) % 12 for n in (chord.root, chord.low))
+    return chord_at(there, root, chord.quality, low)
+
+
+def _raise_the_end(score: Score) -> None:
+    """The last big section and everything after it move up, by a whole step or a half step."""
+    big = [i for i, s in enumerate(score.sections) if s.kind in ("peak", "chorus") and i]
+    if big and not score.seamless:
+        shift = chance(score.spec, "harmony", "key change").choice((1, 2, 2))
+        for section in score.sections[big[-1]:]:
+            section.shift = shift
+
+
 def write(spec: Spec) -> Score:
     """Compose a complete score from a finished spec."""
     base, key = template(spec["template"]), parse_key(spec["key"])
@@ -775,7 +989,12 @@ def write(spec: Spec) -> Score:
     score = Score(spec, base, key, meter, plan_form(spec, base, meter), write_motif(spec, meter, spec["density"]))
     if sum(s.bars for s in score.sections) > 1000:
         raise DawError("too_large", "The piece is too long.", "The composer writes up to 1,000 bars.")
-    place_harmony(score, write_harmony(spec, key))
+    score.pace = pace_of(spec, base, score.sections)
+    if spec.get("shape") == "through" and "motif" not in spec:  # every scene has an idea of its own
+        score.motifs = {k: write_motif(spec, meter, spec["density"], k) for k in "BCD"}
+    if spec.get("key_change"):
+        _raise_the_end(score)
+    place_harmony(score, write_harmony(spec, key, "".join(s.harmony for s in score.sections)))
     if "progression" not in spec and (problems := harmony_problems(score)):  # chords given by hand are left alone
         raise DawError("harmony_wanders", "The composer wrote chords that do not hold together. " + " ".join(problems),
                        "Nothing was saved. Try another seed, and please report this.")
@@ -793,6 +1012,12 @@ def write(spec: Spec) -> Score:
                 first = section.enters.get(part, 0) * meter.steps
                 sections[section.id] = [n for n in sections[section.id] if n.step >= first]
     _rest_before_peak(score)
+    for section in (s for s in score.sections if s.shift):
+        section.chords = [(b, n, _shifted(key, c, section.shift, section.shift)) for b, n, c in section.chords]
+        for part in set(score.parts) - set(DRUMS):
+            for note in score.parts[part].get(section.id, []):
+                note.pitch += section.shift
+    score.raised = any(s.shift for s in score.sections)
     score.parts = {p: {k: v for k, v in s.items() if v} for p, s in score.parts.items()}
     score.parts = {p: s for p, s in score.parts.items() if s}
     return score

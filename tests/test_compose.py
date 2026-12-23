@@ -5,7 +5,7 @@ import copy
 import pytest
 
 from cli_daw import assemble, brief, compose, originality, perform
-from cli_daw.compose import STEP, change_motif, chance, complete, write
+from cli_daw.compose import STEP, change_motif, chance, complete, write, write_harmony
 from cli_daw.errors import DawError
 from cli_daw.theory import chord_scale, parse_chord, parse_key, voicing
 
@@ -49,12 +49,12 @@ def test_long_melody_notes_agree_with_the_harmony(template, meter):
                         if n.length >= 4:
                             assert n.pitch % 12 in chord.tones, (seed, section.id, n, chord)
                     elif n.step % s.meter.steps == 0:
-                        assert n.pitch % 12 == chord.root
+                        assert n.pitch % 12 == chord.low
 
 
 def test_it_develops_instead_of_looping():
     for seed in SEEDS:
-        s = score(seed=seed)
+        s = score(seed=seed, shape="journey")
         leads = [[(n.step, n.pitch) for n in notes] for notes in s.parts["lead"].values()]
         assert len({tuple(x) for x in leads}) == len(leads)
         assert len({c["change"] for c in s.history}) >= 3
@@ -142,16 +142,17 @@ def test_chords_never_wander():
     moods = ([], ["dark", "tense"], ["hopeful"], ["dreamy", "warm"])
     for template in ("ambient", "trip-hop", "synthwave"):
         for seed in range(1, 41):
-            s = score(template, seed=seed, key=keys[seed % 6], mood=moods[seed % 4], variation=(seed % 3) / 2)
+            s = score(template, seed=seed, key=keys[seed % 6], mood=moods[seed % 4], variation=(seed % 3) / 2, chords="loop",
+                      key_change=seed % 5 == 0)
             assert compose.harmony_problems(s) == []
-            for section in s.sections[1:-1]:  # the last four chords of eight repeat the first four, but for the turn at the end
+            for section in [x for x in s.sections[1:-1] if not s.raised]:  # the last four chords of eight repeat the first four, but for the turn at the end
                 line = [section.chord(b)[0].name for b in range(0, section.bars, s.base["bars_per_chord"])]
                 assert line[4:7] == line[:3][:len(line[4:7])]
 
 
 def test_the_guard_catches_the_faults_that_were_heard():
     def broken(change):
-        s = score(seed=2, key="D minor")
+        s = score(seed=2, key="D minor", shape="journey", chords="loop")
         change(s)
         return " ".join(compose.harmony_problems(s))
 
@@ -166,6 +167,83 @@ def test_the_guard_catches_the_faults_that_were_heard():
     assert "home" in broken(lambda s: s.sections[-1].chords.append((3, 1, parse_chord("Gm9"))))
     given = score(progression=["Gm9", "G9", "Ebmaj7", "Bm7"])
     assert given.sections[1].chords[1][2].name == "G9"  # chords given by hand are played as they are
+
+
+MODES = ("A minor", "D dorian", "E phrygian", "C major", "F lydian", "G mixolydian")
+
+
+@pytest.mark.parametrize("style", compose.CHORD_STYLES)
+def test_every_chord_style_holds_together_in_every_shape(style):
+    for shape in compose.SHAPES:
+        for i, key in enumerate(MODES):
+            if style == "blues" and key.split()[1] not in compose.BLUES:
+                continue
+            s = score(("ambient", "trip-hop", "synthwave")[i % 3], seed=i + 1, key=key, shape=shape, chords=style, key_change=i % 2 == 0)
+            assert compose.harmony_problems(s) == [], (shape, key)
+            chords = [c for x in s.sections for _, _, c in x.chords]
+            if style == "vamp" and shape != "through" and not s.raised:
+                assert len({c.root for c in chords}) <= 3
+            if style == "pedal" and not s.raised:
+                assert {n.pitch % 12 for x in s.sections for n in s.parts["bass"].get(x.id, []) if n.step % (4 * s.meter.steps) == 0} == {s.key.tonic}
+            if style == "long" and shape == "journey":
+                line = write_harmony(s.spec, s.key)["A"]
+                assert len({c.root for c in line}) >= 5 and line[:4] != line[4:]
+
+
+def test_each_shape_does_what_its_name_says():
+    pop = score(shape="verse-chorus", minutes=3, seed=4)
+    kinds = [x.kind for x in pop.sections]
+    assert kinds == ["intro", "verse", "chorus", "verse", "chorus", "bridge", "peak", "outro"]
+    first, second, last = ([(n.step, n.pitch) for n in pop.parts["lead"][k] if n.step < 8 * pop.meter.steps] for k in ("chorus", "chorus-2", "peak"))
+    assert first == second == last  # a chorus is only a chorus if you hear it again
+    song = score(shape="aaba", minutes=3, seed=4)
+    assert [x.harmony for x in song.sections[1:-1]] == ["A", "A", "B", "A"]
+    build = score(shape="build", minutes=3, seed=4)
+    energy = [x.energy for x in build.sections[:-1]]
+    playing = [len([p for p in build.parts if x.id in build.parts[p]]) for x in build.sections[:-1]]
+    assert energy == sorted(energy) and playing == sorted(playing) and playing[-1] >= playing[0] + 5
+    story = score(shape="through", minutes=3, seed=4)
+    assert {x.harmony for x in story.sections} == {"A", "B", "C", "D"} and len({tuple(m) for m in (story.motif, *story.motifs.values())}) == 4
+
+
+def test_a_seamless_loop_has_no_start_or_end():
+    for seed in range(1, 9):
+        s = score(shape="seamless", seed=seed, minutes=1.5)
+        assert s.bars % 8 == 0 and not {"intro", "outro"} & {x.kind for x in s.sections}
+        first, last = s.sections[0], s.sections[-1]
+        for part in ("pad", "bass", "kick", "hat"):  # the band is already playing
+            assert min(n.step for n in s.parts[part][first.id]) < 2 * s.meter.steps, part
+        assert last.chords[-1][2] != first.chords[0][2] or s.spec["chords"] == "drone"
+
+
+def test_a_key_change_lifts_the_end():
+    flat, up = (score(shape="verse-chorus", minutes=3, seed=5, key="C major", chords="loop", key_change=k) for k in (False, True))
+    by = up.sections[-1].shift
+    assert by in (1, 2) and [x.shift for x in up.sections] == [0] * 6 + [by] * 2
+    for part in ("pad", "bass", "lead"):
+        low, high = ([n.pitch for n in x.parts[part]["peak"]][:1 if part == "bass" else 6] for x in (flat, up))
+        assert part == "pad" or {(b - a - by) % 12 for a, b in zip(low, high)} == {0}
+    assert flat.parts["kick"]["peak"][0].pitch == up.parts["kick"]["peak"][0].pitch
+    assert up.sections[-1].chords[-1][2].root == by
+
+
+def test_the_mood_leans_the_choice_and_words_make_it():
+    def share(field, value, mood):
+        return sum(complete({"template": "trip-hop", "seed": n, "mood": mood})[field] == value for n in range(150))
+    assert share("shape", "build", ["tense", "dark"]) > share("shape", "build", []) + 10
+    assert share("chords", "blues", ["gritty", "melancholic"]) > share("chords", "blues", [])
+    found = {(complete({"template": "trip-hop", "seed": n})["shape"], complete({"template": "trip-hop", "seed": n})["chords"]) for n in range(150)}
+    assert len(found) > 22 and "seamless" not in {f[0] for f in found}
+    for words, wish in (("trip-hop with a two-chord vamp", {"chords": "vamp"}), ("slow build, synthwave", {"shape": "build"}),
+                        ("ambient game loop", {"shape": "seamless"}), ("12-bar blues trip-hop", {"chords": "blues"}),
+                        ("synthwave with a verse and chorus and a key change", {"shape": "verse-chorus", "key_change": True}),
+                        ("trip-hop with a descending bass line", {"chords": "descent"}), ("ambient, held bass note", {"chords": "pedal"}),
+                        ("trip-hop, four-chord loop", {"chords": "loop"}), ("ambient, eight-chord progression", {"chords": "long"})):
+        spec, unused = brief.read(words)
+        assert {k: spec.get(k) for k in wish} == wish and not unused, words
+    with pytest.raises(DawError):
+        complete({"chords": "blues", "key": "E phrygian"})
+    assert complete({"chords": "blues", "template": "ambient", "seed": 2})["key"].split()[1] in compose.BLUES
 
 
 def test_voices_move_smoothly():

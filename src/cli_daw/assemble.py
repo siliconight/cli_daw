@@ -293,7 +293,8 @@ def _struck(notes: list[dict[str, Any]], section: compose.Section, meter: compos
 def _swells(song: Song, score: compose.Score, target: str, rise: float) -> list[dict[str, Any]]:
     """Lean into each bigger section, and fade the opening in."""
     clock = Timeline(song)
-    points = [{"tick": 0, "value": -14.0}, {"tick": clock.tick(min(3, score.sections[0].bars + 1)), "value": 0.0}]
+    points = [{"tick": 0, "value": 0.0}] if score.seamless else [
+        {"tick": 0, "value": -14.0}, {"tick": clock.tick(min(3, score.sections[0].bars + 1)), "value": 0.0}]
     for a, b in zip(score.sections, score.sections[1:]):
         if b.energy >= a.energy + 0.1 and a.bars >= 4:
             begin, end = clock.tick(b.start + 1 - 2), clock.tick(b.start + 1)
@@ -308,7 +309,8 @@ def plan_of(score: compose.Score, chosen: dict[str, list[sounds.Sound]]) -> dict
         "composer": compose.VERSION, "bars": score.bars, "motif": [[a / 4, n / 4, d] for a, n, d in score.motif], "motif_changes": score.history,
         "sections": [{"id": s.id, "name": s.name, "start_bar": s.start + 1, "bars": s.bars, "energy": s.energy,
                       "chords": [[s.start + b + 1, n, c.name] for b, n, c in s.chords],
-                      "parts": {p: s.start + w + 1 for p, w in s.enters.items() if s.id in score.parts.get(p, {})}}
+                      "parts": {p: s.start + w + 1 for p, w in s.enters.items() if s.id in score.parts.get(p, {})},
+                      **({"raised": s.shift} if s.shift else {})}
                      for s in score.sections],
         "sounds": {p: [{"id": s["id"], "synth": s["synth"], "name": s["name"], "tags": s["tags"], "score": s["score"],
                         "why": s["why"]} for s in chosen_part] for p, chosen_part in chosen.items()}}
@@ -421,7 +423,7 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
         {"id": "limiter", **edit.airwindows_spec(project, "ADClip8", {"boost": 0.2})}],
         NO_STRIP)
     master["gain_db"] = -1 if master["inserts"] else -6
-    song["tail"] = {"policy": "append", "seconds": 6}
+    song["tail"] = {"policy": "loop"} if score.seamless else {"policy": "append", "seconds": 6}
     song["composition"] = {"schema_version": 1, "spec": spec, "plan": plan_of(score, chosen), "originality": report}
     if balance:
         say("Balancing the levels.")
@@ -446,15 +448,16 @@ def _movement(song: Song, score: compose.Score) -> None:
         song["buses"][[b["id"] for b in song["buses"]].index("lead-bus")]["gain_automation"] = [
             {"tick": clock.tick(s.start + 1), "value": round(6 * (s.energy - 1), 1), "step": True} for s in score.sections]
     end = song["length_ticks"]
-    song["buses"][-1]["gain_automation"] = [  # the last sounds die away inside the added tail
-        {"tick": 0, "value": 0.0}, {"tick": end, "value": 0.0},
-        {"tick": end + round(4.5 * song["tempo_map"][0]["bpm"] / 60 * song["timebase"]["ppq"]), "value": -60.0}]
+    if not score.seamless:
+        song["buses"][-1]["gain_automation"] = [  # the last sounds die away inside the added tail
+            {"tick": 0, "value": 0.0}, {"tick": end, "value": 0.0},
+            {"tick": end + round(4.5 * song["tempo_map"][0]["bpm"] / 60 * song["timebase"]["ppq"]), "value": -60.0}]
     if "bass" in parts and score.base["pump"]:
         production.pump(song, "bass-bus", follow="kick-1" if "kick" in parts and song["tempo_map"][0]["bpm"] >= production.SLOW_BPM else None)
     if "texture" in parts:
         production.lfo(song, "texture-bus", "sine", control="pan", bars=8, depth=0.35)
     if "pad" in parts and any(t["id"] == "pad-2" for t in song["tracks"]):
-        production.lfo(song, "pad-2", "random", control="pan", bars=4, depth=0.45, seed=seed)
+        production.lfo(song, "pad-2", "sine" if score.seamless else "random", control="pan", bars=4, depth=0.45, seed=seed)
     if "keys" in parts and any(t["id"] == "keys-2" for t in song["tracks"]):
         production.lfo(song, "keys-2", "triangle", control="pan", bars=4, depth=0.35)
 
@@ -545,6 +548,8 @@ def _balance(project: Project, song: Song, score: compose.Score) -> None:
             if part not in here and not (section is fullest and part == "space") or loud < -60:
                 continue
             change = levels[part] - loud
+            if part == "kick":  # loudness hardly counts the deepest kicks, but speakers have to play them
+                change = min(change, levels[part] - 1 - meter.db((audio**2).mean()))
             faders[name]["gain_db"] = round(max(-60.0, min(24.0, -12 + change)), 1)
             if part in SENDS:
                 power = 10 ** ((loud + SENDS[part]) / 10)

@@ -24,6 +24,8 @@ Effects. Without them the song is still made, with a warning.
 | Mood | melancholic, nostalgic, hopeful, serene, unsettling, tense, dark, warm, dreamy, energetic |
 | Time | `3 minutes`, `92 bpm`, slow, fast, `7/8` |
 | Key | `D minor`, `F# dorian` |
+| Shape | verse and chorus, slow build, aaba, through-composed, game loop, `key change` |
+| Chords | two-chord vamp, held bass note, 12-bar blues, descending bass, eight-chord progression |
 | Drum feel | boom-bap, half-time, one-drop, funk, two-step, backbeat, four on the floor (4/4 only) |
 | Instruments | `with real instruments`, acoustic, orchestral, electronic |
 | Keys | piano, `earthy piano`, electric piano, rhodes (wurly gives the Rhodes too) |
@@ -89,18 +91,51 @@ little louder.
 A project stores the name and fingerprint of each recorded instrument, not the recordings. On
 another computer, install them there first.
 
+## Song shapes
+
+The seed and the mood choose a shape and a chord style, or you name them in words, with `--shape` and
+`--chords`, or in a spec file (`shape`, `chords`, `key_change`).
+
+| Shape | Ask for | What happens |
+|---|---|---|
+| `journey` | | The style's own order of sections |
+| `verse-chorus` | verse and chorus | The chorus keeps its melody and grows each time |
+| `aaba` | aaba | One theme three times, with a different middle |
+| `build` | slow build, trailer | Parts are added until one peak |
+| `through` | through-composed | Every scene has its own idea and chords |
+| `seamless` | game loop, seamless loop | No start or end. Chosen only when you ask |
+
+`key change` raises the last big section by a half or whole step.
+
+A `seamless` song is exported so that its end leads into its start. Reverb and ringing notes carry over, and
+nothing clicks. In Godot, turn looping on when you import the file. Any project of your own can do this with
+`daw set PROJECT --loop`.
+
 ## Harmony
 
-A song is built on two loops of four chords. The second loop brings at most one new chord, and the fourth
-chord may change on the repeat. Every song must pass these checks before it is saved:
+| Chords | Ask for | What happens |
+|---|---|---|
+| `loop` | four-chord loop | Two related loops of four chords |
+| `vamp` | two-chord vamp | Two chords, with one new one in the other part |
+| `pedal` | held bass note | The bass stays on the key note while the chords move |
+| `drone` | one chord | One chord, with one shadow of it in the other part |
+| `long` | eight-chord progression | Eight chords that do not repeat halfway |
+| `blues` | 12-bar blues | Twelve-bar form. Not in phrygian or lydian |
+| `descent` | descending bass | The bass walks down under the chords |
+
+Every song must pass these checks before it is saved:
 
 - Each chord has one form in the whole song, so G9 and Gm9 never meet.
 - All sections change chords at the same pace.
-- A song has at most five different chords, and at most one from outside the key.
-- Parts share all but one of their chords with the main loop.
-- The song starts and ends on the key chord.
+- The number of different chords is limited: two for a drone, five for a loop, six for a long progression,
+  seven for a through-composed song.
+- At most one chord comes from outside the key. The blues in a major key may bend three.
+- Parts share most of their chords with the main part. A through-composed song may travel further.
+- The song starts and ends on the key note, and a seamless loop never stops there.
+- A held bass note never moves, a descending bass always steps down, and the blues keeps its 12 bars.
 
-Chords that you give with `progression` are played as written, without these checks.
+Chords that you give with `progression` are played as written, without these checks. A chord such as
+`C/E` puts another note in the bass.
 
 ## Sub bass
 

@@ -56,6 +56,11 @@ class Chord:
     root: int
     quality: str
     name: str
+    bass: int | None = None  # when the bass plays another note than the root
+
+    @property
+    def low(self) -> int:
+        return self.root if self.bass is None else self.bass
 
     @property
     def tones(self) -> tuple[int, ...]:
@@ -63,15 +68,19 @@ class Chord:
 
 
 def parse_chord(text: str) -> Chord:
-    found = re.fullmatch(r"([A-G][#b]?)(.*)", text.strip())
+    found = re.fullmatch(r"([A-G][#b]?)([^/]*)(?:/([A-G][#b]?))?", text.strip())
     if not found or found[2] not in QUALITIES:
         raise DawError("invalid_music", f"'{text}' is not a chord this version knows.",
                        "Write a note and one of: " + ", ".join(q for q in QUALITIES if q) + ".")
-    return Chord(pitch_class(found[1]), found[2], text.strip())
+    return Chord(pitch_class(found[1]), found[2], text.strip(), pitch_class(found[3]) if found[3] else None)
 
 
-def chord_at(key: Key, steps: int, quality: str) -> Chord:
+def chord_at(key: Key, steps: int, quality: str, bass: int | None = None) -> Chord:
+    """A chord some steps above the key note, over the note `bass` steps above it."""
     root = (key.tonic + steps) % 12
+    if bass is not None and bass != steps:
+        low = chord_at(key, bass, "")
+        return Chord(root, quality, f"{chord_at(key, steps, quality).name}/{low.name}", low.root)
     flat = "b" in key.name.split()[0] or key.name.split()[0] in ("F", "C", "D", "G") and key.dark
     return Chord(root, quality, (FLATS if flat or steps in (1, 3, 8, 10) else SHARPS)[root] + quality)
 

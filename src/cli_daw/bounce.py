@@ -159,6 +159,73 @@ def write_midi(song: Song, path: Path) -> None:
         raise DawError("invalid_output", "The MIDI file failed its checks and was discarded.", "", IO)
 
 
+LOOP_LEAD = 12.0  # seconds of the end to play before the start, so reverb and ringing notes carry over
+LOOP_BLEND = 0.03  # seconds at the very end that fade into what is heard before the start
+
+
+def _again(points: list[dict[str, Any]], skip: int, lead: int) -> list[dict[str, Any]]:
+    """Automation for the end of the song, followed by automation for all of it."""
+    if not points:
+        return []
+    before = [p for p in points if p["tick"] <= skip]
+    after = next((p for p in points if p["tick"] > skip), None)
+    level = before[-1]["value"] if before else points[0]["value"]
+    held = {"step": True} if before and before[-1].get("step") else {}  # a step holds until the next point
+    if before and after and not held:
+        a = before[-1]
+        level += (after["value"] - a["value"]) * (skip - a["tick"]) / (after["tick"] - a["tick"])
+    ending = [{**p, "tick": p["tick"] - skip} for p in points if skip < p["tick"] < skip + lead]
+    last = {"tick": lead - 1, "value": points[-1]["value"]}
+    start = [] if points[0]["tick"] == 0 else [{"tick": lead, "value": points[0]["value"]}]
+    return [{"tick": 0, "value": level, **held}, *(p for p in ending if p["tick"] < lead - 1), last, *start,
+            *({**p, "tick": p["tick"] + lead} for p in points)]
+
+
+def _play_end_first(node: dict[str, Any], length: int, lead: int) -> None:
+    skip = length - lead
+    for kind in ("notes", "controllers", "clips"):
+        if kind in node:
+            events = node[kind]
+            node[kind] = [{**e, "tick": e["tick"] - skip} for e in events if skip <= e["tick"] < length]
+            node[kind] += [{**e, "tick": e["tick"] + lead} for e in events]
+    for kind in ("gain_automation", "pan_automation"):
+        node[kind] = _again(node[kind], skip, lead)
+    for plugin in [*([node["instrument"]] if "instrument" in node else []), *node["inserts"]]:
+        plugin["automation"] = [{**lane, "points": _again(lane["points"], skip, lead)} for lane in plugin["automation"]]
+
+
+def _close_loop(path: Path, lead: int, sample_format: str) -> None:
+    """Drop the extra audio before the start, and blend the last moment into it.
+
+    What came just before the first sample is then also what ends the file, so nothing jumps
+    when a player goes back to the start.
+    """
+    header, width = (58, 4) if sample_format == "float32" else (44, 3)
+    raw = path.read_bytes()
+    head, body = bytearray(raw[:header]), raw[header:]
+    cut = lead * 2 * width
+
+    def read(data: bytes) -> np.ndarray:
+        if width == 4:
+            return np.frombuffer(data, "<f4").astype(np.float64)
+        wide = np.zeros((len(data) // 3, 4), np.uint8)
+        wide[:, 1:] = np.frombuffer(data, np.uint8).reshape(-1, 3)
+        return (wide.view("<i4")[:, 0] >> 8).astype(np.float64)
+
+    rise = np.repeat(np.linspace(0, 1, lead), 2)
+    ending = read(body[-cut:]) * (1 - rise) + read(body[:cut]) * rise
+    if width == 4:
+        done = ending.astype("<f4").tobytes()
+    else:
+        done = np.rint(ending).astype("<i4").view(np.uint8).reshape(-1, 4)[:, :3].tobytes()
+    body = body[cut:-cut] + done
+    head[4:8] = (header - 8 + len(body)).to_bytes(4, "little")
+    head[-4:] = len(body).to_bytes(4, "little")
+    if width == 4:
+        head[-12:-8] = (len(body) // 8).to_bytes(4, "little")  # the frame count kept beside float audio
+    path.write_bytes(bytes(head) + body)
+
+
 def stem_residual(stems: list[Path], mix: Path) -> float | None:
     """RMS level of what is left after subtracting every stem from the mix."""
     header = 58
@@ -185,6 +252,18 @@ def run(project: Project, *, stems: bool = False, mix: bool = False, with_midi: 
     tail = song["tail"]
     if not span and tail["policy"] == "append":
         end += round(tail["seconds"] * rate)
+    lead = blend = 0
+    if not span and tail["policy"] == "loop":
+        if len(song["tempo_map"]) > 1 or len(song["meter_map"]) > 1:
+            raise DawError("invalid_loop", "A seamless loop needs one tempo and one time signature.",
+                           "Use 'daw set --tail SECONDS' to export the song with an ending instead.")
+        length, one = song["length_ticks"], clock.tick(2)
+        bars = math.ceil(LOOP_LEAD * rate / clock.sample(one))
+        audio = any(t["type"] == "audio" for t in song["tracks"])  # a recording may reach across the whole song
+        lead = length if audio else min(length, bars * one)
+        blend = min(round(LOOP_BLEND * rate), clock.sample(lead) // 2)
+        start = clock.sample(lead)
+        end = clock.sample(lead + length)
     frames = end - start
     playing, omitted = audible(song)
     needed = [*playing, *song["buses"]]
@@ -219,6 +298,10 @@ def run(project: Project, *, stems: bool = False, mix: bool = False, with_midi: 
                 "nodes": [builder.node(n) for n in needed],
                 "outputs": [{"path": str(work / o["file"])} | {k: o[k] for k in ("node", "tap", "to", "format") if k in o}
                             for o in outputs]}
+            if lead:
+                request.update(start_frame=start - blend, frames=frames + blend)
+                for node in request["nodes"]:
+                    _play_end_first(node, song["length_ticks"], lead)
             plugins = list(builder.plugins.values())
             report = engine.call("render", request, timeout=max(120.0, end / rate * 20), work=work,
                                  readable=[*(Path(p["folder"]) for p in plugins), *builder.shared],
@@ -227,6 +310,9 @@ def run(project: Project, *, stems: bool = False, mix: bool = False, with_midi: 
             files = []
             for output, measured in zip(outputs, report["outputs"]):
                 source, target = work / output["file"], staged / output["file"]
+                if lead:
+                    verify_wav(source, frames + blend, rate, output["format"])
+                    _close_loop(source, blend, output["format"])
                 verify_wav(source, frames, rate, output["format"])
                 target.parent.mkdir(exist_ok=True)
                 shutil.copyfile(source, target)
@@ -251,7 +337,7 @@ def run(project: Project, *, stems: bool = False, mix: bool = False, with_midi: 
         if master["clipped_samples"]:
             warnings.append(f"The master was too loud: {master['clipped_samples']} samples were clipped. "
                             "Turn down the master bus.")
-        if not span and (master["end_peak_dbfs"] or -200) > -60:
+        if not span and not lead and (master["end_peak_dbfs"] or -200) > -60:
             warnings.append("The sound is cut off at the end. End the notes earlier, fade the master, "
                             "or add a tail with 'daw set --tail SECONDS'.")
         for node_id, node in report["nodes"].items():

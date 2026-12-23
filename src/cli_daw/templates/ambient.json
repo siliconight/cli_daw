@@ -27,6 +27,8 @@
  "density": 0.3,
  "swing": 0,
  "feel": "free",
+ "shapes": {"journey": 3, "build": 3, "through": 2, "aaba": 1},
+ "chord_styles": {"loop": 2, "vamp": 2, "pedal": 3, "drone": 1.5, "long": 2, "descent": 1},
  "bars_per_chord": 2,
  "groove": "sparse",
  "grooves": {"sparse": 1},

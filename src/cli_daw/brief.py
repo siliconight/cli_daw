@@ -22,6 +22,12 @@ MOODS = {
     "dreamy": "dreamy|dream|floating|hazy", "energetic": "energetic|driving|upbeat", "aggressive": "aggressive|angry|harsh"}
 GROOVES = {"boom-bap": "boom[ -]?bap", "half-time": "half[ -]?time", "one-drop": "one[ -]?drop|reggae|dub", "funk": "funk|funky",
            "two-step": "two[ -]?step|2[ -]?step", "four": "four[ -]on[ -]the[ -]floor", "backbeat": "back ?beat"}
+SHAPES = {"seamless": "(?:seamless|game|looping|looped|endless)(?: loops?)?|loops? (?:seamlessly|forever)",
+          "verse-chorus": "verses?(?:,? and |[ /-]+)(?:a )?chorus(?:es)?|(?:with a )?(?:big )?chorus|pop song", "aaba": "aaba",
+          "build": "slow build|builds?(?:[ -]?up)?(?: slowly)?|crescendo|trailer", "through": "through[ -]composed|straight through"}
+CHORDS = {"loop": "(?:four|4)[ -]chords?(?: loops?)?", "vamp": "(?:two|2)[ -]chords?(?: vamp)?|vamp", "drone": "(?:one|1|single)[ -]chord",
+          "pedal": "pedal (?:point|note|tone|bass)|held bass(?: note)?", "long": "(?:long|eight[ -]chord|8[ -]chord) (?:chord )?progression",
+          "blues": "(?:(?:12|twelve)[ -]bar )?blue(?:s|sy)", "descent": "(?:descending|falling|walking down) bass(?: ?line)?|lament"}
 PIANOS = {"Rhodes": "rhodes", "electric-piano": "electric pianos?|e-?pianos?|wurl(?:y|ie|i|itzer)s?|pianet", "earthy-piano": "(?:(?:earthy|warm|felt|real|upright|acoustic) )?pianos?"}
 WITHOUT = {"drums": ("kick", "snare", "hat", "perc"), "melody": ("lead", "counter"), "lead": ("lead", "counter"), "bass": ("bass",),
            "keys": ("keys",), "percussion": ("perc",)}
@@ -59,6 +65,14 @@ def read(text: str) -> tuple[dict[str, Any], list[str]]:
     if take(r"\bwith (?:\w+ ){0,2}drums\b"):
         spec["drums"] = True
     avoid = [mood for mood, words in MOODS.items() if take(rf"\b(?:not|never|no)\s+(?:too\s+|so\s+)?(?:{words})\b")]
+    if take(r"\b(?:(?:no|without a?) key changes?)\b"):
+        spec["key_change"] = False
+    elif take(r"\b(?:with a )?(?:key change|modulat\w+)\b"):
+        spec["key_change"] = True
+    for field, choices in (("chords", CHORDS), ("shape", SHAPES)):
+        for name, words in choices.items():
+            if field not in spec and take(rf"\b(?:{words})\b"):
+                spec[field] = name
     for name, words in GROOVES.items():
         if "groove" not in spec and take(rf"\b(?:{words})\b"):
             spec["groove"] = name

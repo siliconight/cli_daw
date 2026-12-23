@@ -104,7 +104,9 @@ def cmd_set(args: argparse.Namespace) -> Any:
         bars = args.bars
     if args.key is not None:
         song["key"] = args.key or None
-    if args.tail is not None:
+    if args.loop:
+        song["tail"] = {"policy": "loop"}
+    elif args.tail is not None:
         song["tail"] = {"policy": "append", "seconds": args.tail} if args.tail else {"policy": "exact"}
     return saved(project, song, f"Change song settings ({bars:g} bars)")
 
@@ -284,7 +286,7 @@ def cmd_compose(args: argparse.Namespace) -> Any:
     wishes, ignored = brief.read(args.words or "")
     if args.spec:
         wishes = {**wishes, **read_json(Path(args.spec))}
-    for name in ("template", "bpm", "meter", "key", "minutes", "bars", "seed"):
+    for name in ("template", "bpm", "meter", "key", "minutes", "bars", "seed", "shape", "chords"):
         if (value := getattr(args, name)) is not None:
             wishes[name] = value
     if args.bars is not None:
@@ -312,8 +314,9 @@ def cmd_compose(args: argparse.Namespace) -> Any:
 def show_plan(spec: dict[str, Any], plan: dict[str, Any]) -> list[str]:
     seconds = plan["bars"] * 240 / spec["bpm"] * int(spec["meter"].split("/")[0]) / int(spec["meter"].split("/")[1])
     return [f"{spec.get('title', 'Untitled')}: {spec['template']}, {spec['key']}, {spec['meter']}, {spec['bpm']:g} BPM, "
-            f"{plan['bars']} bars, {int(seconds // 60)}:{int(seconds % 60):02}"] + [
-        f"  Bar {s['start_bar']}: {s['name']}, {' '.join(c[2] for c in s['chords'][:8])}" for s in plan["sections"]]
+            f"{plan['bars']} bars, {int(seconds // 60)}:{int(seconds % 60):02}",
+            "  " + ", ".join([*([f"Shape: {spec['shape']}"] if "shape" in spec else []), f"chords: {spec.get('chords', 'your own')}"])] + [
+        f"  Bar {s['start_bar']}: {s['name']}{' (raised key)' if s.get('raised') else ''}, {' '.join(c[2] for c in s['chords'][:8])}" for s in plan["sections"]]
 
 
 def show_originality(report: dict[str, Any]) -> list[str]:
@@ -497,6 +500,7 @@ def add_commands(commands: Any, common: argparse.ArgumentParser) -> None:
     p.add_argument("--bars", type=int)
     p.add_argument("--key")
     p.add_argument("--tail", type=number, metavar="SECONDS", help="extra time after the last bar; 0 ends exactly")
+    p.add_argument("--loop", action="store_true", help="export so that the end leads into the start without a gap")
 
     tracks = group("track", "add or change tracks")
     p = add("add", cmd_track, "add a track", plugin, group=tracks)
@@ -597,6 +601,8 @@ def add_commands(commands: Any, common: argparse.ArgumentParser) -> None:
     p.add_argument("--minutes", type=number)
     p.add_argument("--bars", type=int)
     p.add_argument("--seed", type=int)
+    p.add_argument("--shape", choices=list(compose.SHAPES), help="how the song is laid out")
+    p.add_argument("--chords", choices=compose.CHORD_STYLES, help="how the chords behave")
     p.add_argument("--no-balance", action="store_true", help="skip the test render that sets the levels")
     p.add_argument("--plan", action="store_true", help="show the plan without creating a project")
     p = add("vary", cmd_vary, "write one layer of a composed song again")
