@@ -20,7 +20,7 @@ from typing import Any
 import mido
 import numpy as np
 
-from . import meter, recorded, sfizz, surge, uhe
+from . import meter, obxf, recorded, sfizz, surge, uhe
 from .catalog import Catalog
 from .errors import BLOCKED, DawError
 from .files import app_home, save_own_json, sha256
@@ -42,6 +42,9 @@ CATEGORIES = {
     "Drums:Percussion": ("perc",), "Drums:Metal": ("perc",), "Drums:Toms": ("perc",)}
 SURGE_FOLDERS = {"Pads": ("pad",), "Leads": ("lead",), "Basses": ("bass",), "Keys": ("keys",), "Plucks": ("keys",),
                  "Winds": ("lead",), "Drums": ("drum",), "Percussion": ("drum",)}
+OBXF_FOLDERS = {**SURGE_FOLDERS, "Brass": ("lead", "pad"), "Strings": ("pad",), "Voices": ("pad",), "Organs": ("keys", "pad"),
+                "Bells": ("keys",), "Mallets": ("keys",), "Guitars": ("keys",), "Soundscapes": ("texture",),
+                "Atmospheres": ("texture",)}  # its imitations of real instruments are left out
 DRUM_WORDS = (("hat", r"hat|\bhh\b"), ("kick", r"kick|\bbd\b"), ("snare", r"snare|clap|\bsd\b|rim"),
               ("perc", r"perc|shaker|clave|tom\b|bongo|conga|tamb|wood|cowbell|tick|block"))
 CHARACTERS = {"synthetic", "bright", "moving", "soft", "phat", "clean", "dirty", "dark", "thin", "natural",
@@ -103,6 +106,16 @@ def describe(path: Path) -> Sound | None:
         words = _tag_lines(note, "Character") + features + [c.split(":")[1] for c in categories if ":" in c]
         return {"synth": made_for[1], "name": path.stem, "roles": sorted(set(roles)),
                 "tags": sorted({w.lower() for w in words})}
+    if obxf.is_patch(head):
+        patch = obxf.program(path)
+        license, folder = obxf.license(patch), path.parent.name
+        fits = OBXF_FOLDERS.get(folder, ())
+        if fits == ("drum",):
+            fits = _drum(path.stem)
+        words = [w for w in re.findall(r"[a-z]+", path.stem.lower()) if w in CHARACTERS]
+        tags = {*words, "analogue", folder.lower(), "poly" if obxf.notes_at_once(patch) >= 4 else "mono"}
+        return {"synth": obxf.PLUGIN_NAME, "name": path.stem, "roles": sorted(fits), "tags": sorted(tags),
+                "license": license} if license else None
     if path.suffix.lower() == ".fxp":
         fits = SURGE_FOLDERS.get(path.parent.name, ())
         if fits == ("drum",):

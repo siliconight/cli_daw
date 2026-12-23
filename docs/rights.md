@@ -8,6 +8,7 @@ default source allows that. It is our reading of the licenses, not legal advice.
 | VSCO 2 CE, VCSL, Upright Piano KW | Yes | Yes | Yes | CC0-1.0 |
 | jRhodes3d | Yes | Yes, by our reading | Not without credit | Its license: CC0 for musicians making music. Sharing the samples themselves needs credit |
 | Surge XT | Yes | Yes | Yes, by our reading | [Its FAQ](https://surge-synthesizer.github.io/faq): what you make may be sold and licensed. The license of the factory wavetables is not stated separately |
+| OB-Xf | Yes | Yes | Yes | Open source synth. Each patch names its own license; only those marked CC0 are used (620 of the 621 it comes with) |
 | TyrellN6 | Yes | Likely, to be confirmed | **No** | Its license allows profit from "the music you create with it", and forbids "any sort of sample libraries or the likes" made from its sounds |
 | Podolski, ZebraCM | Yes, by our reading | To be confirmed | To be confirmed | Their license allows use "for any purposes" that its rules do not exclude. Music is not named |
 | Zebralette 3 | **Held back** | Held back | Held back | Its license file speaks of purchase and registration, although the synth is free |
@@ -26,10 +27,13 @@ then, the FX route uses none of the u-he synths.
 |---|---|---|
 | BBC Symphony Orchestra Discover (Spitfire) | Free with an account, VST3. [Spitfire says](https://support.spitfireaudio.com/en/articles/11815239-are-spitfire-audio-sample-libraries-royalty-free-and-can-i-use-them-on-commercial-recordings) recordings made with its libraries are royalty free, also commercially | Its [license](https://www.spitfireaudio.com/en-us/pages/spitfire-audio-end-user-license-agreement), read 2026-12-22: your own original music, mixed with other sounds, is allowed, and no credit is asked for. Games are not named. Training AI on the sounds is forbidden; music written by software is not mentioned. It forbids sharing the instruments, any use outside a piece of music, so no sound effects, and use "in relation to" competing products that are sold. One person, two computers. **An extra that a user may install, never a default** |
 | LABS (Splice INSTRUMENT) | Original packs are free with an account. [The terms](https://splice.com/terms) allow commercial music, games and film | They forbid passing presets on alone as sound effects or samples, so it does not suit the FX route. The license lasts as long as the account |
-| OB-Xf 1.1.0 (Surge Synth Team) | Free, open source (GPL-3.0), VST3, no account. An Oberheim-style synth with about 620 patches sorted by kind | Whether its patches carry terms of their own |
 | Vital | Free version, VST3. [Its license](https://vital.audio/eula) allows commercial music without asking, and also samples for commercial packs | Its presets and wavetables may not be passed on. The download seems to need an account |
 | Nils' K1v | Free, VST3, plays the sounds of a 1988 Kawai K1 | It contains the original factory sounds, and who may license those is unclear. Not for defaults |
 | SlickEQ, Kolin (master effects) | Free downloads. Kolin was compared with our own bus compressor at the same loudness | Neither states terms for commercial use, as far as we found. Optional only |
+| Decent Samples free libraries | [Its license](https://www.decentsamples.com/decent-samples-end-user-license-agreement/) allows any music, commercial too, and asks for no credit | Samples may not be passed on alone, and must be combined with another sound, so a train or a wave may not be used alone as an effect. Each download asks for an email address |
+| PaulXStretch (Sonosaurus) | Free, open source (GPL-3.0), VST3. Stretches a sound into a long texture | Whether its plugin works in offline rendering. The method is also simple to write ourselves |
+| Hysteresis (Glitchmachines) | Free glitch delay, VST3 | No terms on its page. The download goes through a shop cart |
+| MH Thump (Metric Halo) | Free, VST3. Adds a low tone under drums | No terms on its page. The download needs a mailing list sign-up |
 
 "Free to release" covers the sounds. Whether a melody resembles another work is a separate question, and the
 originality check answers only part of it.

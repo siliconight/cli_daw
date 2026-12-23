@@ -50,6 +50,11 @@ def worker_env(work: Path, confined: bool) -> dict[str, str]:
     env["TEMP"] = env["TMP"] = str(work)
     if confined:
         env["APPDATA"] = env["LOCALAPPDATA"] = env["USERPROFILE"] = str(work)
+        # Windows builds its standard folders from these. Some plugins, like OB-Xf, stop if one is missing
+        # or closed to them, so each job gets empty ones of its own.
+        env["SYSTEMDRIVE"] = str(work)
+        for name in ("Documents", "ProgramData", r"AppData\Roaming", rf"AppData\Local\Packages\{sandbox.PROFILE}\AC"):
+            (work / name).mkdir(parents=True, exist_ok=True)
     return env
 
 

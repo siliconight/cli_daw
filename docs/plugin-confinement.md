@@ -24,6 +24,8 @@ that it can detect access. The memory limit is set but has no test yet.
   `cli-daw.worker`. This adds a permission entry to those folders; existing entries stay.
 - Saved settings and patches are copied into a private job folder. Results are written
   there, checked, and only then copied to where you asked.
+- Windows' standard folders (Documents, ProgramData, application data) point to empty ones in the job folder. Some
+  plugins, like OB-Xf, stop if one of them is missing.
 - A plugin that needs more than this fails with a clear error. You can then choose
   `daw plugins approve PATH --trusted`.
 
