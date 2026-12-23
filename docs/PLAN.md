@@ -200,7 +200,34 @@ Measuring finished songs also found faults that the notes alone did not show: on
 intros were 17 dB under what followed, and builds hardly grew. All three are fixed in the tool.
 
 **Verdict, 2026-12-22:** the owner heard the battle theme with only a piano and a backbeat, and said it works. This is the first
-theme from the new writing to be judged. The full battle and spy pieces are not judged yet.
+theme from the new writing to be judged. The full battle and spy pieces
+keep what the piano version has, by the same ears. Next: very different sentences, to see that this was not luck.
+
+**Next for the composer: write like an orchestrator, 2026-12-22.** The owner asks for more from classical orchestral writing,
+also when synths play. Today most parts put layers on one chord. To build, in this order:
+
+1. **Voicing across instruments:** the chord is spread over the parts, wide at the bottom and close at the top, with a role for
+   each register, and no two parts in the same place by accident.
+2. **Inner voices that move:** suspensions, passing notes and lines in contrary motion to the bass, instead of held blocks.
+3. **Doublings chosen for color:** unison, octave, thirds and sixths, and which sounds blend or stand apart.
+4. **The tune passed around:** another instrument takes the idea, in another register, with a countermelody under it.
+5. **Harmony with more direction:** secondary dominants, borrowed chords, sixth chords, pedal points, and cadences that are
+   delayed or avoided. The guards against wandering chords stay.
+6. **Texture as form:** solo, chorale, pulse, tutti, and the silence before a tutti.
+
+Romantic music is the first model, because its aims match the owner's: feeling, story and long arcs. Traits to build
+([overview](https://en.wikipedia.org/wiki/Romantic_music)):
+
+- Longer, more defined themes. A quiet melody over broken chords, with an agitated middle and a changed return.
+- A theme belongs to a person or an idea, and is transformed as the story changes. In `daw soundtrack`, pieces share a theme
+  today. Later the hero's theme should return broken in defeat and broad in victory.
+- Harmony that goes to the subdominant side and to distant keys, with more chromatic notes.
+- A wide range from very soft to very loud, and the full range of the piano.
+- Orchestra in blocks, like changing the stops of an organ.
+
+The overview says little about voice leading, cadences, rubato or how swells are made. Those need theory sources of their own.
+
+Techniques are learned as traits. No piece is copied. Each step is checked on synth lineups and recorded ones.
 
 **Goal for the end user:** one plain sentence in, a fitting soundtrack out. `daw soundtrack` is the first version. It knows a list
 of scenes; the Phase 5 planner should understand free text.

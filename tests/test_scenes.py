@@ -21,7 +21,11 @@ def test_a_sentence_becomes_pieces_of_one_world():
 
 @pytest.mark.parametrize("words,names", [
     ("a boss fight, and a sad funeral scene", ["battle", "loss"]), ("sneaking around, then a chase", ["chase", "stealth"]),
-    ("horror music for a haunted house", ["horror"]), ("sad trip-hop", [])])
+    ("horror music for a haunted house", ["horror"]), ("sad trip-hop", ["theme"]),
+    ("sad music for a village that got burned down, the hero comes home and everyone is gone", ["loss"]),
+    ("a horror chase through a hospital", ["chase"]), ("a detective walks home and thinks about his dead wife", ["spy"]),
+    ("cozy farming game", ["rest"]), ("lofi beats to study to", ["focus"]), ("a dragon fight and calm music for the tavern", ["battle", "rest"]),
+    ("pirate adventure with a big storm", ["storm", "exploring"])])
 def test_scenes_are_found(words, names):
     assert [c["scene"] for c in scenes.read(words)[0]] == names
 
@@ -40,6 +44,24 @@ def test_two_equal_readings_become_a_choice():
 def test_a_long_list_keeps_a_few_strong_pieces():
     cues, ignored = scenes.read("a battle, a chase, a heist, a funeral, a horror scene")
     assert len(cues) == 3 and any("left out" in w for w in ignored)
+
+
+def test_a_kind_of_story_colors_what_happens():
+    chase = scenes.read("a horror chase")[0][0]
+    assert chase["mood"][0] == "unsettling" and chase["key"].endswith("phrygian") and chase["bpm"] > 120
+
+
+def test_old_worlds_and_orchestras_are_played_by_people():
+    for words in ("an orchestral battle", "a dragon fight", "a medieval village"):
+        cue = scenes.read(words)[0][0]
+        assert cue["sounds"]["recorded"] == "all" and cue["band"] in ("layered", "chamber"), words
+
+
+def test_other_words_give_another_theme():
+    def theme(words):
+        return scenes.one_world(scenes.read(words)[0], scenes.seed_of(words), 1.2)[0]["motif"]
+    said = ["a battle in space", "a battle at sea", "a battle on ice", "a boss battle", "a last battle", "a battle at dawn"]
+    assert len({str(theme(w)) for w in said}) >= 5 and theme(said[0]) == theme(said[0])
 
 
 def test_unknown_words_are_reported():

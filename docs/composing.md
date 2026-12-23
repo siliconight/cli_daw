@@ -24,8 +24,10 @@ daw soundtrack my-game "a great battle soundtrack for my game about spaceships, 
 
 This makes one project for each scene it finds, here `battle` and `spy`. All pieces share one idea and one home note, so
 they belong to the same world, while tempo, players and chords fit each scene. When people talk in a scene, its music stays
-under the voices. Known scenes: battle, chase, victory, spy, stealth, horror, exploring, loss, rest and menu. Space, city and past
-color every piece. Say "looping" for pieces that repeat without a gap. Words that were not understood are listed.
+under the voices. Known scenes: battle, chase, storm, victory, spy, stealth, horror, exploring, puzzle, loss, rest, focus and menu. Without a
+scene, the mood words decide. Space, city, sea and past color every piece. Horror and spy color what happens: "a horror chase" is
+one frightening chase. Orchestral, medieval and fantasy pieces are played by recorded instruments. There is no expressive solo
+string or brass sound yet. Another sentence gives another theme, and `--seed` gives another version of the same one. Say "looping" for pieces that repeat without a gap. Words that were not understood are listed.
 
 When a sentence piles up ideas, the scene that dominates leads, and the rest only colors it. One sentence gives three pieces
 at most. When two scenes in one breath weigh the same and pull apart, such as "a funeral battle", you get both as a choice.

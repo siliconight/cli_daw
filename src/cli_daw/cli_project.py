@@ -313,10 +313,9 @@ def cmd_compose(args: argparse.Namespace) -> Any:
 
 def cmd_soundtrack(args: argparse.Namespace) -> Any:
     cues, ignored = scenes.read(args.words)
-    if not cues:
-        raise DawError("scene_unknown", "No scene was recognized in those words.",
-                       f"Name what happens, such as: {', '.join(sorted(scenes.SCENES))}. For a single song, use 'daw compose'.")
-    names, pieces, lines = [c["scene"] for c in cues], scenes.one_world(cues, args.seed, args.minutes), []
+    if cues[0]["scene"] == "theme":
+        ignored.append(f"No scene was recognized, so this follows the mood. Scenes it knows: {', '.join(sorted(scenes.SCENES))}")
+    names, pieces, lines = [c["scene"] for c in cues], scenes.one_world(cues, scenes.seed_of(args.words) if args.seed is None else args.seed, args.minutes), []
     if choices := [c["scene"] for c in cues if "choice" in c]:
         lines.append(f"Those words can be read in two ways, so here are both: {' and '.join(choices)}. Keep the one that fits.")
     folder, made = Path(args.folder), []
@@ -637,7 +636,7 @@ def add_commands(commands: Any, common: argparse.ArgumentParser) -> None:
     p.add_argument("folder", help="a folder for the pieces, one project each")
     p.add_argument("words", help='such as "a space battle, with noir spy themes while talking to pilots"')
     p.add_argument("--minutes", type=number, default=2)
-    p.add_argument("--seed", type=int, default=1)
+    p.add_argument("--seed", type=int, help="another number gives another version")
     p.add_argument("--plan", action="store_true", help="show the plan without creating projects")
     p = add("compose", cmd_compose, "write an original song")
     p.add_argument("words", nargs="?", help='such as "slow, melancholic trip-hop, 3 minutes"')

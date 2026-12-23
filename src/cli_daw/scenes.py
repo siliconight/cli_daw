@@ -7,6 +7,8 @@ same key, so they belong to one world. It knows a list of scene words and report
 
 from __future__ import annotations
 
+import hashlib
+import random
 import re
 from typing import Any
 
@@ -16,39 +18,49 @@ Wishes = dict[str, Any]
 
 # Scene: the words for it, how much it moves (0 to 1), and what music it asks for.
 SCENES: dict[str, tuple[str, float, Wishes]] = {
-    "battle": (r"battles?|combat|fight(?:s|ing)?|war(?:fare)?|dogfights?|boss(?: fights?)?|attack(?:s|ed)?|showdown", 1.0,
+    "battle": (r"battles?|combat|fight(?:s|ing)?|wars?|warfare|dogfights?|boss(?: fights?)?|attack(?:s|ed)?|showdown", 1.0,
                {"template": "synthwave", "band": "machines", "bpm": 128, "mood": ["tense", "aggressive"], "key": "D minor", "groove": "four",
                 "chords": "loop", "density": 0.6, "purpose": "listen", "shape": "journey"}),
     "chase": (r"chas(?:e|es|ing)|race|racing|escap(?:e|es|ing)|pursuit", 0.95,
               {"template": "synthwave", "band": "machines", "bpm": 136, "mood": ["tense", "energetic"], "key": "E minor", "chords": "pedal",
                "groove": "four", "density": 0.6, "purpose": "listen", "shape": "build"}),
+    "storm": (r"storms?|hurricanes?|earthquakes?|erupt\w+", 0.8,
+              {"template": "synthwave", "bpm": 112, "mood": ["tense", "energetic"], "key": "D minor", "chords": "pedal", "purpose": "listen", "shape": "build"}),
     "victory": (r"victor(?:y|ious)|triumph(?:ant)?|win(?:s|ning)?", 0.8,
                 {"template": "synthwave", "mood": ["hopeful", "bright"], "key": "D major", "bpm": 104}),
     "spy": (r"spy|spies|espionage|noir|detectives?|heist|undercover|secret agents?", 0.35,
             {"template": "trip-hop", "band": "trio", "bpm": 76, "mood": ["dark", "tense"], "key": "D minor", "chords": "descent", "groove": "half-time"}),
     "stealth": (r"stealth|sneak(?:s|ing)?|hiding|infiltrat\w+", 0.4,
                 {"template": "trip-hop", "band": "electric", "bpm": 80, "mood": ["tense", "dark"], "key": "D minor", "chords": "vamp"}),
-    "horror": (r"horror|monsters?|terror|haunted", 0.3,
+    "horror": (r"horror|monsters?|terror|haunted|zombies?|nightmares?|creepy", 0.3,
                {"template": "ambient", "band": "drift", "bpm": 54, "mood": ["unsettling", "cold"], "key": "D phrygian", "chords": "drone"}),
-    "exploring": (r"explor(?:e|es|ing|ation)|travel(?:s|ing|ling)?|wander(?:s|ing)?|open world|journey|voyage", 0.3,
+    "exploring": (r"explor(?:e|es|ing|ation)|adventures?|quests?|travel(?:s|ing|ling)?|wander(?:s|ing)?|open world|journey|voyage", 0.3,
                   {"template": "ambient", "mood": ["dreamy", "hopeful"], "bpm": 66}),
-    "loss": (r"los(?:s|ing)|death|dying|funeral|goodbye|grief|mourning", 0.2,
+    "loss": (r"loss|losing|lost|death|dying|dead|died|dies|funeral|goodbye|farewell|grief|mourning|gone|burn(?:ed|t)(?: down)?|destroyed|ruins|widow(?:er)?|graves?", 0.2,
              {"template": "ambient", "band": "chamber", "bpm": 58, "mood": ["melancholic"], "key": "D minor"}),
-    "rest": (r"camp(?:fire)?|home|village|safe room|shops?|resting", 0.2,
-             {"template": "trip-hop", "band": "electric", "bpm": 72, "mood": ["warm", "nostalgic"]}),
+    "rest": (r"camp(?:fire)?|home|villages?|safe room|shops?|resting|taverns?|inn|farm(?:s|ing)?|cozy|garden(?:s|ing)?", 0.2,
+             {"template": "trip-hop", "band": "electric", "bpm": 72, "mood": ["warm", "nostalgic"], "key": "F major"}),
+    "puzzle": (r"puzzles?|riddles?|myster(?:y|ies|ious)|secrets?", 0.25,
+               {"template": "ambient", "band": "drift", "bpm": 68, "mood": ["dreamy", "tense"], "key": "D dorian", "chords": "vamp", "purpose": "background"}),
+    "focus": (r"stud(?:y|ying)|focus(?:ing)?|homework|concentrat\w+", 0.2,
+              {"template": "trip-hop", "band": "electric", "bpm": 76, "mood": ["warm", "dreamy"], "purpose": "background"}),
     "menu": (r"main menu|title screen|menus?", 0.2, {"template": "ambient", "mood": ["dreamy"], "purpose": "background"})}
 TALK = r"talk(?:s|ing)?(?: to| with)?|dialog(?:ue)?s?|conversations?|speak(?:s|ing)?(?: to| with)?|chat(?:s|ting)?(?: to| with)?|briefings?|cutscenes?"
 # Where it happens. The place colors every piece, and never starts one of its own.
 PLACES: dict[str, tuple[str, Wishes]] = {
     "space": (r"(?:outer )?space ?ships?|(?:outer |deep )?space|galactic|galax(?:y|ies)|stars?|starships?|planets?|sci-?fi|cosmic", {"mood": ["cold"]}),
-    "city": (r"cit(?:y|ies)|streets?|neon|cyberpunk", {"mood": ["gritty"]}),
-    "past": (r"medieval|castles?|kingdoms?|ancient|fantasy", {"mood": ["nostalgic"]})}
+    "city": (r"cit(?:y|ies)|streets?|neon|cyberpunk", {"mood": ["gritty"], "template": "synthwave"}),
+    "past": (r"medieval|castles?|kingdoms?|ancient|fantasy|dragons?|knights?|swords?|taverns?|vikings?", {"mood": ["nostalgic"], "real": True}),
+    "sea": (r"seas?|oceans?|underwater|pirates?|sail(?:s|ing)?|rain(?:y|ing)?", {"mood": ["dreamy"]})}
+COLORS_ONLY = ("spy", "horror")  # kinds of story: next to something that happens, they give it their color
+CALM = ("menu", "rest", "exploring")  # scenes whose style may follow the place
 FRAME = {"give", "great", "soundtrack", "soundtracks", "score", "video", "game", "games", "film", "movie", "my", "our", "while", "when", "on", "where",
          "other", "pilots", "pilot", "theme", "themes", "want", "need", "please", "good", "amazing", "epic", "cool", "awesome", "during", "you", "your",
          "i", "we", "am", "are", "is", "s", "is", "they", "their", "player", "players", "characters", "character", "people", "then", "scene", "scenes",
-         "write", "create", "called", "there", "be", "by", "from", "into", "or", "ship", "ships", "between", "large", "big", "huge", "own", "level", "fun"}
+         "write", "create", "called", "there", "be", "by", "from", "into", "or", "ship", "ships", "between", "large", "big", "huge", "own", "level", "fun", "something", "through", "everyone", "comes", "got", "down", "down,", "final", "hero", "need", "beats", "his", "her", "about", "who", "has", "have", "walks", "thinks", "abandoned"}
 
 
+SETTING = {"rest": 0.4}  # often only where something else happens, so it counts for less
 MOST = 3  # pieces from one sentence; more would each get less of a face
 APART = 0.4  # how differently two scenes must move before they cannot share one piece
 
@@ -56,14 +68,18 @@ APART = 0.4  # how differently two scenes must move before they cannot share one
 def _named(text: str) -> list[str]:
     """The scenes in these words, the one that dominates first: named most often, then named first."""
     hits = {name: [m.start() for m in re.finditer(rf"\b(?:{words})\b", text)] for name, (words, *_) in SCENES.items()}
-    return sorted((n for n, at in hits.items() if at), key=lambda n: (-len(hits[n]), hits[n][0]))
+    found = sorted((n for n, at in hits.items() if at), key=lambda n: (-len(hits[n]) * SETTING.get(n, 1), hits[n][0]))
+    happens = [n for n in found if SCENES[n][1] >= 0.8]
+    return [*happens, *(n for n in found if n not in happens)] if any(n in COLORS_ONLY for n in found) else found
 
 
 def _two_ways(text: str, names: list[str]) -> bool:
     """Whether two scenes weigh the same and want opposite music. Mixing them would give neither."""
     def weight(name: str) -> int:
         return len(re.findall(rf"\b(?:{SCENES[name][0]})\b", text))
-    return len(names) > 1 and weight(names[0]) == weight(names[1]) and abs(SCENES[names[0]][1] - SCENES[names[1]][1]) >= APART
+    if len(names) < 2 or names[1] in COLORS_ONLY:
+        return False
+    return weight(names[0]) == weight(names[1]) and abs(SCENES[names[0]][1] - SCENES[names[1]][1]) >= APART
 
 
 def read(text: str) -> tuple[list[Wishes], list[str]]:
@@ -74,28 +90,41 @@ def read(text: str) -> tuple[list[Wishes], list[str]]:
     """
     text = text.lower()
     parts: list[str] = []
-    for clause in re.split(r"[.;,\n]|\b(?:with|then|but|plus|also|and)\b", text):
+    for clause in re.split(r"[.;,\n]|\b(?:with|then|but|plus|also)\b|\band\b(?=\s+(?:an?|some|then|also)\b|(?:\s+\w+){0,2}\s+(?:music|themes?|songs?|tracks?)\b)", text):
         # A clause starts a piece when it holds a scene that the piece before it does not. Otherwise it says more about that one.
         fresh = [n for n in _named(clause) if not parts or n not in _named(parts[-1])]
         if parts and not (fresh and _named(parts[-1])):
             parts[-1] += " " + clause
         else:
             parts.append(clause)
-    mood = [m for words, more in PLACES.values() if re.search(rf"\b(?:{words})\b", text) for m in more["mood"]]
+    places = [more for words, more in PLACES.values() if re.search(rf"\b(?:{words})\b", text)]
+    mood = [m for more in places for m in more["mood"]]
     cues, ignored = [], []
     for part in parts:
         names = _named(part)
-        if not names:
+        if not names and len(parts) > 1 and any(map(_named, parts)):
             continue
         rest = re.sub(r"\b(?:video ?)?games?\b", " ", part)  # what it is for, not a wish for an endless loop
         for pattern in [*(SCENES[n][0] for n in names), *(w for w, _ in PLACES.values()), TALK]:
             rest = re.sub(rf"\b(?:{pattern})\b", " ", rest)
         said, unknown = brief.read(rest)
         both = _two_ways(part, names)
-        for scene in names[:2 if both else 1]:
-            wanted = SCENES[scene][2]
+        for scene in names[:2 if both else 1] or ["theme"]:
+            wanted = dict(SCENES[scene][2]) if names else {}
+            colors = [] if both or scene == "victory" else [m for n in names[1:] for m in SCENES[n][2]["mood"][:1]]
+            if colors and names[1] in COLORS_ONLY:
+                wanted["mood"] = [*colors, *wanted.get("mood", [])]
+                wanted["key"] = SCENES[names[1]][2]["key"]
+                colors = []
+            for more in places:
+                if "template" in more and (scene in CALM or not names):
+                    wanted = {"mood": wanted.get("mood", []), "purpose": wanted.get("purpose", "listen"), "template": more["template"]}
+            real = said.get("sounds", {}).get("recorded") == "all" or any(m.get("real") for m in places) and "sounds" not in said
             # Three moods at most: the scene's own, unless the words name others.
-            cue: Wishes = {**wanted, **said, "mood": list(dict.fromkeys([*said.get("mood", [])[:2], *wanted.get("mood", []), *mood]))[:3]}
+            cue: Wishes = {**wanted, **said, "mood": list(dict.fromkeys([*said.get("mood", [])[:2], *wanted.get("mood", [])[:2 if colors else 3], *colors, *mood]))[:3]}
+            if real:  # played by people: recordings on every part, or piano and strings when there are no drums
+                cue["sounds"] = {**cue.get("sounds", {}), "recorded": "all"}
+                cue["band"] = "chamber" if cue.get("template", "ambient") == "ambient" else "layered"
             if re.search(rf"\b(?:{TALK})\b", part):
                 cue["purpose"] = "background"  # voices come first
             cues.append({**cue, "scene": scene, **({"choice": part.strip()} if both else {})})
@@ -105,8 +134,13 @@ def read(text: str) -> tuple[list[Wishes], list[str]]:
         seen.setdefault(cue["scene"], cue)
     kept = list(seen.values())
     left = [f"'{c['scene']}' (left out, so that the first {MOST} pieces are strong)" for c in kept[MOST:]]
-    cues, ignored = sorted(kept[:MOST], key=lambda c: -SCENES[c["scene"]][1]), left + ignored
+    cues, ignored = sorted(kept[:MOST], key=lambda c: -SCENES[c["scene"]][1] if c["scene"] in SCENES else 0), left + ignored
     return cues, list(dict.fromkeys(ignored))
+
+
+def seed_of(text: str) -> int:
+    """Every sentence starts somewhere else, and the same sentence always in the same place."""
+    return int.from_bytes(hashlib.sha256(" ".join(text.lower().split()).encode()).digest()[:3], "big")
 
 
 def one_world(cues: list[Wishes], seed: int, minutes: float) -> list[Wishes]:
@@ -118,6 +152,8 @@ def one_world(cues: list[Wishes], seed: int, minutes: float) -> list[Wishes]:
             tonic = made[0]["key"].split()[0]
             cue["key"] = f"{tonic} {cue.get('key', 'D minor').split()[1]}"
             cue["motif"] = made[0]["motif"]
+        elif "key" in cue:  # not every battle is fought in the same key
+            cue["key"] = f"{random.Random(seed).choice('CDEFGA')} {cue['key'].split()[1]}"
         spec = compose.complete(cue)
         if not made:
             for more in range(20):  # the idea everything rests on has to work as a bare tune
