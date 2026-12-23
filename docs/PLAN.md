@@ -234,7 +234,7 @@ promise about what a listener feels.
 | Swell | Pitch, loudness and texture rise together | The theme returns higher with strings; the fullest sound waits for the peak | Level, highs and width open together. The theme does not climb with them yet |
 | Intimacy | One exposed instrument, few notes, rests | Before and after the big moments | The first telling stands alone |
 | Restlessness | The expected ending is redirected | The phrase goes on into another harmony | Missing |
-| Transformation | A known theme gets other chords, rhythm, register or players | After it has been heard whole, when the story turns | Done in the composer: chords, rhythm, and players in the orchestra. Not judged by ear |
+| Transformation | A known theme gets other chords, rhythm, register or players | After it has been heard whole, when the story turns | Done in the composer: chords, rhythm, and players in the orchestra. One song preferred by ear |
 | Phrasing | Timing, touch and loudness follow the direction of the phrase | It eases into the arrival and relaxes after it, with the pulse intact | Loudness and touch: done. Timing: missing |
 
 The owner's second guide, on voice leading, filled the gap the overview left. It cites its theory sources, and keeps theory apart
@@ -255,7 +255,11 @@ from its own suggestions. Built from it on 2026-12-22, for every lineup and not 
   notes and cuts it off, and a complete, slower return at the peak. Its end is held back until then.
 
 Still missing: changes of key by a shared note, and instruments chosen for the character of each telling (hesitant, determined,
-fulfilled). None of this has been judged by ear yet.
+fulfilled).
+
+First verdict, 2026-12-23: of two dragon fights from the same sentence, the owner chose the new orchestra over the earlier layered
+version as the better story. That is one song. Whether the theme is recognized at the peak, and whether the strings and horns
+sound alive, is still open.
 
 Techniques are learned as traits. No piece is copied. Each step is checked on synth lineups and recorded ones.
 
