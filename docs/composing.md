@@ -294,6 +294,12 @@ the master then hear the players and the room together. To change the amount: `d
 
 The plate is Airwindows kPlateB. Of the six plates in that package it dies away most evenly from low to high notes.
 
+## Recorded players
+
+A synth gets a bold EQ, so that it has a space of its own. Recorded players do not: with that EQ a melody sounded harsh and
+apart from the strings around it. They get small moves that are alike, and the melody leads by its level. Its highest
+notes are also made a little softer.
+
 ## The master
 
 Every composed song ends in the same chain. It is gentle on purpose: if a master needs more than 3 dB somewhere, one of the parts is wrong.

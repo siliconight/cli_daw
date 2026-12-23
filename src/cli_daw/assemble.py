@@ -95,9 +95,14 @@ def _strip(project: Project, part: str, layers: list[sounds.Sound], mood: list[s
     """The standard strip for the part, adjusted to these sounds and this mood."""
     role = role or STRIP_OF.get(part, part)
     piano = sounds.piano_of(layers[0]) if role in ("keys", "lead") else None
+    played = not piano and part not in (*compose.DRUMS, "bass") and sum("recorded" in s for s in layers) * 2 > len(layers)
+    if played and part != "timpani":
+        role = "played-lead" if part in ("lead", "counter") else "played"
     role = piano or role
     top = max(max(s["m"]["bands"][3], s["m"]["bands"][4]) for s in layers)
     air = max(-3.0, min(9.0, 4 + (-16 - top) * 0.45))  # dull sounds get more air, bright ones get less
+    if played:  # above 7 kHz most recordings hold little but noise, and a melody there stands apart from the others
+        air = max(-7.0, min(-1.0, air - 4)) if part in ("lead", "counter") else max(-2.0, min(2.0, air))
     drive = 0.03 * (len({"gritty", "aggressive", "energetic", "warm"} & set(mood)) - len({"serene", "cold"} & set(mood)))
     chain = []
     for effect, settings in production.ROLES[role]:

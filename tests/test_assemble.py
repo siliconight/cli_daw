@@ -155,6 +155,21 @@ def test_the_whole_orchestra_plays_through_one_plate(song, studio, tmp_path, mon
     assert wet - meter.loudness(sum(heard.values())) == pytest.approx(score.base["plate"], abs=1.5)
 
 
+def test_recorded_players_are_not_treated_like_synths(tmp_path, monkeypatch):
+    """A melody with a synth's bright EQ stood apart from the strings around it: harsh, and as if it were in another place."""
+    monkeypatch.setattr(edit, "airwindows_spec", lambda project, effect, settings: {"effect": effect, "settings": settings})
+
+    def curve(part, **more):
+        layer = {"tags": [], "m": measured((-20, -8, -3, -30, -50)), **more}
+        chain = assemble._strip(None, part, [layer], [])
+        return [production.eq_db(next(i for i in chain if i["effect"] == "Parametric")["settings"][k]) for k in ("low", "high", "treble")]
+    lead, others = curve("lead", recorded="x"), [curve(p, recorded="x") for p in ("pad", "horns", "winds", "keys")]
+    assert max(lead) <= 1.1 and min(lead) >= -7.1 and lead[2] < 0 and max(abs(v) for c in others for v in c) <= 2.1
+    assert all(abs(a - b) <= 3 for c in others for a, b in zip(lead, c))  # in front, and still in the same picture
+    assert curve("counter", recorded="x") == lead
+    assert curve("lead")[1] == pytest.approx(6, abs=0.1)  # a synth keeps its bright strip
+
+
 def test_other_bands_get_no_plate(studio, tmp_path, monkeypatch):
     monkeypatch.setattr(production, "plate", lambda project: pytest.fail("only an orchestra has one"))
     assemble.build(tmp_path / "song", dict(WISHES), balance=False)

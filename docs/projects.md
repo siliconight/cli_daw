@@ -25,7 +25,7 @@ daw bounce midnight --stems --midi
 
 ## Sounds
 
-`--patch` starts from a sound file: `.fxp` for Surge XT, or `.h2p` for the free u-he synths
+`--patch` starts from a sound file: `.fxp` for Surge XT or OB-Xf, or `.h2p` for the free u-he synths
 Podolski, TripleCheese, BazilleCM, ZebraCM, TyrellN6 and Zebralette3. Each preset works only
 in the synth it was made for. Install and approve the synths yourself first.
 
@@ -56,7 +56,8 @@ daw track set midnight pad --output pads
 daw channel midnight pads --role pad
 ```
 
-Roles are `pad`, `lead`, `keys`, `bass`, `texture`, `kick`, `snare` and `hats`. They are
+Roles are `pad`, `lead`, `keys`, `bass`, `texture`, `kick`, `snare`, `hats`, and for recorded
+instruments `played` and `played-lead`. They are
 starting points: adjust them to suit each song.
 
 ### Pumping and movement

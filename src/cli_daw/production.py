@@ -112,6 +112,12 @@ ROLES: dict[str, Chain] = {
               eq((220, 2), (1500, -1), (6000, -1))],
     "electric-piano": [cut_below(80), ("ButterComp2", {"compress": 0.4}), ("Mackity", {"input": 0.26}),
                        eq((280, 1), (1700, 3), (6000, 0))],
+    # Recorded players already sound like themselves. Moves are small and alike, so that a melody stands in front of the others
+    # and not apart from them. It leads by its level, and the synth settings above would make it harsh.
+    "played-lead": [cut_below(110), ("VariMu", {"intensity": 0.2}), ("Mackity", {"input": 0.18}),
+                    eq((350, -1), (2000, 1), (7000, -2))],
+    "played": [cut_below(140), ("VariMu", {"intensity": 0.2}), ("Mackity", {"input": 0.18}),
+               eq((420, -2), (1500, -1), (7000, 0)), ("Wider", {"width": 0.58, "center": 0.5})],
     "bass": [cut_below(32), ("VariMu", {"intensity": 0.25}), ("Mackity", {"input": 0.22}),
              eq((280, -4), (900, 6), (3000, 2))],
     # Slow styles: the weight is in the lowest octave, and the layer above it only hints at the tone.
