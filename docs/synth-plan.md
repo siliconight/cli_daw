@@ -10,7 +10,8 @@ only then make the circuit clever.
 
 Two companion documents by the owner are worked in as well: the *Product and Implementation Guide*, which says how to judge an
 instrument, and the *Component-Level Virtual Schematics* of four instruments. The TDD wins where they differ, because the guide was written for an
-earlier version. The TDD mentions a version 1.3 of the DAW design. That is a mistake: 1.2 is current.
+earlier version. It also fits version 1.3 of the DAW design, whose
+new chapter on expressive playing (§8.3.1 to 8.3.4) sets the rules for S3: our synth ships with a tested profile of its own controls.
 
 ## Why it belongs here
 

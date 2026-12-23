@@ -1,6 +1,6 @@
 # CLI DAW: execution plan
 
-How the five phases in the Technical Design Document (TDD v1.2) get built, in what
+How the five phases in the Technical Design Document (TDD v1.3) get built, in what
 order, and what evidence closes each one. Section references (§) point to the TDD.
 The TDD stays the authority on requirements; this file is the authority on sequence
 and status.
@@ -126,6 +126,7 @@ patterns that clips refer to, so repeats share one source and edits stay local.
 | 3.2 | Harmony, voice leading, motif, bass, drums, long-range form | Structure checks pass in 4/4 and in one of 6/8 or 7/8 |
 | 3.3 | Pulse arranger: sections, repeats, variation, loops | Rearranging a section leaves its motif and locked parts untouched |
 | 3.4 | Performance: phrasing, velocity, groove, controllers by instrument family | Expressive version preferred to rigid at matched loudness |
+| 3.4a | Playing that knows its instrument (new in TDD v1.3, §8.3.1 to 8.3.4) | Every control we claim is proven by a render; steps 1 to 6 below are done; a musician hears the direction of each phrase |
 | 3.5 | Free studio pack: every mandatory role certified | Each role has a patch rated 4/5 or better; synth roles have 3 or more patches |
 | 3.5a | Channel strip on every synth track: smooth compressor, tube preamp, broad EQ, then a de-esser or limiter where needed, with starting settings for each role; light color on the master | Preferred to the dry version at matched loudness; no added clipping; each stage can be turned off |
 | 3.5b | Standard production: two or three layered synths per main part, a separate EQ space for each role, width and movement on pads and leads; optional pumping | Preferred at matched loudness; bass and kick stay centered; still works in mono |
@@ -136,6 +137,31 @@ patterns that clips refer to, so repeats share one source and edits stay local.
 
 3.2 to 3.4 need only Phase 2. 3.5 needs only Phase 1, so pack certification can
 start early; it includes license review and listening, which cannot be hurried.
+
+**What TDD v1.3 adds (3.4a).** Compared line by line with v1.2, the change is one new chapter on expressive playing, a
+line in Phase 3 that points to it, and its sources. No phase is added. In short: first decide how a phrase should be played, then
+use only controls that are proven to work on that instrument.
+
+| Asked for | Today |
+|---|---|
+| Phrases with a direction, touch by instrument family, seeded variation | Built |
+| Slow sounds play early, so that they are heard on time | Built |
+| A control that does nothing is reported | Built, as a warning after rendering |
+| Growing louder also changes the tone | **Missing.** Swells of recorded strings and brass only change the volume |
+| Notes joined into one breath or bow (legato, slurs) | **Partly.** Notes overlap or separate, but no instrument is known to join them |
+| A tested profile of controls for each instrument | **Missing.** Only pedal and vibrato, where the maker's notes name it |
+| Starting in the middle restores pedals and controls | **Not checked** |
+
+Order of work:
+
+1. A profile for each instrument: which controls it has, what each does, and whether that is unknown, documented or proven by a render.
+2. Measure the recorded instruments we use: does a control change the tone, or only the volume? Do overlapping notes join?
+3. Swells use the tone control where one is proven. Otherwise they stay as they are.
+4. Slurs are written into the phrase, then played only by instruments that can. Sliding and forced legato are never turned on for a whole track.
+5. Starting, stopping and looping restore the state. MIDI export lists what it cannot carry.
+6. Stiff and expressive versions of one phrase, same instrument, same loudness, for the owner's ear.
+
+Special techniques of single libraries stay optional.
 
 **Channel strip (3.5a), requested by the project owner.** The TDD treats saturation as an
 optional color. Here a full strip is a standard part of the sound, so synths do not come
@@ -453,7 +479,7 @@ provisional, until they happen.
 |---|---|---|
 | 1. Real instrument proof | Done, provisional (clean machine check left) | [phase-1.md](evidence/phase-1.md) |
 | 2. Multitrack foundation | Done | [phase-2.md](evidence/phase-2.md) |
-| 3. Composition and sounds | Under way; 3.4, 3.5 and 3.9 are open | |
+| 3. Composition and sounds | Under way; 3.4, 3.4a, 3.5 and 3.9 are open | |
 | 4. Production quality | Not started | |
 | 5. Plain language and release | Not started | |
 | FX route: games first, then film | Planned, after Phase 3 | [fx-plan.md](fx-plan.md) |
