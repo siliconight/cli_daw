@@ -149,9 +149,10 @@ use only controls that are proven to work on that instrument.
 | Slow sounds play early, so that they are heard on time | Built |
 | A control that does nothing is reported | Built, as a warning after rendering |
 | Growing louder also changes the tone | Built for the orchestra, waits for ears. A treble shelf follows each swell, most on brass and least on winds. In a test song the horns moved from -2.8 to +2.9 dB, and the whole mix by 0.6 dB |
-| Notes joined into one breath or bow (legato, slurs) | **Partly.** Notes overlap or separate, but no instrument is known to join them |
-| A tested profile of controls for each instrument | **Missing.** Only pedal and vibrato, where the maker's notes name it |
-| Starting in the middle restores pedals and controls | **Not checked** |
+| Notes joined into one breath or bow (legato, slurs) | Built. Melodies carry slurs. 199 synth sounds really join them; the others play the notes touching, without a gap or an overlap. No recorded instrument here has joined notes |
+| A tested profile of controls for each instrument | Built for what songs use: joined or stacked notes, the mod wheel, the pedal (`abilities.py`). Each sound plays a trial. What gives no clear answer is unknown and is not used. Bend, aftertouch and expression were not tried |
+| Starting in the middle restores pedals and controls | Built. A section is always rendered from bar 1, so it is right by itself. Seamless loops were not: they now begin with pedals and wheels where the song has them, and leave none over |
+| MIDI export lists what it cannot carry | Built. `daw bounce --midi` shows the list and keeps it in the manifest |
 
 Order of work:
 
@@ -159,9 +160,9 @@ Order of work:
 2. Measure the recorded instruments we use: does a control change the tone, or only the volume? Do overlapping notes join? *Answered from
    their files: no recorded string, brass or woodwind instrument has any control for tone, and none has joined notes.*
 3. Swells use the tone control where one is proven. *None is, so the channel does it instead.*
-4. Slurs are written into the phrase, then played only by instruments that can. Sliding and forced legato are never turned on for a whole track.
-5. Starting, stopping and looping restore the state. MIDI export lists what it cannot carry.
-6. Stiff and expressive versions of one phrase, same instrument, same loudness, for the owner's ear.
+4. Slurs are written into the phrase, then played only by instruments that can. Sliding and forced legato are never turned on for a whole track. *Done.*
+5. Starting, stopping and looping restore the state. MIDI export lists what it cannot carry. *Done.*
+6. Stiff and expressive versions of one phrase, same instrument, same loudness, for the owner's ear. *The clip is made; waits for ears.*
 
 Special techniques of single libraries stay optional.
 

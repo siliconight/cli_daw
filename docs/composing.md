@@ -77,6 +77,11 @@ last three, so songs do not all share one palette.
 note at three strengths, and silence. It is left out if it goes out of tune, falls silent or drops far in level somewhere, gets
 quieter when played harder, or does not stop after the last note.
 
+**Tried, not guessed.** Each synth and instrument also plays a short trial: do overlapping notes join or stack, what does the mod
+wheel do, does the pedal work? Of 1,325 sounds, 292 have a wheel that adds vibrato and 130 one that opens the tone. Before, only the
+38 whose makers say so were used. The wheel is turned less on sounds that sway too far. Steps inside a melody's phrase are slurred,
+while leaps, repeated notes and strong landings begin anew. A synth that joins notes plays the slur in one breath.
+
 **Your ear decides.** Measurements find faults. They cannot say whether a sound is good.
 
 ```powershell

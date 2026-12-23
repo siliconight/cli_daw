@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 from conftest import note, read_wav
 
-from cli_daw import audition, bounce, catalog, edit, render_test, sounds, uhe, vcse
+from cli_daw import abilities, audition, bounce, catalog, edit, render_test, sounds, uhe, vcse
 from cli_daw.errors import DawError
 from cli_daw.project import Project
 
@@ -34,6 +34,14 @@ def test_every_recipe_holds_up_across_its_range(path, tmp_path):
     sound = {**sounds.describe(path), "file": str(path)}
     m = audition.check(sound, sound["roles"][0], tmp_path)
     assert audition.problem(sound["roles"][0], m) is None, m
+
+
+def test_our_lead_tells_what_it_can_do(tmp_path):
+    vcse.ready()
+    path = vcse.find("Velvet Current")["path"]
+    found = abilities.check({**sounds.describe(path), "file": str(path)}, ["lead"], tmp_path)
+    print(found)
+    assert bool(found.get("joins")) != bool(found.get("stacks")) and found["wheel"]["does"] in ("vibrato", "brighter", "nothing", "unclear")
 
 
 def test_scan_audition_rate_and_song_choice(daw, tmp_path):

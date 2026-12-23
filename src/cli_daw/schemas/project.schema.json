@@ -699,6 +699,10 @@
        },
        "channel": {
         "$ref": "#/$defs/channel"
+       },
+       "slur": {
+        "type": "boolean",
+        "description": "Joined to the next note. The instrument of each track decides how."
        }
       }
      }
@@ -896,6 +900,23 @@
       },
       "type": {
        "const": "instrument"
+      },
+      "playing": {
+       "type": "object",
+       "description": "What this instrument was proven to do when it was tried",
+       "additionalProperties": false,
+       "properties": {
+        "joins": {
+         "type": "boolean",
+         "description": "An overlapping note takes over from the one before"
+        },
+        "wheel": {
+         "type": "number",
+         "minimum": 0,
+         "maximum": 1,
+         "description": "How much of the written mod wheel suits this sound"
+        }
+       }
       },
       "instrument": {
        "$ref": "#/$defs/instrument"

@@ -466,8 +466,11 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
                 shifts[track["id"]] = sound["shift"]
             if part in base.get("pedal", ()) and not sounds.piano_of(sound):
                 dry.add(track["id"])  # only pianos have a pedal; it would smear the layers around them
-            if part in ("lead", "counter") and spec["performance"]["style"] == "expressive" and sounds.wheel_adds_vibrato(sound):
+            if part in ("lead", "counter") and spec["performance"]["style"] == "expressive" and (wheel := sounds.wheel(sound)):
                 singing.add(track["id"])
+                track["playing"] = {"wheel": wheel}
+            if part in ("lead", "counter") and sound.get("plays", {}).get("joins"):
+                track["playing"] = {**track.get("playing", {}), "joins": True}
         bus = {"id": f"{part}-bus", "name": f"{part.capitalize()} group", "output": "master",
                "gain_db": round(base["levels"][part] + 17.0, 1),
                "inserts": optional(lambda: _strip(project, part, layers, spec["mood"] or base["mood"],

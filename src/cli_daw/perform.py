@@ -36,6 +36,7 @@ def play(score: Score, part: str, section: Section, ahead: float = 0) -> list[di
     rng = chance(score.spec, "drums" if part in DRUMS else PARTS_SEED.get(part, "harmony"), "touch", part, section.id)
     human = how["humanize"] * 2
     result = []
+    tied = players.slurs(written, section.character, score.meter.steps * 1.25) if part in ("lead", "counter") else set()
     for i, n in enumerate(written):
         weight = score.meter.weight(int(n.step))
         velocity = base + accents * (n.accent - 0.5) + 10 * (weight - 0.6) + 12 * (section.energy - 0.6)
@@ -57,7 +58,7 @@ def play(score: Score, part: str, section: Section, ahead: float = 0) -> list[di
             shift = min(shift, 2) if part != "kick" else 0
         at += shift * ms
         length *= _touch(part, score, n, written, i)
-        result.append((round(at), round(length), n.pitch, round(velocity)))
+        result.append((round(at), round(length), n.pitch, round(velocity), n.step in tied))
     if part == "pad":
         result = _spread_chords(result, 9 * ms * human, rng)
     if part == "keys":
@@ -75,9 +76,7 @@ def _touch(part: str, score: Score, note: Note, written: list[Note], i: int) -> 
             return 0.9 if note.accent > 0.6 else 0.72
         return 0.94 if note.length >= 4 else 0.8
     if part in ("lead", "counter"):
-        following = written[i + 1] if i + 1 < len(written) else None
-        joined = following and following.step - (note.step + note.length) < 0.5
-        return 1.04 if joined and abs(following.pitch - note.pitch) <= 2 else 0.93  # slur steps, separate leaps
+        return 0.93  # slurs are played by song.track_events, as each instrument can
     if part == "keys":
         return 1.0 if note.accent > 0.6 else 0.85
     return 0.99 if part == "pad" else 1.0
@@ -86,7 +85,7 @@ def _touch(part: str, score: Score, note: Note, written: list[Note], i: int) -> 
 def _spread_chords(notes: list[tuple[int, int, int, int]], amount: float, rng: Any) -> list[tuple[int, int, int, int]]:
     """Notes of a chord start a few milliseconds apart, lowest first."""
     result, at, count = [], None, 0
-    for tick, length, pitch, velocity in notes:
+    for tick, length, pitch, velocity, *_ in notes:
         count = count + 1 if tick == at else 0
         at = tick
         late = round(count * amount * rng.uniform(0.7, 1.3))
@@ -94,11 +93,11 @@ def _spread_chords(notes: list[tuple[int, int, int, int]], amount: float, rng: A
     return result
 
 
-def _finish(notes: list[tuple[int, int, int, int]], size: int) -> list[dict[str, Any]]:
-    """Keep every note inside its section, in order, and never let a pitch start twice at once."""
+def _finish(notes: list[tuple[Any, ...]], size: int) -> list[dict[str, Any]]:
+    """Keep every note inside its section, in order, and never let a pitch start twice at once. A fifth value says that a note is slurred."""
     result: list[dict[str, Any]] = []
     sounding: dict[int, dict[str, Any]] = {}
-    for tick, length, pitch, velocity in sorted(notes):
+    for tick, length, pitch, velocity, *slurred in sorted(notes):
         tick = max(0, min(size - 1, tick))
         before = sounding.get(pitch)
         if before and tick <= before["tick"]:
@@ -106,14 +105,14 @@ def _finish(notes: list[tuple[int, int, int, int]], size: int) -> list[dict[str,
         if before:  # end the same key before pressing it again
             before["duration"] = max(1, min(before["duration"], tick - before["tick"] - 1))
         note = {"tick": tick, "duration": max(1, min(length, size - tick)), "pitch": pitch,
-                "velocity": max(1, min(127, velocity))}
+                "velocity": max(1, min(127, velocity)), **({"slur": True} if slurred and slurred[0] else {})}
         result.append(note)
         sounding[pitch] = note
     return result
 
 
 def vibrato(notes: list[dict[str, Any]], size: int, depth: float = 0.45) -> list[dict[str, Any]]:
-    """Mod wheel that fades in on long notes, for sounds whose wheel adds vibrato."""
+    """Mod wheel that fades in on long notes, for sounds whose wheel was proven to add vibrato or to open the tone."""
     points = [{"tick": 0, "number": 1, "value": 0.0}]
     for n in notes:
         if n["duration"] < 5 * STEP:

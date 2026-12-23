@@ -370,6 +370,27 @@ def _phrases(onsets: list[tuple[float, float, int]], steps: int) -> dict[float, 
     return result
 
 
+JOINS = {"hesitant": 2, "determined": 0, "fulfilled": 7, "": 4}  # semitones: the widest step that is still one gesture
+
+
+def slurs(notes: list[Note], how: str = "", longest: float = 16) -> set[float]:
+    """The steps of the notes that lead into the next one without a new attack.
+
+    Neighbors in one breath are joined. A leap, a repeated note, a rest and a strong landing begin anew, and
+    after about a bar the player needs a new bow or breath.
+    """
+    joined: set[float] = set()
+    begin = notes[0].step if notes else 0.0
+    for a, b in zip(notes, notes[1:]):
+        apart = abs(b.pitch - a.pitch)
+        if b.step > a.step and b.step - a.step - a.length <= 0.5 and 0 < apart <= JOINS[how] and not (b.accent >= 0.85 and apart > 2) \
+                and b.step + b.length - begin <= longest:
+            joined.add(a.step)
+        else:
+            begin = b.step
+    return joined
+
+
 def _held(score: Score, part: str) -> bool:
     """Parts made of long, even notes: that is their job."""
     return part in ("pad", "texture", "horns", "winds") or part == "bass" and score.base["bass"] == "sustain"
@@ -394,6 +415,8 @@ def perform(score: Score, part: str, section: Section, size: int, ahead: float =
     lean = _phrases([(s, max(n.length for n in c), max(n.pitch for n in c)) for s, c in sorted(onsets.items())], steps) \
         if part in ("lead", "counter") or part == "keys" and score.base["keys"] == "drops" else {}
     more, longer, free = character.TOUCH[section.character if part in ("lead", "counter") else ""]
+    single = sorted(written, key=lambda n: n.step) if part in ("lead", "counter") and all(len(c) == 1 for c in onsets.values()) else []
+    tied = slurs(single, section.character, score.meter.steps * 1.25)
     order = sorted(onsets)
     after = dict(zip(order, [*order[1:], math.inf]))
     for step, chord in sorted(onsets.items()):
@@ -415,7 +438,7 @@ def perform(score: Score, part: str, section: Section, size: int, ahead: float =
                 length *= 0.66 + 0.34 * min(1.0, n.accent / 0.8)  # light notes are let go early, and that is the groove
             if part == "bass" and held and after[step] - n.step - n.length < 1.5:
                 length = (min(after[step], size / STEP) - n.step) * STEP + 45 * ms  # tied to the next note, with no hole between
-            result.append((round(at + late), round(max(length, STEP * 0.3)), n.pitch, round(low + (high - low) * force)))
+            result.append((round(at + late), round(max(length, STEP * 0.3)), n.pitch, round(low + (high - low) * force), step in tied))
     return _finish(result, size)
 
 

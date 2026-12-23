@@ -519,6 +519,8 @@ def cmd_bounce(args: argparse.Namespace) -> Any:
              *(f"  {f['file']}" for f in result["files"])]
     if result["tracks_left_out"]:
         lines.append(f"Muted or not soloed: {', '.join(result['tracks_left_out'])}")
+    if left := result.get("midi_leaves_out"):
+        lines += ["The MIDI file cannot hold:", *(f"  {item}" for item in left)]
     lines += [f"Include this credit when you release it: {c}" for c in result["credits"]]
     return result, lines + [f"Warning: {w}" for w in result["warnings"]]
 

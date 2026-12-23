@@ -160,8 +160,33 @@ def write_midi(song: Song, path: Path) -> None:
         raise DawError("invalid_output", "The MIDI file failed its checks and was discarded.", "", IO)
 
 
+def midi_leaves_out(song: Song) -> list[str]:
+    """What the song has and a MIDI file cannot hold. Notes, tempo, sections, wheels, pedals and joined notes do go along."""
+    nodes = [*song["tracks"], *song["buses"]]
+    plugins = [(n, p) for n in nodes for p in [n.get("instrument"), *n.get("inserts", [])] if p]
+
+    def names(found: Any) -> str:
+        ids = list(dict.fromkeys(found))
+        return ", ".join(ids[:6]) + (f" and {len(ids) - 6} more" if len(ids) > 6 else "")
+    parts = [("The sounds themselves (another program plays the notes with its own)", [t["name"] for t in song["tracks"] if t["type"] == "instrument"]),
+             ("Audio recordings", [t["name"] for t in song["tracks"] if t["type"] == "audio" and t["clips"]]),
+             ("Volume and panning, fixed or moving", [n["name"] for n in nodes if any(n.get(k) for k in ("gain_db", "pan", "gain_automation", "pan_automation"))]),
+             ("Effects", [n["name"] for n in nodes if n.get("inserts")]),
+             ("Moving settings inside a plugin", [n["name"] for n, p in plugins if p.get("automation")]),
+             ("Mute and solo", [t["name"] for t in song["tracks"] if t.get("mute") or t.get("solo")])]
+    return [f"{what}: {names(found)}" for what, found in parts if found]
+
+
 LOOP_LEAD = 12.0  # seconds of the end to play before the start, so reverb and ringing notes carry over
 LOOP_BLEND = 0.03  # seconds at the very end that fade into what is heard before the start
+
+
+def _state(controllers: list[dict[str, Any]], tick: int) -> dict[tuple[int, int], float]:
+    """Where every pedal and wheel stands just before a moment, by channel and number."""
+    return {(c["channel"], c["number"]): c["value"] for c in controllers if c["tick"] < tick}
+
+
+REST = {7: 100 / 127, 10: 64 / 127, 11: 1.0, midi.PITCH_BEND: 8192 / 16383}  # where a controller stands before anybody moves it; the others at 0
 
 
 def _again(points: list[dict[str, Any]], skip: int, lead: int) -> list[dict[str, Any]]:
@@ -186,8 +211,12 @@ def _play_end_first(node: dict[str, Any], length: int, lead: int) -> None:
     skip = length - lead
     for kind in ("notes", "controllers", "clips"):
         if kind in node:
-            events = node[kind]
-            node[kind] = [{**e, "tick": e["tick"] - skip} for e in events if skip <= e["tick"] < length]
+            events, before = node[kind], []
+            if kind == "controllers":  # begin as the song would be there, and begin the song itself with nothing left over
+                now, last = _state(events, skip + 1), _state(events, length)
+                before = [{"tick": 0, "channel": c, "number": n, "value": v} for (c, n), v in now.items()]
+                events = [*({"tick": 0, "channel": c, "number": n, "value": REST.get(n, 0.0)} for c, n in last), *events]
+            node[kind] = [*before, *({**e, "tick": e["tick"] - skip} for e in node[kind] if skip <= e["tick"] < length)]
             node[kind] += [{**e, "tick": e["tick"] + lead} for e in events]
     for kind in ("gain_automation", "pan_automation"):
         node[kind] = _again(node[kind], skip, lead)
@@ -368,7 +397,8 @@ def run(project: Project, *, stems: bool = False, mix: bool = False, with_midi: 
             "tracks_left_out": omitted, "nodes": report["nodes"],
             "plugins": [{k: p[k] for k in ("name", "vendor", "version", "class_id", "fingerprint")} for p in plugins],
             "sources": provenance(song), "engine_version": __version__, "os": platform.platform(),
-            "block_size": block_size, "warnings": warnings, "credits": credits(song)}
+            "block_size": block_size, "warnings": warnings, "credits": credits(song),
+            **({"midi_leaves_out": midi_leaves_out(song)} if with_midi else {})}
         if manifest["credits"]:
             (staged / "CREDITS.txt").write_text("\n".join(manifest["credits"]) + "\n", encoding="utf-8")
         with (staged / "render_manifest.json").open("x", encoding="utf-8", newline="\n") as f:
@@ -385,7 +415,7 @@ def run(project: Project, *, stems: bool = False, mix: bool = False, with_midi: 
         if staged.exists():
             shutil.rmtree(staged)  # our own unfinished export
     return {"folder": str(target), **{k: manifest[k] for k in ("frames", "sample_rate", "seconds", "files",
-            "stem_residual_dbfs", "tracks_left_out", "warnings", "credits")}}
+            "stem_residual_dbfs", "tracks_left_out", "warnings", "credits", "midi_leaves_out") if k in manifest}}
 
 
 def provenance(song: Song) -> list[dict[str, Any]]:

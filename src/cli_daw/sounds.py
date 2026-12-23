@@ -137,10 +137,27 @@ def wheel_adds_vibrato(sound: Sound) -> bool:
     return bool(re.search(r"\b(MW|ModW|Mod ?Wheel)\s*[=-]\s*vibrato\b", note, re.I))
 
 
+VIBRATO, OPENING = 24, 5  # how far songs go: cents to each side, and dB of extra highs
+
+
+def wheel(sound: Sound) -> float | None:
+    """How much of the usual wheel movement suits this sound. None if the wheel is not proven to do something musical."""
+    if "plays" not in sound:
+        return 1.0 if wheel_adds_vibrato(sound) else None
+    turned = sound["plays"].get("wheel", {})
+    if turned.get("does") == "vibrato":
+        return round(min(1.0, VIBRATO / turned["cents"]), 2)
+    return round(min(1.0, OPENING / turned["db"]), 2) if turned.get("does") == "brighter" else None
+
+
 def mono(sound: Sound) -> bool:
-    """Whether a synth sound plays one note at a time. Unless its maker is clear about it, it is treated as if it does."""
+    """Whether a synth sound plays one note at a time. What it did when it was tried comes first.
+    Without that, and unless its maker is clear about it, it is treated as if it does."""
     if "recorded" in sound:
         return False
+    tried = sound.get("plays", {})
+    if tried.get("joins") or tried.get("stacks"):
+        return bool(tried.get("joins"))
     tags = set(sound["tags"])
     if sound["synth"] != surge.PLUGIN_NAME:
         return "poly" not in tags or "mono" in tags
@@ -316,16 +333,21 @@ def shift_into(keys: list[int], pitches: set[int], margin: int = 0, low: bool = 
     return None
 
 
+def _pitched(measured: dict[str, Any], problems: dict[str, str]) -> list[str]:
+    return [r for r in measured if r not in problems and r not in DRUMS]
+
+
 def _ranged(known: Sound) -> bool:
-    """Whether every part this sound suits was also tried across its range."""
-    return all("range" in m or role in known["problems"] for role, m in known["measured"].items())
+    """Whether every part this sound suits was also tried across its range, and its abilities too."""
+    return all("range" in m or role in known["problems"] for role, m in known["measured"].items()) \
+        and ("plays" in known or not _pitched(known["measured"], known["problems"]))
 
 
 def scan(folders: list[Path], *, limit: int | None = None, workers: int = 6,
          say: Callable[[str], None] = lambda _: None) -> dict[str, Any]:
     """Play every usable preset through its real synth and measure it. Known sounds are skipped.
     One that suits its part is then played across its whole range as well (audition.py)."""
-    from . import audition, render_test
+    from . import abilities, audition, render_test
     library = load(required=False)
     if vcse.ready():
         folders = [*folders, vcse.FOLDER]
@@ -384,6 +406,11 @@ def scan(folders: list[Path], *, limit: int | None = None, workers: int = 6,
             finally:
                 out.unlink(missing_ok=True)
                 out.with_name(out.name + ".json").unlink(missing_ok=True)
+        if fits := _pitched(measured, problems):
+            try:
+                sound = {**sound, "plays": abilities.check({**sound, "file": str(path)}, fits, work)}
+            except DawError:
+                return digest, None
         license = "Included with Surge XT" if sound["synth"] == surge.PLUGIN_NAME else f"Included with {sound['synth']}"
         if unfit:
             sound = {**sound, "unfit": unfit}

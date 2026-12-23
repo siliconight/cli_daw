@@ -180,19 +180,38 @@ def clip_events(song: Song, clip: Song) -> tuple[list[Song], list[Song]]:
             if begin <= tick < end:
                 notes.append({"tick": tick, "duration": min(note["duration"], end - tick),
                               "pitch": note["pitch"] + transpose, "velocity": note["velocity"],
-                              "channel": note.get("channel", 1)})
+                              "channel": note.get("channel", 1), **({"slur": True} if note.get("slur") else {})})
         for c in pattern.get("controllers", []):
             if begin <= start + c["tick"] < end:
                 controllers.append({**c, "tick": start + c["tick"], "channel": c.get("channel", 1)})
     return notes, controllers
 
 
+def _join(notes: list[Song], overlap: int) -> list[Song]:
+    """Play the slurs: each joined note lasts until the next one, or a moment longer where overlapping notes really join.
+    Elsewhere an overlap would only be two notes at once."""
+    result = []
+    for i, n in enumerate(notes):
+        n = dict(n)
+        if n.pop("slur", False):
+            after = next((m for m in notes[i + 1:] if m["tick"] > n["tick"] and m["channel"] == n["channel"]), None)
+            if after and after["pitch"] != n["pitch"]:
+                n["duration"] = after["tick"] - n["tick"] + min(overlap, after["duration"] // 2)
+        result.append(n)
+    return result
+
+
 def track_events(song: Song, track: Song) -> tuple[list[Song], list[Song]]:
+    """Everything a track plays, as its own instrument plays it."""
     notes: list[Song] = []
     controllers: list[Song] = []
+    playing = track.get("playing", {})
     for clip in track["clips"]:
         n, c = clip_events(song, clip)
-        notes += n
+        n.sort(key=lambda n: (n["tick"], n["channel"], n["pitch"]))
+        notes += _join(n, song["timebase"]["ppq"] // 20 if playing.get("joins") else 0)
+        if "wheel" in playing:
+            c = [{**e, "value": e["value"] * playing["wheel"]} if e["number"] == 1 else e for e in c]
         controllers += c
     notes.sort(key=lambda n: (n["tick"], n["channel"], n["pitch"]))
     controllers.sort(key=lambda c: c["tick"])
