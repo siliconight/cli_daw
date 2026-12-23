@@ -147,8 +147,7 @@ A chord is four melodies that happen at once. The whole song is searched for lin
 active notes where they want to go, and do not run in parallel. Then a voice may hold its note into the next chord and give way,
 pass between two chords, or leave a long chord and come back. The plan lists each of these under `inner_voices`. The top voice climbs as the song opens.
 
-In the `orchestra` lineup every voice has its own section, and the tune is passed around: a soloist tells it first,
-other instruments take it on, and at the peak everybody has it. The plan says who under `tune_told_by`.
+In the `orchestra` lineup every voice has its own section, and the tune is passed around. The character of each telling decides who has it. The plan says who under `tune_told_by`.
 
 Some synth sounds are mono: they play one note at a time. They get single lines, and a chord on one is recorded once for each voice.
 A sound whose maker does not say is treated as mono.
@@ -225,6 +224,17 @@ Then something happens to it, and `motif_changes` in the plan lists every step:
 | `interrupted` | The end of that section | It starts to come down, and is cut off |
 | `broad` | The peak, in many songs made for listening | The complete idea in notes twice as long |
 | `cadence` | Ends of phrases | Comes to rest. At the peak it ends on the key note of its chord |
+
+In music made for listening, each telling also has a character, listed under `told_as`. The rhythm and line of the idea stay, so
+that you know it again:
+
+| Character | When | The tune | Who, in an orchestra |
+|---|---|---|---|
+| `hesitant` | The first telling, and the pause before the peak | Waits before the note it lands on, and ends open | One soloist |
+| `determined` | Big sections and arguments, unless the mood is calm | Short and firm. It strikes its landing three times and does not sigh | Muted trumpet and horn, or cellos and bassoon |
+| `fulfilled` | The peak | One long breath, home at the end, with a second voice a third or a sixth below | Violins, horn and flute, and trumpet in a fight |
+
+A chorus that repeats keeps its notes, and only its playing changes.
 
 The melody is made of phrases, in two old forms. One says the idea, says it again higher or lower, climbs, and comes to rest.
 The other asks a question and answers it. Often the tune is repeated note for note while the chords move under it: it stays the

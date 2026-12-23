@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from . import character
 from .theory import Chord, Key, chord_scale, nearest, step_from
 
 if TYPE_CHECKING:
@@ -197,8 +198,9 @@ def write_melody(score: Score) -> None:
         score.challenged = {s.id for s in tune if s.kind in ("bridge", "development") and s not in told}
         if score.challenged:
             score.motifs["contrast"] = write_motif(spec, meter, spec["density"], "contrast", against=True)
+    character.give(score, sung)
     for section in sung:
-        motif = score.idea(section)
+        motif, told = score.idea(section), []
         head, middle = _head(motif, steps), (max(m[2] for m in motif) + min(m[2] for m in motif)) / 2
         opening = next(s for s in score.sections if s.harmony == section.harmony).chords[0][2]
         # One place to start from, the same for every section with these chords. It leaves the line room on both sides.
@@ -269,11 +271,13 @@ def write_melody(score: Score) -> None:
                         chord, _ = section.chord(made[-1].step / steps)
                         home = chord.tones[:1] if section.kind == "peak" and not section.tune else chord.tones[:2]
                         made[-1].pitch = nearest(made[-1].pitch, home, made[-1].pitch - 6, made[-1].pitch + 5)
-                    if section.energy >= 0.5 and spec.get("purpose") != "background":
+                    sighs = section.tune or section.character != "determined" and not (section.character == "hesitant" and last)
+                    if section.energy >= 0.5 and spec.get("purpose") != "background" and sighs:
                         made = _lean(made, section, score)
                 notes += made
+                told += character.shape(made, how, begin, last, section, score)
                 score.history.append({"section": section.id, "bar": section.start + begin // steps + 1, "change": how})
-        lead[section.id] = _hold_over_chords(notes, section, meter)
+        lead[section.id] = _hold_over_chords(told, section, meter)
     score.parts["lead"] = lead
 
 

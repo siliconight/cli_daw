@@ -12,7 +12,7 @@ from typing import Any
 
 import numpy as np
 
-from . import airwindows, bounce, compose, edit, intent, meter, orchestra, originality, perform, players, production, pulse, sounds, tune
+from . import character, airwindows, bounce, compose, edit, intent, meter, orchestra, originality, perform, players, production, pulse, sounds, tune
 from .errors import BLOCKED, DawError
 from .files import sha256
 from .project import Project
@@ -260,6 +260,8 @@ def arrangement(score: compose.Score, tracks: dict[str, list[str]], singing: set
                 needed = seat["floor"] if seat else ENTRY.get(part, (0, 0.25, 0.6))[i]
                 if section.energy < needed or seat and section.id not in seat.get("only", [section.id]):
                     continue
+                if part == "lead" and i and not seat and section.character == "hesitant":
+                    continue  # doubt has one voice
                 ending = "-line" if track in single else orchestra.tag(seat)
                 if ending.startswith("-v") and not orchestra.heard(score.parts[part][section.id], ending):
                     continue
@@ -350,6 +352,7 @@ def plan_of(score: compose.Score, chosen: dict[str, list[sounds.Sound]]) -> dict
     """A readable record of the musical decisions."""
     return {
         "composer": compose.VERSION, "intent": intent.described(score), "bars": score.bars, "motif": [[a / 4, n / 4, d] for a, n, d in score.motif], "motif_changes": score.history, "inner_voices": score.strokes,
+        "told_as": {s.id: s.character for s in score.sections if s.character},
         **({"tune_told_by": {k: list(v) for k, v in orchestra.tellers(score).items()}} if score.base.get("seated") else {}),
         "sections": [{"id": s.id, "name": s.name, "start_bar": s.start + 1, "bars": s.bars, "energy": s.energy,
                       "chords": [[s.start + b + 1, n, c.name] for b, n, c in s.chords],
@@ -511,12 +514,13 @@ def _bows(song: Song, score: compose.Score, depth: float, swell: float) -> list[
     section grow into it. Recorded notes cannot swell by themselves."""
     clock, points = Timeline(song), []
     for s, after in zip(score.sections, [*score.sections[1:], None]):
+        bend = swell * character.SWELL[s.character]
         level, grows = depth * (s.energy - 1), after is not None and after.energy > s.energy + 0.1
         for bar in range(0, s.bars, 4):
             size, last = min(4, s.bars - bar), bar + 4 >= s.bars
-            points += [{"tick": clock.tick(s.start + bar + 1), "value": round(level - swell, 2)},
+            points += [{"tick": clock.tick(s.start + bar + 1), "value": round(level - bend, 2)},
                        {"tick": clock.tick(s.start + bar + 1 + max(1, size - 2)), "value": round(level, 2)},
-                       {"tick": clock.tick(s.start + bar + 1 + size) - 240, "value": round(level + (1.5 if last and grows else -swell), 2)}]
+                       {"tick": clock.tick(s.start + bar + 1 + size) - 240, "value": round(level + (1.5 if last and grows else -bend), 2)}]
     return points
 
 

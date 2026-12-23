@@ -13,7 +13,7 @@ import math
 import random
 from typing import TYPE_CHECKING, Any
 
-from . import orchestra
+from . import character, orchestra
 from .theory import chord_scale, nearest
 
 if TYPE_CHECKING:
@@ -321,7 +321,7 @@ def _drums(score: Score) -> None:
 # player: softest and loudest key press, place in the beat in ms, how far it wanders in ms
 PLAYERS = {"keys": (36, 84, 4, 6), "lead": (50, 104, 12, 8), "bass": (62, 104, 7, 4), "kick": (58, 104, 0, 3),
            "snare": (22, 104, 14, 4), "hat": (34, 84, 3, 4), "perc": (34, 88, 5, 5), "pad": (48, 84, 0, 8),
-           "texture": (46, 78, 0, 10), "counter": (50, 88, 12, 8),
+           "texture": (46, 78, 0, 10), "counter": (42, 94, 12, 8),
            "horns": (40, 104, 6, 7), "winds": (44, 88, 4, 8), "timpani": (30, 112, 0, 4)}
 # Slow sounds are played early, so that they speak on time. Everything starts this much later to make room, in ms.
 HEADROOM = 40
@@ -393,6 +393,7 @@ def perform(score: Score, part: str, section: Section, size: int, ahead: float =
         onsets.setdefault(n.step, []).append(n)
     lean = _phrases([(s, max(n.length for n in c), max(n.pitch for n in c)) for s, c in sorted(onsets.items())], steps) \
         if part in ("lead", "counter") or part == "keys" and score.base["keys"] == "drops" else {}
+    more, longer, free = character.TOUCH[section.character if part in ("lead", "counter") else ""]
     order = sorted(onsets)
     after = dict(zip(order, [*order[1:], math.inf]))
     for step, chord in sorted(onsets.items()):
@@ -401,15 +402,15 @@ def perform(score: Score, part: str, section: Section, size: int, ahead: float =
         at = step * STEP + (how["swing"] * STEP if int(step) % 2 and step == int(step) and part not in ("pad", "texture") else 0)
         shared = 0 if machine else _wander(score, section.start + bar)
         slower = 0 if machine else ease(score, section, bar) * min(1.0, human)
-        at += (room - ahead + slower + place + (drift + shared) * human * (2.2 if solo else 1)) * ms
+        at += (room - ahead + slower + place + (drift + shared) * human * free * (2.2 if solo else 1)) * ms
         breath = 0.17 * math.sin(math.pi * min(1, bar % 4 / 4 * 1.15)) + (0.2 if lean else 0.4) * (section.energy - 0.75)
         together = rng.gauss(0, 0.045 if part not in DRUMS or not machine else 0.015) * human
         roll = 0 if machine else rng.uniform(5, 13) * (2.5 if solo else 1) * human  # ms between the fingers of a chord
         for i, n in enumerate(sorted(chord, key=lambda n: n.pitch)):
             weight = lean.get(step, 0.82 * n.accent) - (0.25 * (1 - n.accent) if n.pitch < max(c.pitch for c in chord) and lean else 0)
-            force = min(1, max(0.02, weight + breath + together + rng.gauss(0, 0.025) * human))
+            force = min(1, max(0.02, weight + more + breath + together + rng.gauss(0, 0.025) * human))
             late = (i * roll if part in ("keys", "lead", "pad") else 0) * ms
-            length = n.length * STEP * (0.93 if part == "keys" else 0.97) * (1 if held or machine else rng.uniform(0.9, 1.04)) - late
+            length = n.length * STEP * (0.93 if part == "keys" else 0.97) * (1 if held or machine else rng.uniform(0.9, 1.04)) * longer - late
             if part == "bass" and held and after[step] - n.step - n.length < 1.5:
                 length = (min(after[step], size / STEP) - n.step) * STEP + 45 * ms  # tied to the next note, with no hole between
             result.append((round(at + late), round(max(length, STEP * 0.3)), n.pitch, round(low + (high - low) * force)))

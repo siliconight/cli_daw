@@ -13,12 +13,12 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from . import intent, orchestra, players, tune, voices
+from . import character, intent, orchestra, players, tune, voices
 from .errors import DawError
 from .song import check_shape
 from .theory import Chord, Key, chord_at, chord_scale, nearest, parse_chord, parse_key, step_from
 
-VERSION = 8  # songs from another version cannot be rewritten one layer at a time
+VERSION = 9  # songs from another version cannot be rewritten one layer at a time
 STEP = 240  # ticks in a sixteenth note
 TEMPLATES = Path(__file__).parent / "templates"
 LAYERS = ("form", "harmony", "melody", "bass", "groove", "drums", "keys", "texture", "sounds")
@@ -205,6 +205,7 @@ class Section:
     enters: dict[str, int] = field(default_factory=dict)  # part: first bar, counted from 0
     tune: str = ""  # sections with the same tune sing the same melody
     shift: int = 0  # semitones above the song's key
+    character: str = ""  # how the tune is told here: hesitant, determined or fulfilled
 
     def chord(self, bar: float) -> tuple[Chord, list[int]]:
         i = max(i for i, c in enumerate(self.chords) if c[0] <= bar)
@@ -700,6 +701,9 @@ def write_counter(score: Score) -> None:
         lead, notes, before = score.parts.get("lead", {}).get(section.id, []), [], 62
         if section.theme in ("sparse", "fragment") and lead and section.id not in score.challenged:
             result[section.id] = _hold_over_chords(_answers(score, section, lead), section, score.meter)
+            continue
+        if section.character == "fulfilled" and len(together := character.beside(section, lead, score)) >= 4:
+            result[section.id] = _hold_over_chords(together, section, score.meter)
             continue
         for bar, length, chord in section.chords:
             for part in range(length):

@@ -254,8 +254,10 @@ from its own suggestions. Built from it on 2026-12-22, for every lineup and not 
 - The owner's third guide, on motifs, gave the theme a story: a glimpse, the whole idea, an argument that presses it into short
   notes and cuts it off, and a complete, slower return at the peak. Its end is held back until then.
 
-Still missing: changes of key by a shared note, and instruments chosen for the character of each telling (hesitant, determined,
-fulfilled).
+- Each telling has a character: hesitant, determined or fulfilled. It decides how the tune lands, how it is played, who plays it
+  and whether a second voice stands beside it. Built 2026-12-23, not judged by ear yet.
+
+Still missing: changes of key by a shared note.
 
 First verdict, 2026-12-23: of two dragon fights from the same sentence, the owner chose the new orchestra over the earlier layered
 version as the better story. That is one song. Whether the theme is recognized at the peak, and whether the strings and horns

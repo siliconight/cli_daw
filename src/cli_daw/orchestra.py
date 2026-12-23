@@ -141,18 +141,21 @@ SECTION = ("Violins", "French horn", "Flute above", "Trumpet, muted")
 
 
 def tellers(score: Score) -> dict[str, tuple[str, ...]]:
-    """Who sings the tune in each section. A soloist tells it first; at the peak everybody does; at the end one is left."""
+    """Who sings the tune in each section. Whoever fits what the moment means: one voice for a doubt, brass or low strings for a will, and everybody
+    for the end of the story. The violins are kept back until then, where the story has a fight in it."""
     from .compose import chance
     mood = set(score.spec["mood"])
     rng = chance(score.spec, "sounds", "tellers")
-    solo = rng.choice(("Clarinet", "French horn") if mood & {"dark", "tense", "melancholic", "aggressive"} else ("Flute", "Clarinet"))
+    solo = rng.choice(("Clarinet", "French horn", "French horn, muted") if mood & {"dark", "tense", "melancholic", "aggressive"} else ("Flute", "Clarinet"))
     others = [n for n in ("Cellos", "Violins", "Flute", "Clarinet") if n != solo]
     result: dict[str, tuple[str, ...]] = {}
     told = [s for s in score.sections if s.id in score.parts.get("lead", {})]
     for i, section in enumerate(told):
         if section.kind == "peak" or section.energy >= 0.9:
             names = SECTION if mood & FIGHTS else SECTION[:3]
-        elif not i or section.kind == "outro" or section.theme in ("hint", "echo"):
+        elif section.character == "determined":
+            names = ("Cellos", "Bassoon") if section.id in score.challenged else ("Trumpet, muted", "French horn")
+        elif not i or section.character == "hesitant" or section.kind == "outro" or section.theme in ("hint", "echo"):
             names = (solo,)
         elif section.energy >= 0.75:
             names = ("Violins", "French horn")
@@ -179,7 +182,7 @@ def seats(score: Score) -> dict[str, list[Seat]]:
         "kick": [_seat("Bass Drum 2")], "snare": [_seat("Snare Drum, Rope Tension", pan=0.15)]}
     told = tellers(score)
     names = sorted({n for some in told.values() for n in some}, key=lambda n: (n not in SECTION, n != "Violins", n))
-    where = {"Cellos": (-12, 0.2), "French horn": (-12, -0.15), "Flute above": (12, 0), "Violins": (0, -0.2), "Trumpet, muted": (0, 0.2)}
+    where = {"Cellos": (-12, 0.2), "French horn": (-12, -0.15), "French horn, muted": (-12, -0.1), "Bassoon": (-12, 0.1), "Flute above": (12, 0), "Violins": (0, -0.2), "Trumpet, muted": (0, 0.2)}
     result["lead"] = [{**_seat(n.removesuffix(" above"), octave=where.get(n, (0, 0))[0], pan=where.get(n, (0, 0.05))[1],
                                drop=0 if n == "Violins" else 2), "only": [s for s, some in told.items() if n in some]} for n in names]
     return result

@@ -93,7 +93,7 @@ def test_an_orchestra_passes_the_tune_around(template, mood):
 
 def test_every_seat_can_play_its_line():
     """The recorded instruments as measured, without needing the files."""
-    ranges = {"Cellos": (36, 77), "Violas": (48, 86), "Violins": (55, 86), "French horn": (33, 77), "Trombone": (34, 65), "Clarinet": (50, 90),
+    ranges = {"Cellos": (36, 77), "Violas": (48, 86), "Violins": (55, 86), "French horn": (33, 77), "French horn, muted": (46, 77), "Trombone": (34, 65), "Clarinet": (50, 90),
               "Flute": (60, 96), "Bassoon": (34, 75), "Cellos, short": (36, 77), "Violins, short": (55, 86), "Concert harp": (28, 102),
               "Double bass, bowed": (24, 60), "Tuba": (29, 62), "Violins, tremolo": (55, 86), "Trumpet, muted": (58, 84)}
     m = {"lufs": -20, "peak": -9, "attack_ms": 60, "bands": [-9, -9, -9, -20, -30], "width": -9, "sustain": -3, "release": -20, "velocity": 9, "tuned": 1}
