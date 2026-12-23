@@ -7,7 +7,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from . import airwindows, midi, recorded, sfizz, uhe
+from . import airwindows, midi, recorded, sfizz, uhe, vcse
 from .catalog import Catalog
 from .errors import IO, DawError
 from .files import sha256
@@ -46,6 +46,8 @@ def origin(category: str | None, source: str, license: str | None) -> dict[str, 
 def plugin_spec(project: Project, name: str, *, patch: Path | None = None, state: Path | None = None,
                 parameters: list[dict[str, Any]] | None = None, category: str | None = None,
                 license: str | None = None) -> dict[str, Any]:
+    if name.lower() == vcse.PLUGIN_NAME.lower():
+        vcse.ready()
     found = Catalog().lookup(name)[2]
     spec: dict[str, Any] = {"plugin": {k: found[k] for k in ("class_id", "name", "vendor", "version")}}
     if patch and state:
@@ -56,6 +58,8 @@ def plugin_spec(project: Project, name: str, *, patch: Path | None = None, state
             # Sounds that came with a plugin installed by 'daw setup' have a known origin.
             if any((p / "cli-daw-receipt.json").is_file() for p in patch.resolve().parents):
                 category, license = category or "approved-library", license or "Included with Surge XT"
+            elif patch.resolve().parent == vcse.FOLDER.resolve():
+                category, license = category or "approved-library", license or vcse.LICENSE
         else:
             data, suffix, kind = read_limited(source, 64 * 1024 * 1024), ".vstpreset", "vstpreset"
         where = origin(category, source.name, license)

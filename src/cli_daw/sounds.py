@@ -20,7 +20,7 @@ from typing import Any
 import mido
 import numpy as np
 
-from . import meter, obxf, recorded, sfizz, surge, uhe
+from . import meter, obxf, recorded, sfizz, surge, uhe, vcse
 from .catalog import Catalog
 from .errors import BLOCKED, DawError
 from .files import app_home, save_own_json, sha256
@@ -87,6 +87,8 @@ def plays_itself(name: str) -> bool:
 
 def describe(path: Path) -> Sound | None:
     """What a preset file says about itself. None if it is not a playable single sound."""
+    if path.suffix.lower() == vcse.SUFFIX:
+        return vcse.describe(path)
     with path.open("rb") as f:
         head = f.read(16384)
     if plays_itself(path.stem):
@@ -263,7 +265,7 @@ def find_presets(folders: list[Path]) -> list[Path]:
     for folder in folders:
         if not folder.is_dir():
             raise DawError("folder_missing", f"{folder} is not a folder.", "Check the path.")
-        found += [p for p in folder.rglob("*") if p.suffix.lower() in (".h2p", ".fxp") and p.is_file()]
+        found += [p for p in folder.rglob("*") if p.suffix.lower() in (".h2p", ".fxp", vcse.SUFFIX) and p.is_file()]
     return sorted(set(found))
 
 
@@ -310,6 +312,8 @@ def scan(folders: list[Path], *, limit: int | None = None, workers: int = 6,
     """Play every usable preset through its real synth and measure it. Known sounds are skipped."""
     from . import render_test
     library = load(required=False)
+    if vcse.ready():
+        folders = [*folders, vcse.FOLDER]
     ready = {c["name"] for e in Catalog().plugins.values() if e["status"] == "ready" for c in e.get("classes", [])}
     jobs = []
     for path in find_presets(folders):
@@ -400,6 +404,8 @@ def load(required: bool = True) -> dict[str, Any]:
 # Songs must be free to sell without royalties or credit. These sounds stay out of new songs until their
 # makers confirm that, unless someone asks for them by name. docs/rights.md has the evidence for each source.
 HELD = {"Zebralette3": "Its license file speaks of purchase and registration, so its terms for the free version are not clear."}
+# Our own instruments join new songs once someone has heard and approved them. Until then, ask for them by name.
+UNHEARD = {vcse.PLUGIN_NAME}
 
 
 def usable(library: dict[str, Any], role: str) -> list[Sound]:
@@ -474,7 +480,7 @@ def rank(library: dict[str, Any], role: str, *, mood: list[str] | None = None, s
         raise DawError("role_unknown", f"There is no role '{role}'.", f"Choose from: {', '.join(ROLES)}.")
     result = []
     for sound in usable(library, role):
-        if plays_itself(sound["name"]) or sound["synth"] in HELD and sound["synth"] not in (synths or ()):
+        if plays_itself(sound["name"]) or (sound["synth"] in HELD or sound["synth"] in UNHEARD) and sound["synth"] not in (synths or ()):
             continue
         tags = tags_of(sound)
         if sound["id"] in (exclude or ()) or (synths and sound["synth"] not in synths) or tags & set(avoid or ()):

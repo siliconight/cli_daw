@@ -1,6 +1,7 @@
 # Synth: our own instruments, made from virtual circuits
 
-**Status:** planned, 2026-12-23. Nothing here is built, measured or heard yet.
+**Status, 2026-12-23:** S1 is built and measured, as a real VST3 plugin. Nobody has judged it by ear yet, so gate S1.8 is
+open and no new song uses it by itself. [What exists](#what-exists-now) lists the details.
 
 The project owner's design, *Virtual Circuit Synthesis Engine (VCSE) TDD v0.3*, describes a native synthesis engine: original
 instruments built from sources, gain stages, resonances and memory, played from MIDI and exported as reproducible audio. That
@@ -54,13 +55,13 @@ What exists, and what has to change:
 | Piece | Today | For the synth |
 |---|---|---|
 | Notes and time | `engine/src/timeline`: exact ticks to samples, note IDs, no stuck notes | Used as it is. Controllers already carry pitch bend and aftertouch |
-| Instruments in the renderer | Each track holds one VST3 plugin | A small `Source` interface with two forms: a VST3 plugin, or one of ours. Mixer, sends, stems and latency stay the same |
+| Instruments in the renderer | Each track holds one VST3 plugin | Nothing. Ours is a VST3 plugin as well, so other DAWs can load it too |
 | The core | None | `engine/synth/`: portable C++20 that knows nothing of VST3, Windows, files or JSON, so that games or a plugin can use it later |
-| Recipes | None | `src/cli_daw/instruments/*.json` with a schema. JSON, not the YAML of the TDD's example, because the project already validates JSON and YAML would add a dependency |
-| Checking recipes | `jsonschema` in Python | Python checks form and gives clear errors. C++ checks again and refuses anything out of bounds |
+| Recipes | None | `src/cli_daw/instruments/*.vcse`, which are JSON, not the YAML of the TDD's example, because the project already validates JSON and YAML would add a dependency |
+| Checking recipes | `jsonschema` in Python | The plugin refuses unknown names and values out of range. The limits live in one place, `engine/synth/patch.cpp` |
 | Finding sounds | `sounds.py` measures and ranks every preset | Ours enter the same library, with true facts: mono or poly, range, attack, controls, cost |
 | Playing | `players.py` sets force, timing and swells | Mapped to meaning: force changes tone, a swell changes effort. Later the [character of a telling](composing.md) can too |
-| Commands | `daw ...` | `daw synth validate, list, audition, render, analyze, compare, benchmark`. One tool, not a second program |
+| Commands | `daw ...` | `daw instruments list` and `daw instruments play`. More only when a step needs it |
 | Real time | Offline rendering only. Live playback is milestone 4.1 | The core is built for it from the start. Live gates wait for 4.1 |
 
 ## Findings to settle before building
@@ -88,6 +89,37 @@ Checked by calculation against the design and the schematics. None of this says 
   below 1. This holds for fixed values. Moving resonances (Liquid Brass) need a proof of their own.
 - **Three reviewers are asked for.** With only the owner, results are marked "limited confidence", as the design allows.
 
+## What exists now
+
+`VCSE.vst3` is built together with the engine. It needs no approval, because it comes with the program, and it runs confined
+like every other plugin. A recipe is also the plugin's saved state, so a new sound never needs a new build.
+
+- **Voice:** two band-limited sources that go from a soft to a hard form with effort, a sine that anchors the low end, breath
+  noise, and a strike that rings up to six modes. Then low cut, gain, filter, gain, up to three body peaks, and level.
+- **Playing:** mono with legato and glide, or up to 32 notes; pitch bend, vibrato wheel, expression as *effort*, brightness (CC 74),
+  sustain and pressure. Seven knobs work on every recipe: Tone, Drive, Weight, Attack, Release, Motion, Level. On Air Grain,
+  Weight and Release can hardly be heard, because a tick has no lows and ends before its note does.
+- **Everything runs at four times the sample rate** and comes down once, through one steep filter. The plugin reports the delay
+  of 24 samples, and the renderer makes up for it.
+
+| Milestone | State | Evidence |
+|---|---|---|
+| S1.1 | Done | Blocks of 1, 64, 128 and 997 samples give the same audio, sample for sample |
+| S1.2 | Built, ear open | Tuned within 0.1 cent. Stray tones under -80 dB from 55 Hz to 3.1 kHz. Only one method for each source was built; comparing others by ear waits for the listening round |
+| S1.3 | Done | Harder notes are brighter at every step; starts, repeats and stolen notes have no corners |
+| S1.4 | Done | Bias adds the octave and leaves no offset; the anchor never weakens the main path from E1 to C4 |
+| S1.5 | Partly | Dry clips at equal loudness exist beside sounds the owner kept. Clips with one stage removed do not |
+| S1.6 | Built, ear open | All four are in tune, unclipped and pass the checks of the sound library |
+| S1.7 | Done | In a song, all other parts stay identical, sample for sample |
+| S1.8 | **Open** | Waits for ears |
+
+Cost: 32 notes with every feature on take about 70% of one core at 48 kHz. That is fine offline and too much for live playing (S3.6).
+The Steinberg validator passes all 47 tests.
+
+**Found on the way.** Surge XT gives a burst of up to +8 dB when a note arrives in the first moment after loading. It
+happened in 13 of 20 renders of one patch. Every instrument now runs for 4,096 samples in silence before a song starts, and it is gone.
+Sounds measured with a burst were measured again: one had been taken for 15 dB louder than it is.
+
 ## Phase S1: a raw sound worth hearing
 
 A test of whether this is worth doing at all. Fixed circuits, no general framework.
@@ -100,7 +132,7 @@ A test of whether this is worth doing at all. Fixed circuits, no general framewo
 | S1.4 | Tone path: conditioning, gain stage A1, tone filter, gain stage A2, a protected low path | RC and gain curves match their formulas; the low path never cancels the main one across the range; no added DC |
 | S1.5 | Honest comparisons: `daw synth compare` with aligned time and equal loudness, one stage removed at a time | Each stage has a clip with it and a clip without it, and its cost |
 | S1.6 | Three flagship voices, **Iron Floor** (bass), **Velvet Current** (lead) and **Glass Ember** (pluck), and **Air Grain**, a small noise tick to test attacks | Each fits its card below and plays its fixtures dry, in its full range, without NaN, clipping or clicks. Iron Floor starts stiff, without headroom memory |
-| S1.7 | First use in a song: the `Source` interface, and one song whose bass is ours | The rest of the song is identical, sample for sample |
+| S1.7 | First use in a song: one part is ours | The rest of the song is identical, sample for sample |
 | S1.8 | **Gate: go or no-go** | Blind and equally loud: the three pitched voices are told apart by ear, and bass and lead hold their own against good software synths. If not, S1 continues or the workstream stops |
 
 The three flagships stay the same through S2 and get better there. New sounds do not replace them.
@@ -158,7 +190,7 @@ The three flagships stay the same through S2 and get better there. New sounds do
 | S5.4 | Five original mini cues and a set of one-shots for games | Quiet wonder, industrial urgency, uncanny exploration, cinematic escalation, intimate resolution |
 | S5.5 | **Gate: release** | Every promise has evidence, or is listed as not reached |
 
-A VST3 version for other DAWs is possible after S3, and optional. Mac, CLAP and game engine versions would each need a gate of their own.
+Mac, CLAP and game engine versions would each need a gate of their own.
 
 ## The experiment backlog
 
@@ -191,21 +223,18 @@ writes with notes.
 
 | When | Synth | Beside it |
 |---|---|---|
-| Now | None. This plan only | Finish the composer: gate 3.9 |
-| Next | S1, a short test that decides the rest | Order against F1 to F4 is the owner's decision |
+| Now | S1, as a VST3 plugin from the first day | The open parts of Phase 3. Judging songs waits until both have moved on |
 | Then | S2 | F1 to F4, the first FX steps |
 | With Phase 4 | S3, because live playing needs 4.1 | F5 to F8; S4.3 helps F7 |
 | After S3 | S4 | Phase 5 |
 | Before release | S5 | 5.9 and the one-button setup |
 
-Recommendation: S1 before F1. It is the smallest step with the largest unknown, and its result changes what the FX route has to
-find elsewhere. The owner earlier decided that F1 to F4 follow the composer, so this needs their yes.
+The owner decided on 2026-12-23 to build first and to come back to judging songs later.
 
 ## What needs a person
 
 | Needed | For |
 |---|---|
-| Order of S1 and F1 to F4 | Starting |
 | The reference PC, named, and two or three synths to compare with | S1.1, S1.5 |
 | The owner's ear, during the work and at every gate, and if possible two more listeners, one of them a musician | Every phase |
 | Access to a good analog synth, if a hardware claim is wanted | S2.7 |

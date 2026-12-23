@@ -109,3 +109,12 @@ def test_midnight_is_exactly_three_minutes(daw, tmp_path):
     assert result["stem_residual_dbfs"] <= -90
     assert len(project.song["tracks"]) == 7 and sum(bool(t["sends"]) for t in project.song["tracks"]) >= 3
     assert result["files"][0]["peak_dbfs"] < -1
+
+
+def test_a_note_right_at_the_start_does_not_burst(surge, midi_file, daw, tmp_path):
+    """Two of three loads used to give a burst of up to +8 dB, 4 ms into the first note."""
+    song = midi_file(note(0, 480, pitch=57, velocity=70))
+    for i in range(6):
+        _, out = daw("render-test", "--plugin", "Surge XT", "--patch", PATCHES / "Keys/EP 2.fxp", "--midi", song,
+                     "--out", tmp_path / f"{i}.wav", "--seconds", 0.5)
+        assert out["result"]["peak_dbfs"] < -12

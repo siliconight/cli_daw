@@ -1,0 +1,285 @@
+// Proves that the synth is correct. Whether it sounds good is for ears to say.
+#include "synth.h"
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+#include <complex>
+#include <cstdio>
+#include <limits>
+#include <random>
+
+using namespace vcse;
+
+namespace {
+int failures = 0;
+void check(bool ok, const char* what, double value = 0) {
+    if (!ok) {
+        ++failures;
+        std::printf("FAIL: %s (%g)\n", what, value);
+    }
+}
+using Audio = std::vector<float>;
+constexpr double kPi = 3.14159265358979323846;
+
+struct Event {
+    int frame, pitch;
+    double velocity; // 0 lets the note go
+};
+
+Audio play(const Sound& sound, const std::vector<Event>& events, int frames, int block = 512, double rate = 48000) {
+    Synth synth;
+    synth.prepare(rate);
+    synth.play(&sound);
+    Audio left(size_t(frames), 0.0f), right(size_t(frames), 0.0f);
+    size_t next = 0;
+    for (int at = 0; at < frames;) {
+        int until = std::min(frames, (at / block + 1) * block);
+        for (; next < events.size() && events[next].frame <= at; ++next)
+            if (events[next].velocity > 0)
+                synth.noteOn(-1, 0, events[next].pitch, events[next].velocity);
+            else
+                synth.noteOff(-1, 0, events[next].pitch);
+        if (next < events.size())
+            until = std::min(until, events[next].frame);
+        synth.render(left.data() + at, right.data() + at, until - at);
+        at = until;
+    }
+    left.insert(left.end(), right.begin(), right.end());
+    return left;
+}
+
+/// Power at one frequency, seen through a window with side lobes below -110 dB.
+double level(const float* x, int n, double hz, double rate = 48000) {
+    std::complex<double> sum = 0, turn = std::polar(1.0, -2 * kPi * hz / rate), at = 1;
+    double weight = 0;
+    for (int i = 0; i < n; ++i) {
+        const double t = 2 * kPi * i / n;
+        const double w = 0.27105140069342 - 0.43329793923448 * std::cos(t) + 0.21812299954311 * std::cos(2 * t) -
+                         0.06592544638803 * std::cos(3 * t) + 0.01081174209837 * std::cos(4 * t) -
+                         0.00077658482522 * std::cos(5 * t) + 0.00001388721735 * std::cos(6 * t);
+        sum += double(x[i]) * w * at;
+        weight += w;
+        at *= turn;
+    }
+    return 20 * std::log10(2 * std::abs(sum) / weight + 1e-15);
+}
+
+/// The whole spectrum at once, with the same window. Bins are rate / 32768 apart.
+std::vector<double> spectrum(const float* x) {
+    constexpr int n = 32768;
+    static const double c[] = {0.27105140069342, 0.43329793923448, 0.21812299954311, 0.06592544638803,
+                               0.01081174209837, 0.00077658482522, 0.00001388721735};
+    std::vector<std::complex<double>> a(n);
+    for (int i = 0; i < n; ++i) {
+        double w = 0;
+        for (int k = 0; k < 7; ++k)
+            w += (k % 2 ? -c[k] : c[k]) * std::cos(2 * kPi * k * i / n);
+        int to = 0;
+        for (int bit = 1, from = i; bit < n; bit <<= 1, from >>= 1)
+            to = to << 1 | (from & 1);
+        a[size_t(to)] = x[i] * w;
+    }
+    for (int size = 2; size <= n; size <<= 1)
+        for (int k = 0; k < size / 2; ++k) {
+            const auto turn = std::polar(1.0, -2 * kPi * k / size);
+            for (int i = k; i < n; i += size) {
+                const auto odd = a[size_t(i + size / 2)] * turn;
+                a[size_t(i + size / 2)] = a[size_t(i)] - odd;
+                a[size_t(i)] += odd;
+            }
+        }
+    std::vector<double> out(n / 2);
+    for (int i = 0; i < n / 2; ++i)
+        out[size_t(i)] = 20 * std::log10(2 * std::abs(a[size_t(i)]) / (c[0] * n) + 1e-15);
+    return out;
+}
+
+Patch plain() { // a steady bright source with every stage out of the way
+    Patch p;
+    p.aSoft = p.aHard = 1000;
+    p.cutoff = 18000, p.cutTrack = 0, p.cutEffort = 0;
+    p.driveA = p.driveB = -24;
+    p.sustain = 1, p.softness = 0, p.toneSustain = 1, p.lowCut = 5;
+    return p;
+}
+
+Patch busy() { // uses everything
+    Patch p;
+    p.bLevel = 0.6, p.bCents = 7, p.anchor = 0.4, p.breath = 0.1, p.strike = 0.6, p.strikeNoise = 0.4, p.modes = 0.5;
+    p.modeLevel[0] = 1, p.modeLevel[1] = 0.5, p.modeRatio[1] = 2.76;
+    p.driveA = 12, p.biasA = 0.3, p.driveB = 6, p.driveEffort = 6, p.cutEnv = 2, p.resonance = 0.4, p.steep = 1;
+    p.peakDb[0] = 6, p.motionOctaves = 0.4, p.vibratoCents = 12, p.spread = 0.6;
+    return p;
+}
+
+double peakOf(const Audio& a) {
+    double peak = 0;
+    for (float x : a)
+        peak = std::max(peak, std::isfinite(x) ? std::abs(double(x)) : 1e9);
+    return peak;
+}
+} // namespace
+
+int main() {
+    const std::vector<Event> tune{{0, 60, 0.9}, {5001, 64, 0.5}, {9000, 60, 0}, {12345, 67, 0.7}, {20000, 64, 0}, {30000, 67, 0}};
+    for (double mono : {0.0, 1.0}) {
+        Patch p = busy();
+        p.mono = mono, p.glide = mono * 0.1;
+        const Sound sound(p);
+        const Audio whole = play(sound, tune, 48000);
+        check(peakOf(whole) > 0.05 && peakOf(whole) < 4, "a normal level", peakOf(whole));
+        for (int block : {1, 64, 128, 997})
+            check(play(sound, tune, 48000, block) == whole, "the same audio at any block size", block);
+        check(std::all_of(whole.begin() + 47000, whole.begin() + 48000, [](float x) { return x == 0; }), "silence after the last note");
+    }
+    { // Tuning: the phase of the fundamental over one second tells the pitch to a fraction of a cent.
+        const Sound sound(plain());
+        for (int pitch : {28, 45, 69, 88, 100}) {
+            const double hz = 440 * std::pow(2.0, (pitch - 69) / 12.0);
+            const Audio a = play(sound, {{0, pitch, 1}}, 96000);
+            auto phase = [&](int from) {
+                std::complex<double> sum = 0;
+                for (int i = 0; i < 24000; ++i)
+                    sum += double(a[size_t(from + i)]) * (1 - std::cos(2 * kPi * i / 24000)) *
+                           std::polar(1.0, -2 * kPi * std::fmod(hz * (from + i) / 48000.0, 1.0));
+                return std::arg(sum);
+            };
+            const double off = std::remainder(phase(60000) - phase(12000), 2 * kPi) / (2 * kPi); // cycles in a second
+            check(std::abs(1200 * std::log2(1 + off / hz)) < 0.1, "tuning", pitch);
+        }
+    }
+    { // Stray tones: nothing between the harmonics of a bright, clean note.
+        const Sound sound(plain());
+        for (int pitch : {33, 57, 69, 81, 93, 103}) {
+            const double hz = 440 * std::pow(2.0, (pitch - 69) / 12.0);
+            const Audio a = play(sound, {{0, pitch, 1}}, 48000 + 32768);
+            const double base = level(a.data() + 48000, 32768, hz);
+            double worst = -200;
+            const auto bins = spectrum(a.data() + 48000);
+            for (size_t i = 20; i * 48000.0 / 32768 < 20000; ++i)
+                if (std::abs(std::remainder(double(i) * 48000 / 32768, hz)) > 16)
+                    worst = std::max(worst, bins[i] - base);
+            check(worst < -80, "stray tones below -80 dB", worst);
+            check(level(a.data() + 48000, 32768, hz * std::floor(18000 / hz)) - base > -20 * std::log10(18000 / hz) - 6, "highs are all there", pitch);
+        }
+    }
+    { // The gain stage follows its formula, and an even wave stays free of offset.
+        Patch p = plain();
+        p.aSoft = p.aHard = 1, p.aSlope = 4, p.driveA = 18, p.biasA = 0.6;
+        const Audio a = play(Sound(p), {{0, 57, 1}}, 96000);
+        double sum = 0;
+        for (int i = 48000; i < 96000; ++i)
+            sum += a[size_t(i)];
+        check(std::abs(sum / 48000) < 1e-3, "no constant offset", sum / 48000);
+        check(level(a.data() + 48000, 32768, 440) - level(a.data() + 48000, 32768, 220) > -30, "bias adds the octave");
+        p.biasA = 0;
+        const Audio b = play(Sound(p), {{0, 57, 1}}, 96000);
+        check(level(b.data() + 48000, 32768, 440) - level(b.data() + 48000, 32768, 220) < -45, "without bias it does not",
+              level(b.data() + 48000, 32768, 440) - level(b.data() + 48000, 32768, 220));
+    }
+    { // Force changes the tone, not only the level.
+        Patch p = plain();
+        p.aSoft = 4, p.aHard = 80, p.cutoff = 3000, p.cutEffort = 2, p.driveEffort = 10, p.driveA = 6;
+        const Sound sound(p);
+        double last = -200;
+        for (double force : {0.2, 0.5, 0.8, 1.0}) {
+            const Audio a = play(sound, {{0, 57, force}}, 96000);
+            const double tone = level(a.data() + 48000, 32768, 220 * 21) - level(a.data() + 48000, 32768, 220);
+            check(tone > last + 0.5, "harder is brighter", tone - last);
+            last = tone;
+        }
+    }
+    { // The anchor never cancels the main path.
+        Patch p = plain();
+        p.driveA = 6, p.cutoff = 500, p.cutTrack = 0.5, p.driveB = 3;
+        Patch q = p;
+        q.anchor = 0.5;
+        for (int pitch = 28; pitch <= 60; pitch += 4) {
+            const double hz = 440 * std::pow(2.0, (pitch - 69) / 12.0);
+            const double without = level(play(Sound(p), {{0, pitch, 1}}, 96000).data() + 48000, 32768, hz);
+            const double with = level(play(Sound(q), {{0, pitch, 1}}, 96000).data() + 48000, 32768, hz);
+            check(with > without - 0.5, "the anchor adds weight", with - without);
+        }
+    }
+    { // Clicks: a gentle low note may not contain anything high when it starts, stops, repeats or is taken away.
+        Patch p = plain();
+        p.aSoft = p.aHard = 1, p.aSlope = 4, p.attack = 0.02, p.release = 0.05, p.spread = 0;
+        for (double mono : {0.0, 1.0}) {
+            p.mono = mono;
+            std::vector<Event> notes;
+            for (int i = 0; i < 60; ++i)
+                notes.push_back({i * 700, 40 + i % 12, 0.8});
+            for (int i = 0; i < 12; ++i)
+                notes.push_back({60 * 700, 40 + i, 0});
+            const Audio a = play(Sound(p), notes, 60000);
+            double worst = 0;
+            for (size_t i = 3; i < 60000; ++i) // the third difference hears corners, not slow waves
+                worst = std::max(worst, std::abs(double(a[i]) - 3.0 * a[i - 1] + 3.0 * a[i - 2] - a[i - 3]));
+            check(worst < 2e-3, "no clicks", worst);
+        }
+    }
+    { // Modes ring at their pitch and die away in their time.
+        Patch p = plain();
+        p.aLevel = 0, p.modes = 1, p.modeLevel[0] = 1, p.modeDecay[0] = 1, p.modeTrack = 0, p.strikeTone = 4000;
+        const Audio a = play(Sound(p), {{0, 69, 1}}, 48000);
+        const double fall = level(a.data() + 4800, 4800, 440) - level(a.data() + 28800, 4800, 440);
+        check(std::abs(fall - 30) < 1, "a mode falls 60 dB in its time", fall);
+    }
+    { // Random settings and random playing: always finite, always within bounds, always silent in the end.
+        std::mt19937 dice(7);
+        auto any = [&](double low, double high) { return low + (high - low) * std::uniform_real_distribution<>(0, 1)(dice); };
+        for (int round = 0; round < 24; ++round) {
+            Patch p;
+            for (int i = 0; i < kFieldCount; ++i)
+                p.*kFields[i].value = any(kFields[i].low, kFields[i].high);
+            for (int i = 0; i < kListCount; ++i)
+                for (int n = 0; n < kLists[i].count; ++n)
+                    reinterpret_cast<double*>(reinterpret_cast<char*>(&p) + kLists[i].offset)[n] = any(kLists[i].low, kLists[i].high);
+            p.release = std::min(p.release, 0.2), p.level = 0;
+            const Sound sound(p);
+            Synth synth;
+            synth.prepare(round % 3 ? 48000 : 44100);
+            synth.play(&sound);
+            float l[256], r[256];
+            double peak = 0;
+            for (int b = 0; b < 60; ++b) {
+                for (int n = 0; n < 2; ++n)
+                    synth.noteOn(b * 2 + n, 0, int(any(0, 128)), any(0, 1)), synth.noteOff(int(any(0, b * 2.0)), 0, 0);
+                synth.controls.bend = any(-12, 12), synth.controls.expression = any(0, 1), synth.controls.pressure = any(0, 1);
+                synth.controls.wheel = any(0, 1), synth.controls.tone = any(-2, 2), synth.controls.drive = any(-12, 12);
+                if (b % 7 == 0)
+                    synth.pedal(b % 2 == 0);
+                synth.render(l, r, 256);
+                for (int i = 0; i < 256; ++i)
+                    peak = std::max(peak, std::isfinite(l[i]) && std::isfinite(r[i]) ? std::abs(double(l[i])) : 1e9);
+            }
+            check(peak < 1000, "stable with random settings", peak);
+            synth.release();
+            for (int b = 0; b < 400 && !synth.quiet(); ++b)
+                synth.render(l, r, 256);
+            check(synth.quiet(), "no stuck notes", synth.active());
+        }
+    }
+    {
+        Patch p;
+        p.cutoff = std::numeric_limits<double>::quiet_NaN(), p.attack = -5, p.modeRatio[2] = 1e9;
+        const Patch b = bounded(p);
+        check(b.cutoff == Patch{}.cutoff && b.attack == 0.0005 && b.modeRatio[2] == 24, "settings are brought into range");
+    }
+    {
+        const Sound sound(busy());
+        Synth synth;
+        synth.prepare(48000);
+        synth.play(&sound);
+        for (int i = 0; i < 32; ++i)
+            synth.noteOn(i, 0, 40 + i, 0.8);
+        Audio l(48000), r(48000);
+        const auto begin = std::chrono::steady_clock::now();
+        synth.render(l.data(), r.data(), 48000);
+        const double took = std::chrono::duration<double>(std::chrono::steady_clock::now() - begin).count();
+        std::printf("32 voices with everything on: %.0f%% of one core\n", took * 100);
+        check(synth.active() == 32, "32 voices");
+    }
+    std::printf(failures ? "%d synth checks failed\n" : "synth checks passed\n", failures);
+    return failures != 0;
+}

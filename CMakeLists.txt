@@ -36,7 +36,34 @@ target_compile_options(daw-engine PRIVATE /W4 /WX)
 target_compile_definitions(daw-engine PRIVATE DAW_VERSION="${PROJECT_VERSION}")
 set_target_properties(daw-engine PROPERTIES RUNTIME_OUTPUT_DIRECTORY "$<1:${OUT_BIN}>")
 
+# Our own synth. The core is portable: it knows nothing of plugins, files or Windows.
+add_library(vcse_core STATIC engine/synth/patch.cpp engine/synth/synth.cpp)
+target_include_directories(vcse_core PUBLIC engine/synth)
+target_compile_options(vcse_core PRIVATE /W4 /WX)
+
 enable_testing()
+add_executable(synth_tests engine/tests/synth_tests.cpp)
+target_link_libraries(synth_tests PRIVATE vcse_core)
+target_compile_options(synth_tests PRIVATE /W4 /WX)
+add_test(NAME synth_tests COMMAND synth_tests)
+
+# The synth as a plugin for any DAW. The recipes are built in, so it makes sound by itself.
+file(GLOB RECIPES CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/src/cli_daw/instruments/*.vcse")
+set(RECIPE_TEXT "")
+foreach(recipe IN LISTS RECIPES)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${recipe}")
+    file(READ "${recipe}" text)
+    string(APPEND RECIPE_TEXT "R\"recipe(${text})recipe\",\n")
+endforeach()
+file(CONFIGURE OUTPUT "${CMAKE_BINARY_DIR}/generated/recipes.inc" CONTENT "@RECIPE_TEXT@" @ONLY)
+add_library(VCSE MODULE engine/synth/plugin.cpp "${VST3_SDK_ROOT}/public.sdk/source/main/dllmain.cpp"
+    "${VST3_SDK_ROOT}/public.sdk/source/vst/vstsinglecomponenteffect.cpp")
+target_include_directories(VCSE PRIVATE "${CMAKE_BINARY_DIR}/generated" "${JSON_INCLUDE_DIR}")
+target_link_libraries(VCSE PRIVATE vcse_core vst3_plugin)
+set_target_properties(VCSE PROPERTIES SUFFIX ".vst3"
+    LIBRARY_OUTPUT_DIRECTORY "$<1:${OUT_BIN}/VCSE.vst3/Contents/x86_64-win>")
+add_test(NAME validator_VCSE COMMAND validator "${OUT_BIN}/VCSE.vst3")
+
 add_executable(engine_tests engine/tests/engine_tests.cpp)
 target_link_libraries(engine_tests PRIVATE daw_engine)
 target_compile_options(engine_tests PRIVATE /W4 /WX)

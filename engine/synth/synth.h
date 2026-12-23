@@ -1,0 +1,110 @@
+// The voices. Same notes and patch give the same audio, whatever the block size.
+#pragma once
+#include "patch.h"
+#include <array>
+#include <cstdint>
+#include <memory>
+#include <vector>
+
+namespace vcse {
+
+constexpr int kTableSize = 4096;
+constexpr int kOctaves = 11;
+constexpr int kMaxVoices = 32;
+
+/// One wave at every size it may be played at, so that no harmonic is ever above what can be heard cleanly.
+struct Wave {
+    std::array<std::vector<float>, kOctaves> octave;
+};
+
+/// A patch made ready to play. Building one takes memory and time, so never do it while playing.
+struct Sound {
+    explicit Sound(const Patch& patch);
+    Patch patch;
+    Wave aSoft, aHard, bSoft, bHard;
+};
+
+/// What the player and the knobs do on top of the patch.
+struct Controls {
+    double tone = 0;    // octaves of brightness
+    double drive = 0;   // dB into the first gain stage
+    double weight = 0;  // dB on the anchor, and half of that on everything low
+    double attack = 1, release = 1, motion = 1; // factors
+    double level = 0;   // dB
+    double bend = 0;    // semitones
+    double wheel = 0, expression = 1, pressure = 0;
+};
+
+/// A second-order filter that stays stable while it moves.
+struct Filter {
+    double g = 0, k = 1, a1 = 0, a2 = 0, a3 = 0, s1 = 0, s2 = 0, band = 0;
+    void set(double hz, double damping, double rate);
+    double low(double x);
+};
+
+class Synth {
+public:
+    void prepare(double sampleRate);
+    void play(const Sound* sound); // stops all notes
+    void noteOn(int32_t id, int channel, int pitch, double velocity);
+    void noteOff(int32_t id, int channel, int pitch);
+    void pedal(bool down);
+    void release();  // all notes, as if the keys were let go
+    void silence();  // all notes, now
+    void render(float* left, float* right, int frames);
+    bool quiet() const;
+    int active() const;
+    int latency() const { return int(taps_.size() - 1) / 2 / factor_; }
+    Controls controls;
+
+private:
+    struct Held {
+        int32_t id;
+        int channel, pitch;
+        double velocity;
+    };
+    struct Voice {
+        Held note{};
+        bool on = false, held = false, down = false, killed = false;
+        uint64_t born = 0;
+        uint32_t age = 0; // steps since the note began
+        double pitch = 0, aim = 0, effort = 0, force = 0;
+        double phaseA = 0, phaseB = 0, stepA = 0, stepB = 0, mixEffort = 0;
+        double amp = 0, tone = 0, kill = 1;
+        bool rising = true, toneRising = true;
+        uint32_t random = 1;
+        double motionPhase = 0, wander = 0, wanderAim = 0;
+        double push = 0, pushStep = 0, noiseEnv = 0;
+        double modeRe[kModes]{}, modeIm[kModes]{}, modeCos[kModes]{}, modeSin[kModes]{};
+        double cutState = 0, dcX = 0, dcY = 0, lows = 0;
+        Filter breath, strike, first, second, peak[kPeaks];
+        double left = 0.7071, right = 0.7071;
+        double driveA = 1, driveB = 1, volume = 0, anchor = 0;
+        int octaveA = 0, octaveB = 0;
+        // Worked out once per tick, because they need slow functions
+        double up = 0, fall = 0, end = 0, toneUp = 0, toneFall = 0, noiseFall = 0, cut = 0;
+        double unbendA = 1, unbendB = 1, peakGain[kPeaks]{}, shelf = 0;
+    };
+    void start(Voice& v, const Held& note, bool legato);
+    void tick(Voice& v);
+    double step(Voice& v);
+    double noise(Voice& v);
+    void letGo(Voice& v);
+
+    const Sound* sound_ = nullptr;
+    std::array<Voice, kMaxVoices + 8> voices_;
+    std::array<Held, 128> stack_{};
+    int stacked_ = 0;
+    bool pedal_ = false;
+    uint64_t count_ = 0;
+    double sampleRate_ = 48000, rate_ = 192000;
+    double lowPace_ = 0;
+    int factor_ = 4;
+    std::vector<double> taps_;
+    std::vector<double> pastL_, pastR_;
+    size_t at_ = 0;
+    int resting_ = 1 << 20;
+    double smoothLevel_ = 1;
+};
+
+} // namespace vcse

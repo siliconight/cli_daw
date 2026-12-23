@@ -113,6 +113,15 @@ public:
                 pumpMessages();
             settings.push_back(plugin.setParameter(id, value));
         }
+        // Some synths burst if a note arrives in the very first moment after loading. Surge XT reached +8 dB.
+        // So an instrument first runs a little in silence. The length does not depend on the block size.
+        for (int32_t left = asEffect ? 0 : kSettle; left > 0; left -= blockSize) {
+            ProcessContext context{};
+            context.sampleRate = sampleRate;
+            context.state = ProcessContext::kTempoValid;
+            context.tempo = 120.0;
+            run(context, 0, std::min(left, blockSize), nullptr, nullptr);
+        }
         lanes_ = std::move(lanes);
     }
 
@@ -172,6 +181,7 @@ public:
     json settings = json::array();
 
 private:
+    static constexpr int32_t kSettle = 4096;
     struct Lane {
         uint32_t id;
         Curve curve;

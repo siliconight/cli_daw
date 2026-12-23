@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import time
 import uuid
 from pathlib import Path
 from typing import Any
@@ -56,6 +57,13 @@ def save_own_json(path: Path, data: Any) -> None:
             json.dump(data, f, indent=2, ensure_ascii=False)
             f.flush()
             os.fsync(f.fileno())
-        os.replace(staged, path)
+        for wait in (0.05, 0.1, 0.2, 0.4, 0):  # Windows refuses while another program is reading the old file
+            try:
+                os.replace(staged, path)
+                break
+            except PermissionError:
+                if not wait:
+                    raise
+                time.sleep(wait)
     finally:
         staged.unlink(missing_ok=True)

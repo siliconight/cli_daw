@@ -1,0 +1,35 @@
+{
+ "format": "vcse-1",
+ "name": "Air Grain",
+ "roles": ["hat"],
+ "tags": ["digital", "airy"],
+ "range": [36, 84],
+ "card": {
+  "hear": "A small tick of shaped air, clean from the first moment.",
+  "reject": "A click without tone, or hiss that hangs on."
+ },
+ "sound": {
+  "aLevel": 0,
+  "strike": 1.6,
+  "strikeTone": 6500,
+  "strikeNoise": 0.9,
+  "strikeDecay": 0.05,
+  "lowCut": 900,
+  "driveA": -3,
+  "biasA": 0.1,
+  "cutoff": 9000,
+  "cutTrack": 0.2,
+  "cutEffort": 1,
+  "driveB": 0,
+  "peakHz": [500, 3500, 8000],
+  "peakDb": [0, 2, 4],
+  "peakQ": [1, 1.5, 1.2],
+  "attack": 0.0005,
+  "decay": 0.12,
+  "sustain": 0,
+  "release": 0.04,
+  "softness": 14,
+  "level": -4,
+  "motionOctaves": 0.35
+ }
+}

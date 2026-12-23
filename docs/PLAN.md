@@ -8,7 +8,8 @@ and status.
 **Status:** Phase 1 is done, provisionally: it still needs a check on a clean Windows
 machine. Phase 2 is done. Phase 3 is under way: [`daw compose`](composing.md) writes, builds and
 mixes whole songs, and its gate (3.9) waits for listening scores. Next is the
-[FX route](fx-plan.md) for games. A third workstream is planned: [our own synth](synth-plan.md).
+[FX route](fx-plan.md) for games. A third workstream has begun:
+[our own synth](synth-plan.md), a VST3 plugin whose first four instruments wait for a listening round.
 
 ## The hypothesis
 
@@ -417,7 +418,7 @@ instruments and effects: strong when dry, alive under the fingers, and free to r
 | S4 | New behaviors, and effects for the FX route | People choose them in a real cue |
 | S5 | A library to rely on | Every promise has evidence |
 
-S1 starts after the Phase 3 gate at the earliest. Whether it comes before or after F1 to F4 is the owner's decision.
+S1 is built as a VST3 plugin and waits for a listening round. The owner chose on 2026-12-23 to build first and judge songs later.
 
 ## After the phases: one-button setup
 
@@ -483,6 +484,6 @@ provisional, until they happen.
 | 4. Production quality | Not started | |
 | 5. Plain language and release | Not started | |
 | FX route: games first, then film | Planned, after Phase 3 | [fx-plan.md](fx-plan.md) |
-| Own synth, S1 to S5 | Planned, after the Phase 3 gate; order against F1 to F4 open | [synth-plan.md](synth-plan.md) |
+| Own synth, S1 to S5 | S1 built, its listening gate is open | [synth-plan.md](synth-plan.md) |
 | Classical eras | Planned, after the Phase 3 gate | |
 | One-button setup | Planned, after all phases | |

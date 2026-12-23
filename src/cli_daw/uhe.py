@@ -9,7 +9,7 @@ from __future__ import annotations
 import struct
 from pathlib import Path
 
-from . import obxf, surge
+from . import obxf, surge, vcse
 from .errors import DawError
 
 MAX_BYTES = 8 * 1024 * 1024
@@ -24,10 +24,12 @@ def patch_state(path: Path, plugin: str) -> bytes:
         return surge.patch_state(path)
     if plugin == obxf.PLUGIN_NAME:
         return obxf.patch_state(path)
+    if plugin == vcse.PLUGIN_NAME:
+        return vcse.patch_state(path)
     if plugin in SYNTHS:
         return preset_state(path, plugin)
     raise DawError("patch_invalid", f"{plugin} cannot load patch files.",
-                   "Use --patch with Surge XT or OB-Xf (.fxp) or a u-he synth (.h2p), or --state with other plugins.")
+                   "Use --patch with Surge XT or OB-Xf (.fxp) or a u-he synth (.h2p) or VCSE (.vcse), or --state with other plugins.")
 
 
 def preset_state(path: Path, synth: str) -> bytes:

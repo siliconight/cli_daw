@@ -5,12 +5,13 @@ from __future__ import annotations
 import argparse
 import copy
 import math
+import tempfile
 from pathlib import Path
 from typing import Any
 
-from . import assemble, bounce, brief, compose, edit, intent, listen, originality, players, production, pulse, recorded, scenes, sfizz, sounds
+from . import assemble, bounce, brief, compose, edit, intent, listen, originality, players, production, pulse, recorded, render_test, scenes, sfizz, sounds, vcse
 from .catalog import Catalog
-from .errors import DawError
+from .errors import BLOCKED, DawError
 from .project import Project, edited_outside, read_json
 from .render_test import parse_parameters
 from .song import MASTER, PLAYABLE, find, new_id
@@ -422,6 +423,21 @@ def cmd_recorded(args: argparse.Namespace) -> Any:
     return {**result, "measured": measured}, lines
 
 
+def cmd_instruments(args: argparse.Namespace) -> Any:
+    if args.action == "list":
+        found = [{"name": i["name"], "roles": i["roles"], "sounds_like": i["card"]["hear"], "file": str(i["path"])} for i in vcse.instruments()]
+        return {"instruments": found}, [f"{i['name']} ({', '.join(i['roles'])}): {i['sounds_like']}" for i in found]
+    found = vcse.find(args.name)
+    if not vcse.ready():
+        raise DawError("plugin_missing", f"Our synth {vcse.PLUGIN_NAME} is not next to the engine, or it failed its check.",
+                       "Build it with 'python scripts/dev.py build'.", BLOCKED)
+    with tempfile.TemporaryDirectory(prefix="cli-daw-play-") as folder:
+        midi = Path(folder) / "phrase.mid"
+        seconds = vcse.write_phrase(found["roles"][0], midi)
+        result = render_test.render(vcse.PLUGIN_NAME, midi, Path(args.out), patch=found["path"], seconds=seconds)
+    return result, [f"Saved {found['name']} as {result['output']}"]
+
+
 def cmd_lock(args: argparse.Namespace) -> Any:
     project = Project.open(Path(args.project))
     song = copy.deepcopy(project.song)
@@ -681,6 +697,13 @@ def add_commands(commands: Any, common: argparse.ArgumentParser) -> None:
     p.add_argument("--avoid", action="append", metavar="WORD", help="leave out sounds with this tag")
     p.add_argument("--top", type=int, default=10)
     p.set_defaults(project_run=cmd_presets)
+    own = group("instruments", "instruments of our own synth")
+    p = own.add_parser("list", parents=[common], help="show them")
+    p.set_defaults(project_run=cmd_instruments)
+    p = own.add_parser("play", parents=[common], help="save a short phrase that shows what one can do")
+    p.add_argument("name")
+    p.add_argument("--out", required=True, metavar="FILE.wav")
+    p.set_defaults(project_run=cmd_instruments)
     real = group("recorded", "recordings of real instruments")
     for name, help in (("plan", "show what would be downloaded, and its license"), ("install", "download and measure them"),
                        ("list", "show the installed ones")):
