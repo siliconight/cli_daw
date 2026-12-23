@@ -22,6 +22,7 @@ from typing import Any
 from .. import sfizz
 from ..errors import BLOCKED, IO, DawError
 from ..files import app_home, save_own_json, sha256, staging_name
+from . import own
 
 HOST = "https://raw.githubusercontent.com"
 NOTES = {"c": 0, "d": 2, "e": 4, "f": 5, "g": 7, "a": 9, "b": 11}
@@ -51,6 +52,17 @@ def plan(dest: Path | None = None) -> dict[str, Any]:
         {"title": s["title"], "maker": s["maker"], "from": f"github.com/{s['repo']}", "commit": s["commit"],
          "license": s["license"], "credit": s.get("credit", ""), "files": len(s["files"]), "bytes": sum(f[1] for f in s["files"]),
          "instruments": [i["name"] for i in s["instruments"]]} for s in pack()["sources"]]}
+
+
+def add(source: Path, **about: Any) -> dict[str, Any]:
+    """Add a library the user downloaded. It joins the reviewed ones in the same folder."""
+    folder = root() or app_home() / "recorded"
+    folder.mkdir(parents=True, exist_ok=True)
+    taken = {i["name"].lower() for s in pack()["sources"] for i in s["instruments"]} | {i["name"].lower() for i in own.load()}
+    result = own.add(source, folder, taken=taken, **about)
+    if not root():
+        save_own_json(_setting(), {"folder": str(folder)})
+    return result
 
 
 def _target(folder: Path, source: str, path: str) -> Path:
@@ -138,6 +150,7 @@ def instruments() -> list[dict[str, Any]]:
     found = [{**i, "id": f"{s['id']}/{i['file']}", "license": s["license"], "source": s["title"],
               **({"credit": s["credit"]} if "credit" in s else {}),
               "path": _target(folder, s["id"], i["file"])} for s in pack()["sources"] for i in s["instruments"]]
+    found += [{**i, "id": f"{own.FOLDER}/{i['file']}", "path": _target(folder, own.FOLDER, i["file"])} for i in own.load()]
     return [i for i in found if i["path"].is_file()]
 
 
@@ -146,7 +159,7 @@ def find_file(song_name: str, wanted: dict[str, Any]) -> Path:
     found = next((i for i in instruments() if i["id"] == wanted["id"]), None)
     if not found:
         raise DawError("recorded_missing", f"'{song_name}' plays the recorded instrument '{wanted['name']}', which is not installed.",
-                       "Install the recorded instruments with 'daw recorded install'.", BLOCKED)
+                       "Install the recorded instruments with 'daw recorded install', or add your own again with 'daw recorded add'.", BLOCKED)
     if sha256(found["path"]) != wanted["sha256"]:
         raise DawError("file_changed", f"The recorded instrument '{wanted['name']}' has changed since the song was made.",
                        "Delete its file and run 'daw recorded install' to get the original back.", IO)

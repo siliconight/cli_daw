@@ -107,6 +107,20 @@ little louder.
 A project stores the name and fingerprint of each recorded instrument, not the recordings. On
 another computer, install them there first.
 
+### Libraries you downloaded
+
+```powershell
+daw recorded add "Church Bells.zip" --role keys --family Bells --tag dark --license "Any music, no credit. No samples alone"
+daw recorded remove "Church Bells"
+```
+
+This takes a folder, `.zip` or `.dslibrary` with Decent Sampler or SFZ instruments, copies it beside the others, measures
+it, and offers it to new songs. Decent Sampler's own player is not needed. Kontakt files cannot be read.
+
+A Decent Sampler library sounds as recorded: its own reverb and other effects are left out, because the song has its own.
+The command says what else it left out. Samples it would pick at random take turns, so a song sounds the same each time.
+Read the maker's terms first: what you write after `--license` is kept with every song that uses the library.
+
 ## Players
 
 Every song has a lineup: a few instruments with a clear job each, and softer layers around them. The seed picks one that suits the style, or you

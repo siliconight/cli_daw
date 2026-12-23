@@ -390,6 +390,19 @@ def cmd_recorded(args: argparse.Namespace) -> Any:
         found = [{k: i[k] for k in ("name", "family", "roles", "id")} for i in recorded.instruments()]
         return {"instruments": found}, [f"{i['name']} ({i['family']}): {', '.join(i['roles']) or 'no part of its own'}" for i in found] or [
             "None are installed. See what they are with 'daw recorded plan'."]
+    if args.action == "remove":
+        gone = recorded.own.remove(args.name)
+        sounds.scan([])
+        return {"removed": gone}, [f"New songs will not use {', '.join(gone)}. Songs that already do still play."]
+    if args.action == "add":
+        result = recorded.add(Path(args.library), roles=args.role, license=args.license, name=args.name, family=args.family,
+                              tags=[w for t in args.tag or [] for w in t.lower().split(",") if w])
+        measured = sounds.scan([])
+        lines = [f"Added {result['name']}: {', '.join(i['name'] for i in result['instruments'])}.", f"Measured {measured['measured']} sounds."]
+        lines += [f"Left out: {', '.join(f'{k} ({n})' if n > 1 else k for k, n in result['left_out'].items())}."] if result["left_out"] else []
+        lines += [f"Could not read {b}" for b in result["unreadable"]]
+        lines += [f"Read its terms before you release anything: {', '.join(result['notes'])}"] if result["notes"] else []
+        return {**result, "measured": measured}, lines
     dest = Path(args.dest) if args.dest else None
     plan = recorded.plan(dest)
     if args.action == "plan":
@@ -675,6 +688,17 @@ def add_commands(commands: Any, common: argparse.ArgumentParser) -> None:
         p.set_defaults(project_run=cmd_recorded, dest=None)
         if name != "list":
             p.add_argument("--dest", metavar="FOLDER", help="where to keep them")
+    p = real.add_parser("add", parents=[common], help="add a library you downloaded: Decent Sampler or SFZ")
+    p.add_argument("library", help="a folder, .zip or .dslibrary file")
+    p.add_argument("--role", action="append", required=True, choices=list(sounds.ROLES), help="what it may play in a song")
+    p.add_argument("--license", required=True, metavar="TEXT", help="what its maker allows, kept with every song that uses it")
+    p.add_argument("--name")
+    p.add_argument("--family", default="Sounds", help="such as Bells or Pianos")
+    p.add_argument("--tag", action="append", metavar="WORDS", help="such as dark,soft")
+    p.set_defaults(project_run=cmd_recorded)
+    p = real.add_parser("remove", parents=[common], help="keep a library you added out of new songs")
+    p.add_argument("name")
+    p.set_defaults(project_run=cmd_recorded)
     p = add("arrange", cmd_arrange, "lay patterns out as sections")
     p.add_argument("--spec", required=True)
     p.add_argument("--preview", action="store_true", help="show the result without saving")

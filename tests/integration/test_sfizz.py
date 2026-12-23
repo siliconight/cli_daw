@@ -100,3 +100,30 @@ def test_a_project_plays_a_recorded_instrument(daw, home, tmp_path, monkeypatch)
     first, second = run("bounce", song), run("bounce", song)
     assert first["files"][0]["sha256"] == second["files"][0]["sha256"]
     assert abs(pitch(read_wav(Path(first["folder"]) / "master.wav")[:RATE]) - 440) < 2
+
+
+def test_a_decent_sampler_preset_plays_as_its_maker_wrote_it(daw, midi_file, tmp_path):
+    """Levels by velocity, taking turns and muting, heard through the real player."""
+    from cli_daw.recorded import own
+    assert daw("plugins", "approve", SFIZZ)[0] == 0
+    for name, hz in (("a", 440), ("b", 660)):
+        tone(tmp_path / f"{name}.wav", hz)
+
+    def run(name, body, *notes):
+        (tmp_path / f"{name}.sfz").write_text(own.to_sfz(f"<DecentSampler>{body}</DecentSampler>", lambda path: path)[0])
+        code, out = daw("render-test", "--plugin", "sfizz", "--sfz", tmp_path / f"{name}.sfz", "--seconds", 3, "--out", tmp_path / f"{name}-out.wav",
+                        "--midi", midi_file([e for n in notes for e in note(*n)]))
+        assert code == 0, out
+        return read_wav(tmp_path / f"{name}-out.wav")
+    sample = '<sample path="{}.wav" rootNote="{}" loNote="{}" hiNote="{}"/>'
+    first, second = slice(RATE // 10, RATE * 2 // 5), slice(RATE * 11 // 10, RATE * 7 // 5)  # notes are 1 second apart
+
+    soft = run("soft", f"<groups><group>{sample.format('a', 69, 0, 127)}</group></groups>", (0, 960, 69, 127), (1920, 960, 69, 64))
+    assert 20 * np.log10(soft[second].std() / soft[first].std()) == pytest.approx(-5.95, abs=0.1)
+    turns = run("turns", '<groups seqMode="random">' + "".join(
+        f'<group seqPosition="{i}">{sample.format(n, 69, 0, 127)}</group>' for i, n in ((1, "a"), (2, "b"))) + "</groups>",
+        (0, 960), (1920, 960))
+    assert [round(pitch(turns[s]) / 220) for s in (first, second)] == [2, 3]
+    muted = run("muted", f'<groups><group tags="open" silencedByTags="closed">{sample.format("a", 46, 46, 46)}</group>'
+                f'<group tags="closed">{sample.format("b", 42, 42, 42)}</group></groups>', (0, 5000, 46), (1920, 100, 42))
+    assert muted[first].std() > 0.05 and muted[RATE * 3 // 2:RATE * 2].std() < 0.001
