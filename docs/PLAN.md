@@ -161,6 +161,18 @@ the starting point for each role in 3.5a, and composed songs use a driven strip 
 comparison in 3.4. Recorded instruments now play in projects (3.5). Still open: pack certification (3.5),
 and the gate (3.9).
 
+**Second blind test, rules set 2026-12-22, before any vote.** Twelve pairs of clips from six new songs, at equal
+loudness, in random order. The listener picks A, B or no preference.
+
+- Six pairs compare a new lineup with the old stacked layers, from the same brief, seed, tempo, key and form.
+  The new way passes with at least 5 of 6. By guessing, that happens about 1 time in 9.
+- Six pairs compare the new playing with stiff playing, with the same sounds. 3.4 passes with at least 5 of 6.
+- "No preference" does not count for the new version.
+- Each pair also asks which clip feels meant, with a real emotion. The owner defines slop as an emotionless jumble of
+  notes that only pretends to be intentional. If two or more of the six new lineups feel like "neither", the next
+  work goes into the writing itself, whatever the preferences say.
+- One listener is a check, not proof.
+
 **First listening, 2026-12-22** (one listener, the project owner; no scores given yet):
 
 - The three composed songs "sound great", but share a synthetic flavor.
