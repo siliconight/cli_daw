@@ -108,7 +108,7 @@ def test_a_loop_is_marked_in_the_file_and_can_still_be_read():
 
 # Recipes
 
-@pytest.mark.parametrize("kind", sorted(set(RECIPES) - {"hit", "rain", "wind", "stream", "sea", "fire", "city", "ship", "shield"}))
+@pytest.mark.parametrize("kind", sorted(set(RECIPES) - {"hit", "rain", "wind", "stream", "sea", "fire", "woods", "city", "ship", "shield"}))
 def test_every_kind_makes_a_valid_sound_with_an_empty_library(kind):
     sound, audio, facts = finished(kind)
     fx.check({"schema_version": 1, "project_id": "0" * 36, "name": "x", "assets": {}, "sounds": {"x": sound}})
@@ -512,3 +512,41 @@ def test_near_and_distant_sounds_of_one_kind_are_both_made(tmp_path, monkeypatch
     monkeypatch.setenv("CLI_DAW_LIBRARY", str(tmp_path / "Library"))
     made = studio.make_effects("2 laser shots, 2 distant laser shots")
     assert sorted(made["sounds"]) == ["distant_laser_shot", "laser_shot"] and all(len(s) == 2 for s in made["sounds"].values())
+
+
+# Real backgrounds and everyday things
+
+@pytest.fixture
+def outdoors(tmp_path):
+    folder = tmp_path / "outdoors"
+    folder.mkdir()
+    rs = np.random.default_rng(4)
+    for name, seconds in (("rain_01", 6), ("rain_skylight_01", 6), ("river_01", 6), ("ocean_01", 6), ("candle_crackle_01", 6), ("forest_ambience_01", 6), ("kitchen_01", 0.5),
+                          ("kitchen_02", 0.7), ("crow_call_01", 0.8), ("airplane_flyby_01", 4), ("dryer_01", 0.6), ("wood_hit_01", 0.3)):
+        (folder / f"{name}.wav").write_bytes(encode(shape.fade(rs.normal(0, 0.1, (round(seconds * RATE), 2)), 0.001, 0.01), RATE))
+    samples.add(folder, license="CC0", maker="M", page="p", split=False)
+    return samples.load()
+
+
+@pytest.mark.parametrize("words,kind,recording", [
+    ("rain", "rain", "rain_"), ("rain on a roof", "rain", "rain_skylight_01"), ("river", "stream", "river_01"), ("ocean waves", "sea", "ocean_01"),
+    ("campfire", "fire", "candle_crackle_01"), ("forest ambience", "woods", "forest_ambience_01"), ("plane flyby", "passing", "airplane_flyby_01"),
+    ("kitchen sounds", "foley", "kitchen_"), ("crow calls", "foley", "crow_call_01"), ("dryer door slam", "foley", "dryer_01")])
+def test_real_recordings_lead_when_there_are_some(outdoors, words, kind, recording):
+    asked = understand(words, outdoors)
+    assert asked["kind"] == kind and not asked["unknown"], asked
+    sound, audio, facts = finished(kind, words, outdoors)
+    lead = max((x for x in sound["layers"] if x["id"] == "recording"), key=lambda x: x["gain_db"])
+    assert lead["sample"].startswith(recording) and np.isfinite(audio).all() and facts["loudness"] > -45
+    if facts["loop"]:
+        seam, usual = jump(audio)
+        assert seam <= usual + 0.5
+
+
+def test_a_place_does_not_become_the_sound(outdoors):
+    asked = understand("footsteps in a kitchen", outdoors)
+    assert asked["kind"] == "footstep" and not asked["also"]
+    assert understand("wooden door slam", outdoors)["kind"] == "door"
+    assert understand("log fire", outdoors)["kind"] == "fire"
+    assert understand("footstep foley", outdoors)["kind"] == "footstep" and understand("foley", outdoors)["kind"] == "foley"
+    assert understand("woods", {})["kind"] == understand("in the forest", {})["kind"] == "woods" and understand("purple potato in the forest", {})["kind"] is None

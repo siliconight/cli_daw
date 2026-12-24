@@ -111,7 +111,8 @@ adds weight, movement and tails to recordings. Most finished sounds will use bot
 |---|---|
 | **Foley:** footsteps by surface, cloth, doors, props, crunches, pops | Recordings |
 | **Weapons:** gunshots, reloads, distant shots, impacts | Recordings, plus synthesized punch and tail |
-| **Weather and water:** wind, rain, thunder, streams, splashes | Recordings for detail; synthesis for wind and long loops |
+| **Weather and water:** wind, rain, thunder, streams, splashes | Recordings for detail; synthesis for wind and long loops. Since 2026-12-24 real rain, rivers, ocean, forest air and a crackling wick lead, and what the program makes lies underneath |
+| **Everyday things:** kitchen, dryer, twigs, undergrowth, logs, wood chips, loose rocks, crows | Recordings, nearly as they are |
 | **Vehicles and city:** engines, passing cars, traffic, crowds, streets | Recordings, layered into loops |
 | **Creatures and nature** | Recordings, pitched and layered |
 | **Movement and trailer:** whooshes, risers, booms | Synthesis, plus recordings for texture |

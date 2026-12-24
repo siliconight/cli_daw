@@ -31,9 +31,10 @@ five pages that say CC0 but not who made the recordings.
 
 ## Proof
 
-[proof.json](../src/cli_daw/packs/proof.json) says, for each source of the effects, who made it and what its page says about that. Of the 870
-recordings, 826 have the maker's own statement or permission behind them. For the other 44, the page states CC0, and the same maker says of an earlier pack
-that they recorded it themselves. We looked at that maker's public record on 2026-12-24: years of published work, thousands of downloads, and we found no dispute. The rights
+[proof.json](../src/cli_daw/packs/proof.json) says, for each source of the effects, who made it and what its page says about that. Of the 1,091
+recordings, 826 have the maker's own statement or permission behind them. For 44 more, the page states CC0, and the same maker says of an earlier pack
+that they recorded it themselves. The other 221 are foley and nature by deadrobotmusic, cut from 128 files whose Freesound pages all state CC0; the maker
+writes "all cc0 license" on their profile, but does not say of each file who recorded it. We left out their loops, voices, and everything named as sampled. We looked at that maker's public record on 2026-12-24: years of published work, thousands of downloads, and we found no dispute. The rights
 sheets repeat this. `python scripts/license_proof.py FOLDER` keeps dated copies of every license page and reports any that changed. Run it
 before each release. On 2026-12-24, every page said what we rely on.
 
@@ -43,6 +44,8 @@ before each release. On 2026-12-24, every page said what we rely on.
 |---|---|---|
 | BBC Symphony Orchestra Discover (Spitfire) | Free with an account, VST3. [Spitfire says](https://support.spitfireaudio.com/en/articles/11815239-are-spitfire-audio-sample-libraries-royalty-free-and-can-i-use-them-on-commercial-recordings) recordings made with its libraries are royalty free, also commercially | Its [license](https://www.spitfireaudio.com/en-us/pages/spitfire-audio-end-user-license-agreement), read 2026-12-22: your own original music, mixed with other sounds, is allowed, and no credit is asked for. Games are not named. Training AI on the sounds is forbidden; music written by software is not mentioned. It forbids sharing the instruments, any use outside a piece of music, so no sound effects, and use "in relation to" competing products that are sold. One person, two computers. **An extra that a user may install, never a default** |
 | LABS (Splice INSTRUMENT) | Original packs are free with an account. [The terms](https://splice.com/terms) allow commercial music, games and film | They forbid passing presets on alone as sound effects or samples, so it does not suit the FX route. The license lasts as long as the account |
+| Water Sounds (99Sounds) | Free, and royalty free in songs, games and films, as far as search results show. Its pages do not open for our tools | Passing the sounds on inside another library is not allowed, by the same results. Our package does exactly that, so it cannot come with them |
+| Chosic | A site that collects free audio | Its pages do not open for our tools, so license and maker are unknown to us |
 | Vital | Free version, VST3. [Its license](https://vital.audio/eula) allows commercial music without asking, and also samples for commercial packs | Its presets and wavetables may not be passed on. The download seems to need an account |
 | Nils' K1v | Free, VST3, plays the sounds of a 1988 Kawai K1 | It contains the original factory sounds, and who may license those is unclear. Not for defaults |
 | SlickEQ, Kolin (master effects) | Free downloads. Kolin was compared with our own bus compressor at the same loudness | Neither states terms for commercial use, as far as we found. Optional only |

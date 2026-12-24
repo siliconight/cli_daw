@@ -7,6 +7,10 @@
   "license only": "only the license itself is stated"
  },
  "pages": {
+  "https://freesound.org/people/deadrobotmusic/": {
+   "kind": "license only",
+   "says": "The maker writes 'all cc0 license' on their page, and the page of every recording that we use states CC0. For one rain recording they say that they made it with a phone in their car; for the others they do not say who recorded them. They have shared over a thousand sounds there for more than six years."
+  },
   "https://github.com/sgossner/VCSL": {
    "kind": "own work",
    "says": "The maker calls the library CC0 in its description, says that no credit is needed, and includes the full CC0 text."

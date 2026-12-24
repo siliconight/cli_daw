@@ -381,8 +381,18 @@ def shatter(b: Bench) -> Sound:
 
 # Weather, water and fire
 
+def real(b: Bench, query: str, sound: Sound, under: float, speed: tuple[float, float] = (0.92, 1.08)) -> Sound:
+    """A recorded background leads when there is one, and what was made goes underneath, so that no two are the same."""
+    if name := b.pick(query):
+        for layer in sound["layers"]:
+            layer["db"] = round(layer["db"] - under, 2)
+        sound["layers"].insert(0, b.take("recording", name, 0, speed=b.u(*speed), loop=True))
+    return sound
+
+
 def rain(b: Bench) -> Sound:
-    amount = 2 ** b.amount("size")
+    size = b.amount("size")
+    amount = 2 ** size
     loop = {"loop": True}
     layers = [b.made("body", "noise", -14 + 2 * amount, 13, color=-1.5, filters=[high(700), low(9000)], **loop),
               b.made("texture", "drops", 0, 13, hz=b.u(3000, 4500), density=900 * amount, decay=0.0022, rough=0.6, **loop),
@@ -390,7 +400,8 @@ def rain(b: Bench) -> Sound:
               b.made("ground", "bubbles", -12, 13, hz=900, density=40 * amount, decay=0.03, rough=0.6, **loop)]
     if b.has("roof", "window", "metal", "tent", "umbrella", "car"):
         layers.append(b.made("roof", "drops", -4, 13, hz=b.u(500, 900), density=160 * amount, decay=0.008, rough=0.6, **loop))
-    return {"seconds": 12, "loop": True, "layers": layers}
+    roof = b.has("roof", "window", "tent", "car")  # a downpour needs more drops than the recordings have
+    return real(b, "rain skylight" if roof else "rain", {"seconds": 12, "loop": True, "layers": layers}, 18 - 6 * max(0, size))
 
 
 def wind(b: Bench) -> Sound:
@@ -420,19 +431,27 @@ def thunder(b: Bench) -> Sound:
 
 
 def stream(b: Bench) -> Sound:
-    amount = 2 ** b.amount("size")
-    return {"seconds": 12, "loop": True, "layers": [
+    size = b.amount("size")
+    amount = 2 ** size
+    return real(b, "small brook|river" if size < 0 else "river", {"seconds": 12, "loop": True, "layers": [
         b.made("body", "bubbles", 0, 13, hz=b.u(500, 800) / amount**0.5, density=140 * amount, decay=0.1, rough=0.5, loop=True),
         b.made("texture", "bubbles", -6, 13, hz=1900, density=260 * amount, decay=0.06, rough=0.6, loop=True),
-        b.made("bed", "noise", -20 + 4 * amount, 13, color=-4, filters=[high(250), low(5000)], loop=True)]}
+        b.made("bed", "noise", -20 + 4 * amount, 13, color=-4, filters=[high(250), low(5000)], loop=True)]}, 16, (0.8, 0.95) if size > 0 else (0.92, 1.08))
 
 
 def sea(b: Bench) -> Sound:
     waves = [b.made(f"wave_{i + 1}", "whoosh", b.u(-4, 0), b.u(5.5, 7.5), hz=b.u(140, 220), hz_end=b.u(1600, 3200), glide=b.u(0.35, 0.5), rough=0.3,
                     at=round(i * 6 + b.u(0, 1.2), 3), pan=b.u(-0.5, 0.5)) for i in range(3)]
-    return {"seconds": 18, "loop": True, "layers": [
+    return real(b, "ocean", {"seconds": 18, "loop": True, "layers": [
         *waves, b.made("bed", "wind", -14, 20, hz=300, rough=0.3, loop=True),
-        b.made("foam", "drops", -17, 20, hz=5000, density=1500, decay=0.002, rough=0.4, loop=True)]}
+        b.made("foam", "drops", -17, 20, hz=5000, density=1500, decay=0.002, rough=0.4, loop=True)]}, 10)
+
+
+def woods(b: Bench) -> Sound:
+    """The air of a forest: what was recorded there, over a little wind in the leaves."""
+    return real(b, "forest ambience", {"seconds": 16, "loop": True, "layers": [
+        b.made("air", "wind", -4, 18, hz=b.u(900, 1600), rough=0.5, loop=True), b.made("low", "wind", -8, 18, hz=b.u(150, 260), rough=0.4, loop=True),
+        b.made("leaves", "drops", -14, 18, hz=b.u(3500, 5500), density=b.u(60, 160), decay=0.003, rough=0.8, loop=True)]}, 16)
 
 
 def drop(b: Bench) -> Sound:
@@ -451,12 +470,13 @@ def drop(b: Bench) -> Sound:
 
 
 def fire(b: Bench) -> Sound:
-    amount = 2 ** b.amount("size")
-    return {"seconds": 12, "loop": True, "layers": [
+    size = b.amount("size")
+    amount = 2 ** size
+    return real(b, "candle crackle", {"seconds": 12, "loop": True, "layers": [
         b.made("body", "wind", -5, 14, hz=b.u(110, 170), rough=0.5, loop=True),
         b.made("texture", "drops", 0, 14, hz=b.u(1800, 3000), density=14 * amount, decay=0.003, rough=1, loop=True),
         b.made("hiss", "drops", -13, 14, hz=5000, density=350, decay=0.001, rough=0.8, loop=True),
-        b.made("snap", "drops", -4, 14, hz=900, density=2.2 * amount, decay=0.009, rough=0.8, loop=True)]}
+        b.made("snap", "drops", -4, 14, hz=900, density=2.2 * amount, decay=0.009, rough=0.8, loop=True)]}, -4 * size, (0.8, 1.0))
 
 
 # Vehicles and places
@@ -472,6 +492,8 @@ def engine(b: Bench) -> Sound:
 
 
 def passing(b: Bench) -> Sound:
+    if b.has("plane", "airplane", "aircraft") and (plane := b.pick("airplane flyby")):
+        return {"layers": [b.take("recording", plane, 0, speed=b.u(0.85, 1.1), fade_in=0.5, fade_out=1.5)]}
     side, length = 1 if b.rs.randint(2) else -1, b.u(2.6, 4.0)
     hz = b.u(110, 200)
     move = {"pan": -0.9 * side, "pan_to": 0.9 * side}
@@ -627,6 +649,20 @@ def hit(b: Bench) -> Sound:
     return {"seconds": 3, "channels": 1, "low_db": b.u(-2, 2), "high_db": b.u(-2, 2), "layers": layers}
 
 
+THINGS = {"kitchen": "kitchen", "dryer": "dryer", "twig": "twig", "branch": "twig", "stick": "twig", "undergrowth": "undergrowth", "log": "timber log", "timber": "timber log",
+          "woodchips": "woodchips", "rock": "loose rocks", "rocks": "loose rocks", "pebble": "loose rocks", "crow": "crow call", "raven": "crow call"}
+
+
+def foley(b: Bench) -> Sound:
+    """An everyday thing, nearly as it was recorded. No blow or weight is added, because the recording already has its own."""
+    thing = next((w for w in b.words if w in THINGS), "log")
+    if not (name := b.pick(THINGS[thing])):
+        return creature(b) if thing in ("crow", "raven") else impact(b)
+    bird = thing in ("crow", "raven")
+    return {"room": {"seconds": 1.2 if bird else 0.4, "level_db": -20 if bird else -22}, "layers": [
+        b.take("recording", name, 0, speed=b.u(0.95, 1.05) if bird else b.u(0.9, 1.1), fade_out=0.02)]}
+
+
 def creature(b: Bench) -> Sound:
     """An everyday texture slowed far down, voices bent until they are nobody's, close in front of you.
 
@@ -668,13 +704,14 @@ RECIPES: dict[str, tuple[Callable[[Bench], Sound], str]] = {
     "thunder": (thunder, "thunder lightning thunderclap"), "stream": (stream, "stream river brook creek water waterfall"),
     "sea": (sea, "sea ocean wave surf beach shore"), "drop": (drop, "drop drip droplet splash plop"),
     "fire": (fire, "fire campfire flame burning bonfire torch fireplace"), "engine": (engine, "engine motor car truck vehicle motorcycle motorbike tank bus"),
-    "passing": (passing, "passing pass passby flyby drive-by overtaking"), "city": (city, "city traffic street urban downtown"),
+    "passing": (passing, "passing pass passby flyby drive-by overtaking plane airplane aircraft"), "city": (city, "city traffic street urban downtown"),
     "ship": (ship, "spaceship spacecraft starship ship bridge cockpit reactor machinery"), "whoosh": (whoosh, "whoosh swoosh swing swipe swish woosh dash"),
     "riser": (riser, "riser rise build buildup uplifter swell"), "boom": (boom, "boom braam trailer sub drop-in cinematic"),
     "click": (click, "click button tap tick select hover menu"), "confirm": (confirm, "confirm success accept ok correct notification notify"),
     "error": (error, "error fail failure wrong denied deny cancel invalid buzzer"), "pickup": (pickup, "pickup coin collect powerup reward gem loot"),
     "spell": (spell, "spell magic magical cast teleport enchant heal portal"), "shield": (shield, "shield forcefield hum energy field"),
     "creature": (creature, "creature monster beast roar growl snarl howl dragon demon troll balrog ogre werewolf dinosaur"),
+    "woods": (woods, "woods woodland wilderness"), "foley": (foley, " ".join(["foley", *THINGS])),
     "alarm": (alarm, "alarm siren alert warning klaxon"), "hit": (hit, "")}
 
 # The tone that each kind must reach: the most energy below 120 Hz and the least between 2 and 6 kHz, in dB of the whole.
@@ -698,7 +735,7 @@ TRAITS: dict[str, tuple[str, str]] = {
     "rough": ("aggressive dirty distorted gritty brutal harsh nasty overloaded", "soft gentle quiet subtle calm"),
     "long": ("long slow lasting", "short quick fast brief snappy")}
 FILLER = set("a an the of for my me in on at to with and or some sound sounds effect effects sfx noise noises please make give through over under into further farther ui room strike like as is it that very really "
-             "loop loops looping loopable looped seamless game video scene single one someone something being by from against inside outside down up off".split())
+             "loop loops looping loopable looped seamless game video scene ambience ambient falling single one someone something being by from against inside outside down up off".split())
 MORE, LESS = {"more", "much", "very", "really", "extra"}, {"less", "not", "without", "no", "never"}
 
 
@@ -718,8 +755,8 @@ _MATERIALS = {"metal", "metallic", "iron", "steel", "glass", "wood", "wooden", "
               "vault", "bunker", "cell", "charge", "cannon", "draw", "scrape", "rattle", "rustle", "knight", "armored", "female", "male", "woman", "man", "hurt", "dying", "death", "page", "automatic", "machine", "robot", "race", "racing", "block"}
 _SAME = {"metallic": "metal", "iron": "metal", "steel": "metal", "wooden": "wood", "woosh": "whoosh"}
 _NUMBERS = "two three four five six seven eight nine ten eleven twelve".split()
-STEADY = {"rain", "wind", "stream", "sea", "fire", "engine", "city", "ship", "shield", "alarm"}  # these loop, so one is enough
-_WEAK = {"scream", "grunt", "yell", "rustle", "cape", "cloak", "armor", "armour", "plate", "shot", "impact", "strike", "shoot", "thud", "blast", "break", "breaking", "hit", "storm", "energy", "field", "warning"}  # another kind in the same phrase wins over these
+STEADY = {"rain", "woods", "wind", "stream", "sea", "fire", "engine", "city", "ship", "shield", "alarm"}  # these loop, so one is enough
+_WEAK = {"foley", "scream", "grunt", "yell", "rustle", "cape", "cloak", "armor", "armour", "plate", "shot", "impact", "strike", "shoot", "thud", "blast", "break", "breaking", "hit", "storm", "energy", "field", "warning"}  # another kind in the same phrase wins over these
 _KNOWN = set(_KINDS) | set(_TRAITS) | _MATERIALS
 
 
@@ -807,6 +844,7 @@ def understand(text: str, library: dict[str, Item]) -> dict[str, Any]:
     """What a plain sentence asks for: the kind of sound, details, traits, and the words that mean nothing here."""
     tags = {t for i in library.values() if i["origin"]["license"] in FREE for t in i["tags"]}
     text = re.sub(r"\bshields? (?=blocks?\b|bash|hits?\b)", "armor ", text.lower().replace("engine room", "ship"))
+    text = re.sub(r"\bdryer doors?(?: slam\w*)?", "dryer", text)
     echo, text = repeats.find(text)
     place, rest = find(text)
     if place and place not in ("cave", "forest") and not any(_root(w, set(_KINDS)) for w in slug_words(rest)) and any(_root(w, set(_KINDS)) for w in slug_words(text)):
@@ -840,9 +878,13 @@ def understand(text: str, library: dict[str, Item]) -> dict[str, Any]:
                 details.append(tag)
             elif not known and word not in FILLER and not _root(word, _SCENE):
                 unknown.append(word)
+        if kind and found == "foley":
+            continue  # it says where, such as footsteps in a kitchen
         if kind and found and found != kind:
             also.append(found)
         kind = kind or found
+    if not kind and (place == "forest" or "forest" in [*unknown, *details]) and not set(unknown) - {"forest"}:  # the place is all that was asked for
+        kind, place, unknown = "woods", None, []
     if kind == "city" and place == "street":
         place = None
     details = [d for d in details if _KINDS.get(d, kind) not in also or d in _MATERIALS]

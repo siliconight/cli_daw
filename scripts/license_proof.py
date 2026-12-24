@@ -32,7 +32,9 @@ def wanted() -> list[tuple[str, str, str]]:
     pages = []
     for page in rights.proof()["pages"]:
         name = page.rstrip("/").rpartition("/")[2]
-        if "github.com" in page:
+        if "freesound.org" in page:
+            pages.append((f"effects {name}", page, "all cc0 license"))
+        elif "github.com" in page:
             pages.append((f"effects {name}", page.replace("github.com", "api.github.com/repos") + "/license", "CC0 1.0"))
         else:
             pages.append((f"effects {name}", page, r"License\(s\):.{0,400}?CC0"))
