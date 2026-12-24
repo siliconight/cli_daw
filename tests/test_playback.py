@@ -74,12 +74,17 @@ def test_stopping_fades_out_and_ends_soon(heard, tmp_path, monkeypatch):
     path.write_bytes(encode(tone(20), RATE, 2))
     real = engine.call
 
+    wait = 1.0
+
     def call(command, params, **more):
-        threading.Timer(1.0, more["stop"].touch).start()
+        threading.Timer(wait, more["stop"].touch).start()
         return real(command, params, **more)
     monkeypatch.setattr(engine, "call", call)
-    begun = time.monotonic()
-    done = playback.file(path, device="none", ahead=0.5)
+    for wait in (1.0, 3.0, 6.0):  # on a slow computer the first stop may come before the first sound
+        begun = time.monotonic()
+        done = playback.file(path, device="none", ahead=0.5)
+        if len(heard()):
+            break
     assert done["stopped"] and done["seconds"] < 10 and time.monotonic() - begun < 15 and not done["underruns"]
     got = heard()
     assert not got[-1].any() and np.abs(np.diff(got, axis=0)).max() < 0.05  # no click
