@@ -21,12 +21,34 @@ daw bounce midnight --stems --midi
 | Mix | `track set`, `bus set`, `send`, `effect`, `automate` |
 | Arrange sections and loops | `arrange --spec FILE`, `loop define` |
 | Protect or go back | `lock`, `unlock`, `undo`, `redo`, `recover`, `backup` |
+| Change a song with plain words | `revise midnight "softer drums, brighter melody"` |
 | Fix clipping or a covered melody | `repair`, or `repair --dry-run` to look first |
 | Export faster while you work | `freeze`, `unfreeze` |
 | Edit the song as text | Copy `project.json`, edit the copy, then `apply` |
 
 An export of a song that has not changed is found and used again. Add `--fresh` to render it anyway.
 `freeze` records an instrument and plays the recording until its notes or its sound change. Faders and effects still work.
+
+## Changes in plain words
+
+```powershell
+daw compose midnight "slow, melancholic trip-hop, 3 minutes" --export
+daw revise midnight "a little softer drums, less reverb on the keys" --compare
+daw undo midnight
+```
+
+`compose --export` writes the song, checks the mix and saves the finished audio. `revise` knows:
+
+| Wish | Words |
+|---|---|
+| Level | louder, softer, too loud, more, less |
+| Tone | brighter, darker, deeper, thinner, less muddy |
+| Space | wider, narrower, more or less reverb, more or less echo |
+| Parts | remove the snare, a new melody, different drums |
+| Speed of the whole song | faster, slower |
+
+Name a part (drums, kick, bass, melody, keys, pads) or an instrument in the song (piano, trombone). "A little" and "much" change the size.
+Nothing else is touched. Words it does not know are listed and never guessed at. `--compare` saves the same bars before and after.
 
 ## Finished files
 

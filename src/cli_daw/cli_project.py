@@ -9,7 +9,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from . import assemble, audition, bounce, brief, compose, edit, intent, listen, measure, originality, players, production, pulse, recorded, render_test, repair, reuse, scenes, sfizz, sounds, vcse
+from . import assemble, audition, bounce, brief, compose, edit, intent, listen, measure, originality, players, production, pulse, recorded, render_test, repair, reuse, revise, scenes, sfizz, sounds, vcse
 from .catalog import Catalog
 from .errors import BLOCKED, DawError
 from .project import Project, edited_outside, read_json
@@ -308,8 +308,14 @@ def cmd_compose(args: argparse.Namespace) -> Any:
     lines = show_plan(made["spec"], made["plan"])
     lines += [f"  {part}: " + ", ".join(f"{s['name']} ({s['synth']})" for s in found) for part, found in made["plan"]["sounds"].items()]
     lines += notes + [f"Warning: {w}" for w in result["warnings"]] + show_originality(result["originality"])
+    ending = [f"Created {project.root}. Hear it: daw bounce \"{project.root}\""]
+    if args.export:
+        checked = repair.run(project)
+        exported = bounce.run(project)
+        result |= {"repair": checked, "export": exported}
+        ending = [*repair.lines(checked), f"Created {project.root}", f"Your song: {Path(exported['folder']) / 'master.wav'}"]
     return {"project": str(project.root), "revision": project.head["revision"], "spec": made["spec"], "plan": made["plan"],
-            "not_used": ignored, **result}, lines + [f"Created {project.root}. Hear it: daw bounce \"{project.root}\""]
+            "not_used": ignored, **result}, lines + ending
 
 
 def cmd_soundtrack(args: argparse.Namespace) -> Any:
@@ -537,6 +543,15 @@ def cmd_listen(args: argparse.Namespace) -> Any:
     return report, listen.lines(report)
 
 
+def cmd_revise(args: argparse.Namespace) -> Any:
+    done = revise.run(Project.open(Path(args.project)), args.words, save=not args.dry_run, hear=args.compare)
+    lines = [*done["understood"], *(f"Not understood: {w}." for w in done["not_understood"])]
+    lines.append(f"Saved as version {done['revision']}. 'daw undo' goes back." if done["saved"] else "Nothing was saved.")
+    if heard := done.get("compare"):
+        lines += [f"Before: {heard['before']}", f"After:  {heard['after']}", f"Parts that sound different: {', '.join(heard['parts_that_changed']) or 'none'}"]
+    return done, lines
+
+
 def cmd_repair(args: argparse.Namespace) -> Any:
     done = repair.run(Project.open(Path(args.project)), focus=args.focus, save=not args.dry_run)
     return done, repair.lines(done)
@@ -736,6 +751,7 @@ def add_commands(commands: Any, common: argparse.ArgumentParser) -> None:
     p.add_argument("--chords", choices=compose.CHORD_STYLES, help="how the chords behave")
     p.add_argument("--band", choices=[*players.BANDS, players.LAYERED], help="who plays the song")
     p.add_argument("--purpose", choices=intent.PURPOSES, help="what the music is for")
+    p.add_argument("--export", action="store_true", help="also check the mix, repair it if needed, and save the finished audio")
     p.add_argument("--no-balance", action="store_true", help="skip the test render that sets the levels")
     p.add_argument("--plan", action="store_true", help="show the plan without creating a project")
     p = add("vary", cmd_vary, "write one layer of a composed song again")
@@ -815,6 +831,10 @@ def add_commands(commands: Any, common: argparse.ArgumentParser) -> None:
     which.add_argument("--loop")
     p = add("listen", cmd_listen, "measure the exported song against its plan")
     p.add_argument("--against", metavar="PROJECT", help="save this song and another as blind clips at the same loudness")
+    p = add("revise", cmd_revise, "change a song with plain words")
+    p.add_argument("words", help='such as "softer drums, brighter melody"')
+    p.add_argument("--dry-run", action="store_true", help="show what would change, and save nothing")
+    p.add_argument("--compare", action="store_true", help="also save the same bars before and after")
     p = add("repair", cmd_repair, "find clipping and a covered melody, and fix them with small fader moves")
     p.add_argument("--focus", metavar="PART", help="the part that must be heard; the melody if none is named")
     p.add_argument("--dry-run", action="store_true", help="show what would change, and save nothing")

@@ -61,3 +61,34 @@ def test_every_role_has_a_working_sound(daw, approve, midi_file, tmp_path):
         assert np.isfinite(audio).all() and np.abs(audio).max() > 0.001, role
         if role in ("bass", "kick"):
             assert np.abs(audio[:, 0] - audio[:, 1]).max() < 1e-3, role  # stays in the center
+
+
+def test_brighter_and_deeper_do_what_they_say(daw, approve, tmp_path, midi_file):
+    """Measured on noise-like material: the named band moves, the others hardly do, and wishes add up to a limit."""
+    from cli_daw import measure, revise
+    from cli_daw.fx import make
+    from cli_daw.project import Project
+    from cli_daw.wavefile import encode
+    daw("plugins", "approve", FOUND[-1])
+    root, file = tmp_path / "noise", tmp_path / "noise.wav"
+    file.write_bytes(encode(make.make({"kind": "noise", "seconds": 4, "seed": 3}) * 0.1, 48000))
+    daw("init", root, "--bars", 2)
+    assert daw("track", "add", root, "pad", "--audio")[0] == 0
+    code, out = daw("clip", root, "pad", file, "--origin", "user-authored")
+    assert code == 0, out
+
+    def heard():
+        audio = measure.load(Path(daw("bounce", root)[1]["result"]["folder"]) / "master.wav").samples
+        power = np.abs(np.fft.rfft(audio[:, 0])) ** 2
+        freq = np.fft.rfftfreq(len(audio), 1 / 48000)
+        return {hz: 10 * np.log10(power[(freq > hz / 1.12) & (freq < hz * 1.12)].mean()) for hz in (130, 900, 6000)}
+    plain = heard()
+    revise.run(Project.open(root), "brighter pad")
+    bright = heard()
+    assert 2 < bright[6000] - plain[6000] < 5 and abs(bright[130] - plain[130]) < 0.5
+    revise.run(Project.open(root), "deeper pads")
+    deep = heard()
+    assert 2 < deep[130] - bright[130] < 5 and abs(deep[6000] - bright[6000]) < 0.7
+    for _ in range(4):
+        revise.run(Project.open(root), "much brighter pads")
+    assert heard()[6000] - plain[6000] < 11
