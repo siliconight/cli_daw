@@ -59,6 +59,7 @@ def install(say: Callable[[str], None] = lambda _: None, progress: Callable[[int
         progress(min(before + now, whole), whole)
     say("Synths...")
     done = bootstrap.apply(items, [i["id"] for i in items["items"]], add)
+    before, last = max(before + last, whole - plan()["download_bytes"]), 0  # what an earlier, stopped run had already fetched counts as well
     _carried()
     vcse.ready()
     say("Recorded instruments. This is the large part, and can take a while...")

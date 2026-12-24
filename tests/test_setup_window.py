@@ -151,3 +151,9 @@ def test_the_two_downloads_count_as_one(tmp_path, monkeypatch):
     at = []
     music_setup.install(progress=lambda done, total: at.append((done, total)))
     assert at == [(5, 100), (20, 100), (24, 100), (30, 100), (31, 100), (100, 100)]
+
+    sizes, at[:] = iter([100, 100, 70]), []  # the synths were fetched by an earlier run that was stopped, and only need unpacking
+    monkeypatch.setattr(music_setup, "plan", lambda: {"download_bytes": next(sizes)})
+    monkeypatch.setattr(bootstrap, "apply", lambda items, accepted, progress: [])
+    music_setup.install(progress=lambda done, total: at.append((done, total)))
+    assert at == [(31, 100), (100, 100)]
