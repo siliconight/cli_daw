@@ -65,6 +65,13 @@ def _disk_errors() -> Iterator[None]:
 
 
 class Project:
+    FILE = FILE
+
+    @staticmethod
+    def check(song: Song) -> None:
+        """Refuse a document that cannot be rendered as written. Sound effects have a check of their own."""
+        songs.validate(song)
+
     def __init__(self, root: Path):
         self.root = check_root(root)
         self.song: Song = {}
@@ -77,7 +84,7 @@ class Project:
         project = cls(root)
         if project.root.exists() and any(project.root.iterdir()):
             raise DawError("output_exists", f"{project.root} is not empty.", "Choose a new folder.", IO)
-        songs.validate(song)
+        project.check(song)
         with _disk_errors():
             for folder in FOLDERS:
                 (project.root / folder).mkdir(parents=True, exist_ok=True)
@@ -89,11 +96,11 @@ class Project:
         """Read a project. Loads no plugins and follows no outside references."""
         project = cls(root)
         project.song, project.head = project._read_head()
-        songs.validate(project.song)
+        project.check(project.song)
         return project
 
     def _read_head(self) -> tuple[Song, dict[str, Any]]:
-        path = managed(self.root, FILE)
+        path = managed(self.root, self.FILE)
         if not path.is_file():
             raise DawError("project_missing", f"There is no project at {self.root}.",
                            "Create one with 'daw init'.", IO)
@@ -150,7 +157,7 @@ class Project:
     def commit(self, song: Song, action: str, *, restores: str | None = None,
                redo: list[str] | None = None, unlock: bool = False) -> int:
         """Save a new revision, unless someone else saved one since this project was opened."""
-        songs.validate(song)
+        self.check(song)
         if song["project_id"] != self.song["project_id"]:
             raise DawError("project_mismatch", "That song belongs to a different project.")
         if not unlock:
@@ -164,7 +171,7 @@ class Project:
     def _save(self, song: Song, action: str, parent: str | None, restores: str | None, redo: list[str],
               first: bool = False, force: bool = False) -> None:
         with self.lock(), _disk_errors():
-            if first and (self.root / FILE).exists():
+            if first and (self.root / self.FILE).exists():
                 raise DawError("output_exists", "A project already exists there.", "", IO)
             if not first and not force and self._read_head()[1] != self.head:
                 raise DawError("stale_revision", "The project was changed by another command.",
@@ -177,7 +184,7 @@ class Project:
             name = f"{revision:06}-{hashlib.sha256(body).hexdigest()[:16]}.json"
             self._write_new(managed(self.root, f"history/{name}"), body)
             head = {"revision": revision, "snapshot": name}
-            save_own_json(managed(self.root, FILE), {"saved": head, **song})
+            save_own_json(managed(self.root, self.FILE), {"saved": head, **song})
         self.song, self.head = copy.deepcopy(song), head
 
     @staticmethod
@@ -230,7 +237,7 @@ class Project:
     def history(self) -> list[dict[str, Any]]:
         """All saved versions, newest first, including damaged and unfinished ones."""
         try:
-            current = read_json(managed(self.root, FILE))["saved"]["snapshot"]
+            current = read_json(managed(self.root, self.FILE))["saved"]["snapshot"]
         except (DawError, KeyError, TypeError):
             current = None
         result = []
@@ -240,7 +247,7 @@ class Project:
             try:
                 record = self.record(path.name)
                 item.update(action=record["action"], created=record["created"])
-                songs.validate(record["project"])
+                self.check(record["project"])
             except (DawError, ValueError, KeyError) as e:
                 item.update(usable=False, problem=getattr(e, "message", "It cannot be read."))
             result.append(item)
@@ -278,7 +285,7 @@ class Project:
         name = usable[0]["snapshot"]
         parent = name
         with _disk_errors():
-            damaged = managed(self.root, FILE)
+            damaged = managed(self.root, self.FILE)
             if damaged.exists():
                 try:
                     parent = self._read_head()[1]["snapshot"]
@@ -298,7 +305,7 @@ class Project:
         try:
             with self.lock(), _disk_errors():
                 staged.mkdir(parents=True)
-                shutil.copyfile(managed(self.root, FILE), staged / FILE)
+                shutil.copyfile(managed(self.root, self.FILE), staged / self.FILE)
                 for folder in ("history", "assets", "plugin-state"):
                     source = managed(self.root, folder)
                     (staged / folder).mkdir()
@@ -308,7 +315,7 @@ class Project:
                             if sha256(file) != sha256(staged / folder / file.name):
                                 raise DawError("write_failed", "The backup does not match the project.", "", IO)
                 (staged / "renders").mkdir()
-            copied = Project.open(staged)
+            copied = type(self).open(staged)
             for name, digest in copied.files().items():
                 copied.checked(name, digest)
             (staged / ".lock").unlink(missing_ok=True)

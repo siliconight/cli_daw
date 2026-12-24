@@ -1,4 +1,4 @@
-"""Reads WAV files into stereo float audio."""
+"""Reads WAV files into stereo float audio, and writes 24-bit ones."""
 
 from __future__ import annotations
 
@@ -56,3 +56,16 @@ def decode(data: bytes) -> Audio:
         samples = (wide.view("<i4")[:, 0] / 2**31).astype(np.float32)
     samples = samples.reshape(-1, channels)
     return Audio(np.repeat(samples, 2, axis=1) if channels == 1 else samples, rate, channels)
+
+
+def encode(samples: np.ndarray, rate: int, channels: int = 2) -> bytes:
+    """A 24-bit WAV file. One channel is the average of both sides."""
+    wave = samples.mean(1, keepdims=True) if channels == 1 else samples
+    whole = np.clip(np.rint(wave * 2**23), -(2**23), 2**23 - 1).astype("<i4")
+    body = whole.reshape(-1, 1).view(np.uint8).reshape(-1, 4)[:, :3].tobytes()
+    frame = 3 * channels
+    form = b"".join(n.to_bytes(size, "little") for n, size in
+                    ((1, 2), (channels, 2), (rate, 4), (rate * frame, 4), (frame, 2), (24, 2)))
+    pad = b"\0" * (len(body) % 2)
+    size = 4 + 8 + len(form) + 8 + len(body) + len(pad)
+    return b"RIFF" + size.to_bytes(4, "little") + b"WAVEfmt " + len(form).to_bytes(4, "little") + form + b"data" + len(body).to_bytes(4, "little") + body + pad

@@ -1,6 +1,9 @@
 # FX: sound effects for games and film
 
-**Status:** under way since Phase 3 closed on 2026-12-23. The Technical
+**Status:** under way since Phase 3 closed on 2026-12-23. F1 to F3 are built and tested (`daw fx init`, `add`, `set`, `sound`, `drop`,
+`show`, `export`, `undo`, `redo` and `daw fx samples add` and `search`). Layers are placed by hand for now: `daw fx vary` (F4) and `daw fx new`
+(F5) do not exist yet. The splitter was tried on made-up shots and on single hits of real drums and gongs, not yet on a real recording of 20
+shots. Three first effects were made from CC0 recordings, and nobody has judged them. Next: F4, which needs gunshot and footstep recordings. The Technical
 Design Document covers music only, so this adds a second product route beside it.
 
 Both routes test one [hypothesis](PLAN.md#the-hypothesis): most AI-made sound is flat, dull and

@@ -12,6 +12,7 @@ from typing import Any
 from . import __version__, bootstrap, cli_project, doctor, render_test
 from .catalog import Catalog, standard_folders
 from .errors import DawError
+from .fx import commands as fx_commands
 
 LABELS = {"needs_approval": "needs approval", "ready": "ready", "quarantined": "quarantined",
           "failed": "failed", "changed": "changed since approval", "missing": "missing",
@@ -239,6 +240,7 @@ def build_parser() -> argparse.ArgumentParser:
     render.add_argument("--save-state", help="save the plugin settings to a new file")
     render.set_defaults(run=cmd_render_test)
     cli_project.add_commands(commands, common)
+    fx_commands.add_commands(commands, common)
     return parser
 
 

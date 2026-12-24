@@ -1,0 +1,230 @@
+"""The daw fx commands."""
+
+from __future__ import annotations
+
+import argparse
+import copy
+from pathlib import Path
+from typing import Any
+
+from ..errors import DawError
+from . import project as fx
+from . import samples
+
+NUMBERS = {"at": "seconds from the start", "from": "skip this many seconds of the recording", "length": "use this many seconds of it",
+           "speed": "2 is twice as fast and an octave higher", "pitch": "semitones, at the same length", "drive": "0 to 1",
+           "fade_in": "seconds", "fade_out": "seconds", "gain": "dB"}
+
+
+def _numbers(text: str, count: tuple[int, ...]) -> list[float]:
+    try:
+        found = [float(x) for x in text.split(":")]
+    except ValueError:
+        found = []
+    if len(found) not in count:
+        raise DawError("invalid_input", f"'{text}' cannot be read.", "Separate the numbers with ':'.")
+    return found
+
+
+def _filter(text: str) -> dict[str, Any]:
+    kind, _, rest = text.partition(":")
+    if kind not in ("low", "high"):
+        raise DawError("invalid_input", f"'{text}' is not a filter.", "Use low:HZ, or low:FROM:TO:SECONDS to sweep. 'high' works the same way.")
+    return {"kind": kind, **dict(zip(("begin", "end", "over"), _numbers(rest, (1, 2, 3))))}
+
+
+def _apply(layer: dict[str, Any], args: argparse.Namespace) -> None:
+    for name in NUMBERS:
+        if (value := getattr(args, name)) is not None:
+            layer["gain_db" if name == "gain" else name] = value
+    if args.reverse is not None:
+        layer["reverse"] = args.reverse
+    if args.mute is not None:
+        layer["mute"] = args.mute
+    if args.filter:
+        layer["filters"] = [] if args.filter == ["none"] else [_filter(f) for f in args.filter]
+    if args.envelope:
+        layer.pop("envelope", None)
+        if args.envelope != ["none"]:
+            layer["envelope"] = [_numbers(p, (2,)) for p in args.envelope]
+    if args.pan is not None:
+        layer.pop("pan_to", None)
+        layer.update(zip(("pan", "pan_to"), _numbers(args.pan, (1, 2))))
+
+
+def _save(project: fx.FxProject, data: dict[str, Any], action: str, **extra: Any) -> tuple[Any, list[str]]:
+    revision = project.commit(data, action)
+    return {"revision": revision, "action": action, **extra}, [f"{action}. Saved as version {revision}."]
+
+
+def _open(args: argparse.Namespace) -> tuple[fx.FxProject, dict[str, Any]]:
+    project = fx.FxProject.open(Path(args.project))
+    return project, copy.deepcopy(project.song)
+
+
+def _sound(data: dict[str, Any], name: str) -> dict[str, Any]:
+    if name not in data["sounds"]:
+        raise DawError("not_found", f"There is no sound called '{name}'.", "See them with 'daw fx show PROJECT'.")
+    return data["sounds"][name]
+
+
+def _layer(sound: dict[str, Any], name: str) -> dict[str, Any]:
+    found = next((x for x in sound["layers"] if x["id"] == name), None)
+    if not found:
+        raise DawError("not_found", f"There is no layer called '{name}'.", f"Choose from: {', '.join(x['id'] for x in sound['layers'])}.")
+    return found
+
+
+def cmd_init(args: argparse.Namespace) -> Any:
+    root = Path(args.project)
+    project = fx.FxProject.create(root, fx.empty(args.name or root.name))
+    return {"project": str(project.root), "revision": 1}, [f"Created {project.root}"]
+
+
+def cmd_add(args: argparse.Namespace) -> Any:
+    project, data = _open(args)
+    sound = data["sounds"].setdefault(args.sound, {"layers": []})
+    taken = {x["id"] for x in sound["layers"]}
+    name = args.layer or next(n for i in range(1, 99) if (n := f"layer_{i}") not in taken)
+    if name in taken:
+        raise DawError("invalid_input", f"'{args.sound}' already has a layer called '{name}'.", "Change it with 'daw fx set'.")
+    layer = {"id": name, "asset": fx.use(project, data, args.sample)}
+    _apply(layer, args)
+    sound["layers"].append(layer)
+    return _save(project, data, f"Add {name} to {args.sound}", layer=layer)
+
+
+def cmd_set(args: argparse.Namespace) -> Any:
+    project, data = _open(args)
+    layer = _layer(_sound(data, args.sound), args.layer)
+    if args.sample:
+        layer["asset"] = fx.use(project, data, args.sample)
+    _apply(layer, args)
+    return _save(project, data, f"Change {args.layer} of {args.sound}", layer=layer)
+
+
+def cmd_sound(args: argparse.Namespace) -> Any:
+    project, data = _open(args)
+    sound = _sound(data, args.sound)
+    if args.seconds is not None:
+        sound.pop("seconds", None)
+        if args.seconds:
+            sound["seconds"] = args.seconds
+    if args.channels:
+        sound["channels"] = args.channels
+    if args.gain is not None:
+        sound["gain_db"] = args.gain
+    return _save(project, data, f"Change {args.sound}")
+
+
+def cmd_drop(args: argparse.Namespace) -> Any:
+    project, data = _open(args)
+    sound = _sound(data, args.sound)
+    if args.layer:
+        sound["layers"].remove(_layer(sound, args.layer))
+    else:
+        del data["sounds"][args.sound]
+    used = {x["asset"] for s in data["sounds"].values() for x in s["layers"]}
+    data["assets"] = {k: a for k, a in data["assets"].items() if k in used}
+    return _save(project, data, f"Remove {args.layer + ' from ' if args.layer else ''}{args.sound}")
+
+
+def cmd_show(args: argparse.Namespace) -> Any:
+    project, data = _open(args)
+    names = [args.sound] if args.sound else list(data["sounds"])
+    lines = [f"{data['name']}, version {project.head['revision']}, {len(data['sounds'])} sounds"]
+    for name in names:
+        sound = _sound(data, name)
+        kind = "mono" if sound.get("channels") == 1 else "stereo"
+        lines.append(f"{name}: {f'{sound['seconds']:g} s' if 'seconds' in sound else 'as long as its layers'}, {kind}")
+        for layer in sound["layers"]:
+            origin = data["assets"][layer["asset"]]["origin"]
+            extra = ", ".join(f"{k} {v}" for k, v in layer.items() if k not in ("id", "asset"))
+            lines.append(f"  {layer['id']}: {layer['asset']} by {origin['maker']}, {origin['license']}" + (f" ({extra})" if extra else ""))
+    return {"revision": project.head["revision"], "sounds": {n: data["sounds"][n] for n in names}}, lines
+
+
+def cmd_export(args: argparse.Namespace) -> Any:
+    project = fx.FxProject.open(Path(args.project))
+    done = fx.export(project, args.sound)
+    lines = [f"Saved {done['folder']}"]
+    for s in done["sounds"]:
+        lowered = f", turned down {s['lowered_db']:g} dB so that it does not clip" if s["lowered_db"] else ""
+        lines.append(f"  {s['file']}: {s['seconds']:.3f} s, {s['loudness']:g} LUFS, peak {s['peak_db']:g} dBTP{lowered}")
+    return done, [*lines, "  sources.json: who made each source, and its license"]
+
+
+def cmd_history(args: argparse.Namespace) -> Any:
+    project = fx.FxProject.open(Path(args.project))
+    action = project.undo() if args.action == "undo" else project.redo()
+    text = f"{'Undid' if args.action == 'undo' else 'Redid'}: {action}"
+    return {"revision": project.head["revision"], "action": text}, [f"{text}. Saved as version {project.head['revision']}."]
+
+
+def cmd_samples(args: argparse.Namespace) -> Any:
+    if args.step == "add":
+        tags = [w for t in args.tag or [] for w in samples.slug_words(t)]
+        done = samples.add(Path(args.source), license=args.license, maker=args.maker, page=args.page, tags=tags, split=not args.whole)
+        lines = [f"Added {len(done['added'])} samples: {', '.join(done['added'][:8])}{' ...' if len(done['added']) > 8 else ''}"]
+        lines += [f"Skipped {s['file']}: {s['reason']}" for s in done["skipped"][:10]]
+        if not done["free"]:
+            lines.append(f"The license '{done['license']}' has conditions, so sounds that use these cannot be exported.")
+        return done, lines
+    found = samples.search(args.words or "")
+    lines = [f"{name}: {i['seconds']:g} s, {i['origin']['license']}, by {i['origin']['maker']}" for name, i in found[:args.top]]
+    if len(found) > args.top:
+        lines.append(f"... {len(found) - args.top} more")
+    return [{"name": n, **i} for n, i in found[:args.top]], lines or ["Nothing found."]
+
+
+def add_commands(commands: Any, common: argparse.ArgumentParser) -> None:
+    steps = commands.add_parser("fx", help="make sound effects for games and film").add_subparsers(dest="action", required=True)
+    base = argparse.ArgumentParser(add_help=False, parents=[common])
+    base.add_argument("project", help="effects project folder")
+    shaping = argparse.ArgumentParser(add_help=False)
+    for name, text in NUMBERS.items():
+        shaping.add_argument("--" + name.replace("_", "-"), dest=name, type=float, help=text)
+    shaping.add_argument("--reverse", action=argparse.BooleanOptionalAction)
+    shaping.add_argument("--mute", action=argparse.BooleanOptionalAction)
+    shaping.add_argument("--filter", action="append", metavar="KIND:HZ", help="low:800, or low:8000:300:0.5 to sweep; 'none' removes them")
+    shaping.add_argument("--envelope", nargs="+", metavar="SECONDS:DB", help="level over time, such as 0:0 0.4:-30; 'none' removes it")
+    shaping.add_argument("--pan", metavar="PLACE", help="-1 is left, 1 is right; -1:1 moves (write --pan=-1:1)")
+
+    def add(name: str, run: Any, help: str, *parents: Any) -> argparse.ArgumentParser:
+        p = steps.add_parser(name, parents=[base, *parents], help=help)
+        p.set_defaults(project_run=run)
+        return p
+    add("init", cmd_init, "create a project for sound effects").add_argument("--name")
+    p = add("add", cmd_add, "add a layer to a sound, which is created if needed", shaping)
+    p.add_argument("sound")
+    p.add_argument("--sample", required=True, help="a name from 'daw fx samples search'")
+    p.add_argument("--layer", help="such as attack, body, texture or tail")
+    p = add("set", cmd_set, "change a layer", shaping)
+    p.add_argument("sound")
+    p.add_argument("layer")
+    p.add_argument("--sample")
+    p = add("sound", cmd_sound, "set a sound's length, level or channels")
+    p.add_argument("sound")
+    p.add_argument("--seconds", type=float, help="exact length; 0 means as long as its layers")
+    p.add_argument("--channels", type=int, choices=(1, 2))
+    p.add_argument("--gain", type=float, metavar="DB")
+    p = add("drop", cmd_drop, "remove a sound, or one of its layers")
+    p.add_argument("sound")
+    p.add_argument("layer", nargs="?")
+    add("show", cmd_show, "show how the sounds are made").add_argument("sound", nargs="?")
+    add("export", cmd_export, "write finished WAV files").add_argument("sound", nargs="*")
+    add("undo", cmd_history, "undo the last change")
+    add("redo", cmd_history, "redo what was undone")
+    library = steps.add_parser("samples", help="your library of recordings").add_subparsers(dest="step", required=True)
+    p = library.add_parser("add", parents=[common], help="import a WAV file or a folder; recordings of many hits are cut apart")
+    p.add_argument("source")
+    p.add_argument("--license", required=True, help="such as CC0, or 'mine' for your own recordings")
+    p.add_argument("--maker", required=True, help="who recorded it")
+    p.add_argument("--from", dest="page", default="", metavar="ADDRESS", help="the page it came from")
+    p.add_argument("--tag", action="append", metavar="WORDS")
+    p.add_argument("--whole", action="store_true", help="never cut a recording apart")
+    p.set_defaults(project_run=cmd_samples)
+    p = library.add_parser("search", parents=[common], help="find samples by words")
+    p.add_argument("words", nargs="?")
+    p.add_argument("--top", type=int, default=20)
+    p.set_defaults(project_run=cmd_samples)
