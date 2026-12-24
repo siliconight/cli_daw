@@ -9,7 +9,8 @@
     "project_id": {"type": "string", "pattern": "^[0-9a-f-]{36}$"},
     "name": {"type": "string", "minLength": 1, "maxLength": 200},
     "assets": {"type": "object", "maxProperties": 5000, "propertyNames": {"$ref": "#/$defs/name"}, "additionalProperties": {"$ref": "#/$defs/asset"}},
-    "sounds": {"type": "object", "maxProperties": 5000, "propertyNames": {"$ref": "#/$defs/name"}, "additionalProperties": {"$ref": "#/$defs/sound"}}
+    "sounds": {"type": "object", "maxProperties": 5000, "propertyNames": {"$ref": "#/$defs/name"}, "additionalProperties": {"$ref": "#/$defs/sound"}},
+    "families": {"type": "object", "maxProperties": 1000, "propertyNames": {"$ref": "#/$defs/name"}, "additionalProperties": {"$ref": "#/$defs/family"}}
   },
   "$defs": {
     "name": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_]{0,63}$"},
@@ -33,6 +34,37 @@
         }
       }
     },
+    "family": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "words", "seed", "count"],
+      "properties": {
+        "kind": {"$ref": "#/$defs/name"},
+        "words": {"type": "string", "maxLength": 1000},
+        "from": {"type": "string", "maxLength": 200},
+        "seconds": {"type": "number", "minimum": 0.01, "maximum": 600},
+        "seed": {"type": "integer", "minimum": 0, "maximum": 4294967295},
+        "count": {"type": "integer", "minimum": 1, "maximum": 500}
+      }
+    },
+    "make": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "seconds"],
+      "properties": {
+        "kind": {"enum": ["noise", "wind", "drops", "bubbles", "thump", "ring", "tone", "whoosh", "engine"]},
+        "seconds": {"type": "number", "minimum": 0.01, "maximum": 120},
+        "seed": {"type": "integer", "minimum": 0, "maximum": 4294967295},
+        "hz": {"type": "number", "minimum": 0.5, "maximum": 20000},
+        "hz_end": {"type": "number", "minimum": 0.5, "maximum": 20000},
+        "decay": {"type": "number", "minimum": 0.0005, "maximum": 30},
+        "glide": {"type": "number", "minimum": 0.001, "maximum": 30},
+        "density": {"type": "number", "minimum": 0.1, "maximum": 20000},
+        "color": {"type": "number", "minimum": -12, "maximum": 6},
+        "rough": {"type": "number", "minimum": 0, "maximum": 1},
+        "material": {"enum": ["metal", "glass", "wood", "stone", "crystal", "plastic"]}
+      }
+    },
     "sound": {
       "type": "object",
       "additionalProperties": false,
@@ -41,16 +73,31 @@
         "seconds": {"type": "number", "minimum": 0.01, "maximum": 600},
         "channels": {"enum": [1, 2]},
         "gain_db": {"$ref": "#/$defs/gain"},
+        "family": {"$ref": "#/$defs/name"},
+        "loop": {"type": "boolean"},
+        "drive": {"type": "number", "minimum": 0, "maximum": 1},
+        "low_db": {"type": "number", "minimum": -24, "maximum": 24},
+        "high_db": {"type": "number", "minimum": -24, "maximum": 24},
+        "room": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["seconds", "level_db"],
+          "properties": {"seconds": {"type": "number", "minimum": 0.05, "maximum": 12}, "level_db": {"type": "number", "minimum": -60, "maximum": 6},
+                         "before": {"type": "number", "minimum": 0, "maximum": 0.5}}
+        },
         "layers": {"type": "array", "maxItems": 16, "items": {"$ref": "#/$defs/layer"}}
       }
     },
     "layer": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "asset"],
+      "required": ["id"],
+      "oneOf": [{"required": ["asset"]}, {"required": ["make"]}],
       "properties": {
         "id": {"$ref": "#/$defs/name"},
         "asset": {"$ref": "#/$defs/name"},
+        "make": {"$ref": "#/$defs/make"},
+        "loop": {"type": "boolean"},
         "at": {"$ref": "#/$defs/seconds"},
         "from": {"$ref": "#/$defs/seconds"},
         "length": {"type": "number", "minimum": 0.001, "maximum": 1800},

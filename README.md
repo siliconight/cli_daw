@@ -4,9 +4,8 @@ A command-line recording studio for Windows. The goal: describe a piece of music
 plain language and get a real, editable multitrack project, performed by real VST3
 instruments and exported as a master, mix, stems and MIDI.
 
-**Status: Phase 2 of 5 done, in development.** Today it can install the free Surge XT synth,
-build a multitrack song with effects and a mixer, and export the master, stems and MIDI. There is no
-installer yet. See the [execution plan](docs/PLAN.md) for progress.
+**Status: Phase 3 of 5 done, in development.** Today it can write, perform and mix whole songs, and make
+sound effects for games. There is no installer yet. See the [execution plan](docs/PLAN.md) for progress.
 
 ## Build
 
@@ -40,6 +39,12 @@ for machine-readable output. To use a plugin you installed yourself, run
 
 To have a song written for you, see [Composing](docs/composing.md). To build one yourself, see
 [Projects](docs/projects.md).
+
+For sound effects, see [the FX route](docs/fx-plan.md):
+
+```powershell
+daw fx new my-game "heavy footsteps on gravel" --count 12
+```
 
 **Plugins are programs.** Scanning only lists them. A plugin runs after you approve it,
 and only while its files still match what you approved. By default it cannot reach your

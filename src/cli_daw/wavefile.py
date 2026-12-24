@@ -58,8 +58,8 @@ def decode(data: bytes) -> Audio:
     return Audio(np.repeat(samples, 2, axis=1) if channels == 1 else samples, rate, channels)
 
 
-def encode(samples: np.ndarray, rate: int, channels: int = 2) -> bytes:
-    """A 24-bit WAV file. One channel is the average of both sides."""
+def encode(samples: np.ndarray, rate: int, channels: int = 2, loop: bool = False) -> bytes:
+    """A 24-bit WAV file. One channel is the average of both sides. A loop says in the file that it repeats as a whole."""
     wave = samples.mean(1, keepdims=True) if channels == 1 else samples
     whole = np.clip(np.rint(wave * 2**23), -(2**23), 2**23 - 1).astype("<i4")
     body = whole.reshape(-1, 1).view(np.uint8).reshape(-1, 4)[:, :3].tobytes()
@@ -67,5 +67,8 @@ def encode(samples: np.ndarray, rate: int, channels: int = 2) -> bytes:
     form = b"".join(n.to_bytes(size, "little") for n, size in
                     ((1, 2), (channels, 2), (rate, 4), (rate * frame, 4), (frame, 2), (24, 2)))
     pad = b"\0" * (len(body) % 2)
+    if loop:  # the 'smpl' chunk: middle C, and one loop that runs forward from the first frame to the last
+        words = (0, 0, round(1e9 / rate), 60, 0, 0, 0, 1, 0, 0, 0, 0, len(whole) - 1, 0, 0)
+        pad += b"smpl" + (4 * len(words)).to_bytes(4, "little") + b"".join(w.to_bytes(4, "little") for w in words)
     size = 4 + 8 + len(form) + 8 + len(body) + len(pad)
     return b"RIFF" + size.to_bytes(4, "little") + b"WAVEfmt " + len(form).to_bytes(4, "little") + form + b"data" + len(body).to_bytes(4, "little") + body + pad

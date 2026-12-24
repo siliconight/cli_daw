@@ -29,8 +29,8 @@ def _weighting(freq: np.ndarray) -> np.ndarray:
     return np.abs(shelf * w * w / (w * w + w1 / 0.5003 * w + w1 * w1)) ** 2
 
 
-def loudness(audio: np.ndarray, rate: int = 48000) -> float:
-    """Integrated loudness in LUFS, with the standard's gating. Silence gives -120."""
+def _blocks(audio: np.ndarray, rate: int) -> np.ndarray:
+    """Weighted power of each 400 ms, every 100 ms."""
     block = int(0.4 * rate)
     if len(audio) < block:
         audio = np.vstack([audio, np.zeros((block - len(audio), 2))])
@@ -40,7 +40,17 @@ def loudness(audio: np.ndarray, rate: int = 48000) -> float:
                             size, axis=0)[:len(audio)]
     total = np.vstack([[0.0, 0.0], np.cumsum(weighted**2, 0)])
     starts = np.arange(0, len(audio) - block + 1, block // 4)
-    power = ((total[starts + block] - total[starts]) / block).sum(1)
+    return ((total[starts + block] - total[starts]) / block).sum(1)
+
+
+def momentary(audio: np.ndarray, rate: int = 48000) -> float:
+    """The loudest 400 ms in LUFS. For single hits, where an average over the whole sound says little."""
+    return max(SILENCE, float(-0.691 + 10 * np.log10(_blocks(audio, rate).max() + 1e-15)))
+
+
+def loudness(audio: np.ndarray, rate: int = 48000) -> float:
+    """Integrated loudness in LUFS, with the standard's gating. Silence gives -120."""
+    power = _blocks(audio, rate)
     levels = -0.691 + 10 * np.log10(power + 1e-15)
     heard = power[levels > -70]
     if not len(heard):

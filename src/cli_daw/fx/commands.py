@@ -9,7 +9,8 @@ from typing import Any
 
 from ..errors import DawError
 from . import project as fx
-from . import samples
+from . import samples, vary
+from .recipes import RECIPES, understand
 
 NUMBERS = {"at": "seconds from the start", "from": "skip this many seconds of the recording", "length": "use this many seconds of it",
            "speed": "2 is twice as fast and an octave higher", "pitch": "semitones, at the same length", "drive": "0 to 1",
@@ -124,8 +125,7 @@ def cmd_drop(args: argparse.Namespace) -> Any:
         sound["layers"].remove(_layer(sound, args.layer))
     else:
         del data["sounds"][args.sound]
-    used = {x["asset"] for s in data["sounds"].values() for x in s["layers"]}
-    data["assets"] = {k: a for k, a in data["assets"].items() if k in used}
+    fx.tidy(data)
     return _save(project, data, f"Remove {args.layer + ' from ' if args.layer else ''}{args.sound}")
 
 
@@ -138,6 +138,9 @@ def cmd_show(args: argparse.Namespace) -> Any:
         kind = "mono" if sound.get("channels") == 1 else "stereo"
         lines.append(f"{name}: {f'{sound['seconds']:g} s' if 'seconds' in sound else 'as long as its layers'}, {kind}")
         for layer in sound["layers"]:
+            if "make" in layer:
+                lines.append(f"  {layer['id']}: made here, {layer['make']['kind']}")
+                continue
             origin = data["assets"][layer["asset"]]["origin"]
             extra = ", ".join(f"{k} {v}" for k, v in layer.items() if k not in ("id", "asset"))
             lines.append(f"  {layer['id']}: {layer['asset']} by {origin['maker']}, {origin['license']}" + (f" ({extra})" if extra else ""))
@@ -146,12 +149,91 @@ def cmd_show(args: argparse.Namespace) -> Any:
 
 def cmd_export(args: argparse.Namespace) -> Any:
     project = fx.FxProject.open(Path(args.project))
-    done = fx.export(project, args.sound)
+    return _exported(fx.export(project, args.sound, args.target or ""))
+
+
+def _exported(done: dict[str, Any]) -> tuple[Any, list[str]]:
     lines = [f"Saved {done['folder']}"]
-    for s in done["sounds"]:
+    for s in done["sounds"][:12]:
         lowered = f", turned down {s['lowered_db']:g} dB so that it does not clip" if s["lowered_db"] else ""
-        lines.append(f"  {s['file']}: {s['seconds']:.3f} s, {s['loudness']:g} LUFS, peak {s['peak_db']:g} dBTP{lowered}")
+        lines.append(f"  {s['file']}: {s['seconds']:.3f} s, {s['loudness']:g} LUFS, peak {s['peak_db']:g} dBTP{', loops' if s['loop'] else ''}{lowered}")
+    if len(done["sounds"]) > 12:
+        lines.append(f"  ... {len(done['sounds']) - 12} more")
     return done, [*lines, "  sources.json: who made each source, and its license"]
+
+
+def _family(project: fx.FxProject, name: str, family: dict[str, Any], action: str) -> tuple[Any, list[str]]:
+    data = copy.deepcopy(project.song)
+    facts = vary.put(project, data, name, family)
+    revision = project.commit(data, action)
+    lines = []
+    if facts["count"] < family["count"]:
+        lines.append(f"Only {facts['count']} of {family['count']} were different enough to keep. More recordings would give more.")
+    if not facts["recordings"]:
+        lines.append("Made without recordings.")
+    done, text = _exported(fx.export(project, [name]))
+    return {"revision": revision, "family": name, **facts, "folder": done["folder"]}, [*lines, *text]
+
+
+def _count(count: int | None, default: int = 1) -> int:
+    if count is not None and not 1 <= count <= 500:
+        raise DawError("invalid_input", "Ask for 1 to 500 sounds.")
+    return default if count is None else count
+
+
+def _nothing(text: str) -> DawError:
+    return DawError("not_understood", f"No known kind of sound fits '{text}'.", f"Known kinds: {', '.join(k for k in RECIPES if k != 'hit')}.")
+
+
+def cmd_new(args: argparse.Namespace) -> Any:
+    root = Path(args.project)
+    asked = understand(args.text, samples.load())
+    if not asked["kind"]:
+        raise _nothing(args.text)
+    count = _count(args.count or asked["count"], 8 if asked["many"] else 1)
+    if not root.exists():
+        fx.FxProject.create(root, fx.empty(root.name))
+    project = fx.FxProject.open(root)
+    base = "_".join([asked["kind"], *(d for d in asked["details"] if RECIPES.get(asked["kind"]) and d not in RECIPES[asked["kind"]][1].split())])
+    name = args.name or samples.slug(base)[:40]
+    taken = {*project.song["sounds"], *project.song.get("families", {})}
+    if args.name and name in taken:
+        raise DawError("invalid_input", f"There is already a sound called '{name}'.", "Choose another name, or use 'daw fx change'.")
+    name = next(n for i in range(1, 9999) if (n := name if i == 1 else f"{name}_take_{i}") not in taken)
+    family = {"kind": asked["kind"], "words": args.text[:1000], "seed": args.seed, "count": count, **({"seconds": args.seconds} if args.seconds else {})}
+    result, lines = _family(project, name, family, f"Make {name}")
+    if also := [k for k in asked["also"] if k not in RECIPES[asked["kind"]][1]]:
+        lines.insert(0, f"Only the {asked['kind']} was made. Ask for each of these on its own: {', '.join(also)}.")
+    if asked["unknown"]:
+        lines.insert(0, f"Not understood, and left out: {', '.join(asked['unknown'])}.")
+    return {**result, "kind": asked["kind"], "unknown": asked["unknown"]}, [f"{name}: {result['count']} made", *lines]
+
+
+def cmd_vary(args: argparse.Namespace) -> Any:
+    project = fx.FxProject.open(Path(args.project))
+    library = samples.load()
+    if args.source and not samples.search(args.source, library, free=True):
+        raise DawError("sample_missing", f"No free recording fits '{args.source}'.", "Look with 'daw fx samples search WORDS'.")
+    words = f"{args.name.replace('_', ' ')} {args.words or ''}".strip()
+    kind = args.kind or understand(words, library)["kind"] or ("hit" if args.source else None)
+    if not kind:
+        raise _nothing(words)
+    family = {"kind": kind, "words": words, "seed": args.seed, "count": _count(args.count, 12), **({"from": args.source} if args.source else {})}
+    result, lines = _family(project, args.name, family, f"Make variations of {args.name}")
+    closest = f" The two most alike differ by {result['closest_db']:g} dB." if result["closest_db"] is not None else ""
+    return result, [f"{result['count']} made, {result['dropped']} replaced.{closest}", *lines]
+
+
+def cmd_change(args: argparse.Namespace) -> Any:
+    project = fx.FxProject.open(Path(args.project))
+    if args.name not in project.song.get("families", {}):
+        raise DawError("not_found", f"'{args.name}' was not made from words.", "Change its layers with 'daw fx set'.")
+    asked = understand(args.text, samples.load())
+    if not any(asked["traits"].values()) and not asked["details"] and not args.count:
+        raise DawError("not_understood", f"'{args.text}' does not say what to change.", "Try heavier, lighter, further away, closer, darker, brighter, wetter or drier.")
+    before = project.song["families"][args.name]
+    family = {**before, "words": f"{before['words']}, {args.text}"[:1000], "count": _count(args.count, before["count"])}
+    return _family(project, args.name, family, f"Change {args.name}: {args.text}"[:200])
 
 
 def cmd_history(args: argparse.Namespace) -> Any:
@@ -212,7 +294,26 @@ def add_commands(commands: Any, common: argparse.ArgumentParser) -> None:
     p.add_argument("sound")
     p.add_argument("layer", nargs="?")
     add("show", cmd_show, "show how the sounds are made").add_argument("sound", nargs="?")
-    add("export", cmd_export, "write finished WAV files").add_argument("sound", nargs="*")
+    p = add("export", cmd_export, "write finished WAV files")
+    p.add_argument("sound", nargs="*", help="sounds or families; all of them if none is named")
+    p.add_argument("--for", dest="target", choices=("godot",), help="also write what this program needs")
+    p = add("new", cmd_new, "make a sound from plain words, such as \"heavy footsteps on gravel\"")
+    p.add_argument("text")
+    p.add_argument("--count", type=int, help="how many different ones")
+    p.add_argument("--seconds", type=float)
+    p.add_argument("--name")
+    p.add_argument("--seed", type=int, default=1, help="another number gives other sounds")
+    p = add("vary", cmd_vary, "make a family of different sounds from a few recordings")
+    p.add_argument("name", help="such as gunshot or footstep")
+    p.add_argument("--from", dest="source", metavar="WORDS", help="use only recordings with these words")
+    p.add_argument("--words", help="how they should be, such as \"heavy, far away\"")
+    p.add_argument("--kind", choices=RECIPES)
+    p.add_argument("--count", type=int)
+    p.add_argument("--seed", type=int, default=1)
+    p = add("change", cmd_change, "change a sound that was made from words")
+    p.add_argument("name")
+    p.add_argument("text", help="such as \"heavier, further away\"")
+    p.add_argument("--count", type=int)
     add("undo", cmd_history, "undo the last change")
     add("redo", cmd_history, "redo what was undone")
     library = steps.add_parser("samples", help="your library of recordings").add_subparsers(dest="step", required=True)

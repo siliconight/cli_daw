@@ -129,6 +129,20 @@ def test_shots_that_ring_into_each_other_are_cut_and_steady_sounds_are_not(put):
     assert put("one", shots(6, seed=9)[0], split=False)["added"] == ["one"]
 
 
+def test_an_echo_belongs_to_its_shot(put):
+    """Shots across a valley: the echo comes back while the first sound still rings."""
+    rng = np.random.default_rng(2)
+    audio = rng.normal(0, 1e-5, (12 * RATE, 2))
+    t = np.arange(2 * RATE) / RATE
+    for at in (1, 5, 9):
+        ring = rng.normal(0, 1, (2 * RATE, 1)) * (0.25 * np.exp(-t / 0.03) + 0.004 * np.exp(-t / 0.4))[:, None]
+        audio[at * RATE:(at + 2) * RATE] += ring
+        for late, level in ((0.65, 0.1), (0.98, 0.06)):
+            first = round((at + late) * RATE)
+            audio[first:first + RATE] += ring[:RATE] * level
+    assert len(samples.hits(audio)) == 3
+
+
 def test_a_deep_drum_and_a_swelling_gong_are_one_hit(put):
     t = np.arange(3 * RATE) / RATE
     room = np.random.default_rng(1).normal(0, 1e-4, (3 * RATE + 9600, 2))

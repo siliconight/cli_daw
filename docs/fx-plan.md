@@ -1,10 +1,8 @@
 # FX: sound effects for games and film
 
-**Status:** under way since Phase 3 closed on 2026-12-23. F1 to F3 are built and tested (`daw fx init`, `add`, `set`, `sound`, `drop`,
-`show`, `export`, `undo`, `redo` and `daw fx samples add` and `search`). Layers are placed by hand for now: `daw fx vary` (F4) and `daw fx new`
-(F5) do not exist yet. The splitter was tried on made-up shots and on single hits of real drums and gongs, not yet on a real recording of 20
-shots. Three first effects were made from CC0 recordings, and nobody has judged them. Next: F4, which needs gunshot and footstep recordings. The Technical
-Design Document covers music only, so this adds a second product route beside it.
+**Status:** F1 to F8 are built and tested by measurement, as of 2026-12-24. **Nobody has judged the sounds yet,** so F4, F5 and F7 are
+not closed: their gates ask a listener. F8 has not been opened in Godot, which would be a separate download. What was measured is in
+[evidence/fx.md](evidence/fx.md). The Technical Design Document covers music only, so this adds a second product route beside it.
 
 Both routes test one [hypothesis](PLAN.md#the-hypothesis): most AI-made sound is flat, dull and
 all one flavor.
@@ -27,9 +25,15 @@ You say what you need and get finished files. **You never have to choose a synth
 effect.** The tool picks the sources, layers them, shapes them and checks the result.
 
 ```powershell
-daw fx new "heavy footsteps on gravel" --count 12
-daw fx export footsteps --for godot
+daw fx new my-game "heavy footsteps on gravel" --count 12
+daw fx change my-game footstep_gravel "heavier, further away"
+daw fx export my-game footstep_gravel --for godot
 ```
+
+The first word after the command is the project folder, which is created when it does not exist yet. Known kinds: gunshot (also bursts), sword,
+explosion, laser, footstep, door, impact, shatter, rain, wind, thunder, stream, sea, drop, fire, engine, passing, city, ship, whoosh, riser, boom,
+click, confirm, error, pickup, spell, shield and alarm. Words such as heavy, distant, dark, echoing, gritty and slow change any of them. Creatures,
+voices and cloth are missing: they need recordings.
 
 What makes this different from a sample library:
 
@@ -77,7 +81,7 @@ adds weight, movement and tails to recordings. Most finished sounds will use bot
 Behind `--count` is a variation maker, which can also be used directly. `daw fx vary` builds a family from a small set of recordings:
 
 ```powershell
-daw fx vary gunshot --from pistols --count 100
+daw fx vary my-game gunshot --from pistol --count 100
 ```
 
 Each result picks a different mix of attack, body, texture and tail. It then changes pitch,
@@ -88,7 +92,9 @@ combinations before any other change. The same tool gives footsteps, crunches an
 
 ## Where sounds can come from
 
-Checked 2026-12-22. Nothing has been downloaded, and each download needs the owner's OK.
+Checked 2026-12-22. Two packs were downloaded on 2026-12-24 with the owner's OK: the firearm library, and
+[42 Snow and Gravel Footsteps](https://opengameart.org/content/42-snow-and-gravel-footsteps) by Corsica_S (CC0 on its page and in its own text
+file). Each further download needs the owner's OK.
 
 | Source | License | Use |
 |---|---|---|

@@ -16,6 +16,12 @@ RATE = 48000
 _TAPS, _FINE = 32, 512  # neighbors on each side of a new sample, and steps of the table between two samples
 
 
+def fast(length: int) -> int:
+    """The next length that a Fourier transform handles quickly."""
+    top = 1 << max(3, length - 1).bit_length()
+    return next(n for n in (top // 8 * 5, top // 4 * 3, top // 8 * 7, top) if n >= length)
+
+
 @lru_cache
 def _table() -> np.ndarray:
     x = np.arange(_TAPS * _FINE + 2) / _FINE
@@ -108,7 +114,7 @@ def _response(kind: str, cutoff: float, freq: np.ndarray) -> np.ndarray:
 def filtered(audio: np.ndarray, kind: str, begin: float, end: float | None = None, over: float | None = None) -> np.ndarray:
     """A low or high pass that may sweep from one frequency to another, over some seconds or the whole sound."""
     end = begin if end is None else end
-    size = 1 << (len(audio) + RATE // 2).bit_length()
+    size = fast(len(audio) + RATE // 2)
     spectrum, freq = np.fft.rfft(audio, size, axis=0), np.fft.rfftfreq(size, 1 / RATE)
 
     def at(cutoff: float) -> np.ndarray:
@@ -132,9 +138,12 @@ def drive(audio: np.ndarray, amount: float) -> np.ndarray:
     if not amount or not peak:
         return audio.copy()
     push = 10 ** (amount * 24 / 20)
-    fine = resample(audio / peak, 0.25)  # four times as many samples, so that new overtones do not fold back
+    size = fast(len(audio) + 512)  # four times as many samples, so that new overtones do not fold back
+    fine = np.fft.irfft(np.fft.rfft(audio / peak, size, axis=0), 4 * size, axis=0) * 4
     bent = np.tanh(fine * push) / math.tanh(push)
-    result = resample(bent, 4, len(audio))
+    spectrum = np.fft.rfft(bent, axis=0)[:size // 2 + 1]
+    spectrum[-1] = 0
+    result = np.fft.irfft(spectrum, size, axis=0)[:len(audio)] / 4
     return result * peak / max(1e-9, float(np.abs(result).max()))
 
 
@@ -163,3 +172,66 @@ def pan(audio: np.ndarray, begin: float, end: float | None = None) -> np.ndarray
     wide = np.maximum(0, 1 - np.abs(place))[:, None]  # toward one side, both channels move there
     middle = audio.mean(1, keepdims=True)
     return (audio * wide + middle * (1 - wide)) * np.stack([np.cos(angle), np.sin(angle)], 1) * math.sqrt(2)
+
+
+def tilt(audio: np.ndarray, low: float, high: float) -> np.ndarray:
+    """Raise or lower the lows (below 200 Hz) and the highs (above 3 kHz), gently and without looking ahead."""
+    if not low and not high or not len(audio):
+        return audio.copy()
+    size = fast(len(audio) + RATE // 10)
+    s = 1j * np.fft.rfftfreq(size, 1 / RATE)
+    a, b = 10 ** (low / 40), 10 ** (high / 40)
+    curve = (s / 200 + a) / (s / 200 + 1 / a) * (s / 3000 * b + 1) / (s / 3000 / b + 1)
+    return np.fft.irfft(np.fft.rfft(audio, size, axis=0) * curve[:, None], size, axis=0)[:len(audio)]
+
+
+@lru_cache(maxsize=32)
+def _echoes(seconds: float, before: float, seed: int) -> np.ndarray:
+    """A room: first echoes, then a tail that darkens as it fades. Its lows and highs are cut, so that it adds no mud."""
+    rs, n = np.random.RandomState(seed), round(seconds * RATE)
+    t = np.arange(n) / RATE
+    noise = rs.normal(0, 1, (n, 2))
+    result = np.zeros((n, 2))
+    for low, high, share in ((250, 900, 1.0), (900, 2500, 0.8), (2500, 6500, 0.5)):
+        band = filtered(filtered(noise, "high", low), "low", high)
+        result += band * np.exp(-6.9 * t / (seconds * share))[:, None]
+    result *= np.minimum(1, t / 0.02)[:, None]
+    first = np.zeros((n, 2))
+    for _ in range(10):
+        at = int(rs.uniform(0, 0.05) * RATE)
+        if at < n:
+            first[at] += rs.uniform(-1, 1, 2) * np.exp(-at / RATE / 0.03)
+    first = filtered(filtered(first, "high", 250), "low", 6000)
+    whole = result / np.sqrt((result**2).sum() / 2) + 0.7 * first / max(1e-9, np.sqrt((first**2).sum() / 2))
+    return np.vstack([np.zeros((round(before * RATE), 2)), whole])
+
+
+def room(audio: np.ndarray, seconds: float, level: float, before: float = 0.015, seed: int = 1) -> np.ndarray:
+    """The place a sound happens in, added behind it. The result is longer by the length of the room."""
+    echoes = _echoes(seconds, before, seed)
+    length = len(audio) + len(echoes)
+    size = fast(length)
+    wet = np.fft.irfft(np.fft.rfft(audio, size, axis=0) * np.fft.rfft(echoes, size, axis=0), size, axis=0)[:length]
+    wet *= 10 ** (level / 20)
+    wet[:len(audio)] += audio
+    return wet
+
+
+def around(audio: np.ndarray, length: int, blend: float = 0.5) -> np.ndarray:
+    """Fill a circle of so many samples with a steady sound, so that the end runs into the beginning."""
+    fold = max(1, min(round(blend * RATE), len(audio) // 3, length // 3))
+    count = max(1, math.ceil(length / (len(audio) - fold)))
+    edges = np.round(np.arange(count + 1) * length / count).astype(int)
+    result = np.zeros((length, 2))
+    rise = np.sin(np.pi / 2 * (np.arange(fold) + 0.5) / fold)[:, None]
+    fall = rise[::-1]
+    size = [b - a for a, b in zip(edges, edges[1:])]
+    pieces = [audio[:s + fold] if i % 2 == 0 else audio[len(audio) - s - fold:] for i, s in enumerate(size)]
+    for i, (at, piece) in enumerate(zip(edges, pieces)):
+        old = pieces[i - 1][size[i - 1]:]
+        new = piece[:fold]
+        alike = float((old * new).sum() / math.sqrt((old**2).sum() * (new**2).sum() + 1e-20))
+        even = np.sqrt(1 + 2 * rise * fall * max(-0.7, alike))  # keeps the level when both sides are alike
+        result[at:at + fold] = (old * fall + new * rise) / even
+        result[at + fold:at + size[i]] = piece[fold:size[i]]
+    return result

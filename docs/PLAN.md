@@ -8,7 +8,7 @@ and status.
 **Status:** Phase 1 is done, provisionally: it still needs a check on a clean Windows
 machine. Phase 2 is done. The owner closed Phase 3 on 2026-12-23: [`daw compose`](composing.md) writes, builds and
 mixes whole songs. Listening scores and a blind comparison were [skipped](evidence/phase-3.md). Under way is the
-[FX route](fx-plan.md) for games, steps F1 to F4, and Phase 4 comes after it. A third workstream has begun:
+[FX route](fx-plan.md) for games: F1 to F8 are built and wait for a listener. Phase 4 comes after it. A third workstream has begun:
 [our own synth](synth-plan.md), a VST3 plugin whose 35 presets wait for a listening round.
 
 ## The hypothesis

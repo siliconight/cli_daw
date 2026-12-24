@@ -6,6 +6,7 @@ They stay on this computer. A finished effect may only use sources that are free
 
 from __future__ import annotations
 
+import csv
 import json
 import re
 import unicodedata
@@ -21,7 +22,7 @@ from ..errors import BLOCKED, IO, DawError
 from ..files import app_home, save_own_json, sha256
 from ..paths import is_link
 from ..wavefile import MAX_BYTES, decode, encode
-from . import shape
+from . import flac, shape
 
 RATE = shape.RATE
 MAX_SECONDS = 1800
@@ -67,6 +68,11 @@ def _level(audio: np.ndarray, hop: int) -> np.ndarray:
     return 10 * np.log10(((total[ends] - total[starts]) / (ends - starts)[:, None]).max(1) + 1e-12)
 
 
+def _strength(level: np.ndarray, at: int) -> float:
+    """Average level over the first 100 ms."""
+    return float(10 * np.log10(np.mean(10 ** (level[at:at + 40] / 10))))
+
+
 def hits(audio: np.ndarray) -> list[tuple[int, int]]:
     """Where each separate hit begins and ends. An even sound, such as rain, has none, and stays in one piece."""
     hop = RATE // 400
@@ -75,12 +81,17 @@ def hits(audio: np.ndarray) -> list[tuple[int, int]]:
     if len(level) < 8 or top < -70 or top - floor < 18:
         return []
     begins: list[int] = []
+    strengths: list[float] = []
     wait = round(0.15 * RATE / hop)  # heel and toe, or a shot and its first echo, belong together
     for i in range(len(level)):
         before = level[max(0, i - 24):max(0, i - 1)]  # louder than all of the last 60 ms: a deep drum pulses, but does not grow
         rise = level[i] - (before.max() if len(before) else floor)
         if rise > 8 and level[i] > floor + 12 and level[i:i + 20].max() > top - 30 and (not begins or i - begins[-1] >= wait):
-            begins.append(i)
+            strength = _strength(level, i)
+            ringing = level[max(0, i - 8):max(1, i - 1)].mean() > floor + 8
+            if not (ringing and any(i - b < 1.5 * RATE / hop and s > strength + 8 for b, s in zip(begins, strengths))):  # not an echo
+                begins.append(i)
+                strengths.append(strength)
     result = []
     for begin, following in zip(begins, [*begins[1:], len(level)]):
         peak = float(level[begin:min(following, begin + wait)].max())
@@ -119,16 +130,33 @@ def _recordings(source: Path) -> list[Path]:
         raise DawError("file_missing", f"{source} is not a file or folder that can be read.", "Check the name.", IO)
     if source.is_file():
         return [source]
-    found = [p for p in sorted(source.rglob("*")) if p.suffix.lower() == ".wav" and p.is_file() and not is_link(p)
+    found = [p for p in sorted(source.rglob("*")) if p.suffix.lower() in (".wav", ".flac") and p.is_file() and not is_link(p)
              and not any(is_link(q) for q in p.relative_to(source).parents if q != Path("."))
              and not p.name.startswith("._")]
     if not found:
-        raise DawError("no_recordings", f"There are no WAV files in {source}.", "Unpack it first, or convert other formats to WAV.")
+        raise DawError("no_recordings", f"There are no WAV or FLAC files in {source}.", "Unpack it first, or convert other formats to WAV.")
     return found
 
 
+def _sheets(source: Path) -> dict[str, str]:
+    """What a maker wrote about each file, from a table that has a column with file names and one with descriptions."""
+    result: dict[str, str] = {}
+    for path in sorted(source.rglob("*.csv")) if source.is_dir() else []:
+        if is_link(path) or path.stat().st_size > 20_000_000:
+            continue
+        try:
+            rows = list(csv.DictReader(path.read_text(encoding="utf-8-sig", errors="replace").splitlines()))
+        except (OSError, csv.Error):
+            continue
+        for row in rows:
+            fields = {str(k).strip().lower(): v for k, v in row.items() if isinstance(v, str)}
+            if fields.get("filename") and fields.get("description"):
+                result[fields["filename"].strip().lower()] = fields["description"][:500]
+    return result
+
+
 def add(source: Path, *, license: str, maker: str, page: str = "", tags: list[str] | None = None, split: bool = True) -> dict[str, Any]:
-    """Import a recording, or every WAV file in a folder. Files that cannot be used are named, and the others are kept."""
+    """Import a recording, or every WAV and FLAC file in a folder. Files that cannot be used are named, and the others are kept."""
     license = license_name(license)
     if not license or not maker.strip():
         raise DawError("rights_missing", "Say who made the recording and what license it has.", "Use --maker and --license.")
@@ -137,11 +165,12 @@ def add(source: Path, *, license: str, maker: str, page: str = "", tags: list[st
     library, added, skipped = load(), [], []
     known = {i["sha256"] for i in library.values()}
     folder().mkdir(parents=True, exist_ok=True)
+    described = _sheets(source)
     for path in _recordings(source):
         try:
             if path.stat().st_size > MAX_BYTES:
                 raise DawError("too_large", "It is larger than 2 GB.")
-            audio = decode(path.read_bytes())
+            audio = (flac.decode if path.suffix.lower() == ".flac" else decode)(path.read_bytes())
             if len(audio.samples) > MAX_SECONDS * audio.rate or not 8000 <= audio.rate <= 384000:
                 raise DawError("too_large", "It is longer than 30 minutes, or has an unusual sample rate.")
         except (DawError, OSError) as e:
@@ -156,7 +185,8 @@ def add(source: Path, *, license: str, maker: str, page: str = "", tags: list[st
         origin = {"license": license, "maker": maker.strip()[:200], "page": page.strip()[:500], "file": path.name[:200],
                   "sha256": sha256(path), "added": datetime.now(UTC).date().isoformat()}
         pieces = _pieces(samples, split)
-        base = slug(path.stem)
+        about = described.get(path.name.lower(), "")
+        base = slug(f"{path.parent.name} {path.stem}" if about and path.parent != source else path.stem)
         for n, piece in enumerate(pieces, 1):
             channels = 1 if audio.channels == 1 or np.array_equal(piece[:, 0], piece[:, 1]) else 2
             data = encode(piece * min(1.0, 0.999 / float(np.abs(piece).max())), RATE, channels)
@@ -177,7 +207,7 @@ def add(source: Path, *, license: str, maker: str, page: str = "", tags: list[st
                 name = f"{stem}_{int(last) + 1:02}" if stem and last.isdigit() else f"{name}_02"
             library[name] = {"sha256": digest, "seconds": round(len(piece) / RATE, 4), "channels": channels,
                              "loudness": round(meter.loudness(piece), 1), "bands": meter.bands(piece), "origin": origin,
-                             "tags": _words(path.stem, path.parent.name if source.is_dir() else "", *(tags or []))}
+                             "tags": _words(path.stem, path.parent.name if source.is_dir() else "", about, *(tags or []))}
             added.append(name)
     if added:
         save_own_json(folder() / "index.json", {"schema_version": 1, "samples": library})
