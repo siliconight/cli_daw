@@ -260,3 +260,9 @@ def test_slow_work_answers_early_and_is_finished_later(monkeypatch):
     go.set()
     monkeypatch.setattr(mcp, "PATIENCE", 20)
     assert ask("check_progress")[1] == {"done": "x"} and ask("check_progress")[1] == {"status": "nothing is running"}
+
+
+def test_a_feeling_is_not_taken_for_a_name():
+    from cli_daw import scenes
+    assert scenes.read("a quiet village theme that feels like home, with piano")[1] == []
+    assert "names are not imitated" in scenes.read("sad music in the style of John Smith")[1][0]

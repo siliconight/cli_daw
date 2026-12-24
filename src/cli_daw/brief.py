@@ -120,8 +120,8 @@ def read(text: str) -> tuple[dict[str, Any], list[str]]:
     names = re.findall(r"\b(?:like|sounds like|in the style of)\s+([^,.;]+)", rest)
     for name in names:
         rest = rest.replace(name, " ")
-    ignored = [f"'{n.strip()}' (names are not imitated; describe the feel instead)" for n in names]
-    left = [w for w in re.findall(r"[a-z][a-z'-]+", rest) if w not in SMALL and w not in ("like", "style", "sounds")]
+    ignored = [f"'{n.strip()}' (names are not imitated; describe the feel instead)" for n in names if n.strip()]
+    left = [w for w in re.findall(r"[a-z][a-z'-]+", rest) if w not in SMALL and w not in ("like", "style", "sounds", "feel", "feels", "feeling")]
     return spec, ignored + [f"'{w}'" for w in dict.fromkeys(left)]
 
 

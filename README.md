@@ -4,8 +4,8 @@ A command-line recording studio for Windows. The goal: describe a piece of music
 plain language and get a real, editable multitrack project, performed by real VST3
 instruments and exported as a master, mix, stems and MIDI.
 
-**Status: in development.** Sound effects for games are packaged: one ZIP file, one double-click, and any AI app
-that speaks MCP can use it, such as Claude Desktop. Songs work too, but still need the setup under "Use while developing". See the
+**Status: in development.** It makes sound effects and songs. It comes as one ZIP file with a double-click installer, and
+any AI app that speaks MCP can use it, such as Claude Desktop. Songs need one more download, "Add music". See the
 [execution plan](docs/PLAN.md) for progress.
 
 It runs on your own computer. There is no account, key or fee. What you make with it is yours.

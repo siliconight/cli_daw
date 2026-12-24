@@ -443,6 +443,11 @@ ready**. It builds on the guided setup in 5.6.
 | B4 | Recovery: resume after a lost connection, repair, update, clean removal | Interrupted setups finish without starting over |
 | B5 | Gate: clean Windows machines | One click to first sound, with every other click counted and justified; at least 4 of 5 new users finish unaided |
 
+**Status, 2026-12-24.** The owner made this the goal now, for a small group of friends first, without a signing certificate.
+B1 and B2 work: [the package](package.md) installs with one double-click, connects Claude Desktop and similar apps, and "Add music" fetches the
+instruments after one yes. B4 is partly done: updates, clean removal and resumed downloads work, repair does not exist yet. B3 is not
+needed, because no u-he synth is included. B5 is open: no other person has installed it yet.
+
 One limit: licenses are never accepted on someone's behalf, and we only bundle what its license
 lets us redistribute. The goal is one button plus as few approvals as possible. Songs must also
 work with only the freely fetched sounds, so a skipped plugin never blocks the first sound.
@@ -454,7 +459,7 @@ provisional, until they happen.
 
 | Needed | For | By |
 |---|---|---|
-| Choose the project license (TDD proposes Apache-2.0) | Anyone else's right to use the code | Before outside contributions or a release |
+| ~~Choose the project license~~ Apache-2.0, chosen 2026-12-24 | Anyone else's right to use the code | Done |
 | Accept each plugin's license and approve its install | Bootstrap; never accepted automatically | 1.5 |
 | Listen and rate | Every phase gate | 1.8 onward |
 | Ratify quality thresholds before measuring | Honest benchmark | 3.9 |
