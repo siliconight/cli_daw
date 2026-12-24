@@ -244,6 +244,7 @@ The seed and the mood choose a shape and a chord style, or you name them in word
 | `build` | slow build, trailer | Parts are added until one peak |
 | `through` | through-composed | Every scene has its own idea and chords |
 | `seamless` | game loop, seamless loop | No start or end. Chosen only when you ask |
+| `sting` | jingle, fanfare, stinger | One phrase, then everybody lands on the home chord and lets it ring. Any piece shorter than 14 bars gets this shape |
 
 `key change` raises the last big section by a half or whole step.
 

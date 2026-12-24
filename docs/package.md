@@ -54,9 +54,9 @@ of memory. [Measurements](evidence/performance.md).
 > Make me all of the sounds and music for a video game where you are at war in a medieval, modern and futuristic environment.
 
 `daw game` or an AI app turns this into a plan first: menu, victory and defeat music, and for each world battle, exploring and faction
-music, a set of effects and background sounds. You can leave pieces out. Songs take a few minutes each. It can be stopped, and goes on where it was.
+music, a set of effects and background sounds. Victory and defeat are one phrase with a landing, 12 to 25 seconds long. You can leave pieces out. Songs take a few minutes each. It can be stopped, and goes on where it was.
 
-The result is one folder, `Documents\CLI DAW\Games\<name>`, made for Godot 4: copy its `audio` folder into your project, and
+The result is one folder, `Documents\CLI DAW\Games\<name>`, made for Godot 4: copy the newest version's folder into your project, and
 `game_audio.gd` plays everything by name. Battle and exploring music of a world share a melody idea and a home note, and change at the next bar. With
 [Pressor](https://github.com/siliconight/pressor) installed, the files are small `.ogg` files; otherwise they are WAV files.
 

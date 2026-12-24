@@ -12,7 +12,10 @@ It runs on your own computer. There is no account, key or fee. What you make wit
 
 ## For users
 
-Unpack the ZIP file and double-click **Install CLI DAW**. A window leads through the license, your choices and the installation. Then ask your AI app:
+**[Download the newest version](https://github.com/siliconight/cli_daw/releases/latest)** for Windows 10 or 11: the file `CLI-DAW-0.1.0-windows.zip`, about 236 MB.
+
+Unpack the ZIP file and double-click **Install CLI DAW**. It is not signed yet, so Windows may warn about an unknown publisher; the
+download page shows how to check your copy. A window leads through the license, your choices and the installation. Then ask your AI app:
 
 > Use CLI DAW to make sword clashes and bow shots for a fight in a cave.
 

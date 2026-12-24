@@ -25,6 +25,13 @@ VST is a trademark of Steinberg Media Technologies GmbH.
 
 No third-party plugins, presets or samples are included in this repository.
 
+The package for users also carries two unchanged plugins of other makers, as separate files with their licenses beside them:
+
+| Plugin | Version | License | Source |
+|---|---|---|---|
+| Airwindows Consolidated | 2026-12-20 | GPL-3.0 | [complete source of this build](https://github.com/baconpaul/airwin2rack/tree/5f121f31dff3d8a47d3def65b463ca46ff270e3e) |
+| sfizz | 1.2.3 | BSD-2-Clause | [release 1.2.3](https://github.com/sfztools/sfizz-ui/releases/tag/1.2.3) |
+
 The package for users also contains Python (PSF-2.0, with the licenses in its `LICENSE.txt`), the libraries that NumPy and
 jsonschema need (listed in the package's `LIBRARIES.txt`, each with its license), and CC0-1.0 recordings (listed with their makers
 in `recordings/RIGHTS.txt`).

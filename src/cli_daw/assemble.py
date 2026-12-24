@@ -529,7 +529,7 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
     # Layered synths rise further between the samples than recordings do. Both must stay under -1 dBTP.
     layered = spec.get("band", players.LAYERED) in (players.LAYERED, "machines")
     master["gain_db"] = (-1.7 if layered else -1) if master["inserts"] else -6
-    song["tail"] = {"policy": "loop"} if score.seamless else {"policy": "append", "seconds": 6}
+    song["tail"] = {"policy": "loop"} if score.seamless else {"policy": "append", "seconds": 4 if spec.get("shape") == "sting" else 6}
     song["composition"] = {"schema_version": 1, "spec": spec, "plan": {**plan_of(score, chosen), "ahead_ms": ahead}, "originality": originality.private(report)}
     warnings += [f"This may sound programmed: {fault}." for fault in players.stiffness(score, played)]
     warnings += [f"This may sound lifeless: {fault}." for fault in (dry_parts(song) if space and master["inserts"] else [])]

@@ -288,7 +288,7 @@ def problems(score: Score) -> list[str]:
         return []
     found, peak = [], next((i for i, s in enumerate(score.sections) if s.kind == "peak"), None)
     told = [h["section"] for h in score.history if h["change"] in TOLD and h["section"] not in score.challenged]
-    if len(told) < 2:
+    if len(told) < 2 and spec.get("shape") != "sting":
         found.append("The idea is told only once.")
     if peak:
         if not any(s.id in told for s in score.sections[:peak]):

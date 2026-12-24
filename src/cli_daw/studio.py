@@ -147,6 +147,8 @@ def make_song(request: str = "", project: str = "", minutes: float | None = None
         raise DawError("invalid_input", "A song can be 0.25 to 6 minutes long.")
     cues, unknown = scenes.read(text)
     cues = [{**c, **wanted, **({"sounds": {**c.get("sounds", {}), **wanted["sounds"]}} if "sounds" in wanted else {})} for c in cues]
+    if minutes is None:  # a fanfare is short, unless someone says how long
+        cues = [{"minutes": 0.25, **c} if c.get("shape") == "sting" else c for c in cues]
     pieces = scenes.one_world(cues, secrets.randbelow(10**6) + 1, minutes or USUAL)
     if look and "key" in look:
         pieces = [{**p, "key": look["key"]} for p in pieces]

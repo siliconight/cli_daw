@@ -376,3 +376,25 @@ def test_names_are_never_imitated():
 
 def test_keys_are_read_in_any_case():
     assert parse_key("f# minor").tonic == 6
+
+
+@pytest.mark.parametrize("text, minutes", [("triumphant victory music", 0.25), ("sad music after losing, slow", 0.25), ("orchestral victory fanfare", 0.25), ("dark synthwave music", 0.5)])
+def test_a_short_piece_is_one_phrase_that_lands_at_home(text, minutes):
+    """Music for a win or a loss used to be 20 bars long, whatever length was asked for."""
+    from cli_daw import scenes
+    for seed in (1, 2, 3):
+        cue = {k: v for k, v in scenes.read(text)[0][0].items() if k != "scene"}
+        score = compose.write(compose.complete({**cue, "seed": seed, "minutes": minutes}))
+        phrase, landing = score.sections
+        seconds = score.bars * score.meter.steps * 15 / score.spec["bpm"]
+        assert score.spec["shape"] == "sting" and 0.6 * minutes * 60 < seconds < 1.5 * minutes * 60, seconds
+        assert landing.chords[-1][2].low == score.key.tonic
+        for part, played in score.parts.items():
+            assert all(n.step == 0 for n in played.get(landing.id, [])), part  # everybody arrives together, and then it rings
+        assert [n.pitch % 12 for n in score.parts["lead"][landing.id]] == [score.key.tonic]
+
+
+def test_a_song_of_normal_length_and_a_short_loop_keep_their_form():
+    assert compose.complete({"minutes": 1, "bpm": 100, "seed": 1})["shape"] != "sting"
+    assert compose.complete({"minutes": 0.25, "shape": "seamless", "seed": 1})["shape"] == "seamless"
+    assert "shape" in compose.complete({"bars": 8, "seed": 1}) and compose.complete({"bars": 8, "seed": 1})["shape"] != "sting"

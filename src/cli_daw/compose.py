@@ -123,6 +123,10 @@ def complete(wishes: Spec) -> Spec:
         spec.setdefault("minutes", 3)
     if not base["use_drums"] and "drums" not in spec:
         spec["drums"] = False
+    if not {"sections", "bars", "shape"} & set(spec) and spec["minutes"] * spec["bpm"] * 4 / Meter(*map(int, spec["meter"].split("/"))).steps < SHORT:
+        spec["shape"] = "sting"
+    if spec.get("shape") == "sting" and "progression" not in spec:
+        spec.setdefault("chords", "loop")  # four chords, and then home
     if "sections" not in spec:
         spec.setdefault("shape", _lean(base["shapes"], SHAPE_MOODS, spec["mood"], chance(spec, "form", "shape")))
         if spec["shape"] == "seamless" and not {"minutes", "bars"} & set(wishes):
@@ -276,6 +280,9 @@ SHAPES: dict[str, list[dict[str, Any]]] = {
     "seamless": [
         _part("part-1", "Part 1", "theme", 0.27, 0.7, "A", "sparse"), _part("part-2", "Part 2", "theme", 0.25, 0.84, "B", "full"),
         _part("part-3", "Part 3", "development", 0.22, 0.6, "A", "fragment"), _part("part-4", "Part 4", "peak", 0.26, 0.92, "A", "full")]}
+SHAPES["sting"] = [  # one phrase and its landing, for a win, a loss or a title: over before anyone has to wait for it
+    _part("peak", "The phrase", "peak", 0.75, 1.0, "A", "full"), _part("outro", "The landing", "outro", 0.25, 0.8, "A", "none")]
+SHORT = 14  # bars: whatever has to be shorter than this is a sting, because a song needs room for its sections
 SHAPE_MOODS = {"build": ("tense", "energetic", "dark", "aggressive"), "verse-chorus": ("hopeful", "energetic", "bright", "nostalgic"),
                "aaba": ("nostalgic", "warm"), "through": ("dreamy", "unsettling", "cold"), "journey": ()}
 
@@ -289,6 +296,11 @@ def plan_form(spec: Spec, base: dict[str, Any], meter: Meter) -> list[Section]:
         made = [Section(s["id"], s.get("name", s["id"].capitalize()), s.get("kind", "verse"), s["bars"], s["energy"],
                         s.get("harmony", "A"), s.get("theme", "full" if s["energy"] > 0.6 else "none"),
                         tune="chorus" if s.get("kind") == "chorus" else "") for s in spec["sections"]]
+    elif spec["shape"] == "sting":  # whole phrases of four bars, and a last chord that rings for about four seconds
+        a_minute = spec["bpm"] * 4 / meter.steps  # bars
+        ring = 2 if a_minute >= 22 else 1
+        phrases = max(1, min(3, round(((spec.get("bars") or spec["minutes"] * a_minute) - ring) / 4)))
+        made = [Section(s["id"], s["name"], s["kind"], n, s["energy"], s["harmony"], s["theme"]) for s, n in zip(SHAPES["sting"], (4 * phrases, ring))]
     else:
         blues = spec.get("chords") == "blues"
         whole_bars = (12 if blues else 8) if spec["shape"] == "seamless" else 4  # a loop ends where its chords do
@@ -549,6 +561,8 @@ def write_harmony(spec: Spec, key: Key, letters: str = "AB") -> dict[str, list[C
 def pace_of(spec: Spec, base: dict[str, Any], sections: list[Section]) -> int:
     """Bars for each chord, the same in the whole song."""
     pace, style = base["bars_per_chord"], spec.get("chords")
+    if spec.get("shape") == "sting":
+        return 1  # a phrase of four bars has to go somewhere
     if style == "blues" or style == "long" and max(s.bars for s in sections) < 8 * pace:
         return 1  # otherwise the full line would never be heard
     if style == "romantic":  # a phrase has to be heard in one breath
@@ -584,7 +598,9 @@ def place_harmony(score: Score, harmony: dict[str, list[Chord]]) -> None:
                     chord = home  # what every phrase before this one held back
                 elif last and chord == home and (score.seamless or section is not score.sections[-1]):
                     chord = pull  # an early ending would take the peak's work away
-            if last and section is score.sections[-1] and not score.seamless:
+            if score.spec.get("shape") == "sting" and romantic and last and section is score.sections[0]:
+                chord = chord_at(score.key, 7, "7")  # home belongs to the landing
+            if (last or score.spec.get("shape") == "sting") and section is score.sections[-1] and not score.seamless:
                 chord = harmony["A"][0]  # end at home
             if last and at and raised and number + 1 < len(score.sections) and score.sections[number + 1] is raised:
                 chord = chord_at(score.key, (raised.shift + 7) % 12, "7sus4")  # opens the door to the new key
@@ -646,7 +662,7 @@ def harmony_problems(score: Score) -> list[str]:
             lows = lows[:-1] if s is score.sections[-1] else lows
             if any(i % 4 and not 1 <= (a - b) % 12 <= 4 for i, (a, b) in enumerate(zip(lows, lows[1:]), 1)):
                 found.append(f"The bass does not step down in {s.name}.")
-    if style == "blues" and "sections" not in score.spec and "bars" not in score.spec:
+    if style == "blues" and not {"sections", "bars"} & set(score.spec) and score.spec.get("shape") != "sting":
         found += [f"{s.name} breaks the 12-bar form." for s in score.sections if s.kind not in ("intro", "outro") and s.bars % 12]
     return found
 
@@ -912,6 +928,38 @@ def _rest_before_peak(score: Score) -> None:
                 score.parts[part][section.id] = kept
 
 
+def _land(score: Score) -> None:
+    """Everybody arrives on the home chord together and lets it ring. The tune ends on the key note: above it after good news, below it after bad."""
+    if score.spec.get("shape") != "sting":
+        return
+    phrase, landing = score.sections
+    chord, voicing = landing.chord(0)
+    long, home = landing.bars * score.meter.steps, (score.key.tonic,)
+    for part, sections in score.parts.items():
+        said = sections.get(phrase.id, [])
+        if not said:
+            continue
+        end = max(said, key=lambda n: (n.step, n.pitch))
+        if part in DRUMS:
+            sections[landing.id] = [Note(0, 1, end.pitch, 1.0)] if part == "kick" else []
+        elif part == "lead":
+            low = end.pitch - 11 if score.key.dark else end.pitch
+            sections[landing.id] = [Note(0, long, nearest(end.pitch, home, low, low + 11), 0.85)]
+        elif part in ("bass", "timpani"):
+            sections[landing.id] = [Note(0, long, nearest(end.pitch, home, end.pitch - 7, end.pitch + 6), 0.8)]
+        elif part == "keys":
+            sections[landing.id] = [Note(0, long, p + 12, 0.7) for p in voicing]
+        elif part in ("counter", "texture"):
+            sections[landing.id] = [Note(0, long, nearest(end.pitch, chord.tones[1:]), 0.5)]
+        elif part == "pad":
+            sections[landing.id] = [Note(0, long, p, 0.6, i) for i, p in enumerate(voicing)]
+        elif held := [n for n in sections.get(landing.id, []) if not n.step]:
+            sections[landing.id] = [Note(0, long, n.pitch, n.accent, n.voice) for n in held]
+        else:
+            sections[landing.id] = [Note(0, long, nearest(n.pitch, chord.tones), n.accent, n.voice) for n in said if n.step == end.step]
+        landing.enters[part] = 0
+
+
 def _shifted(key: Key, chord: Chord, by: int, spelled: int) -> Chord:
     """The same chord moved by some semitones, spelled as in the key that lies `spelled` above this one."""
     if not by:
@@ -961,6 +1009,7 @@ def write(spec: Spec) -> Score:
     if spec.get("band", players.LAYERED) != players.LAYERED:
         players.arrange(score)
     bass.refine(score)
+    _land(score)
     intent.start_from_the_core(score)
     opening = score.sections[0]
     waits = [opening.enters.get(p, 0) for p, v in score.parts.items() if v.get(opening.id)]

@@ -1544,8 +1544,8 @@
      "description": "What the music is for. background stays out of the way of something else"
     },
     "shape": {
-     "enum": ["journey", "verse-chorus", "aaba", "build", "through", "seamless"],
-     "description": "How the song is laid out. seamless repeats without a gap"
+     "enum": ["journey", "verse-chorus", "aaba", "build", "through", "seamless", "sting"],
+     "description": "How the song is laid out. seamless repeats without a gap, and sting is one phrase with a landing"
     },
     "chords": {
      "enum": ["loop", "vamp", "pedal", "drone", "long", "blues", "descent", "romantic"],

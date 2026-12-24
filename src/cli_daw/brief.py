@@ -25,7 +25,8 @@ GROOVES = {"boom-bap": "boom[ -]?bap", "half-time": "half[ -]?time", "one-drop":
            "two-step": "two[ -]?step|2[ -]?step", "four": "four[ -]on[ -]the[ -]floor", "backbeat": "back ?beat"}
 SHAPES = {"seamless": "(?:seamless|game|looping|looped|endless)(?: loops?)?|loops? (?:seamlessly|forever)",
           "verse-chorus": "verses?(?:,? and |[ /-]+)(?:a )?chorus(?:es)?|(?:with a )?(?:big )?chorus|pop song", "aaba": "aaba",
-          "build": "slow build|builds?(?:[ -]?up)?(?: slowly)?|crescendo|trailer", "through": "through[ -]composed|straight through"}
+          "build": "slow build|builds?(?:[ -]?up)?(?: slowly)?|crescendo|trailer", "through": "through[ -]composed|straight through",
+          "sting": "jingles?|stingers?|fanfares?|stings?"}
 CHORDS = {"loop": "(?:four|4)[ -]chords?(?: loops?)?", "vamp": "(?:two|2)[ -]chords?(?: vamp)?|vamp", "drone": "(?:one|1|single)[ -]chord",
           "pedal": "pedal (?:point|note|tone|bass)|held bass(?: note)?", "long": "(?:long|eight[ -]chord|8[ -]chord) (?:chord )?progression",
           "blues": "(?:(?:12|twelve)[ -]bar )?blue(?:s|sy)", "descent": "(?:descending|falling|walking down) bass(?: ?line)?|lament",
