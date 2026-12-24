@@ -1,4 +1,4 @@
-"""Sounds made from nothing: noise, wind, drops, bubbles, thumps, rings, tones, whooshes, engines, scrapes, throats and springs.
+"""Sounds made from nothing: noise, wind, drops, bubbles, thumps, rings, tones, whooshes, engines, scrapes, throats, springs and knocks.
 
 The same settings and seed always give the same sound. Each one comes back in stereo with a peak of 1.
 """
@@ -235,6 +235,37 @@ def _spring(rs: np.random.RandomState, s: Spec, n: int) -> np.ndarray:
     return result
 
 
+# How a floor or a panel answers: how long it rings, how much of that lies low, and how much of the contact itself is heard.
+PANELS = {"wood": (0.013, 0.2, 0.6), "stone": (0.005, 0.1, 1.0), "metal": (0.05, 0.1, 0.6), "blade": (0.55, -0.15, 0.5)}
+
+
+def _knock(rs: np.random.RandomState, s: Spec, n: int) -> np.ndarray:
+    """A shoe on a floor, or anything blunt on a panel. A wide surface has dozens of short tones that do not belong together, so no
+    note is heard. A single tone would be a drum. With `glide`, the sole rolls on and the toe lands after so many seconds.
+    """
+    ring, dark, contact = PANELS.get(s.get("material", "wood"), PANELS["wood"])
+    rough, base, later = s.get("rough", 0.5), s.get("hz", 90), s.get("glide", 0)
+    push = np.zeros(n)
+    t = np.arange(n) / RATE
+
+    def land(at: float, level: float, soft: float) -> None:
+        for hit in range(1 + rs.randint(1, 4)):  # the edge of a heel never lands all at once
+            x = t - at - (hit > 0) * rs.uniform(0.002, 0.012)
+            push[:] += level * (1 if hit == 0 else rs.uniform(0.2, 0.6)) * np.where(x > 0, np.exp(-np.maximum(x, 0) / soft) * np.minimum(1, np.maximum(x, 0) / 0.0004), 0) * rs.normal(0, 1, n)
+    land(0.0, 1.0, rs.uniform(0.002, 0.004))
+    if later:
+        land(later, rs.uniform(0.35, 0.6), rs.uniform(0.004, 0.008))
+        roll = np.where(t < later * 1.6, np.sin(np.pi * np.minimum(1, t / (later * 1.6))), 0)  # grit under the sole
+        push += rough * 0.9 * roll * (rs.uniform(0, 1, n) < 900 / RATE) * rs.normal(0, 1, n)
+    modes = []
+    for hz in base * 2 ** (np.sort(rs.uniform(0, 6, 56))):
+        modes.append((float(hz), ring * (hz / 300) ** -0.55 * rs.uniform(0.6, 1.4), float((hz / base) ** -dark * rs.uniform(0.3, 1))))
+    body = _through(rs, push, modes)
+    touch = np.diff(push, prepend=0.0) * 0.5 + push * 0.5
+    touch /= np.abs(touch).max()
+    return body / np.abs(body).max() + contact * touch[:, None]
+
+
 def _throat(rs: np.random.RandomState, s: Spec, n: int) -> np.ndarray:
     """A large animal: folds that flap unevenly, a second voice an octave below, breath, and a mouth that opens and closes again."""
     rough, x = s.get("rough", 0.6), np.arange(n) / n
@@ -259,7 +290,7 @@ def _throat(rs: np.random.RandomState, s: Spec, n: int) -> np.ndarray:
 
 
 KINDS = {"noise": _noise, "wind": _wind, "drops": _drops, "bubbles": _bubbles, "thump": _thump, "ring": _ring, "tone": _tone,
-         "whoosh": _whoosh, "engine": _engine, "scrape": _scrape, "throat": _throat, "spring": _spring}
+         "whoosh": _whoosh, "engine": _engine, "scrape": _scrape, "throat": _throat, "spring": _spring, "knock": _knock}
 
 
 def make(spec: Spec) -> np.ndarray:

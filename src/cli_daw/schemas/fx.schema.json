@@ -52,7 +52,7 @@
       "additionalProperties": false,
       "required": ["kind", "seconds"],
       "properties": {
-        "kind": {"enum": ["noise", "wind", "drops", "bubbles", "thump", "ring", "tone", "whoosh", "engine", "scrape", "throat", "spring"]},
+        "kind": {"enum": ["noise", "wind", "drops", "bubbles", "thump", "ring", "tone", "whoosh", "engine", "scrape", "throat", "spring", "knock"]},
         "seconds": {"type": "number", "minimum": 0.01, "maximum": 120},
         "seed": {"type": "integer", "minimum": 0, "maximum": 4294967295},
         "hz": {"type": "number", "minimum": 0.5, "maximum": 20000},
@@ -62,7 +62,7 @@
         "density": {"type": "number", "minimum": 0.1, "maximum": 20000},
         "color": {"type": "number", "minimum": -12, "maximum": 6},
         "rough": {"type": "number", "minimum": 0, "maximum": 1},
-        "material": {"enum": ["metal", "glass", "wood", "stone", "crystal", "plastic", "string", "bar"]}
+        "material": {"enum": ["metal", "glass", "wood", "stone", "crystal", "plastic", "string", "bar", "blade"]}
       }
     },
     "sound": {

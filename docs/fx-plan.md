@@ -36,8 +36,12 @@ A test keeps the music chain out of the code for effects.
 ## Acoustic realism first
 
 Effects are built from recordings and from models of real things: struck bars and strings, stone dragged over wood, a throat, a mechanical siren.
-Only water drops are plain tones, because a real drop is one. Two recipes follow known film techniques: a creature is an everyday scrape slowed far
+Only water drops are plain tones, because a real drop is one. A blade is dozens of high tones that do not belong together: a few that do would
+be a bell. Two recipes follow known film techniques: a creature is an everyday scrape slowed far
 down with voices and a huge real space around it, and a laser is a long spring that is struck, where high tones run ahead of low ones.
+
+**Steps are grit and click, not a drum** (owner's notes, 2026-12-24). Gravel is the reference. Recordings that are hollow, with their energy between 120 and
+400 Hz, are passed over. The low part of a step is made at the foot, far from the ears, so only a step that is "close up" has weight.
 
 ## The core rule: describe it, export it
 
@@ -51,9 +55,9 @@ daw fx export my-game footstep_gravel --for godot
 ```
 
 The first word after the command is the project folder, which is created when it does not exist yet. Known kinds: gunshot (also bursts), sword,
-bow (also crossbows and arrow hits), creature, explosion, laser, footstep, door, impact, shatter, rain, wind, thunder, stream, sea, drop, fire, engine, passing, city, ship, whoosh, riser, boom,
-click, confirm, error, pickup, spell, shield and alarm. Words such as heavy, distant, dark, echoing, gritty and slow change any of them. Voices
-and cloth are missing: they need recordings. Creatures are made without any, and real animals would improve them.
+bow (also crossbows and arrow hits), armor (also shields and mail), creature, cloth, voice, explosion, laser, footstep, door, impact, shatter, rain, wind, thunder, stream, sea, drop, fire, engine, passing, city, ship, whoosh, riser, boom,
+click, confirm, error, pickup, spell, shield and alarm. Words such as heavy, distant, dark, echoing, gritty and slow change any of them.
+Voices are efforts, pain, breaths and laughs, not words, and need recordings to sound like people.
 
 **Several sounds in one sentence.** "Give me sword and bow shooting sound effects" makes two families. A place or a trait that is said once
 belongs to all of them. A scene without named sounds, such as "medieval fighting sounds", gets the sounds that it needs. Medieval fights,
@@ -124,7 +128,8 @@ combinations before any other change. The same tool gives footsteps, crunches an
 
 Checked 2026-12-22. Two packs were downloaded on 2026-12-24 with the owner's OK: the firearm library, and
 [42 Snow and Gravel Footsteps](https://opengameart.org/content/42-snow-and-gravel-footsteps) by Corsica_S (CC0 on its page and in its own text
-file). Each further download needs the owner's OK.
+file). The owner then approved 19 more, all CC0 on their pages when downloaded; they are listed in
+[evidence/fx.md](evidence/fx.md#recordings). Each further download needs the owner's OK.
 
 | Source | License | Use |
 |---|---|---|

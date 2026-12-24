@@ -46,6 +46,46 @@ equally loud. Lows of footsteps on gravel went down by 7 dB.
 
 Recordings with two microphones lost highs when a sound was made mono, because the microphones cancel each other. One of them is used now.
 
+## Steps, blades and arrows, second round
+
+The owner heard the new steps on wood as "a wooden conga hit". The share of the energy that one tone holds shows why. Median of six sounds:
+
+| Sound | One tone holds, before | After | 120 to 400 Hz, before | After |
+|---|---|---|---|---|
+| Steps on wood | 47% | 23% | -1.0 dB | -21.3 dB |
+| Steps on stone | 40% | 19% | -5.4 dB | -25.0 dB |
+| Arrow hit | 25% | 16% | -2.9 dB | -16.0 dB |
+| Recorded steps on gravel and snow, to compare | 19% | | -10.6 dB | |
+
+Recorded steps on wood are hollow too: seven recordings had between -0.3 and -14.9 dB in that range. So wood is only a hint now, and stone and sand lead.
+
+## Recordings
+
+Downloaded on 2026-12-24. Every page named CC0; "Male Grunt/Yelling" offers it as one of two licenses. They stay on the owner's computer and are not in this
+repository. The first 16 characters of each file's SHA-256 are listed.
+
+| Pack | By | Size | SHA-256 |
+|---|---|---|---|
+| [100 CC0 SFX #2](https://opengameart.org/content/100-cc0-sfx-2) | rubberduck | 2.4 MB | `0fc61b4494e2e893` |
+| [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx) | rubberduck | 2.9 MB | `a5c135878c132f1c` |
+| [15 vocal male strain/hurt/pain/jump sounds](https://opengameart.org/content/15-vocal-male-strainhurtpainjump-sounds) | qubodup | 1.4 MB | `3220b234efed1730` |
+| [80 CC0 creature SFX](https://opengameart.org/content/80-cc0-creature-sfx) | rubberduck | 1.9 MB | `5d4002eea42f278e` |
+| [80 CC0 creture SFX #2](https://opengameart.org/content/80-cc0-creture-sfx-2) | rubberduck | 1.9 MB | `6d251aeaaaa9c2ff` |
+| [Animal or beast sounds](https://opengameart.org/content/animal-or-beast-sounds) | pauliuw | 0.8 MB | `5b7a47df7c02e2ce` |
+| [Bear Growls](https://opengameart.org/content/bear-growls) | AntumDeluge | 0.1 MB | `7fbcc09b29201992` |
+| [Different steps on wood, stone, leaves, gravel and mud](https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud) | TinyWorlds | 0.1 MB | `987d072b7deaa651` |
+| [Donkey Bray](https://opengameart.org/content/donkey-bray) | StarNinjas | 0.0 MB | `c8f7a17364cf7bdc` |
+| [Fantozzi's Footsteps (Grass/Sand & Stone)](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone) | Fantozzi | 0.5 MB | `415d360e0911c1c1` |
+| [grunts of male death and pain](https://opengameart.org/content/grunts-male-death-and-pain) | thebardofblasphemy | 4.4 MB | `3f00fba827f20ff9` |
+| [Male Grunt/Yelling sounds](https://opengameart.org/content/male-gruntyelling-sounds) | HaelDB | 9.7 MB | `e9100a4e3b9dcd14` |
+| [Metal footsteps on concrete](https://opengameart.org/content/metal-footsteps-on-concrete) | Thimras | 0.7 MB | `3df6f81f669dd2f5` |
+| [Monster or beast sounds](https://opengameart.org/content/monster-or-beast-sounds) | pauliuw | 4.9 MB | `b032a255a22e32e0` |
+| [Monster Sound Effects 2](https://opengameart.org/content/monster-sound-effects-2) | Ogrebane | 2.0 MB | `8d9831e5596446eb` |
+| [Monster Sound Effects Pack](https://opengameart.org/content/monster-sound-effects-pack) | Ogrebane | 1.4 MB | `f39c5ae356b1fc01` |
+| [Monster Sound Pack, Volume 1](https://opengameart.org/content/monster-sound-pack-volume-1) | Ogrebane | 2.0 MB | `f23b5691ac502cf0` |
+| [RPG Sound Pack](https://opengameart.org/content/rpg-sound-pack) | artisticdude | 12.5 MB | `f80754a9c04854e3` |
+| [Sound Effects Pack](https://opengameart.org/content/sound-effects-pack) | OwlishMedia | 142.4 MB | `57d7059fe2c0ea5f` |
+
 ## Smaller files with Pressor
 
 [Pressor](https://github.com/siliconight/pressor) 3.13.5 was tried on 15 effects and one song, to OGG Vorbis. It is not connected to `daw` yet.
@@ -63,7 +103,7 @@ Not checked: how it sounds, and its loops inside Godot. OGG files do not carry t
 ## Known limits
 
 - The gun recordings reach full scale, so some of their peaks may have been flattened before we got them.
-- Footsteps on wood, metal and stone are made without recordings. So are all sounds when the library is empty; the command says so.
+- All sounds are made without recordings when the library is empty; the command says so. Voices are then not convincing.
 - Impact, boom and thunder have less upper range than gunshots do. Whether they are too dark is a question for ears.
 
 ## In Godot

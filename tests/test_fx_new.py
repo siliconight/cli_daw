@@ -153,9 +153,9 @@ def test_sentences_carry_numbers_traits_and_leftovers():
 
 @pytest.mark.parametrize("text,wanted", [
     ("give me sword and bow shooting sound effects for medieval fighting", ["sword", "bow"]), ("bow and arrow", ["bow"]), ("rain on a car roof", ["rain"]),
-    ("medieval fighting sounds", ["whoosh", "sword", "bow", "bow", "impact", "footstep"]), ("crossbow shots and arrows hitting wood", ["bow", "bow"]),
+    ("medieval fighting sounds", ["whoosh", "sword", "bow", "bow", "armor", "footstep"]), ("crossbow shots and arrows hitting wood", ["bow", "bow"]),
     ("wooden door and metal door", ["door", "door"]), ("space battle sounds", ["laser", "explosion", "shield", "whoosh", "alarm", "ship"]),
-    ("heavy footsteps on gravel, slow and echoing", ["footstep"]), ("sword and shield sounds for a knight fight", ["sword", "impact"])])
+    ("heavy footsteps on gravel, slow and echoing", ["footstep"]), ("sword and shield sounds for a knight fight", ["sword", "armor"])])
 def test_one_sentence_can_ask_for_several_sounds(text, wanted):
     assert [understand(p, {})["kind"] for p in requests(text, {})[0]] == wanted
 
@@ -247,6 +247,44 @@ def test_a_creature_stands_in_a_huge_place():
     sound, audio, facts = finished("creature", "creature roar")
     assert sound["room"]["place"] == "cave" and next(x for x in sound["layers"] if x["id"] == "scrape")["speed"] <= 0.6
     assert meter.bands(audio)[0] > -9 and facts["channels"] == 2
+
+
+def test_steps_and_knocks_are_not_drums():
+    """A tuned drum puts half of its energy in one tone. Recorded steps put 19 percent there."""
+    for kind, words in [("footstep", f"footsteps on {s}") for s in ("wood", "stone", "concrete", "tile")] + [("bow", "arrow hit")]:
+        shares = []
+        for number in range(4):
+            power = np.abs(np.fft.rfft(finished(kind, words, number=number)[1][:, 0], 65536)) ** 2
+            freq, total = np.fft.rfftfreq(65536, 1 / RATE), np.concatenate([[0], np.cumsum(power)])
+            tones = 50 * 2 ** (np.arange(96) / 12)
+            low, high = np.searchsorted(freq, tones * 2 ** (-1 / 6)), np.searchsorted(freq, tones * 2 ** (1 / 6))
+            shares.append((total[high] - total[low]).max() / total[-1])
+        assert np.median(shares) < 0.27 and meter.bands(finished(kind, words)[1])[1] < -5, words  # and nothing hollow
+
+
+def test_a_hollow_recording_is_passed_over(tmp_path):
+    rs, folder = np.random.RandomState(4), tmp_path / "steps"
+    folder.mkdir()
+    for i in range(6):
+        noise = rs.normal(0, 1, (12000, 2)) * np.exp(-np.arange(12000) / 1500)[:, None]
+        sound = shape.filtered(noise, "low" if i % 2 else "high", 200 if i % 2 else 900)
+        (folder / f"{'dull' if i % 2 else 'crisp'}_{i}.wav").write_bytes(encode(0.8 * sound / np.abs(sound).max(), RATE))
+    samples.add(folder, license="CC0", maker="M", page="p", tags=["footstep", "stone"])
+    library = samples.load()
+    for number in range(4):
+        sound, audio, _ = finished("footstep", "footsteps on stone", library, number)
+        assert not [x for x in sound["layers"] if "dull" in x.get("sample", "")] and meter.bands(audio)[1] < -9
+
+
+def test_only_a_step_heard_close_up_has_weight():
+    far, near = finished("footstep", "footsteps on wood"), finished("footstep", "close footsteps on wood")
+    assert meter.bands(near[1])[0] > meter.bands(far[1])[0] + 4
+
+
+@pytest.mark.parametrize("text,kind", [("shield block", "armor"), ("energy shield", "shield"), ("knight footsteps", "footstep"), ("woman breathing", "voice"),
+                                       ("cape rustle", "cloth"), ("creature scream", "creature"), ("sword draw", "sword"), ("monster grunt", "creature")])
+def test_words_that_belong_to_two_kinds(text, kind):
+    assert understand(text, {})["kind"] == kind
 
 
 # Families

@@ -46,8 +46,17 @@ class Bench:
             found = closer if len(closer) >= 2 else found
         return found
 
-    def pick(self, query: str, near: str = "", longer: float = 0.0, shorter: float = 1e9) -> str | None:
+    def pick(self, query: str, near: str = "", longer: float = 0.0, shorter: float = 1e9, sharp: bool = False, full: bool = False,
+             clear: bool = False) -> str | None:
+        """One recording. A sharp one has its energy above 2 kHz and next to nothing below 400 Hz, as steel has. A full one has it in between.
+        A clear one is not hollow: its energy lies above 400 Hz."""
         found = self.pool(query)
+        if sharp:
+            found = [n for n in found if max(self.library[n]["bands"][:2]) < -12 and max(self.library[n]["bands"][3:]) > -7]
+        if clear:
+            found = [n for n in found if max(self.library[n]["bands"][:2]) < -9] or found
+        if full:
+            found = [n for n in found if self.library[n]["bands"][2] > -8 and self.library[n]["bands"][1] < -5] or found
         for test in (lambda n: longer <= self.library[n]["seconds"] <= shorter, lambda n: not near or near in self.library[n]["tags"],
                      lambda n: n not in self.used):
             found = [n for n in found if test(n)] or found
@@ -110,46 +119,94 @@ def gunshot(b: Bench) -> Sound:
     return sound
 
 
+def steel(b: Bench, name: str, db: float, at: float = 0.0, long: float = 1.0) -> dict[str, Any]:
+    """A blade that rings: dozens of high tones that do not belong together, so that it is steel and not a bell."""
+    return b.made(name, "knock", db, 1.1 * long, hz=b.u(700, 1100), material="blade", at=round(at, 4), envelope=fall(b.u(0.5, 0.9) * long), filters=[high(b.u(900, 1500))])
+
+
 def sword(b: Bench) -> Sound:
-    hz, clash = b.u(700, 1500), b.has("clash", "hit", "block", "parry", "clang")
-    if b.traits.get("squelch", 0) > 0 or b.traits.get("wet", 0) > 0:  # into something soft: no ringing, a cut and a blow
-        return {"seconds": 0.9, "channels": 1, "drive": b.u(0.15, 0.35), "layers": [
-            b.made("body", "whoosh", -5, b.u(0.14, 0.22), hz=1500, hz_end=b.u(5000, 8000), glide=0.75, rough=0.3, filters=[high(900)]),
-            b.made("attack", "noise", b.u(-3, 0), 0.07, color=0, envelope=fall(b.u(0.03, 0.05)), filters=[high(1500), low(9000)], at=0.002, drive=0.5),
-            b.made("punch", "thump", b.u(-4, -1), 0.25, hz=b.u(170, 230), hz_end=b.u(65, 90), decay=b.u(0.04, 0.07)),
-            b.made("metal", "ring", b.u(-20, -15), 0.5, hz=hz * 1.6, decay=0.15, rough=0.5)]}
-    ring = b.made("body", "ring", -4, 1.8, hz=hz, decay=b.u(0.5, 1.1), rough=b.u(0.3, 0.7), at=0 if clash else 0.05, fade_in=0 if clash else 0.12)
-    if clash:
-        return {"seconds": 1.6, "channels": 1, "drive": 0.2, "layers": [
-            ring, b.made("texture", "ring", -7, 1.2, hz=hz * b.u(1.3, 1.7), decay=0.5, rough=0.8, at=b.u(0.004, 0.02)),
-            b.made("attack", "noise", 0, 0.05, color=2, envelope=fall(0.025), filters=[high(1500)]),
-            b.made("punch", "thump", -10, 0.2, hz=240, hz_end=110, decay=0.03)]}
-    return {"seconds": 1.3, "channels": 1, "layers": [
-        ring, b.made("texture", "whoosh", -3, b.u(0.3, 0.5), hz=1500, hz_end=b.u(6000, 9000), glide=0.6, rough=0.2, filters=[high(900)]),
-        b.made("attack", "drops", -8, 0.35, hz=5000, density=b.u(300, 700), decay=0.0015, rough=0.6, fade_out=0.1)]}
+    """Blade on blade, a blade that is drawn, or a blade that cuts into something soft."""
+    draws = "sword draw"
+    if b.traits.get("squelch", 0) > 0 or b.traits.get("wet", 0) > 0:  # no ringing: a cut, a blow, and what comes out
+        layers = [b.made("body", "whoosh", -6, b.u(0.14, 0.22), hz=1500, hz_end=b.u(5000, 8000), glide=0.75, rough=0.3, filters=[high(900)]),
+                  b.made("attack", "noise", b.u(-3, 0), 0.07, color=0, envelope=fall(b.u(0.03, 0.05)), filters=[high(1500), low(9000)], at=0.002, drive=0.5),
+                  b.made("punch", "thump", b.u(-7, -4), 0.25, hz=b.u(170, 230), hz_end=b.u(65, 90), decay=b.u(0.03, 0.05)), steel(b, "metal", b.u(-20, -15), long=0.4)]
+        if flesh := b.pick("slime|flesh crunch"):
+            layers.append(b.take("flesh", flesh, b.u(-1, 2), speed=b.u(0.6, 0.95), at=b.u(0.004, 0.015), drive=b.u(0.2, 0.5), fade_out=0.05))
+        if bone := b.pick("bite crunch|flesh crunch|body hit"):
+            layers.append(b.take("bone", bone, b.u(-6, -2), speed=b.u(0.7, 1.0), filters=[high(300)], fade_out=0.05))
+        return {"seconds": 0.9, "channels": 1, "drive": b.u(0.15, 0.35), "layers": layers}
+    if b.has("draw", "unsheathe", "sheath"):
+        layers = [steel(b, "ring", b.u(-9, -5), at=b.u(0.18, 0.28))]
+        if blade := b.pick(draws):
+            layers += [b.take("body", blade, 0, speed=b.u(0.62, 0.95), fade_out=0.05),
+                       b.take("leather", b.pick(draws) or blade, b.u(-10, -5), speed=b.u(0.35, 0.5), filters=[high(500), low(6000)], fade_out=0.1)]
+        else:
+            layers += [b.made("body", "whoosh", 0, 0.4, hz=2500, hz_end=b.u(7000, 10000), glide=0.8, rough=0.9, filters=[high(1500)]),
+                       b.made("leather", "drops", -9, 0.35, hz=4200, density=900, decay=0.0015, rough=0.7)]
+        return {"seconds": 1.3, "channels": 1, "room": {"seconds": 0.5, "level_db": -17}, "layers": layers}
+    late, metal = b.u(0.003, 0.012), "metal hit"
+    layers = [steel(b, "body", b.u(-6, -2)), steel(b, "ring", b.u(-9, -5), at=late), b.made("punch", "thump", b.u(-13, -9), 0.2, hz=b.u(140, 220), hz_end=b.u(50, 80), decay=b.u(0.025, 0.045))]
+    if first := b.pick(metal, sharp=True):
+        second = b.pick(metal, sharp=True) or first
+        layers += [b.take("attack", first, 0, speed=b.u(0.8, 1.15), drive=b.u(0.1, 0.4), fade_out=0.1),
+                   b.take("grit", second, b.u(-5, -1), speed=b.u(0.45, 0.68), at=late, drive=b.u(0.3, 0.6), filters=[high(350)], fade_out=0.15)]  # the same steel far lower gives it body
+        if blade := b.pick(draws):  # the edges slide apart again
+            layers.append(b.take("scrape", blade, b.u(-11, -5), speed=b.u(0.7, 1.2), at=b.u(0.03, 0.09), filters=[high(1500)], fade_in=0.01, fade_out=0.08))
+    else:
+        layers.append(b.made("attack", "noise", 0, 0.05, color=1, envelope=fall(0.02), filters=[high(1500)], drive=0.4))
+    return {"seconds": 1.4, "channels": 1, "drive": b.u(0.12, 0.3), "room": {"seconds": 0.5, "level_db": -18}, "layers": layers}
+
+
+def armor(b: Bench) -> Sound:
+    """A blow on a shield or on plate: dense lower metal that is choked at once, mail that rattles, and weight. Or mail that only moves."""
+    mail = b.pick("armor")
+    if b.has("rustle", "rattle", "movement", "move"):
+        layers = [b.take("mail", mail, 0, speed=b.u(0.85, 1.15))] if mail else [b.made("mail", "drops", 0, 0.4, hz=4500, density=500, decay=0.004, rough=0.8, fade_out=0.2)]
+        return {"seconds": 0.8, "channels": 1, "room": {"seconds": 0.4, "level_db": -20}, "layers": layers}
+    layers = [b.made("body", "knock", b.u(-6, -2), 0.6, hz=b.u(260, 420), material="metal", envelope=fall(b.u(0.2, 0.4)), drive=b.u(0.2, 0.5)),
+              b.made("punch", "thump", b.u(-8, -4), 0.3, hz=b.u(130, 190), hz_end=b.u(45, 65), decay=b.u(0.035, 0.06)),
+              b.made("attack", "noise", b.u(-8, -4), 0.05, color=-3, envelope=fall(b.u(0.015, 0.03)), filters=[high(700)], drive=0.4), steel(b, "ring", b.u(-22, -17), long=0.5)]
+    if plate := b.pick("metal hit", shorter=1.0, full=True):
+        layers += [b.take("plate", plate, 0, speed=b.u(0.7, 1.0), drive=b.u(0.2, 0.5), filters=[high(160)], fade_out=0.1),
+                   b.take("edge", b.pick("metal hit", sharp=True) or plate, b.u(-15, -10), speed=b.u(0.6, 0.9), filters=[high(800)], fade_out=0.1)]
+    if mail:
+        layers.append(b.take("mail", mail, b.u(-10, -5), speed=b.u(0.9, 1.2), at=b.u(0.02, 0.06), filters=[high(700)], fade_in=0.01))
+    return {"seconds": 1.0, "channels": 1, "drive": b.u(0.15, 0.35), "room": {"seconds": 0.5, "level_db": -18}, "layers": layers}
 
 
 def bow(b: Bench) -> Sound:
-    """A shot: the string snaps, the wood shakes and the arrow leaves. Or a hit: a thud, the point biting, and the shaft trembling."""
-    heavy = b.has("crossbow")
+    """A shot: the string snaps, the limbs slap and the arrow leaves. Or a hit: the point bites, and the shaft trembles."""
     if b.has("hit", "impact", "thud", "strike"):
+        soft = b.traits.get("squelch", 0) > 0 or b.traits.get("wet", 0) > 0
         hard = next((m for m in ("metal", "stone") if b.has(m)), "wood")
-        return {"seconds": 0.9, "channels": 1, "drive": b.u(0.1, 0.3), "layers": [
-            b.made("punch", "thump", b.u(-5, -2), 0.25, hz=b.u(170, 240), hz_end=b.u(80, 110), decay=b.u(0.03, 0.05), rough=0.4),
-            b.made("body", "ring", b.u(-4, -1), 0.4, hz=b.u(230, 380), material=hard, decay=b.u(0.3, 0.6) if hard != "metal" else 0.25, rough=0.8),
-            b.made("attack", "noise", b.u(-2, 0), 0.05, color=b.u(-1, 1), envelope=fall(b.u(0.015, 0.03)), filters=[high(1200)], drive=0.4),
-            b.made("shaft", "engine", b.u(-13, -8), 0.45, hz=b.u(24, 38), rough=0.3, at=0.006, envelope=fall(b.u(0.25, 0.42)), filters=[high(180), low(2600)]),
-            b.made("texture", "drops", b.u(-17, -12), 0.2, hz=2600, density=b.u(150, 400), decay=0.002, rough=0.6, at=0.01, envelope=[[0, 0], [0.2, -34]])]}
-    length = b.u(0.28, 0.45)
+        layers = [b.made("punch", "thump", b.u(-12, -8), 0.2, hz=b.u(150, 200), hz_end=b.u(60, 85), decay=b.u(0.02, 0.035), rough=0.2),
+                  b.made("body", "knock", b.u(-9, -6), 0.3, hz=b.u(420, 600), material=hard, filters=[high(400)]),
+                  b.made("attack", "noise", b.u(-2, 0), 0.05, color=b.u(-1, 1), envelope=fall(b.u(0.015, 0.03)), filters=[high(1200)], drive=0.4),
+                  b.made("shaft", "engine", b.u(-14, -9), 0.45, hz=b.u(24, 38), rough=0.3, at=0.006, envelope=fall(b.u(0.25, 0.42)), filters=[high(320), low(3200)]),
+                  b.made("texture", "drops", b.u(-14, -9), 0.2, hz=2600, density=b.u(150, 400), decay=0.002, rough=0.6, at=0.01, envelope=[[0, 0], [0.2, -34]])]
+        if target := b.pick("slime|flesh crunch" if soft else f"{hard} hit", full=True):
+            layers.append(b.take("target", target, b.u(-3, 0), speed=b.u(1.0, 1.4), filters=[high(230 if soft else 480)], drive=b.u(0.1, 0.4), fade_out=0.08))
+        if point := b.pick("bite crunch|flesh crunch"):
+            layers.append(b.take("point", point, b.u(-9, -4), speed=b.u(1.1, 1.6), length=0.15, filters=[high(900)], fade_out=0.05))
+        return {"seconds": 0.9, "channels": 1, "drive": b.u(0.1, 0.3), "layers": layers}
+    heavy, length = b.has("crossbow"), b.u(0.28, 0.45)
     layers = [b.made("attack", "noise", b.u(-3, 0), 0.05, color=b.u(0, 2), envelope=fall(b.u(0.012, 0.025)), filters=[high(b.u(1400, 2400))], drive=0.3),
-              b.made("string", "ring", b.u(-6, -2), 0.4, hz=b.u(95, 160), material="string", decay=b.u(0.05, 0.1), rough=b.u(0.4, 0.8)),
-              b.made("body", "ring", b.u(-6, -3), 0.35, hz=b.u(180, 320), material="wood", decay=b.u(0.35, 0.7), rough=0.7, at=0.002),
-              b.made("punch", "thump", b.u(-9, -5), 0.2, hz=170, hz_end=b.u(70, 95), decay=b.u(0.025, 0.045)),
-              b.made("arrow", "whoosh", b.u(-9, -4), length, hz=b.u(1100, 1800), hz_end=b.u(3800, 6500), glide=b.u(0.12, 0.25), rough=b.u(0.2, 0.5), at=0.015, filters=[high(700)]),
+              b.made("string", "ring", b.u(-8, -4), 0.4, hz=b.u(95, 160), material="string", decay=b.u(0.04, 0.08), rough=b.u(0.6, 1), filters=[high(240)], drive=0.3),
+              b.made("body", "knock", b.u(-9, -5), 0.3, hz=b.u(240, 380), material="wood", at=0.002, filters=[high(260)]),
+              b.made("punch", "thump", b.u(-12, -8), 0.2, hz=170, hz_end=b.u(70, 95), decay=b.u(0.02, 0.035)),
+              b.made("arrow", "whoosh", b.u(-6, -1), length, hz=b.u(1100, 1800), hz_end=b.u(3800, 6500), glide=b.u(0.12, 0.25), rough=b.u(0.2, 0.5), at=0.015, filters=[high(700)]),
               b.made("feathers", "engine", b.u(-20, -14), length, hz=b.u(45, 75), rough=0.4, at=0.02, envelope=fall(length), filters=[high(1200)])]
+    if slap := b.pick("wood hit", sharp=True) or b.pick("wood hit"):
+        layers.append(b.take("limbs", slap, b.u(-5, -1), speed=b.u(0.9, 1.4), length=0.2, filters=[high(450)], fade_out=0.08))
+    if sleeve := b.pick("cloth"):
+        layers.append(b.take("sleeve", sleeve, b.u(-19, -13), speed=b.u(1.0, 1.4), at=0.02, filters=[high(600)], fade_out=0.1))
     if heavy:
-        layers += [b.made("latch", "ring", b.u(-7, -4), 0.3, hz=b.u(700, 1100), material="metal", decay=0.06, rough=0.7),
-                   b.made("stock", "thump", -3, 0.25, hz=200, hz_end=75, decay=0.05)]
+        layers.append(b.made("stock", "thump", -8, 0.25, hz=200, hz_end=75, decay=0.04))
+        if latch := b.pick("metal hit", sharp=True):
+            layers.append(b.take("latch", latch, b.u(-7, -3), speed=b.u(0.7, 1.0), length=0.25, fade_out=0.1))
+        else:
+            layers.append(steel(b, "latch", b.u(-9, -5), long=0.2))
     return {"seconds": round(length + 0.45, 3), "channels": 1, "drive": b.u(0.05, 0.25), "layers": layers}
 
 
@@ -184,36 +241,90 @@ def laser(b: Bench) -> Sound:
 
 # Foley
 
-SURFACES = {"wood": (190, "wood", 1400), "metal": (320, "metal", 4200), "stone": (260, "stone", 3200), "concrete": (240, "stone", 2600), "tile": (420, "stone", 4500)}
+# For each floor: the recorded steps to use, how fast they play, what gives it away, and the grit under the sole in Hz.
+# The owner wants steps to be grit and click, as on gravel, and no hollow body (2026-12-24). Recorded wooden steps are hollow, so wood is only a hint.
+FLOORS: dict[str, tuple[str, float, float, str, int]] = {
+    "wood": ("footstep stone", 0.7, 0.88, "footstep wood", 1800), "tile": ("footstep stone", 1.1, 1.3, "", 4500), "concrete": ("footstep stone", 0.78, 0.95, "", 2600),
+    "stone": ("footstep stone", 0.88, 1.12, "", 3200), "metal": ("footstep stone", 0.82, 1.02, "metal hit", 3600), "snow": ("footstep snow", 0.86, 1.1, "", 2000),
+    "leaves": ("footstep leaves", 0.8, 1.2, "", 3800), "grass": ("footstep grass|footstep sand", 0.8, 1.1, "footstep leaves", 3000), "sand": ("footstep sand", 0.75, 1.1, "", 2500),
+    "gravel": ("footstep gravel", 0.86, 1.16, "", 2200)}
 
 
 def footstep(b: Bench) -> Sound:
-    weight = b.made("weight", "thump", b.u(-20, -14), 0.2, hz=b.u(110, 150), hz_end=b.u(60, 80), decay=b.u(0.015, 0.03), rough=0.1, at=0.004)
-    surface = next((s for s in SURFACES if s in b.words), None)
-    if not surface and (heel := b.pick("footstep")):
-        toe, grit = b.pick("footstep"), b.pick("footstep")
-        return {"seconds": 0.75, "channels": 1, "low_db": b.u(-3.5, -0.5), "high_db": b.u(-3, 1.5), "layers": [
-            b.take("heel", heel, 0, speed=b.u(0.86, 1.16), length=0.6, fade_out=0.1), weight,
-            b.take("toe", toe, b.u(-12, -5), speed=b.u(0.9, 1.2), at=b.u(0.05, 0.13), length=0.4, filters=[high(b.u(150, 500))], fade_in=0.01, fade_out=0.12),
-            b.take("grit", grit, b.u(-17, -9), speed=b.u(1.1, 1.5), at=b.u(0.01, 0.06), length=0.3, filters=[high(b.u(1500, 3500))], fade_in=0.015, fade_out=0.12)]}
-    hz, material, scuff = SURFACES[surface or "stone"]
-    hz *= b.u(0.85, 1.2)
-    later = b.u(0.05, 0.1)
-    knock = [b.made(n, "ring", db, 0.6, hz=hz * m, material=material, decay=b.u(0.5, 1.0) if material != "metal" else b.u(0.12, 0.3), rough=0.6, at=at)
-             for n, db, m, at in (("heel", 0, 1, 0), ("toe", b.u(-9, -4), b.u(1.2, 1.5), later))]
-    return {"seconds": 0.6, "channels": 1, "low_db": b.u(-3.5, -0.5), "high_db": b.u(-4, 1), "room": {"seconds": 0.35, "level_db": -20, "before": 0.005}, "layers": [
-        *knock, weight, b.made("grit", "drops", b.u(-15, -9), 0.16, hz=scuff, density=b.u(500, 1100), decay=0.0012, rough=0.5, at=0.004,
-                               envelope=[[0, 0], [0.16, -30]], filters=[high(500)])]}
+    named = next((f for f in FLOORS if f in b.words), None)
+    query, slow, fast, hint, scuff = FLOORS[named or "gravel"]
+    later = b.u(0.06, 0.12)
+    close = b.traits.get("far", 0) < 0
+    # The low part of a step is made at the foot, and the ears are far from it. Only a step that is heard close up has weight.
+    weight = b.made("weight", "thump", b.u(-26, -20) + 14 * close, 0.2, hz=b.u(110, 150), hz_end=b.u(60, 80), decay=b.u(0.015, 0.03), rough=0.1, at=0.004)
+    heel = b.pick(query, clear=True) or (b.pick("footstep", clear=True) if not named else None)
+    wet = b.traits.get("wet", 0) > 0 or b.traits.get("squelch", 0) > 0
+    clear = [high(90 if close else b.u(200, 320))]  # what would sound hollow goes
+    if heel:
+        toe, grit = b.pick(query, clear=True) or heel, b.pick("footstep sand|footstep gravel", clear=True) or heel
+        pace = b.u(slow, fast)
+        layers = [b.take("heel", heel, 0, speed=pace, length=0.6, fade_out=0.08, filters=clear if FLOORS[named or "gravel"][0] == "footstep stone" else [high(60 if close else 130)]), weight,
+                  b.take("toe", toe, b.u(-12, -5), speed=round(pace * b.u(0.95, 1.2), 4), at=later, length=0.4, filters=[high(b.u(250, 600))], fade_in=0.008, fade_out=0.1),
+                  b.take("grit", grit, b.u(-14, -7), speed=b.u(1.0, 1.4), at=b.u(0.01, 0.06), length=0.3, filters=[high(b.u(1200, 3000))], fade_in=0.015, fade_out=0.12)]
+        if hint and (floor := b.pick(hint, shorter=0.8)):
+            layers.append(b.take("floor", floor, b.u(-12, -8), speed=b.u(0.85, 1.1), filters=[high(330)], fade_out=0.08))
+    else:
+        hard = {"wood": "wood", "metal": "metal"}.get(named or "", "stone")
+        layers = [b.made("heel", "knock", b.u(-3, 0), 0.4, hz=b.u(380, 560), material=hard, rough=b.u(0.5, 1), glide=later, filters=clear), weight,
+                  b.made("scuff", "noise", b.u(-7, -3), 0.2, color=-1, envelope=[[0, -8], [0.02, 0], [round(later, 4), -5], [0.19, -45]], filters=[high(600), low(scuff * 3)]),
+                  b.made("grit", "drops", b.u(-8, -3), 0.2, hz=scuff, density=b.u(700, 1500), decay=0.0015, rough=0.7, at=0.004, envelope=[[0, 0], [round(later, 4), -4], [0.2, -36]], filters=[high(700)])]
+    if wet and (puddle := b.pick("footstep wet")):
+        layers.append(b.take("puddle", puddle, b.u(-3, 1), speed=b.u(0.8, 1.1), fade_out=0.06))
+    if b.has("knight", "armored", "armor", "armour"):
+        if step := b.pick("footstep armored"):
+            layers.append(b.take("boot", step, b.u(-6, -2), speed=b.u(0.9, 1.1), filters=[high(300)], fade_out=0.03))
+        if mail := b.pick("armor chainmail"):
+            layers.append(b.take("mail", mail, b.u(-9, -4), speed=b.u(0.9, 1.2), at=b.u(0, 0.04), filters=[high(600)], fade_out=0.1))
+    return {"seconds": 0.75, "channels": 1, "low_db": b.u(-3.5, -0.5), "high_db": b.u(-3, 1) - (4 if heel and query == "footstep stone" else 0), "layers": layers, **({} if named in (None, "gravel", "snow", "sand", "grass", "leaves") else
+            {"room": {"seconds": 0.35, "level_db": -20, "before": 0.005}})}
+
+
+def cloth(b: Bench) -> Sound:
+    """Clothes, a cape or a sheet that moves. Or paper."""
+    query = "paper" if b.has("paper", "page") else "cloth rustle|cloth"
+    length = b.u(0.35, 0.8)
+    air = b.made("air", "whoosh", b.u(-16, -10), length, hz=b.u(250, 500), hz_end=b.u(1200, 2400), glide=b.u(0.3, 0.6), rough=0.8)
+    if first := b.pick(query, longer=0.25):
+        layers = [b.take("body", first, 0, speed=b.u(0.85, 1.2), length=length, fade_in=0.01, fade_out=0.15),
+                  b.take("texture", b.pick(query, longer=0.25) or first, b.u(-9, -3), speed=b.u(1.0, 1.5), at=b.u(0.03, 0.15), length=length, filters=[high(900)], fade_in=0.02, fade_out=0.15), air]
+    else:
+        layers = [b.made("body", "drops", 0, length, hz=1500, density=2500, decay=0.0012, rough=0.8, envelope=[[0, -20], [round(length * 0.3, 3), 0], [round(length, 3), -40]]), {**air, "db": -3}]
+    return {"seconds": round(length + 0.25, 3), "channels": 1, "layers": layers}
+
+
+def voice(b: Bench) -> Sound:
+    """A person without words: effort, pain, a shout, a breath, a laugh. Only real voices sound like people."""
+    wanted = {"hurt": "pain", "death": "pain", "dying": "pain", "die": "pain", "breathing": "breath", "shout": "yell", "effort": "grunt", "woman": "female", "man": "male"}
+    about = [wanted.get(w, w) for w in b.words]
+    kinds = [w for w in ("grunt", "pain", "yell", "breath", "cough", "gasp", "laugh", "scream", "yawn") if w in about] or ["grunt"]
+    who = " female" if "female" in about else ""
+    said = b.pick("|".join(f"voice {k}{who}" for k in kinds)) or b.pick("|".join(f"voice {k}" for k in kinds))
+    room: Sound = {"seconds": 0.4, "level_db": -21, "before": 0.006}
+    if not said:
+        hz = b.u(170, 230) if who else b.u(95, 140)
+        return {"seconds": 0.8, "channels": 1, "room": room, "layers": [b.made("body", "throat", 0, 0.5, hz=hz, hz_end=hz * 0.75, rough=0.2, envelope=[[0, -12], [0.05, 0], [0.3, -4], [0.5, -40]], filters=[low(6500)])]}
+    length = min(b.library[said]["seconds"], 3.0)
+    return {"seconds": round(length * 1.1 + 0.2, 3), "channels": 1, "room": room, "layers": [
+        b.take("body", said, 0, speed=b.u(0.93, 1.07), length=round(length * 1.1, 3), fade_in=0.004, fade_out=0.05, drive=b.u(0, 0.12), filters=[high(75)])]}
 
 
 def door(b: Bench) -> Sound:
     metal = b.has("metal", "iron", "steel", "vault", "bunker", "cell")
     drum, clang = b.pick("bass drum|bdrum|drum"), b.pick("anvil|brake|metal", shorter=6)
     layers = [b.made("punch", "thump", -8, 0.4, hz=b.u(120, 170), hz_end=b.u(48, 70), decay=b.u(0.05, 0.1)),
-              b.made("attack", "ring", 0, 0.5, hz=b.u(170, 260), material="wood", decay=1.0, rough=0.9),
+              b.made("attack", "knock", 1, 0.5, hz=b.u(100, 150), material="wood"),
               b.made("latch", "ring", b.u(-13, -8), 0.3, hz=b.u(1500, 2600), material="metal", decay=0.09, rough=0.9, at=b.u(0.03, 0.08)),
               b.made("texture", "noise", -9, 0.3, color=-5, envelope=fall(b.u(0.12, 0.22)))]
-    if drum:
+    if slam := b.pick("door slam", shorter=1.0):
+        layers[0]["db"] = -13
+        layers += [b.take("body", slam, 0, speed=b.u(0.75, 1.05), drive=b.u(0.1, 0.4), filters=[high(80)], fade_out=0.1),
+                   b.take("frame", b.pick("door slam", shorter=1.0) or slam, b.u(-8, -3), speed=b.u(0.9, 1.3), at=b.u(0.01, 0.04), filters=[high(500)], fade_out=0.1)]
+    elif drum:
         layers.append(b.take("body", drum, -3, speed=b.u(1.1, 1.5), drive=0.4, length=0.8, envelope=fall(0.7, 0.05)))
     if metal:
         layers.append(b.take("metal", clang, -4, speed=b.u(0.45, 0.7), filters=[low(6000, 1200, 0.8)], length=2, fade_out=0.8) if clang
@@ -474,8 +585,11 @@ def creature(b: Bench) -> Sound:
         b.made("under", "throat", b.u(-6, -2), length, hz=pitch * b.u(0.5, 0.6), hz_end=pitch * 0.4, rough=1, at=b.u(0.03, 0.09), envelope=swell, drive=b.u(0.4, 0.7), filters=[low(900)]),
         b.made("rasp", "throat", b.u(-11, -6), length * 0.8, hz=pitch * b.u(1.9, 2.6), hz_end=pitch * 1.3, rough=1, at=b.u(0.04, 0.12), envelope=swell, drive=0.8, filters=[high(900)]),
         b.made("gravel", "drops", b.u(-20, -14), length, hz=b.u(900, 1800), density=b.u(150, 350), decay=0.004, rough=0.8, envelope=swell)]
-    animals = "roar|growl|animal|horse|donkey|tiger|lion|pig|monster"
-    for i, (name, db) in enumerate((("animal", -1), ("beast", -5))):
+    animals = "animal|creature growl|creature scream|roar"
+    real = bool(b.pool(animals))
+    for layer in layers if real else []:  # real throats lead, and the made ones only add size
+        layer["db"] = round(layer["db"] - {"throat": 7, "rasp": 6, "scrape": 3, "under": 2}.get(layer["id"], 0), 2)
+    for i, (name, db) in enumerate((("animal", 1), ("beast", -1), ("second", -6))):
         if voice := b.pick(animals, longer=0.4):
             layers.append(b.take(name, voice, db, speed=b.u(0.38, 0.7), at=round(0.05 + 0.12 * i, 3), length=round(length, 3), fade_in=0.05, fade_out=0.3, drive=b.u(0.3, 0.7)))
     return {"seconds": round(length + 2.1, 3), "drive": b.u(0.25, 0.45), "low_db": b.u(1, 4), "layers": layers,
@@ -483,10 +597,13 @@ def creature(b: Bench) -> Sound:
 
 
 RECIPES: dict[str, tuple[Callable[[Bench], Sound], str]] = {
-    "gunshot": (gunshot, "gunshot gun shot pistol rifle shotgun revolver firearm carbine handgun burst smg shoot"), "sword": (sword, "sword blade knife dagger clash clang sheath parry"),
+    "gunshot": (gunshot, "gunshot gun shot pistol rifle shotgun revolver firearm carbine handgun burst smg shoot"), "sword": (sword, "sword blade knife dagger clash clang sheath unsheathe parry"),
+    "armor": (armor, "armor armour chainmail plate"),
     "bow": (bow, "bow arrow crossbow longbow archer archery shortbow"),
     "explosion": (explosion, "explosion explode blast grenade bomb detonation"), "laser": (laser, "laser pew blaster zap plasma phaser ray"),
     "footstep": (footstep, "footstep step walk walking run running boot stomp"), "door": (door, "door gate hatch slam"),
+    "cloth": (cloth, "cloth clothes clothing fabric cape cloak rustle paper"),
+    "voice": (voice, "voice grunt pain yell shout scream breath breathing cough gasp laugh yawn effort"),
     "impact": (impact, "impact hit punch smash crash thud strike bang knock bump collision"), "shatter": (shatter, "shatter glass break breaking window"),
     "rain": (rain, "rain raining rainfall drizzle downpour storm"), "wind": (wind, "wind windy breeze gust blizzard gale"),
     "thunder": (thunder, "thunder lightning thunderclap"), "stream": (stream, "stream river brook creek water waterfall"),
@@ -504,7 +621,7 @@ RECIPES: dict[str, tuple[Callable[[Bench], Sound], str]] = {
 # The tone that each kind must reach: the most energy below 120 Hz and the least between 2 and 6 kHz, in dB of the whole.
 # Real gunshots recorded close by have about -11 dB in that upper range, and real footsteps about -14. The owner asked for
 # more highs in gunshots, as if too loud for the ear, and for less bass in footsteps (2026-12-24).
-TONE = {"gunshot": (-6, -8.5), "sword": (-20, -9), "bow": (-9, -11), "creature": (-3.5, -17), "explosion": (-3, -15), "laser": (-9, -12), "footstep": (-14, -16), "door": (-5, -14),
+TONE = {"gunshot": (-6, -8.5), "sword": (-20, -7), "armor": (-9, -10), "bow": (-12, -9), "creature": (-3.5, -17), "explosion": (-3, -15), "laser": (-9, -12), "footstep": (-16, -13), "voice": (-20, -18), "cloth": (-20, -14), "door": (-5, -14),
         "impact": (-6, -14), "thunder": (-3, -24), "drop": (-20, -18), "fire": (-8, -14), "engine": (-4, -18), "passing": (-6, -15), "city": (-4, -22),
         "ship": (-2, -28), "boom": (-2.5, -19), "whoosh": (-12, -9), "riser": (-8, -12), "shield": (-4, -18), "error": (-12, -16), "wind": (-8, -20), "hit": (-5, -16)}
 
@@ -539,18 +656,18 @@ def _root(word: str, known: set[str]) -> str | None:
 _KINDS = {w: kind for kind, (_, words) in RECIPES.items() for w in words.split()}
 _TRAITS = {w: (trait, side) for trait, sides in TRAITS.items() for side, words in zip((1, -1), sides) for w in words.split()}
 _MATERIALS = {"metal", "metallic", "iron", "steel", "glass", "wood", "wooden", "stone", "concrete", "tile", "plastic", "crystal", "roof", "tent", "umbrella",
-              "vault", "bunker", "cell", "charge", "cannon", "automatic", "machine", "robot", "race", "racing", "block"}
+              "vault", "bunker", "cell", "charge", "cannon", "draw", "scrape", "rattle", "rustle", "knight", "armored", "female", "male", "woman", "man", "hurt", "dying", "death", "page", "automatic", "machine", "robot", "race", "racing", "block"}
 _SAME = {"metallic": "metal", "iron": "metal", "steel": "metal", "wooden": "wood", "woosh": "whoosh"}
 _NUMBERS = "two three four five six seven eight nine ten eleven twelve".split()
 STEADY = {"rain", "wind", "stream", "sea", "fire", "engine", "city", "ship", "shield", "alarm"}  # these loop, so one is enough
-_WEAK = {"shot", "impact", "strike", "shoot", "thud", "blast", "break", "breaking", "hit", "storm", "energy", "field", "warning"}  # another kind in the same phrase wins over these
+_WEAK = {"scream", "grunt", "yell", "rustle", "cape", "cloak", "armor", "armour", "plate", "shot", "impact", "strike", "shoot", "thud", "blast", "break", "breaking", "hit", "storm", "energy", "field", "warning"}  # another kind in the same phrase wins over these
 _KNOWN = set(_KINDS) | set(_TRAITS) | _MATERIALS
 
 
 # What is needed for a scene when no single sound is named. A word from each side has to be there.
 SCENES: dict[str, tuple[str, str, tuple[str, ...]]] = {
     "medieval": ("medieval knight castle viking fantasy", "fight battle combat war duel siege",
-                 ("sword swing", "sword clash", "bow shot", "arrow hit", "metal impact", "footsteps on stone")),
+                 ("sword swing", "sword clash", "bow shot", "arrow hit", "armor hit", "footsteps on stone")),
     "firefight": ("gun modern military shooter army soldier", "fight battle combat war firefight",
                   ("gunshots", "distant gunshots", "explosion", "footsteps on concrete", "metal impact")),
     "space": ("space sci-fi scifi galactic starship alien", "fight battle combat war dogfight", ("laser shots", "explosion", "shield", "whoosh", "alarm", "spaceship")),
@@ -571,7 +688,7 @@ def requests(text: str, library: dict[str, Item]) -> tuple[list[str], int | None
     place, bare = find(text)
     where = "" if not place else " in a " + place.replace("_", " ") if place != "field" else " outside"
     if scene == "medieval":
-        bare = _SHIELDS.sub("metal impact", bare)
+        bare = _SHIELDS.sub("armor hit", bare)
     pieces = [p for p in re.split(r"[,;.&+]|\b(?:and|plus|also|then|with|or)\b", bare) if slug_words(p)]
     found: list[tuple[str, dict[str, Any]]] = []
     waiting = ""
@@ -628,7 +745,7 @@ def _leads(phrase: str) -> str:
 def understand(text: str, library: dict[str, Item]) -> dict[str, Any]:
     """What a plain sentence asks for: the kind of sound, details, traits, and the words that mean nothing here."""
     tags = {t for i in library.values() if i["origin"]["license"] in FREE for t in i["tags"]}
-    text = text.lower().replace("engine room", "ship")
+    text = re.sub(r"\bshields? (?=blocks?\b|bash|hits?\b)", "armor ", text.lower().replace("engine room", "ship"))
     place, rest = find(text)
     if place and place not in ("cave", "forest") and not any(_root(w, set(_KINDS)) for w in slug_words(rest)) and any(_root(w, set(_KINDS)) for w in slug_words(text)):
         place, rest = None, text  # the place is the sound itself, such as "in the city"
@@ -671,7 +788,7 @@ def understand(text: str, library: dict[str, Item]) -> dict[str, Any]:
             "many": bool(kind) and kind not in STEADY and any(_root(w, set(_KINDS)) and w.endswith("s") and w not in _KINDS and _KINDS.get(_root(w, set(_KINDS)) or "") == kind for p in parts for w in p)}
 
 
-CHARACTER = {"gunshot", "sword", "bow", "impact", "footstep", "door", "shatter", "hit", "explosion"}  # things that touch, break or hit
+CHARACTER = {"gunshot", "sword", "armor", "bow", "impact", "footstep", "door", "shatter", "hit", "explosion"}  # things that touch, break or hit
 MOIST = CHARACTER - {"gunshot", "explosion"}  # where "wet" means the thing itself, and not its echo
 
 
@@ -706,7 +823,7 @@ def season(b: Bench, sound: Sound, kind: str) -> Sound:
         length = b.u(0.07, 0.14) * (1 + 0.5 * max(0, crunch))
         add.append(b.made("crunch", "drops", b.u(-17, -12) + 6 * crunch + 4 * (kind == "gunshot"), length, hz=b.u(1500, 3600), density=b.u(350, 900), decay=b.u(0.0012, 0.003), rough=0.7,
                           at=b.u(0.002, 0.008), envelope=[[0, 0], [round(length, 4), -32]], drive=b.u(0.5, 0.8), filters=[high(700)]))
-    if juice > -1 and not (step and juice < 1):  # weight between bass and presence, where meat is. Footsteps stay light
+    if juice > -1 and not (kind in ("footstep", "bow", "cloth") and juice < 1):  # weight between bass and presence, where meat is. Steps and arrows stay light
         add.append(b.made("juice", "thump", b.u(-13, -9) + 4 * juice - 7 * (kind == "gunshot"), 0.22, hz=b.u(320, 460), hz_end=b.u(130, 190), glide=b.u(0.015, 0.03), decay=b.u(0.03, 0.06), rough=0.6,
                           at=0.002, drive=b.u(0.3, 0.6)))
     if squelch > 0:
