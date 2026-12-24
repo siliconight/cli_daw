@@ -6,9 +6,9 @@ The TDD stays the authority on requirements; this file is the authority on seque
 and status.
 
 **Status:** Phase 1 is done, provisionally: it still needs a check on a clean Windows
-machine. Phase 2 is done. Phase 3 is under way: [`daw compose`](composing.md) writes, builds and
-mixes whole songs, and its gate (3.9) waits for listening scores. Next is the
-[FX route](fx-plan.md) for games. A third workstream has begun:
+machine. Phase 2 is done. The owner closed Phase 3 on 2026-12-23: [`daw compose`](composing.md) writes, builds and
+mixes whole songs. Listening scores and a blind comparison were [skipped](evidence/phase-3.md). Under way is the
+[FX route](fx-plan.md) for games, steps F1 to F4, and Phase 4 comes after it. A third workstream has begun:
 [our own synth](synth-plan.md), a VST3 plugin whose 35 presets wait for a listening round.
 
 ## The hypothesis
@@ -489,7 +489,7 @@ provisional, until they happen.
 |---|---|---|
 | 1. Real instrument proof | Done, provisional (clean machine check left) | [phase-1.md](evidence/phase-1.md) |
 | 2. Multitrack foundation | Done | [phase-2.md](evidence/phase-2.md) |
-| 3. Composition and sounds | Under way; 3.4, 3.4a, 3.5 and 3.9 are open | |
+| 3. Composition and sounds | Closed by the owner on 2026-12-23, without listening scores | [phase-3.md](evidence/phase-3.md) |
 | 4. Production quality | Not started | |
 | 5. Plain language and release | Not started | |
 | FX route: games first, then film | Planned, after Phase 3 | [fx-plan.md](fx-plan.md) |

@@ -1,7 +1,16 @@
 # Phase 3 evidence
 
-**Gate: open.** The three pieces are written and measured. The owner heard them on 2026-12-23: "sounds fine",
-with one note on the hi-hat (below). One listener, no scores.
+**Gate: closed by the owner on 2026-12-23**, without scores. The three pieces are written and measured. The one listener, the owner, called
+them "sounds fine" and gave notes on the hi-hat and the snare (below). The hi-hat change "sounds better". The new snare and 7/8 beat
+were sent, and the phase was closed without a comment on them.
+
+Not met as first written, and carried on:
+
+| Item | What is missing |
+|---|---|
+| 3.4, 3.4a | Listeners never clearly preferred the expressive playing to stiff playing, and no musician has judged the phrasing |
+| 3.5 | No sound has a rating. The 35 presets of our synth wait for approval and stay out of songs until then |
+| 3.9 | No scores and no blind comparison with plain versions |
 
 Recorded 2026-12-23. All three were written by `daw compose` from one line of words, with no note changed by hand.
 
@@ -20,8 +29,8 @@ Recorded 2026-12-23. All three were written by `daw compose` from one line of wo
 | A piece in an odd meter | Written, in 7/8 |
 | No shared palette | Nearly. The atmospheric and the contrasting piece share one of three lead layers, TUC Plasticwood Lead. All other sounds differ |
 | No melody close to a known one | None found among 8 old tunes and the owner's earlier songs. Other music was not compared |
-| Listening scores on the §9.4 rubric | **Open** |
-| Preferred over a plain version, blind | **Open.** The owner has said that blind tests are not the best way to better music, so notes on the pieces may take its place |
+| Listening scores on the §9.4 rubric | Not given. The owner closed the gate on notes instead |
+| Preferred over a plain version, blind | Skipped. The owner has said that blind tests are not the best way to better music |
 
 ## Found along the way
 

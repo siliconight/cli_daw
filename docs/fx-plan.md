@@ -1,6 +1,6 @@
 # FX: sound effects for games and film
 
-**Status:** planned, starting after Phase 3. Nothing here is built yet. The Technical
+**Status:** under way since Phase 3 closed on 2026-12-23. The Technical
 Design Document covers music only, so this adds a second product route beside it.
 
 Both routes test one [hypothesis](PLAN.md#the-hypothesis): most AI-made sound is flat, dull and
