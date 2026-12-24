@@ -429,3 +429,36 @@ def test_a_long_wish_never_makes_two_layers_with_one_name(kind):
         bench = Bench({}, np.random.RandomState(number), asked["details"], "", dict(asked["traits"]))
         names = [x["id"] for x in flavor(season(bench, RECIPES[kind][0](bench), kind), bench.traits)["layers"]]
         assert len(names) == len(set(names)) <= 16, names
+
+
+def test_far_away_the_highs_come_first_and_the_lows_go_on():
+    click = np.zeros((4800, 2))
+    click[0] = 1
+
+    def heard(audio, low, high):
+        power = (shape.filtered(shape.filtered(audio, "high", low), "low", high) ** 2).sum(1)
+        return [int(np.searchsorted(np.cumsum(power) / power.sum(), share)) for share in (0.1, 0.9)]
+    far = shape.away(click, 1500)
+    (low_begins, low_ends), (high_begins, high_ends) = heard(far, 40, 160), heard(far, 1800, 8000)
+    assert high_begins < low_begins and high_ends * 2 < low_ends
+    assert heard(shape.away(click, 100), 40, 160)[1] < low_ends / 3
+    assert meter.bands(far)[3] < meter.bands(shape.away(click, 200))[3] - 5
+
+
+def test_only_loud_things_roll_in_from_afar():
+    near, far = finished("thunder", "thunder")[0], finished("thunder", "distant thunder")[0]
+    assert "meters" not in near and far["meters"] >= 1000 and far["seconds"] > near["seconds"]
+    assert finished("explosion", "explosion far away")[0]["meters"] and "meters" not in finished("footstep", "distant footsteps")[0]
+
+
+@pytest.mark.parametrize("name", sorted(places.PLACES))
+def test_a_place_never_covers_the_sound(name):
+    """What comes back stays under the sound, and leaves the lows to it."""
+    noise = np.random.RandomState(1).normal(0, 0.1, (9600, 2)) * np.exp(-np.arange(9600) / 1500)[:, None]
+    noise = noise.mean(1, keepdims=True) * [1, 1]
+    place = places.PLACES[name]
+    back = places.around(noise, name, place["seconds"], place["level"])
+    back[:len(noise)] -= noise
+    assert (back**2).sum() < (noise**2).sum()
+    if name not in places.OPEN:
+        assert meter.bands(back)[0] < -15

@@ -14,6 +14,7 @@ import numpy as np
 
 from .places import PLACES, find
 from .samples import FREE, Item, search, slug_words
+from .shape import smear_seconds
 
 Sound = dict[str, Any]
 MAKE = {"hz", "hz_end", "decay", "glide", "density", "color", "rough", "material"}
@@ -903,7 +904,7 @@ LOUD = {"gunshot", "explosion", "thunder", "impact", "door"}
 def put_in(sound: Sound, place: str, kind: str = "") -> Sound:
     """Move a sound to a real place. What the recipe assumed about its surroundings goes away."""
     about = PLACES[place]
-    loud = 3.0 if kind in LOUD else -9.0 if kind == "creature" else 0.0  # a very loud sound is overload for the ear too, so more of its echo is heard. A creature is close
+    loud = 3.0 if kind in LOUD else -3.0 if kind == "creature" else 0.0  # a very loud sound is overload for the ear too, so more of its echo is heard. A creature is close
     sound["room"] = {"place": place, "seconds": about["seconds"], "level_db": round(about["level"] + loud, 2)}
     if not sound.get("loop"):
         if "size" in about and kind == "gunshot":  # its recorded tail is of open land
@@ -914,7 +915,10 @@ def put_in(sound: Sound, place: str, kind: str = "") -> Sound:
     return sound
 
 
-def flavor(sound: Sound, traits: dict[str, int]) -> Sound:
+CARRIES = {"gunshot": 500, "explosion": 800, "thunder": 1500, "boom": 800}  # what is loud enough to be heard from far off, and from how many meters
+
+
+def flavor(sound: Sound, traits: dict[str, int], kind: str = "") -> Sound:
     """Apply the words that change any sound."""
     size, far, bright, wet, rough, long = (traits.get(t, 0) for t in ("size", "far", "bright", "wet", "rough", "long"))
     loop = sound.get("loop")
@@ -941,7 +945,12 @@ def flavor(sound: Sound, traits: dict[str, int]) -> Sound:
         shift(("attack", "overload", "crack", "near", "grit", "latch", "snap"), -7.0 * far)
         shift(("punch", "weight"), -3.0 * far)
         shift(("tail",), 4.0 * far)
-        more("high_db", -8.0 * far if far > 0 else 2.0, -24, 9)
+        if far > 0 and kind in CARRIES and not loop:  # the air darkens it, and spreads its lows over time
+            sound["meters"] = CARRIES[kind] * 1.8 ** (far - 1)
+            if "seconds" in sound:
+                sound["seconds"] = round(sound["seconds"] + smear_seconds(sound["meters"]), 3)
+        else:
+            more("high_db", -8.0 * far if far > 0 else 2.0, -24, 9)
     if bright:
         more("high_db", 5.0 * bright if bright > 0 else 12.0 * bright, -24, 12)
     if rough:

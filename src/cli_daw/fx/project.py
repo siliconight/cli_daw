@@ -146,8 +146,10 @@ def recording(project: FxProject, name: str) -> np.ndarray:
 
 
 def _finish(sound: Sound, mixed: np.ndarray) -> np.ndarray:
-    """What happens to all layers together: drive, tone, and the room."""
+    """What happens to all layers together: drive, tone, the way it came, and the room."""
     mixed = shape.tilt(shape.drive(mixed, sound.get("drive", 0)), sound.get("low_db", 0), sound.get("high_db", 0))
+    if "meters" in sound and not sound.get("loop"):
+        mixed = shape.away(mixed, sound["meters"])
     if room := sound.get("room"):
         if "place" in room:
             return places.around(mixed, room["place"], room["seconds"], room["level_db"])

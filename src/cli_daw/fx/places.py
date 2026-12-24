@@ -17,22 +17,23 @@ from . import shape
 
 RATE = shape.RATE
 SPEED = 343.0  # meters per second
+LOW_CUT = 180  # Hz. What comes back leaves the lows to the sound itself, or they pile up into mud.
 # size in meters; seconds until the middle range has faded by 60 dB; how much longer or shorter the lows and highs take;
-# how hard the walls are; the level of everything that comes back, in dB of the sound itself; and the share of the first reflections.
+# how hard the walls are; the level of everything that comes back, in dB of the sound itself, low enough that the sound stays in front; and the share of the first reflections.
 PLACES: dict[str, dict[str, Any]] = {
-    "car": {"size": (1.5, 2.4, 1.2), "seconds": 0.09, "low": 1.6, "high": 0.5, "hard": 0.6, "level": -3, "first": 0.8},
-    "small_room": {"size": (3.3, 4.3, 2.5), "seconds": 0.35, "low": 1.2, "high": 0.75, "hard": 0.8, "level": -1, "first": 0.7},
-    "bathroom": {"size": (2.1, 2.9, 2.4), "seconds": 0.8, "low": 0.7, "high": 0.9, "hard": 0.93, "level": 1, "first": 0.55},
-    "corridor": {"size": (1.8, 24, 2.6), "seconds": 1.1, "low": 0.9, "high": 0.65, "hard": 0.92, "level": 0, "first": 0.6},
-    "hall": {"size": (16, 27, 8), "seconds": 2.0, "low": 1.2, "high": 0.5, "hard": 0.85, "level": -4, "first": 0.35},
-    "cathedral": {"size": (24, 70, 23), "seconds": 5.5, "low": 1.2, "high": 0.4, "hard": 0.9, "level": -4, "first": 0.2},
-    "warehouse": {"size": (38, 61, 13), "seconds": 3.6, "low": 1.3, "high": 0.45, "hard": 0.92, "level": -4, "first": 0.35},
-    "cave": {"size": (8, 14, 5.5), "seconds": 2.6, "low": 1.3, "high": 0.45, "hard": 0.9, "level": -1, "first": 0.3, "uneven": 0.35},
-    "tunnel": {"size": (5.2, 90, 4.8), "seconds": 3.0, "low": 1.4, "high": 0.5, "hard": 0.95, "level": 0, "first": 0.45},
+    "car": {"size": (1.5, 2.4, 1.2), "seconds": 0.09, "low": 1.6, "high": 0.5, "hard": 0.6, "level": -5, "first": 0.8},
+    "small_room": {"size": (3.3, 4.3, 2.5), "seconds": 0.35, "low": 1.2, "high": 0.75, "hard": 0.8, "level": -6, "first": 0.7},
+    "bathroom": {"size": (2.1, 2.9, 2.4), "seconds": 0.8, "low": 0.7, "high": 0.9, "hard": 0.93, "level": -5, "first": 0.55},
+    "corridor": {"size": (1.8, 24, 2.6), "seconds": 1.1, "low": 0.9, "high": 0.65, "hard": 0.92, "level": -6, "first": 0.6},
+    "hall": {"size": (16, 27, 8), "seconds": 2.0, "low": 1.2, "high": 0.5, "hard": 0.85, "level": -8, "first": 0.35},
+    "cathedral": {"size": (24, 70, 23), "seconds": 5.5, "low": 1.2, "high": 0.4, "hard": 0.9, "level": -8, "first": 0.2},
+    "warehouse": {"size": (38, 61, 13), "seconds": 3.6, "low": 1.3, "high": 0.45, "hard": 0.92, "level": -8, "first": 0.35},
+    "cave": {"size": (8, 14, 5.5), "seconds": 2.6, "low": 1.3, "high": 0.45, "hard": 0.9, "level": -8, "first": 0.3, "uneven": 0.35},
+    "tunnel": {"size": (5.2, 90, 4.8), "seconds": 3.0, "low": 1.4, "high": 0.5, "hard": 0.95, "level": -7, "first": 0.45},
     "field": {"seconds": 1.4, "low": 1.2, "high": 0.25, "level": -21, "before": 0.22},
     "forest": {"seconds": 1.5, "low": 1.0, "high": 0.4, "level": -12, "before": 0.03, "trees": 90},
-    "street": {"seconds": 1.6, "low": 1.0, "high": 0.55, "level": -7, "before": 0.05, "across": 15.0},
-    "canyon": {"seconds": 2.4, "low": 1.2, "high": 0.35, "level": -8, "before": 0.3, "answers": (0.52, 1.13, 1.86)},
+    "street": {"seconds": 1.6, "low": 1.0, "high": 0.55, "level": -9, "before": 0.05, "across": 15.0},
+    "canyon": {"seconds": 2.4, "low": 1.2, "high": 0.35, "level": -10, "before": 0.3, "answers": (0.52, 1.13, 1.86)},
 }
 OPEN = {"field", "forest", "street", "canyon"}
 # The first that fits wins. What it covers is taken out of the sentence, so "a small room" does not make the sound small.
@@ -166,7 +167,7 @@ def echoes(name: str, seconds: float, seed: int = 1) -> np.ndarray:
     for part, energy in ((first, share), (tail, 1 - share)):
         if energy:
             result[:len(part)] += part * np.sqrt(energy / ((part**2).sum() / 2))
-    result = shape.filtered(result, "high", 90)
+    result = shape.filtered(result, "high", LOW_CUT)
     loud = np.flatnonzero(np.abs(result).max(1) > np.abs(result).max() * 1e-4)
     return result[:loud[-1] + 1] / np.sqrt((result**2).sum() / 2)
 

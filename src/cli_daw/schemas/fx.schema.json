@@ -78,6 +78,7 @@
         "drive": {"type": "number", "minimum": 0, "maximum": 1},
         "low_db": {"type": "number", "minimum": -24, "maximum": 24},
         "high_db": {"type": "number", "minimum": -24, "maximum": 24},
+        "meters": {"type": "number", "minimum": 20, "maximum": 5000},
         "room": {
           "type": "object",
           "additionalProperties": false,

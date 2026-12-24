@@ -121,7 +121,7 @@ def plan(family: dict[str, Any], library: dict[str, samples.Item], number: int, 
     sound = season(bench, sound, family["kind"])
     if asked["place"]:
         sound = put_in(sound, asked["place"], family["kind"])
-    return settle(flavor(sound, bench.traits), shelf)
+    return settle(flavor(sound, bench.traits, family["kind"]), shelf)
 
 
 def dense(sound: dict[str, Any], ready: dict[str, np.ndarray], audio: np.ndarray, facts: dict[str, Any], spike: float = SPIKE) -> tuple[np.ndarray, dict[str, Any]]:
@@ -142,7 +142,7 @@ def balance(sound: dict[str, Any], ready: dict[str, np.ndarray], kind: str, trai
     if kind not in TONE:
         return audio, facts
     most = TONE[kind][0] + 2 * traits["size"]
-    least = TONE[kind][1] + 4 * traits["bright"] * (1 if traits["bright"] > 0 else 2.5) - 8 * max(0, traits["far"])
+    least = TONE[kind][1] + 4 * traits["bright"] * (1 if traits["bright"] > 0 else 2.5) - (30 if "meters" in sound else 8) * max(0, traits["far"])
     for _ in range(3):
         found = meter.bands(audio)
         low, high = min(0.0, most - found[0]), max(0.0, least - found[3])

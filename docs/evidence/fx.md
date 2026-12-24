@@ -86,6 +86,29 @@ repository. The first 16 characters of each file's SHA-256 are listed.
 | [RPG Sound Pack](https://opengameart.org/content/rpg-sound-pack) | artisticdude | 12.5 MB | `f80754a9c04854e3` |
 | [Sound Effects Pack](https://opengameart.org/content/sound-effects-pack) | OwlishMedia | 142.4 MB | `57d7059fe2c0ea5f` |
 
+## Reverb and distance
+
+The owner sent a guide to reverb on 2026-12-24. Normal sounds already had 8 to 18 dB less reverb than sound, except those that are meant to ring, such as
+thunder and spells. Places did not. Reverb over the dry sound, for steps on stone:
+
+| Place | Before | After |
+|---|---|---|
+| Bathroom | +5.2 dB | -0.8 dB |
+| Tunnel | +4.9 dB | -2.1 dB |
+| Cave | +4.1 dB | -2.9 dB |
+| Cathedral | +1.5 dB | -2.5 dB |
+
+The low cut of what comes back moved from 90 to 180 Hz. For a creature in a cave, the share of the reverb below 250 Hz fell from 82% to 37%.
+
+Distance spreads a blast over time. When 10% and 90% of each range has arrived, in ms:
+
+| Sound | 40 to 160 Hz | 1.8 to 8 kHz |
+|---|---|---|
+| Thunder | 62 to 1750 | 61 to 765 |
+| Distant thunder | 282 to 2162 | 148 to 1169 |
+| Explosion | 56 to 680 | 39 to 497 |
+| Distant explosion | 156 to 1636 | 99 to 682 |
+
 ## Does every kind give a full family?
 
 Every kind was asked for eight sounds, or for three when it loops. Sounds closer than 3.5 dB are thrown away, and new ones are tried.

@@ -65,6 +65,10 @@ firefights, space battles and menus are known.
 
 **Places.** Any sound can be put in a car, small room, bathroom, corridor, hall, cathedral, warehouse, cave, tunnel, field, forest, street or
 canyon: "a gunshot in a small room", "swords outside". The size and the surfaces of the place decide when each echo arrives and how dark it is.
+What comes back always stays under the sound itself and leaves out the lows, so that the first moment is clear and nothing turns to mud.
+
+**Distance.** A distant shot, blast or thunder is smeared over time. The straight path brings a thin crack first. The rest comes by way of the ground,
+hills and layers of air, a little later each time, and the air takes the highs. So the lows swell in behind the crack and go on.
 
 **Taste.** Crunchy, alive, juicy, wet and scary are words too. "Wet" means liquid and flesh for things that hit, and echo for the rest. Blows,
 steps and doors always get a little crunch and movement.

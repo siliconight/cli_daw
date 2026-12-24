@@ -217,6 +217,41 @@ def room(audio: np.ndarray, seconds: float, level: float, before: float = 0.015,
     return wet
 
 
+# What about a kilometer of air takes from each frequency, in dB, on a mild day.
+_AIR = ((125, 250, 500, 1000, 2000, 4000, 8000, 16000), (0.4, 1.3, 2.7, 4.7, 9.9, 29, 105, 300))
+
+
+def smear_seconds(meters: float) -> float:
+    """How long the lows of one short blast go on arriving."""
+    return 1.8 * (1 - math.exp(-meters / 900))
+
+
+def away(audio: np.ndarray, meters: float, seed: int = 1) -> np.ndarray:
+    """A loud sound from far off. A crack leaves, and a roll arrives.
+
+    All of it travels at one speed, but not on one path: some comes straight, and the rest by way of the ground, hills and layers of
+    air, each a little later. The air eats the highs, and more on every detour. So what is left of the highs comes first and is over at
+    once, and the lows swell in behind them and go on.
+    """
+    rs, spread = np.random.RandomState(seed), smear_seconds(meters)
+    n = round((spread + 0.05) * RATE)
+    t = np.arange(n) / RATE
+    straight = 0.75 * math.exp(-meters / 700)  # the share that comes on one path
+    path = np.zeros((n, 2))
+    for lowest, highest, share in ((20, 160, 1.0), (160, 500, 0.6), (500, 1800, 0.3), (1800, 12000, 0.08)):
+        last = max(0.004, spread * share)
+        band = filtered(filtered(rs.normal(0, 1, (n, 2)), "high", lowest), "low", highest)
+        band *= (np.minimum(1, t / (last * 0.18)) * np.exp(-5 * t / last))[:, None]
+        path += band * math.sqrt((highest - lowest) / 24000 / ((band**2).sum() / 2))  # as much of its band as a single click has
+    path *= math.sqrt(1 - straight)
+    path[0] += math.sqrt(straight)
+    length = len(audio) + n
+    size = fast(length)
+    freq = np.maximum(np.fft.rfftfreq(size, 1 / RATE), 20)
+    air = 10 ** (-np.interp(np.log2(freq), np.log2(_AIR[0]), _AIR[1]) * meters / 1000 / 20)
+    return np.fft.irfft(np.fft.rfft(audio, size, axis=0) * np.fft.rfft(path, size, axis=0) * air[:, None], size, axis=0)[:length]
+
+
 def around(audio: np.ndarray, length: int, blend: float = 0.5) -> np.ndarray:
     """Fill a circle of so many samples with a steady sound, so that the end runs into the beginning."""
     fold = max(1, min(round(blend * RATE), len(audio) // 3, length // 3))
