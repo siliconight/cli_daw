@@ -165,7 +165,7 @@ def main() -> None:
             if path.is_file():
                 z.write(path, path.relative_to(args.out))
     digest = hashlib.sha256(archive.read_bytes()).hexdigest()
-    archive.with_suffix(".zip.sha256").write_text(f"{digest}  {archive.name}\n", encoding="utf-8")
+    archive.with_suffix(".zip.sha256").write_text(f"{digest}  {archive.name}\n", encoding="utf-8", newline="\n")
     print(f"{archive}\n{archive.stat().st_size / 1e6:.0f} MB, {len(files)} files, {count} recordings\nSHA-256 {digest}")
 
 
