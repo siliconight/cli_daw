@@ -10,7 +10,7 @@ Measured on the reference PC on 2026-12-24. **No listener has judged any of thes
 | F5 | One command makes finished files, with no source chosen by the user | A listener names the sound without being told, for 8 of 10 |
 | F6 | Ten looping kinds: the step in level at the seam is no larger than what is usual inside the loop. The loop is marked in the file | Ten repeats by ear |
 | F7 | The same settings and seed give the same samples | The naming test of F5 |
-| F8 | The files, names and references are checked by a test | Opening the folder in Godot 4 |
+| F8 | Opened in Godot 4.8, see below | Hearing them in a game |
 
 ## How different is different enough
 
@@ -35,3 +35,17 @@ limit for both ends of the spectrum, which corrects a sound that comes out dull 
 - The gun recordings reach full scale, so some of their peaks may have been flattened before we got them.
 - Footsteps on wood, metal and stone are made without recordings. So are all sounds when the library is empty; the command says so.
 - Impact, boom and thunder have less upper range than gunshots do. Whether they are too dark is a question for ears.
+
+## In Godot
+
+Two exported folders were copied into an empty Godot 4.8 project on 2026-12-24 and imported without edits, errors or warnings.
+
+| Checked by a script inside Godot | Result |
+|---|---|
+| 15 sounds: length, sample rate, mono or stereo | As exported |
+| Rain, fire and engine | Imported as loops. Rain was still playing 2.5 seconds after its end |
+| Two families, of 5 and 6 sounds | Every sound found, and set to play at random without repeating the last one |
+
+- Godot leaves out the last sample of a loop, because the WAV standard counts the end differently. That is 0.02 ms, and the file follows the standard.
+- Godot compresses imported WAV files by default. The guide in the folder says how to keep the exact sound.
+- Godot ran without sound, so nobody has heard the effects in a game yet.

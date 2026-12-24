@@ -29,6 +29,7 @@ GUIDE = """Copy this folder anywhere into your Godot 4 project.
 - Give a .tres file to an AudioStreamPlayer, AudioStreamPlayer2D or AudioStreamPlayer3D. It plays another variation each time.
 - Give a single .wav file to a player for a sound that has no variations.
 - Loops repeat by themselves: keep the import setting "Loop Mode" on "Detect From WAV".
+- Godot makes WAV files smaller when it imports them, at a small cost in quality. For the exact sound, set "Compress > Mode" to "PCM (Uncompressed)" and import again.
 - Mono files are for sounds with a place in the world. Stereo files are for backgrounds and menus.
 - sources.json lists who made every recording that was used, and its license. No credit is required.
 """

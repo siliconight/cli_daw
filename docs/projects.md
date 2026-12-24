@@ -24,10 +24,24 @@ daw bounce midnight --stems --midi
 | Change a song with plain words | `revise midnight "softer drums, brighter melody"` |
 | Fix clipping or a covered melody | `repair`, or `repair --dry-run` to look first |
 | Export faster while you work | `freeze`, `unfreeze` |
+| Hear it | `play`, or `play --bars 9:16` |
 | Edit the song as text | Copy `project.json`, edit the copy, then `apply` |
 
 An export of a song that has not changed is found and used again. Add `--fresh` to render it anyway.
 `freeze` records an instrument and plays the recording until its notes or its sound change. Faders and effects still work.
+
+## Hearing a song
+
+```powershell
+daw play midnight
+daw play midnight --bars 9:16
+daw play loop.wav --times 8
+daw play midnight --check
+```
+
+Press Ctrl+C to stop; the sound fades out quickly. `play` uses the last export if nothing changed since. Otherwise it plays the instruments themselves,
+and `--live` always does. A later bar takes a moment to begin, because the song is made from its start. `--volume -12` turns it down.
+`--check` plays in silence and reports whether the computer keeps up.
 
 ## Changes in plain words
 

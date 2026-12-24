@@ -1,7 +1,7 @@
 # FX: sound effects for games and film
 
 **Status:** F1 to F8 are built and tested by measurement, as of 2026-12-24. **Nobody has judged the sounds yet,** so F4, F5 and F7 are
-not closed: their gates ask a listener. F8 has not been opened in Godot, which would be a separate download. What was measured is in
+not closed: their gates ask a listener. F8 was opened in Godot 4.8 and works. What was measured is in
 [evidence/fx.md](evidence/fx.md). The Technical Design Document covers music only, so this adds a second product route beside it.
 
 Both routes test one [hypothesis](PLAN.md#the-hypothesis): most AI-made sound is flat, dull and
@@ -146,8 +146,8 @@ follow as extra export options. `daw fx export NAME --for godot` writes:
 
 Based on Godot's documentation for
 [importing audio](https://docs.godotengine.org/en/stable/tutorials/assets_pipeline/importing_audio_samples.html) and
-[AudioStreamRandomizer](https://docs.godotengine.org/en/stable/classes/class_audiostreamrandomizer.html); not yet
-tried. Testing it needs a copy of Godot, which will be a separate download to approve.
+[AudioStreamRandomizer](https://docs.godotengine.org/en/stable/classes/class_audiostreamrandomizer.html); checked in
+Godot 4.8 on 2026-12-24.
 
 ## Where it fits
 

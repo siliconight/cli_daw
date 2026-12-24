@@ -6,6 +6,7 @@ Exact versions and hashes are pinned in `deps.json` and `pyproject.toml`.
 |---|---|---|---|---|
 | Steinberg VST3 SDK | 3.8.1 | MIT | Plugin hosting, test plugins | Compiled into the engine |
 | nlohmann/json | 3.12.0 | MIT | Engine messages | Compiled into the engine |
+| miniaudio | 0.11.26 | Public domain (Unlicense) or MIT-0 | Playing sound | Compiled into the engine |
 | Mido | 1.3.3 | MIT | Reading and writing MIDI files | Python dependency |
 | pytest, pytest-xdist | 9.2.0, 3.8.0 | MIT | Tests | No |
 | jsonschema | 4.26.0 | MIT | Checking projects | Python dependency |

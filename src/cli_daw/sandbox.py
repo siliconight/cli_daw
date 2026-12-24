@@ -10,6 +10,7 @@ import ctypes
 import msvcrt
 import os
 import subprocess
+import time
 from ctypes import wintypes as w
 from functools import lru_cache
 from pathlib import Path
@@ -129,9 +130,27 @@ def readable_by_default(path: Path) -> bool:
     return any(root and path.is_relative_to(root) for root in roots)
 
 
+def _wait(process: int, timeout: float, stop: Path | None) -> bool:
+    """Waits in short steps, because Python only notices Ctrl+C between them."""
+    end = time.monotonic() + timeout
+    while (left := end - time.monotonic()) > 0:
+        try:
+            if _k.WaitForSingleObject(process, max(1, int(min(left, 0.2) * 1000))) != TIMED_OUT:
+                return True
+        except KeyboardInterrupt:
+            if stop is None or stop.exists():
+                raise
+            stop.touch()
+            end = min(end, time.monotonic() + 5)
+    return False
+
+
 def run(exe: Path, request: bytes, work: Path, env: dict[str, str], timeout: float,
-        confined: bool = True) -> tuple[int | None, bytes]:
-    """Returns the exit code (None after a timeout) and standard output."""
+        confined: bool = True, stop: Path | None = None) -> tuple[int | None, bytes]:
+    """Returns the exit code (None after a timeout) and standard output.
+
+    With a stop file, Ctrl+C creates that file and lets the worker end by itself.
+    """
     (work / "request.json").write_bytes(request)
     handles: list[int] = []
     job = _k.CreateJobObjectW(None, None)
@@ -174,7 +193,7 @@ def run(exe: Path, request: bytes, work: Path, env: dict[str, str], timeout: flo
                 raise _unavailable(f"error {error}")
             code = w.DWORD()
             try:
-                if _k.WaitForSingleObject(info.process, int(timeout * 1000)) == TIMED_OUT:
+                if not _wait(info.process, timeout, stop):
                     _k.TerminateJobObject(job, 1)
                     _k.WaitForSingleObject(info.process, 10_000)
                     return None, b""

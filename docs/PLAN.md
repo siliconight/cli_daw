@@ -67,7 +67,7 @@ song uses one. Any AI model or new sound source has to pass the same check befor
 |---|---|---|
 | Plugin hosting | Steinberg VST3 SDK 3.8.1, pinned by commit | MIT licensed; includes hosting helpers |
 | Engine | C++20, CMake, MSVC 2022 x64 | First certification target is Windows x64 |
-| Audio device | miniaudio (WASAPI) | Public domain or MIT-0; one file; confirmed or replaced in 4.1 |
+| Audio device | miniaudio (WASAPI) | Public domain or MIT-0; one file; confirmed in 4.1 |
 | Loudness | libebur128, checked against EBU vectors | MIT; avoids a homemade meter |
 | CLI and music logic | Python 3.12+, `jsonschema`, `mido`, `numpy` | Small, permissively licensed set |
 | MIDI files | `mido` for import/export only | The native scheduler stays authoritative |
@@ -490,9 +490,9 @@ provisional, until they happen.
 | 1. Real instrument proof | Done, provisional (clean machine check left) | [phase-1.md](evidence/phase-1.md) |
 | 2. Multitrack foundation | Done | [phase-2.md](evidence/phase-2.md) |
 | 3. Composition and sounds | Closed by the owner on 2026-12-23, without listening scores | [phase-3.md](evidence/phase-3.md) |
-| 4. Production quality | 4.2, 4.4, 4.6, 4.7 and 4.8 built; playback, sidechain and listening left | [phase-4.md](evidence/phase-4.md) |
+| 4. Production quality | 4.1, 4.2, 4.4, 4.6, 4.7 and 4.8 built; live session, sidechain and listening left | [phase-4.md](evidence/phase-4.md) |
 | 5. Plain language and release | 5.2 and 5.3 work from known words, without an AI service; the rest is not started | [phase-5.md](evidence/phase-5.md) |
-| FX route: games first, then film | F1 to F8 built, waiting for a listener | [fx-plan.md](fx-plan.md) |
+| FX route: games first, then film | F1 to F8 built and opened in Godot, waiting for a listener | [fx-plan.md](fx-plan.md) |
 | Own synth, S1 to S5 | S1 built, its listening gate is open | [synth-plan.md](synth-plan.md) |
 | Classical eras | Planned, after the Phase 3 gate | |
 | One-button setup | Planned, after all phases | |

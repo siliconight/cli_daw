@@ -9,7 +9,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from . import assemble, audition, bounce, brief, compose, edit, intent, listen, measure, originality, players, production, pulse, recorded, render_test, repair, reuse, revise, scenes, sfizz, sounds, vcse
+from . import assemble, audition, bounce, brief, compose, edit, intent, listen, measure, originality, playback, players, production, pulse, recorded, render_test, repair, reuse, revise, scenes, sfizz, sounds, vcse
 from .catalog import Catalog
 from .errors import BLOCKED, DawError
 from .project import Project, edited_outside, read_json
@@ -533,6 +533,30 @@ def cmd_bounce(args: argparse.Namespace) -> Any:
     return result, lines + [f"Warning: {w}" for w in result["warnings"]]
 
 
+def cmd_play(args: argparse.Namespace) -> Any:
+    target = Path(args.target)
+    how = {"times": args.times, "volume": args.volume, "silent": args.check}
+    if not args.json:
+        print("Playing. Press Ctrl+C to stop." if not args.check else "Checking in silence. Press Ctrl+C to stop.", flush=True)
+    if target.is_file():
+        if args.bars or args.loop or args.live:
+            raise DawError("invalid_input", "Bars, loops and --live are for projects, not for files.")
+        done = playback.file(target, **how)
+    else:
+        project = Project.open(target)
+        span = bounce.span_of(project.song, args.bars, args.loop)[0] if args.bars or args.loop else None
+        done = playback.song(project, span=span, live=args.live, **how)
+    what = {"file": "the file", "export": "the last export, because nothing changed since", "live": "the song while it was made"}[done["source"]]
+    lines = [f"Played {done['seconds']:.1f} seconds on {done['device']}: {what}.", *(f"Warning: {w}" for w in done.get("warnings", []))]
+    if done["underruns"]:
+        lines.append(f"The computer could not keep up {done['underruns']} times, so there were gaps. 'daw bounce' first, and play that.")
+    elif done["late_calls"]:
+        lines.append(f"Windows was late {done['late_calls']} times, which can sound like a click.")
+    elif args.check:
+        lines.append("No gaps.")
+    return done, lines
+
+
 def cmd_listen(args: argparse.Namespace) -> Any:
     project = Project.open(Path(args.project))
     if args.against:
@@ -829,6 +853,16 @@ def add_commands(commands: Any, common: argparse.ArgumentParser) -> None:
     which = p.add_mutually_exclusive_group(required=True)
     which.add_argument("--bars", help="such as 9:16")
     which.add_argument("--loop")
+    p = commands.add_parser("play", parents=[common], help="hear a song, or a WAV or FLAC file")
+    p.set_defaults(project_run=cmd_play)
+    p.add_argument("target", metavar="PROJECT_OR_FILE")
+    which = p.add_mutually_exclusive_group()
+    which.add_argument("--bars", help="such as 9:16")
+    which.add_argument("--loop")
+    p.add_argument("--live", action="store_true", help="play the instruments now, even if an export of this version exists")
+    p.add_argument("--times", type=int, default=1, help="repeat a file or an export without a gap")
+    p.add_argument("--volume", type=float, default=0.0, metavar="DB", help="0 or lower")
+    p.add_argument("--check", action="store_true", help="play in silence, and report whether the computer keeps up")
     p = add("listen", cmd_listen, "measure the exported song against its plan")
     p.add_argument("--against", metavar="PROJECT", help="save this song and another as blind clips at the same loudness")
     p = add("revise", cmd_revise, "change a song with plain words")

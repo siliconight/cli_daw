@@ -33,6 +33,7 @@ def work_dir() -> Path:
 WORK = work_dir()
 SDK = WORK / "sdk" / "vst3sdk"
 JSON_HPP = WORK / "sdk" / "json.hpp"
+MINIAUDIO_H = WORK / "sdk" / "miniaudio.h"
 BUILD = WORK / "build"
 
 
@@ -66,21 +67,22 @@ def fetch() -> None:
     if head != sdk["commit"]:
         sys.exit(f"VST3 SDK is at {head}, expected {sdk['commit']}")
 
-    dep = DEPS["nlohmann_json"]
-    if not JSON_HPP.exists():
-        with urllib.request.urlopen(dep["url"], timeout=60) as response:
-            data = response.read()
-        if hashlib.sha256(data).hexdigest() != dep["sha256"]:
-            sys.exit("json.hpp does not match its pinned SHA-256")
-        JSON_HPP.write_bytes(data)
-    if hashlib.sha256(JSON_HPP.read_bytes()).hexdigest() != dep["sha256"]:
-        sys.exit("json.hpp does not match its pinned SHA-256")
+    for name, path in {"nlohmann_json": JSON_HPP, "miniaudio": MINIAUDIO_H}.items():
+        dep = DEPS[name]
+        if not path.exists():
+            with urllib.request.urlopen(dep["url"], timeout=60) as response:
+                data = response.read()
+            if hashlib.sha256(data).hexdigest() == dep["sha256"]:
+                path.write_bytes(data)
+        if not path.exists() or hashlib.sha256(path.read_bytes()).hexdigest() != dep["sha256"]:
+            sys.exit(f"{path.name} does not match its pinned SHA-256")
 
 
 def build() -> None:
     run(
         "cmake", "-S", ROOT, "-B", BUILD, "-G", "Visual Studio 17 2022", "-A", "x64",
         f"-DVST3_SDK_ROOT={SDK.as_posix()}", f"-DJSON_INCLUDE_DIR={JSON_HPP.parent.as_posix()}",
+        f"-DMINIAUDIO_INCLUDE_DIR={MINIAUDIO_H.parent.as_posix()}",
     )
     run("cmake", "--build", BUILD, "--config", CONFIG, "--parallel", "8", "--", "/v:m", "/nologo")
 

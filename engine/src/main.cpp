@@ -1,6 +1,7 @@
 // daw-engine: reads one JSON request from stdin and writes one JSON response to stdout.
 // Everything else, including anything a plugin prints, goes to stderr.
 #include "error.h"
+#include "playback.h"
 #include "plugin_host.h"
 #include "render.h"
 #include <cstdio>
@@ -39,6 +40,15 @@ json dispatch(const json& request) {
         return daw::describeModule(params.at("path"));
     if (command == "render")
         return daw::render(params);
+    if (command == "play") {
+        for (const auto& output : params.at("outputs"))
+            if (output.contains("path"))
+                throw daw::Error("invalid_request", "Playing does not write files.");
+        daw::Playback playback(params.at("playback"), params.at("sample_rate"));
+        json result = daw::render(params, &playback);
+        result["playback"] = playback.report();
+        return result;
+    }
     throw daw::Error("unknown_command", "The engine does not know this command.");
 }
 

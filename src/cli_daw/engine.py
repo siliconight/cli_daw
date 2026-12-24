@@ -29,6 +29,8 @@ _ENV_KEEP = (
 _HINTS = {
     "output_exists": "Choose a new name. Existing files are never replaced.",
     "unsupported_buses": "Only plugins with a stereo main input and output are supported so far.",
+    "no_audio_device": "Check that speakers or headphones are connected and chosen in Windows.",
+    "audio_device_lost": "Check the connection and play again.",
     "invalid_parameter": "Run 'daw plugins inspect' to see the available parameters.",
 }
 
@@ -68,16 +70,16 @@ def work_folder() -> Iterator[Path]:
 
 
 def call(command: str, params: dict[str, Any], timeout: float = 30, *, work: Path | None = None,
-         readable: list[Path] | None = None, confined: bool = True) -> dict[str, Any]:
+         readable: list[Path] | None = None, confined: bool = True, stop: Path | None = None) -> dict[str, Any]:
     """Run one request. Confined plugins can read only these folders and write only to work."""
     if work is None:
         with work_folder() as folder:
-            return _call(command, params, timeout, folder, readable or [], confined)
-    return _call(command, params, timeout, work, readable or [], confined)
+            return _call(command, params, timeout, folder, readable or [], confined, stop)
+    return _call(command, params, timeout, work, readable or [], confined, stop)
 
 
 def _call(command: str, params: dict[str, Any], timeout: float, work: Path, readable: list[Path],
-          confined: bool) -> dict[str, Any]:
+          confined: bool, stop: Path | None) -> dict[str, Any]:
     request = json.dumps({"protocol": PROTOCOL, "command": command, "params": params})
     path = engine_path()
     if confined:
@@ -86,7 +88,7 @@ def _call(command: str, params: dict[str, Any], timeout: float, work: Path, read
         for folder in readable:
             if not sandbox.readable_by_default(folder):
                 sandbox.grant(folder)
-    code, output = sandbox.run(path, request.encode(), work, worker_env(work, confined), timeout, confined)
+    code, output = sandbox.run(path, request.encode(), work, worker_env(work, confined), timeout, confined, stop)
     if code is None:
         raise DawError("plugin_timeout", f"The plugin did not respond within {timeout:g} seconds.",
                        "It was stopped. Nothing was saved.", PLUGIN)

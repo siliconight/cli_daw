@@ -7,6 +7,7 @@ endif()
 
 set(VST3_SDK_ROOT "" CACHE PATH "Pinned VST3 SDK checkout (scripts/dev.py fetch)")
 set(JSON_INCLUDE_DIR "" CACHE PATH "Folder containing the pinned json.hpp")
+set(MINIAUDIO_INCLUDE_DIR "" CACHE PATH "Folder containing the pinned miniaudio.h")
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -20,14 +21,18 @@ add_compile_definitions(UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN
 set(OUT_BIN "${CMAKE_BINARY_DIR}/bin")
 include(cmake/vst3sdk.cmake)
 
+add_library(miniaudio STATIC engine/src/miniaudio.cpp)
+target_include_directories(miniaudio SYSTEM PUBLIC "${MINIAUDIO_INCLUDE_DIR}")
+
 add_library(daw_engine STATIC
     engine/src/mixer.cpp
+    engine/src/playback.cpp
     engine/src/plugin_host.cpp
     engine/src/render.cpp
     engine/src/timeline.cpp
     engine/src/wav_writer.cpp)
 target_include_directories(daw_engine PUBLIC engine/src "${JSON_INCLUDE_DIR}")
-target_link_libraries(daw_engine PUBLIC vst3_hosting)
+target_link_libraries(daw_engine PUBLIC vst3_hosting PRIVATE miniaudio)
 target_compile_options(daw_engine PRIVATE /W4 /WX)
 
 add_executable(daw-engine engine/src/main.cpp engine/src/daw-engine.manifest)

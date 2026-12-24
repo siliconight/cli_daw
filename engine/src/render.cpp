@@ -1,6 +1,7 @@
 #include "render.h"
 #include "error.h"
 #include "mixer.h"
+#include "playback.h"
 #include "plugin_host.h"
 #include "timeline.h"
 #include "wav_writer.h"
@@ -279,7 +280,7 @@ struct Output {
 class Graph {
 public:
     explicit Graph(const json& request);
-    json run();
+    json run(Playback* playback);
 
 private:
     void addNode(const json& spec);
@@ -630,7 +631,7 @@ void Graph::process(Node& node, int64_t position, int32_t count) {
     }
 }
 
-json Graph::run() {
+json Graph::run(Playback* playback) {
     int64_t end = 0;
     for (const auto& output : outputs_)
         end = std::max(end, start_ + frames_ + output.latency);
@@ -641,7 +642,8 @@ json Graph::run() {
     const size_t available = std::clamp<size_t>(std::thread::hardware_concurrency(), 1, 12);
     Workers workers(std::min(widest, wanted ? std::min<size_t>(wanted, 64) : available));
     const int64_t lastPart = std::max<int64_t>(frames_ - sampleRate_ / 100, 0);
-    for (int64_t position = 0; position < end; position += blockSize_) {
+    bool stopped = false;
+    for (int64_t position = 0; position < end && !stopped; position += blockSize_) {
         const int32_t count = int32_t(std::min<int64_t>(blockSize_, end - position));
         for (const auto& stage : stages_)
             workers.run(stage.size(), [&](size_t lane) {
@@ -657,6 +659,8 @@ json Graph::run() {
                 output.meter.add(left, right, size, "The mix");
                 if (output.wav)
                     output.wav->write(left, right, size);
+                if (playback && &output == &outputs_.front())
+                    stopped = !playback->push(left, right, size);
                 const int64_t first = position + int64_t(at) - output.latency - start_;
                 for (size_t i = size_t(std::clamp<int64_t>(lastPart - first, 0, int64_t(size))); i < size; ++i)
                     output.endPeak = std::max({output.endPeak, std::abs(double{left[i]}), std::abs(double{right[i]})});
@@ -665,6 +669,9 @@ json Graph::run() {
         if ((position / blockSize_) % 64 == 0)
             pumpMessages();
     }
+
+    if (playback)
+        playback->finish();
 
     // Settings are saved before the audio is finalized, so a failure leaves no finished WAV.
     json nodes = json::object();
@@ -707,9 +714,9 @@ json Graph::run() {
 
 } // namespace
 
-json render(const json& request) {
+json render(const json& request, Playback* playback) {
     _MM_SET_FLUSH_ZERO_MODE(_MM_FLUSH_ZERO_ON); // fading tails would otherwise run very slowly
-    return Graph(request).run();
+    return Graph(request).run(playback);
 }
 
 } // namespace daw
