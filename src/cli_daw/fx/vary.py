@@ -15,7 +15,7 @@ from .. import meter
 from ..errors import DawError
 from ..wavefile import decode
 from . import project as fx
-from . import samples
+from . import repeats, samples
 from .make import make
 from .recipes import RECIPES, TONE, Bench, flavor, put_in, season, understand
 
@@ -112,6 +112,8 @@ def plan(family: dict[str, Any], library: dict[str, samples.Item], number: int, 
     rs = np.random.RandomState([family["seed"], zlib.crc32(family["kind"].encode()), number])
     bench = Bench(library, rs, asked["details"], family.get("from", ""), asked["traits"])
     sound = RECIPES[family["kind"]][0](bench)
+    if asked["echo"] and sound.get("loop"):
+        raise DawError("invalid_input", "A background that repeats without an end has no room for echoes.", "Leave the echo out, or say 'echoing' for a larger room.")
     if "seconds" in family:
         sound["seconds"] = family["seconds"]
         if sound.get("loop"):
@@ -121,7 +123,12 @@ def plan(family: dict[str, Any], library: dict[str, samples.Item], number: int, 
     sound = season(bench, sound, family["kind"])
     if asked["place"]:
         sound = put_in(sound, asked["place"], family["kind"])
-    return settle(flavor(sound, bench.traits, family["kind"]), shelf)
+    sound = flavor(sound, bench.traits, family["kind"])
+    if asked["echo"] and not sound.get("loop"):
+        sound["echo"] = {"kind": asked["echo"]}
+        if "seconds" in sound and "seconds" not in family:
+            sound["seconds"] = round(sound["seconds"] + repeats.lasts(asked["echo"]), 3)
+    return settle(sound, shelf)
 
 
 def dense(sound: dict[str, Any], ready: dict[str, np.ndarray], audio: np.ndarray, facts: dict[str, Any], spike: float = SPIKE) -> tuple[np.ndarray, dict[str, Any]]:

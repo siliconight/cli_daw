@@ -12,6 +12,7 @@ from typing import Any
 
 import numpy as np
 
+from . import repeats
 from .places import PLACES, find
 from .samples import FREE, Item, search, slug_words
 from .shape import smear_seconds
@@ -743,8 +744,10 @@ def requests(text: str, library: dict[str, Item]) -> tuple[list[str], int | None
     text = " " + " ".join(text.lower().split()) + " "
     words = {_root(w, _SCENE | {"space", "gun", "menu", "sounds", "effects"}) or w for w in slug_words(text)}
     scene = next((s for s, (a, b, _) in SCENES.items() if words & set(a.split()) and words & set(b.split())), None)
-    place, bare = find(text)
+    echo, bare = repeats.find(text)
+    place, bare = find(bare)
     where = "" if not place else " in a " + place.replace("_", " ") if place != "field" else " outside"
+    where += f" with {repeats.SAYS[echo]}" if echo else ""
     if scene == "medieval":
         bare = _SHIELDS.sub("armor hit", bare)
     pieces = [p for p in re.split(r"[,;.&+]|\b(?:and|plus|also|then|with|or)\b", bare) if slug_words(p)]
@@ -804,6 +807,7 @@ def understand(text: str, library: dict[str, Item]) -> dict[str, Any]:
     """What a plain sentence asks for: the kind of sound, details, traits, and the words that mean nothing here."""
     tags = {t for i in library.values() if i["origin"]["license"] in FREE for t in i["tags"]}
     text = re.sub(r"\bshields? (?=blocks?\b|bash|hits?\b)", "armor ", text.lower().replace("engine room", "ship"))
+    echo, text = repeats.find(text)
     place, rest = find(text)
     if place and place not in ("cave", "forest") and not any(_root(w, set(_KINDS)) for w in slug_words(rest)) and any(_root(w, set(_KINDS)) for w in slug_words(text)):
         place, rest = None, text  # the place is the sound itself, such as "in the city"
@@ -842,7 +846,7 @@ def understand(text: str, library: dict[str, Item]) -> dict[str, Any]:
     if kind == "city" and place == "street":
         place = None
     details = [d for d in details if _KINDS.get(d, kind) not in also or d in _MATERIALS]
-    return {"kind": kind, "also": list(dict.fromkeys(also)), "count": count, "details": list(dict.fromkeys(details)), "traits": traits, "place": place, "unknown": unknown,
+    return {"kind": kind, "also": list(dict.fromkeys(also)), "count": count, "details": list(dict.fromkeys(details)), "traits": traits, "place": place, "echo": echo, "unknown": unknown,
             "many": bool(kind) and kind not in STEADY and any(_root(w, set(_KINDS)) and w.endswith("s") and w not in _KINDS and _KINDS.get(_root(w, set(_KINDS)) or "") == kind for p in parts for w in p)}
 
 

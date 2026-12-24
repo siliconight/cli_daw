@@ -78,6 +78,12 @@
         "drive": {"type": "number", "minimum": 0, "maximum": 1},
         "low_db": {"type": "number", "minimum": -24, "maximum": 24},
         "high_db": {"type": "number", "minimum": -24, "maximum": 24},
+        "echo": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind"],
+          "properties": {"kind": {"enum": ["slap", "tape", "oil", "reverse"]}, "level_db": {"type": "number", "minimum": -60, "maximum": 6}}
+        },
         "meters": {"type": "number", "minimum": 20, "maximum": 5000},
         "room": {
           "type": "object",

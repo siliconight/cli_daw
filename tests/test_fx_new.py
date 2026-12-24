@@ -9,7 +9,7 @@ import pytest
 
 from cli_daw import meter
 from cli_daw.errors import DawError
-from cli_daw.fx import places, samples, shape, vary
+from cli_daw.fx import places, repeats, samples, shape, vary
 from cli_daw.fx import project as fx
 from cli_daw.fx.make import KINDS, make
 from cli_daw.fx.recipes import RECIPES, TONE, TRAITS, Bench, flavor, requests, season, understand
@@ -462,3 +462,42 @@ def test_a_place_never_covers_the_sound(name):
     assert (back**2).sum() < (noise**2).sum()
     if name not in places.OPEN:
         assert meter.bands(back)[0] < -15
+
+
+@pytest.mark.parametrize("words,name", [("creature roar with a reverse echo", "reverse"), ("laser, oil can delay", "oil"), ("spell with a tape echo", "tape"), ("click with slapback", "slap"),
+                                        ("reverse whoosh", None), ("echoing gunshot", None)])
+def test_an_echo_is_named_in_plain_words(words, name):
+    assert understand(words, {})["echo"] == name and understand(words, {})["unknown"] in ([], ["reverse"])
+
+
+def test_every_sound_of_a_sentence_gets_the_echo():
+    assert requests("swords and bows in a cave with a tape echo", {})[0] == ["swords in a cave with a tape echo", "bows in a cave with a tape echo"]
+
+
+@pytest.mark.parametrize("name", sorted(repeats.ECHOES))
+def test_echoes_stay_under_the_sound_and_out_of_its_way(name):
+    about, sound = repeats.ECHOES[name], np.zeros((24000, 2))
+    sound[:4800] = (np.random.RandomState(2).normal(0, 0.2, 4800) * np.exp(-np.arange(4800) / 900))[:, None]
+    result = repeats.echoed(sound, name)
+    wet = result.copy()
+    wet[:len(sound)] -= sound
+    power = (wet**2).sum(1)
+    assert 10 * np.log10(power.sum() / (sound**2).sum()) == pytest.approx(about["level"], abs=0.1)
+    assert power[:round(about["seconds"] * RATE * 0.5)].sum() < 0.05 * power.sum()  # the attack stays clear
+    assert meter.bands(wet)[0] < -15 and meter.bands(wet)[4] < meter.bands(sound)[4] - 6 and np.abs(result[-200:]).max() < 1e-3
+    left, right = (wet**2).sum(0)
+    assert abs(10 * np.log10(left / right)) < 3 and (wet.mean(1) ** 2).sum() > 0.7 * (left + right) / 2
+
+
+def test_a_reverse_echo_swells():
+    sound = np.zeros((24000, 2))
+    sound[:12000] = (np.random.RandomState(2).normal(0, 0.2, 12000) * np.exp(-np.arange(12000) / 2500))[:, None]
+    wet = repeats.echoed(sound, "reverse")
+    wet[:len(sound)] -= sound
+    first = np.convolve((wet[:round(0.55 * RATE)] ** 2).sum(1), np.ones(1200), "same")
+    assert np.argmax(first) > 0.4 * RATE and first[round(0.1 * RATE)] < first.max() / 10
+
+
+def test_a_loop_says_that_it_has_no_room_for_echoes(daw, tmp_path):
+    code, out = daw("fx", "new", tmp_path / "x", "rain with a tape echo")
+    assert code != 0 and "echoes" in out["error"]["message"]

@@ -67,6 +67,9 @@ firefights, space battles and menus are known.
 canyon: "a gunshot in a small room", "swords outside". The size and the surfaces of the place decide when each echo arrives and how dark it is.
 What comes back always stays under the sound itself and leaves out the lows, so that the first moment is clear and nothing turns to mud.
 
+**Echoes.** "With slapback", "a tape echo", "an oil can echo" (or watery) and "a reverse echo" add repeats with a character. Each repeat is made from the one
+before, so it is darker, softer and more worn. Only the echoes lose their lows and highs, and they stay under the sound. A loop cannot have them.
+
 **Distance.** A distant shot, blast or thunder is smeared over time. The straight path brings a thin crack first. The rest comes by way of the ground,
 hills and layers of air, a little later each time, and the air takes the highs. So the lows swell in behind the crack and go on.
 
