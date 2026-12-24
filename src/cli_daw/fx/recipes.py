@@ -12,6 +12,7 @@ from typing import Any
 
 import numpy as np
 
+from .places import PLACES, find
 from .samples import FREE, Item, search, slug_words
 
 Sound = dict[str, Any]
@@ -79,25 +80,29 @@ def fall(seconds: float, start: float = 0.0) -> list[list[float]]:
 # Weapons
 
 def gunshot(b: Bench) -> Sound:
+    """A real shot is far louder than any speaker. What tells the ear so is overload: highs that are pushed until they tear."""
     shots = "gunshot"
     first, second, third = b.pick(shots, "near"), b.pick(shots, "near", 0.4), b.pick(shots, "mid", 1.2)
     hold = b.u(0.35, 0.8)
-    layers = [b.made("punch", "thump", b.u(-15, -9), 0.5, hz=b.u(130, 220), hz_end=b.u(38, 62), decay=b.u(0.05, 0.13), rough=0.2, at=0.001)]
+    layers = [b.made("punch", "thump", b.u(-7, -2), 0.5, hz=b.u(130, 220), hz_end=b.u(38, 62), decay=b.u(0.05, 0.13), rough=0.2, at=0.001)]
     if first and second and third:
         layers += [b.take("attack", first, b.u(-3, 0), length=b.u(0.06, 0.16), speed=b.u(0.9, 1.4), filters=[high(b.u(500, 1800))],
                           drive=b.u(0.1, 0.45), fade_out=0.03, align=True),
                    b.take("body", second, b.u(-3, 0), speed=b.u(0.72, 1.15), length=hold, filters=[low(b.u(9000, 16000), b.u(1500, 3500), hold)],
                           envelope=fall(hold * 1.3, 0.03), drive=b.u(0.05, 0.35), fade_out=0.05, align=True),
+                   b.take("overload", second, b.u(4, 8), speed=b.u(0.95, 1.3), length=0.3, filters=[high(b.u(1500, 2600))], drive=b.u(0.8, 1),
+                          envelope=fall(b.u(0.2, 0.34), b.u(0.03, 0.06)), fade_out=0.05, align=True),
                    b.take("tail", third, b.u(-19, -10), at=0.03, speed=b.u(0.8, 1.1), length=2.2, filters=[low(b.u(5000, 9000), b.u(900, 1800), 1.2), high(90)],
                           fade_in=0.03, fade_out=1.0, align=True, skip=0.05)]
     else:
         layers += [b.made("attack", "noise", 0, 0.12, color=b.u(-1, 2), envelope=fall(b.u(0.03, 0.07)), filters=[high(b.u(700, 1800))], drive=0.4),
-                   b.made("body", "noise", -2, 0.7, color=b.u(-5, -3), envelope=fall(b.u(0.25, 0.5)), drive=0.5),
+                   b.made("body", "noise", 0, 0.7, color=b.u(-5, -3), envelope=fall(b.u(0.25, 0.5)), filters=[high(180)], drive=0.5),
+                   b.made("overload", "noise", b.u(1, 4), 0.3, color=-4, filters=[high(b.u(900, 1600)), low(b.u(6500, 9000))], drive=b.u(0.8, 1), envelope=fall(b.u(0.16, 0.26), 0.03)),
                    b.made("tail", "noise", -20, 2, color=-6, at=0.04, envelope=fall(b.u(1.2, 1.9)), fade_in=0.05)]
-    sound = {"seconds": b.u(1.4, 2.1), "channels": 1, "drive": b.u(0.1, 0.35), "low_db": b.u(-2, 2), "high_db": b.u(-1, 4), "layers": layers}
+    sound: Sound = {"seconds": b.u(1.4, 2.1), "channels": 1, "drive": b.u(0.15, 0.4), "low_db": b.u(0, 3), "high_db": b.u(2, 5), "layers": layers}
     if b.has("burst", "automatic", "machine", "smg"):
         gap, count = 60 / b.u(550, 900), int(b.rs.randint(3, 7))
-        single = [{**x, **({"length": min(x.get("length", 1), 0.35)} if "sample" in x else {})} for x in layers if x["id"] in ("attack", "body")]
+        single = [{**x, **({"length": min(x.get("length", 1), 0.35)} if "sample" in x else {})} for x in layers if x["id"] in ("attack", "body", "overload")]
         last = [{**x, "at": round(x.get("at", 0) + gap * (count - 1), 4)} for x in layers]
         repeats = [{**x, "id": f"{x['id']}_{i + 1}", "at": round(gap * i + b.u(0, 0.004), 4), "speed": round(x["speed"] * b.u(0.97, 1.03), 4), "db": x["db"] + b.u(-1.5, 0)}
                    for i in range(count - 1) for x in single if "speed" in x]
@@ -107,6 +112,12 @@ def gunshot(b: Bench) -> Sound:
 
 def sword(b: Bench) -> Sound:
     hz, clash = b.u(700, 1500), b.has("clash", "hit", "block", "parry", "clang")
+    if b.traits.get("squelch", 0) > 0 or b.traits.get("wet", 0) > 0:  # into something soft: no ringing, a cut and a blow
+        return {"seconds": 0.9, "channels": 1, "drive": b.u(0.15, 0.35), "layers": [
+            b.made("body", "whoosh", -5, b.u(0.14, 0.22), hz=1500, hz_end=b.u(5000, 8000), glide=0.75, rough=0.3, filters=[high(900)]),
+            b.made("attack", "noise", b.u(-3, 0), 0.07, color=0, envelope=fall(b.u(0.03, 0.05)), filters=[high(1500), low(9000)], at=0.002, drive=0.5),
+            b.made("punch", "thump", b.u(-4, -1), 0.25, hz=b.u(170, 230), hz_end=b.u(65, 90), decay=b.u(0.04, 0.07)),
+            b.made("metal", "ring", b.u(-20, -15), 0.5, hz=hz * 1.6, decay=0.15, rough=0.5)]}
     ring = b.made("body", "ring", -4, 1.8, hz=hz, decay=b.u(0.5, 1.1), rough=b.u(0.3, 0.7), at=0 if clash else 0.05, fade_in=0 if clash else 0.12)
     if clash:
         return {"seconds": 1.6, "channels": 1, "drive": 0.2, "layers": [
@@ -116,6 +127,30 @@ def sword(b: Bench) -> Sound:
     return {"seconds": 1.3, "channels": 1, "layers": [
         ring, b.made("texture", "whoosh", -3, b.u(0.3, 0.5), hz=1500, hz_end=b.u(6000, 9000), glide=0.6, rough=0.2, filters=[high(900)]),
         b.made("attack", "drops", -8, 0.35, hz=5000, density=b.u(300, 700), decay=0.0015, rough=0.6, fade_out=0.1)]}
+
+
+def bow(b: Bench) -> Sound:
+    """A shot: the string snaps, the wood shakes and the arrow leaves. Or a hit: a thud, the point biting, and the shaft trembling."""
+    heavy = b.has("crossbow")
+    if b.has("hit", "impact", "thud", "strike"):
+        hard = next((m for m in ("metal", "stone") if b.has(m)), "wood")
+        return {"seconds": 0.9, "channels": 1, "drive": b.u(0.1, 0.3), "layers": [
+            b.made("punch", "thump", b.u(-5, -2), 0.25, hz=b.u(170, 240), hz_end=b.u(80, 110), decay=b.u(0.03, 0.05), rough=0.4),
+            b.made("body", "ring", b.u(-4, -1), 0.4, hz=b.u(230, 380), material=hard, decay=b.u(0.3, 0.6) if hard != "metal" else 0.25, rough=0.8),
+            b.made("attack", "noise", b.u(-2, 0), 0.05, color=b.u(-1, 1), envelope=fall(b.u(0.015, 0.03)), filters=[high(1200)], drive=0.4),
+            b.made("shaft", "engine", b.u(-13, -8), 0.45, hz=b.u(24, 38), rough=0.3, at=0.006, envelope=fall(b.u(0.25, 0.42)), filters=[high(180), low(2600)]),
+            b.made("texture", "drops", b.u(-17, -12), 0.2, hz=2600, density=b.u(150, 400), decay=0.002, rough=0.6, at=0.01, envelope=[[0, 0], [0.2, -34]])]}
+    length = b.u(0.28, 0.45)
+    layers = [b.made("attack", "noise", b.u(-3, 0), 0.05, color=b.u(0, 2), envelope=fall(b.u(0.012, 0.025)), filters=[high(b.u(1400, 2400))], drive=0.3),
+              b.made("string", "ring", b.u(-6, -2), 0.4, hz=b.u(95, 160), material="string", decay=b.u(0.05, 0.1), rough=b.u(0.4, 0.8)),
+              b.made("body", "ring", b.u(-6, -3), 0.35, hz=b.u(180, 320), material="wood", decay=b.u(0.35, 0.7), rough=0.7, at=0.002),
+              b.made("punch", "thump", b.u(-9, -5), 0.2, hz=170, hz_end=b.u(70, 95), decay=b.u(0.025, 0.045)),
+              b.made("arrow", "whoosh", b.u(-9, -4), length, hz=b.u(1100, 1800), hz_end=b.u(3800, 6500), glide=b.u(0.12, 0.25), rough=b.u(0.2, 0.5), at=0.015, filters=[high(700)]),
+              b.made("feathers", "engine", b.u(-20, -14), length, hz=b.u(45, 75), rough=0.4, at=0.02, envelope=fall(length), filters=[high(1200)])]
+    if heavy:
+        layers += [b.made("latch", "ring", b.u(-7, -4), 0.3, hz=b.u(700, 1100), material="metal", decay=0.06, rough=0.7),
+                   b.made("stock", "thump", -3, 0.25, hz=200, hz_end=75, decay=0.05)]
+    return {"seconds": round(length + 0.45, 3), "channels": 1, "drive": b.u(0.05, 0.25), "layers": layers}
 
 
 def explosion(b: Bench) -> Sound:
@@ -134,13 +169,17 @@ def explosion(b: Bench) -> Sound:
 
 
 def laser(b: Bench) -> Sound:
-    top, length = b.u(1800, 5200), b.u(0.18, 0.5)
-    return {"seconds": round(length + 0.35, 3), "channels": 1, "drive": b.u(0.1, 0.5), "room": {"seconds": 0.5, "level_db": -20}, "layers": [
-        b.made("body", "tone", 0, length, hz=top, hz_end=b.u(180, 520), glide=b.u(0.06, 0.16), decay=b.u(0.1, 0.25), rough=b.u(0.1, 0.8)),
-        b.made("fizz", "noise", b.u(-10, -5), length, color=0, filters=[high(2000)], envelope=fall(length)),
-        b.made("texture", "tone", b.u(-10, -5), length, hz=top * b.u(0.4, 0.6), hz_end=90, glide=b.u(0.05, 0.15), decay=0.15, rough=0.9, filters=[high(300)]),
-        b.made("attack", "noise", b.u(-9, -4), 0.05, color=1, envelope=fall(0.03), filters=[high(1200)]),
-        b.made("punch", "thump", b.u(-9, -4), 0.25, hz=220, hz_end=60, decay=0.06)]}
+    """A struck spring, as film blasters are made: the sweep comes from high tones that run ahead. A longer wire makes a cannon."""
+    big = b.has("cannon") or b.traits.get("size", 0) > 0
+    wire, hz, length = b.u(0.05, 0.085) if big else b.u(0.018, 0.045), b.u(600, 1000) if big else b.u(800, 1700), b.u(0.5, 0.75) if big else b.u(0.28, 0.45)
+    charge = b.u(0.16, 0.24) if b.has("charge") or big else 0.0
+    layers = [b.made("body", "spring", 0, length, hz=hz, glide=wire, decay=b.u(0.09, 0.2), rough=b.u(0.1, 0.5), at=charge, drive=b.u(0.25, 0.55)),
+              b.made("second", "spring", b.u(-7, -3), length, hz=hz * b.u(0.55, 0.8), glide=wire * b.u(1.1, 1.5), decay=b.u(0.1, 0.2), rough=0.6, at=round(charge + b.u(0, 0.004), 4), drive=b.u(0.3, 0.7)),
+              b.made("attack", "noise", b.u(-9, -5), 0.03, color=1, envelope=fall(0.014), filters=[high(1800)], at=charge),
+              b.made("punch", "thump", b.u(-9, -4) + 4 * big, 0.3, hz=b.u(190, 250), hz_end=45 if big else 70, decay=0.11 if big else 0.05, at=charge)]
+    if charge:  # the same wire backwards: it gathers before it fires
+        layers.append(b.made("charge", "spring", -9, charge, hz=hz, glide=wire, decay=0.15, rough=0.4, reverse=True, fade_in=round(charge * 0.7, 3), fade_out=0.004))
+    return {"seconds": round(charge + length + 0.35, 3), "channels": 1, "drive": b.u(0.1, 0.35), "room": {"seconds": 0.35, "level_db": -18, "before": 0.006}, "layers": layers}
 
 
 # Foley
@@ -149,11 +188,11 @@ SURFACES = {"wood": (190, "wood", 1400), "metal": (320, "metal", 4200), "stone":
 
 
 def footstep(b: Bench) -> Sound:
-    weight = b.made("weight", "thump", b.u(-16, -10), 0.2, hz=b.u(90, 130), hz_end=b.u(45, 62), decay=b.u(0.02, 0.045), rough=0.1, at=0.004)
+    weight = b.made("weight", "thump", b.u(-20, -14), 0.2, hz=b.u(110, 150), hz_end=b.u(60, 80), decay=b.u(0.015, 0.03), rough=0.1, at=0.004)
     surface = next((s for s in SURFACES if s in b.words), None)
     if not surface and (heel := b.pick("footstep")):
         toe, grit = b.pick("footstep"), b.pick("footstep")
-        return {"seconds": 0.75, "channels": 1, "low_db": b.u(-1.5, 2.5), "high_db": b.u(-3, 1.5), "layers": [
+        return {"seconds": 0.75, "channels": 1, "low_db": b.u(-3.5, -0.5), "high_db": b.u(-3, 1.5), "layers": [
             b.take("heel", heel, 0, speed=b.u(0.86, 1.16), length=0.6, fade_out=0.1), weight,
             b.take("toe", toe, b.u(-12, -5), speed=b.u(0.9, 1.2), at=b.u(0.05, 0.13), length=0.4, filters=[high(b.u(150, 500))], fade_in=0.01, fade_out=0.12),
             b.take("grit", grit, b.u(-17, -9), speed=b.u(1.1, 1.5), at=b.u(0.01, 0.06), length=0.3, filters=[high(b.u(1500, 3500))], fade_in=0.015, fade_out=0.12)]}
@@ -162,7 +201,7 @@ def footstep(b: Bench) -> Sound:
     later = b.u(0.05, 0.1)
     knock = [b.made(n, "ring", db, 0.6, hz=hz * m, material=material, decay=b.u(0.5, 1.0) if material != "metal" else b.u(0.12, 0.3), rough=0.6, at=at)
              for n, db, m, at in (("heel", 0, 1, 0), ("toe", b.u(-9, -4), b.u(1.2, 1.5), later))]
-    return {"seconds": 0.6, "channels": 1, "high_db": b.u(-4, 1), "room": {"seconds": 0.35, "level_db": -20, "before": 0.005}, "layers": [
+    return {"seconds": 0.6, "channels": 1, "low_db": b.u(-3.5, -0.5), "high_db": b.u(-4, 1), "room": {"seconds": 0.35, "level_db": -20, "before": 0.005}, "layers": [
         *knock, weight, b.made("grit", "drops", b.u(-15, -9), 0.16, hz=scuff, density=b.u(500, 1100), decay=0.0012, rough=0.5, at=0.004,
                                envelope=[[0, 0], [0.16, -30]], filters=[high(500)])]}
 
@@ -310,7 +349,7 @@ def ship(b: Bench) -> Sound:
         b.made("body", "noise", 0, 18, color=-7, filters=[low(b.u(250, 420)), high(30)], loop=True),
         b.made("hum", "engine", -6, 18, hz=hz, rough=0.1, filters=[low(500)], loop=True),
         b.made("air", "wind", -12, 18, hz=b.u(900, 1500), rough=0.15, loop=True),
-        *(b.made(f"blip_{i + 1}", "tone", b.u(-26, -20), 0.3, hz=b.u(900, 2200), decay=0.08, rough=0.05, at=b.u(0, 15), pan=b.u(-0.8, 0.8)) for i in range(3))]}
+        *(b.made(f"creak_{i + 1}", "scrape", b.u(-26, -19), b.u(0.3, 0.8), hz=b.u(20, 60), rough=0.7, fade_out=0.1, at=b.u(0, 15), pan=b.u(-0.8, 0.8)) for i in range(3))]}
 
 
 # Movement and trailer
@@ -328,7 +367,7 @@ def whoosh(b: Bench) -> Sound:
 def riser(b: Bench) -> Sound:
     length, hz = b.u(3.5, 5), b.u(70, 130)
     grow = [[0, -40], [round(length * 0.6, 3), -14], [round(length, 3), 0]]
-    layers = [b.made("body", "tone", -4, length, hz=hz, hz_end=hz * 9, glide=length, decay=30, rough=0.25, envelope=grow),
+    layers = [b.made("body", "scrape", -4, length, hz=hz * 0.3, hz_end=hz * 3, rough=0.7, envelope=grow, drive=0.4),
               b.made("texture", "noise", -3, length, color=-2, filters=[low(300, 11000, length), high(150)], envelope=grow),
               b.made("pulse", "engine", -9, length, hz=6, hz_end=26, rough=0.2, envelope=grow, filters=[high(120)])]
     if gong := b.pick("gong", longer=3):
@@ -355,7 +394,7 @@ def boom(b: Bench) -> Sound:
 def click(b: Bench) -> Sound:
     hz = b.u(900, 2400)
     return {"seconds": 0.12, "layers": [
-        b.made("body", "tone", 0, 0.08, hz=hz, hz_end=hz * b.u(0.6, 0.85), glide=0.01, decay=b.u(0.008, 0.02), rough=0.1),
+        b.made("body", "ring", 0, 0.08, hz=hz * 0.6, material="bar", decay=b.u(0.008, 0.02), rough=0.3),
         b.made("attack", "ring", b.u(-8, -3), 0.05, hz=hz * 1.9, material=("wood", "plastic", "glass")[b.rs.randint(3)], decay=0.2, rough=0.4)]}
 
 
@@ -363,7 +402,7 @@ def _notes(b: Bench, steps: tuple[int, ...], every: float, decay: float, materia
     base = b.u(420, 760)
     notes = [(round(i * every, 4), base * 2 ** (s / 12)) for i, s in enumerate(steps)]
     return [x for i, (at, hz) in enumerate(notes) for x in (
-        b.made(f"note_{i + 1}", "tone", -2, decay * 5, hz=hz, decay=decay, rough=rough, at=at),
+        b.made(f"note_{i + 1}", "ring", -2, decay * 5, hz=hz, material="bar", decay=decay * 1.3, rough=rough, at=at),
         b.made(f"bell_{i + 1}", "ring", -9, decay * 5, hz=hz * 2, material=material, decay=decay, rough=0.1, at=at))]
 
 
@@ -384,11 +423,11 @@ def pickup(b: Bench) -> Sound:
 
 
 def spell(b: Bench) -> Sound:
-    base, up = b.u(260, 480), b.u(1.5, 3)
+    base = b.u(260, 480)
     bells = [b.made(f"spark_{i + 1}", "ring", b.u(-16, -8), 1.2, hz=base * [2, 3, 4, 5, 6, 8][b.rs.randint(6)], material="crystal", decay=0.4, rough=0.3,
                     at=b.u(0.1, 0.9), pan=b.u(-0.8, 0.8)) for i in range(7)]
     return {"seconds": 2.6, "room": {"seconds": 2.4, "level_db": -9}, "layers": [
-        b.made("body", "tone", -3, 1.6, hz=base, hz_end=base * up, glide=0.5, decay=0.8, rough=0.3, fade_in=0.15),
+        b.made("body", "ring", -3, 1.6, hz=base, material="crystal", decay=0.6, rough=0.4, fade_in=0.15),
         b.made("texture", "whoosh", 0, 1.2, hz=500, hz_end=b.u(5000, 8000), glide=0.5, rough=0.4, pan=-0.7, pan_to=0.7),
         b.made("dust", "drops", -11, 1.6, hz=7000, density=250, decay=0.012, rough=0.5, envelope=[[0, -20], [0.5, 0], [1.6, -40]]),
         b.made("punch", "thump", -6, 0.6, hz=150, hz_end=50, decay=0.15, at=0.45), *bells]}
@@ -404,7 +443,7 @@ def shield(b: Bench) -> Sound:
 
 def alarm(b: Bench) -> Sound:
     hz, every = b.u(520, 900), 0.5
-    notes = [b.made(f"tone_{i + 1}", "tone", 0, 0.42, hz=hz * (1 if i % 2 else 1.335), decay=3, rough=0.35, at=round(i * every, 3), fade_out=0.03) for i in range(4)]
+    notes = [b.made(f"horn_{i + 1}", "engine", 0, 0.42, hz=hz * (1 if i % 2 else 1.335), rough=0.12, fade_in=0.015, at=round(i * every, 3), fade_out=0.03) for i in range(4)]
     return {"seconds": 2, "loop": True, "channels": 1, "drive": 0.3, "room": {"seconds": 1.2, "level_db": -14}, "layers": notes}
 
 
@@ -419,11 +458,36 @@ def hit(b: Bench) -> Sound:
     return {"seconds": 3, "channels": 1, "low_db": b.u(-2, 2), "high_db": b.u(-2, 2), "layers": layers}
 
 
+def creature(b: Bench) -> Sound:
+    """An everyday texture slowed far down, voices bent until they are nobody's, and a huge real place around them.
+
+    This is how film monsters are made. The scrape gives the size and the grit; animals, or a made throat, say that it is alive.
+    """
+    growl, slow = b.has("growl", "snarl", "purr"), b.u(0.4, 0.6)
+    length = b.u(1.3, 2.0) if growl else b.u(1.8, 2.8)
+    top = 0.35 if growl else b.u(0.18, 0.32)  # when it is loudest
+    swell = [[0, -30], [round(length * top * 0.4, 3), -7], [round(length * top, 3), 0], [round(length * 0.7, 3), -4], [round(length, 3), -40]]
+    pitch = b.u(48, 78)
+    layers = [
+        {**b.made("scrape", "scrape", b.u(-4, -1), length * slow, hz=b.u(50, 95), rough=b.u(0.6, 1), envelope=swell, drive=b.u(0.35, 0.65)), "speed": slow},
+        b.made("throat", "throat", 0, length, hz=pitch, hz_end=pitch * b.u(0.55, 0.8), rough=b.u(0.6, 1), at=0.02, envelope=swell, drive=b.u(0.45, 0.8)),
+        b.made("under", "throat", b.u(-6, -2), length, hz=pitch * b.u(0.5, 0.6), hz_end=pitch * 0.4, rough=1, at=b.u(0.03, 0.09), envelope=swell, drive=b.u(0.4, 0.7), filters=[low(900)]),
+        b.made("rasp", "throat", b.u(-11, -6), length * 0.8, hz=pitch * b.u(1.9, 2.6), hz_end=pitch * 1.3, rough=1, at=b.u(0.04, 0.12), envelope=swell, drive=0.8, filters=[high(900)]),
+        b.made("gravel", "drops", b.u(-20, -14), length, hz=b.u(900, 1800), density=b.u(150, 350), decay=0.004, rough=0.8, envelope=swell)]
+    animals = "roar|growl|animal|horse|donkey|tiger|lion|pig|monster"
+    for i, (name, db) in enumerate((("animal", -1), ("beast", -5))):
+        if voice := b.pick(animals, longer=0.4):
+            layers.append(b.take(name, voice, db, speed=b.u(0.38, 0.7), at=round(0.05 + 0.12 * i, 3), length=round(length, 3), fade_in=0.05, fade_out=0.3, drive=b.u(0.3, 0.7)))
+    return {"seconds": round(length + 2.1, 3), "drive": b.u(0.25, 0.45), "low_db": b.u(1, 4), "layers": layers,
+            "room": {"place": "cave", "seconds": PLACES["cave"]["seconds"], "level_db": -7.0}}
+
+
 RECIPES: dict[str, tuple[Callable[[Bench], Sound], str]] = {
-    "gunshot": (gunshot, "gunshot gun shot pistol rifle shotgun revolver firearm carbine handgun burst smg"), "sword": (sword, "sword blade knife dagger clash clang sheath parry"),
-    "explosion": (explosion, "explosion explode blast grenade bomb detonation"), "laser": (laser, "laser blaster zap plasma phaser ray"),
+    "gunshot": (gunshot, "gunshot gun shot pistol rifle shotgun revolver firearm carbine handgun burst smg shoot"), "sword": (sword, "sword blade knife dagger clash clang sheath parry"),
+    "bow": (bow, "bow arrow crossbow longbow archer archery shortbow"),
+    "explosion": (explosion, "explosion explode blast grenade bomb detonation"), "laser": (laser, "laser pew blaster zap plasma phaser ray"),
     "footstep": (footstep, "footstep step walk walking run running boot stomp"), "door": (door, "door gate hatch slam"),
-    "impact": (impact, "impact hit punch smash crash thud bang knock bump collision"), "shatter": (shatter, "shatter glass break breaking window"),
+    "impact": (impact, "impact hit punch smash crash thud strike bang knock bump collision"), "shatter": (shatter, "shatter glass break breaking window"),
     "rain": (rain, "rain raining rainfall drizzle downpour storm"), "wind": (wind, "wind windy breeze gust blizzard gale"),
     "thunder": (thunder, "thunder lightning thunderclap"), "stream": (stream, "stream river brook creek water waterfall"),
     "sea": (sea, "sea ocean wave surf beach shore"), "drop": (drop, "drop drip droplet splash plop"),
@@ -434,11 +498,13 @@ RECIPES: dict[str, tuple[Callable[[Bench], Sound], str]] = {
     "click": (click, "click button tap tick select hover menu"), "confirm": (confirm, "confirm success accept ok correct notification notify"),
     "error": (error, "error fail failure wrong denied deny cancel invalid buzzer"), "pickup": (pickup, "pickup coin collect powerup reward gem loot"),
     "spell": (spell, "spell magic magical cast teleport enchant heal portal"), "shield": (shield, "shield forcefield hum energy field"),
+    "creature": (creature, "creature monster beast roar growl snarl howl dragon demon troll balrog ogre werewolf dinosaur"),
     "alarm": (alarm, "alarm siren alert warning klaxon"), "hit": (hit, "")}
 
 # The tone that each kind must reach: the most energy below 120 Hz and the least between 2 and 6 kHz, in dB of the whole.
-# Real gunshots recorded close by have about -11 dB in that upper range, and real footsteps about -14.
-TONE = {"gunshot": (-8, -13), "sword": (-20, -9), "explosion": (-3, -15), "laser": (-9, -12), "footstep": (-8, -16), "door": (-5, -14),
+# Real gunshots recorded close by have about -11 dB in that upper range, and real footsteps about -14. The owner asked for
+# more highs in gunshots, as if too loud for the ear, and for less bass in footsteps (2026-12-24).
+TONE = {"gunshot": (-6, -8.5), "sword": (-20, -9), "bow": (-9, -11), "creature": (-3.5, -17), "explosion": (-3, -15), "laser": (-9, -12), "footstep": (-14, -16), "door": (-5, -14),
         "impact": (-6, -14), "thunder": (-3, -24), "drop": (-20, -18), "fire": (-8, -14), "engine": (-4, -18), "passing": (-6, -15), "city": (-4, -22),
         "ship": (-2, -28), "boom": (-2.5, -19), "whoosh": (-12, -9), "riser": (-8, -12), "shield": (-4, -18), "error": (-12, -16), "wind": (-8, -20), "hit": (-5, -16)}
 
@@ -447,8 +513,13 @@ TRAITS: dict[str, tuple[str, str]] = {
     "size": ("heavy big huge large massive deep giant powerful strong fat thick", "light small tiny little thin weak high delicate"),
     "far": ("distant far faraway away background offscreen", "near close nearby upfront"),
     "bright": ("bright crisp sharp clear shiny", "dark muffled dull dampened warm muted"),
-    "wet": ("echoing echo reverb cave hall cathedral tunnel spacious wet hangar corridor canyon", "dry tight"),
-    "rough": ("aggressive dirty distorted gritty brutal harsh nasty crunchy", "soft gentle clean smooth quiet subtle calm"),
+    "wet": ("echoing echo reverb spacious wet", "dry tight"),
+    "crunch": ("crunchy crispy crackly crackling", "smooth clean"),
+    "juice": ("juicy tasty meaty punchy satisfying beefy fleshy", "lean"),
+    "squelch": ("squishy squelchy slimy gooey bloody gory sticky slippery flesh meat blood gore guts mud muddy", ""),
+    "alive": ("alive lively living organic", "static lifeless"),
+    "dread": ("scary visceral primal terrifying horrifying horrific creepy menacing evil sinister demonic haunting frightening", "friendly cute funny happy"),
+    "rough": ("aggressive dirty distorted gritty brutal harsh nasty overloaded", "soft gentle quiet subtle calm"),
     "long": ("long slow lasting", "short quick fast brief snappy")}
 FILLER = set("a an the of for my me in on at to with and or some sound sounds effect effects sfx noise noises please make give through over under into further farther ui room strike like as is it that very really "
              "game video scene single one someone something being by from against inside outside down up off".split())
@@ -468,18 +539,100 @@ def _root(word: str, known: set[str]) -> str | None:
 _KINDS = {w: kind for kind, (_, words) in RECIPES.items() for w in words.split()}
 _TRAITS = {w: (trait, side) for trait, sides in TRAITS.items() for side, words in zip((1, -1), sides) for w in words.split()}
 _MATERIALS = {"metal", "metallic", "iron", "steel", "glass", "wood", "wooden", "stone", "concrete", "tile", "plastic", "crystal", "roof", "tent", "umbrella",
-              "vault", "bunker", "cell", "automatic", "machine", "robot", "race", "racing", "block"}
+              "vault", "bunker", "cell", "charge", "cannon", "automatic", "machine", "robot", "race", "racing", "block"}
 _SAME = {"metallic": "metal", "iron": "metal", "steel": "metal", "wooden": "wood", "woosh": "whoosh"}
 _NUMBERS = "two three four five six seven eight nine ten eleven twelve".split()
-_STEADY = {"rain", "wind", "stream", "sea", "fire", "engine", "city", "ship", "shield", "alarm"}  # these loop, so one is enough
-_WEAK = {"blast", "break", "breaking", "hit", "storm", "energy", "field", "warning"}  # another kind in the same phrase wins over these
+STEADY = {"rain", "wind", "stream", "sea", "fire", "engine", "city", "ship", "shield", "alarm"}  # these loop, so one is enough
+_WEAK = {"shot", "impact", "strike", "shoot", "thud", "blast", "break", "breaking", "hit", "storm", "energy", "field", "warning"}  # another kind in the same phrase wins over these
 _KNOWN = set(_KINDS) | set(_TRAITS) | _MATERIALS
+
+
+# What is needed for a scene when no single sound is named. A word from each side has to be there.
+SCENES: dict[str, tuple[str, str, tuple[str, ...]]] = {
+    "medieval": ("medieval knight castle viking fantasy", "fight battle combat war duel siege",
+                 ("sword swing", "sword clash", "bow shot", "arrow hit", "metal impact", "footsteps on stone")),
+    "firefight": ("gun modern military shooter army soldier", "fight battle combat war firefight",
+                  ("gunshots", "distant gunshots", "explosion", "footsteps on concrete", "metal impact")),
+    "space": ("space sci-fi scifi galactic starship alien", "fight battle combat war dogfight", ("laser shots", "explosion", "shield", "whoosh", "alarm", "spaceship")),
+    "menu": ("menu interface ui hud", "sounds effects set kit pack", ("click", "confirm", "error", "pickup"))}
+_SCENE = {w for a, b, _ in SCENES.values() for w in (a + " " + b).split()} - {"space", "gun", "menu", "sounds", "effects"}
+_SHIELDS = re.compile(r"\bshields?\b(?: (?:blocks?|bash(?:es)?|hits?))?")
+
+
+def requests(text: str, library: dict[str, Item]) -> tuple[list[str], int | None]:
+    """The single sounds that a sentence asks for, each in words of its own, and how many of each if it says so once for all.
+
+    "Swords and bows in a cave" gives "swords in a cave" and "bows in a cave". A scene, such as medieval fighting, colors the sounds that
+    are named, and when none is named it says which sounds are needed.
+    """
+    text = " " + " ".join(text.lower().split()) + " "
+    words = {_root(w, _SCENE | {"space", "gun", "menu", "sounds", "effects"}) or w for w in slug_words(text)}
+    scene = next((s for s, (a, b, _) in SCENES.items() if words & set(a.split()) and words & set(b.split())), None)
+    place, bare = find(text)
+    where = "" if not place else " in a " + place.replace("_", " ") if place != "field" else " outside"
+    if scene == "medieval":
+        bare = _SHIELDS.sub("metal impact", bare)
+    pieces = [p for p in re.split(r"[,;.&+]|\b(?:and|plus|also|then|with|or)\b", bare) if slug_words(p)]
+    found: list[tuple[str, dict[str, Any]]] = []
+    waiting = ""
+    for piece in pieces:
+        asked = understand(f"{waiting} {piece}", library)
+        kind = asked["kind"]
+        if not kind or (scene and not set(_named(piece)) - set(" ".join(SCENES[scene][:2]).split())):
+            if found and not waiting:  # it says more about the sound before it
+                found[-1] = (f"{found[-1][0]}, {piece.strip()}", understand(f"{found[-1][0]}, {piece}", library))
+            else:
+                waiting += f" {piece.strip()}"
+            continue
+        phrase, waiting = f"{waiting} {piece}".strip(), ""
+        same = [f for f in found if f[1]["kind"] == kind and own_words(f[1]) == own_words(asked)]
+        if not same:
+            found.append((" ".join(phrase.split()), asked))
+    if not found:
+        return ([f"{s}{where}" for s in SCENES[scene][2]] if scene else [text.strip()]), None
+    if len(found) == 1:
+        return [text.strip()], None
+    first, count = found[0][1], None
+    result = []
+    for phrase, asked in found:
+        if asked is not first and not any(asked["traits"].values()) and any(first["traits"].values()) and _leads(found[0][0]):
+            phrase = f"{_leads(found[0][0])} {phrase}"  # "distant gunshots and explosions" are both distant
+        result.append(phrase + where)
+    if first["count"] and not any(f[1]["count"] for f in found[1:]):
+        count = first["count"]
+    return result, count
+
+
+def own_words(asked: dict[str, Any]) -> list[str]:
+    """The details that make one sound different from another of its kind, without the names of the kind itself."""
+    names = set(RECIPES[asked["kind"]][1].split()) - {"crossbow"}
+    return [d for d in asked["details"] if d not in names and d != "shoot"]
+
+
+def _named(text: str) -> list[str]:
+    return [w for w in slug_words(text) if _root(w, set(_KINDS))]
+
+
+def _leads(phrase: str) -> str:
+    """The words before the sound itself that say what it is like."""
+    result = []
+    for word in slug_words(phrase):
+        root = _root(word, _KNOWN)
+        if root in _KINDS:
+            break
+        if root in _TRAITS or word in MORE | LESS:
+            result.append(word)
+    return " ".join(result)
 
 
 def understand(text: str, library: dict[str, Item]) -> dict[str, Any]:
     """What a plain sentence asks for: the kind of sound, details, traits, and the words that mean nothing here."""
     tags = {t for i in library.values() if i["origin"]["license"] in FREE for t in i["tags"]}
-    parts = [slug_words(p) for p in re.split(r"\b(?:on|in|at|with|from|over|through|against|inside|under|near|for|into|down)\b|[,;.]", text.lower().replace("engine room", "ship"))]
+    text = text.lower().replace("engine room", "ship")
+    place, rest = find(text)
+    if place and place not in ("cave", "forest") and not any(_root(w, set(_KINDS)) for w in slug_words(rest)) and any(_root(w, set(_KINDS)) for w in slug_words(text)):
+        place, rest = None, text  # the place is the sound itself, such as "in the city"
+    parts = [slug_words(p) for p in re.split(r"\b(?:on|in|at|with|from|over|through|against|inside|under|near|for|into|down)\b|[,;.]", rest)]
     kind, count, details, unknown, also = None, None, [], [], []
     traits = dict.fromkeys(TRAITS, 0)
     for part in parts:
@@ -506,19 +659,90 @@ def understand(text: str, library: dict[str, Item]) -> dict[str, Any]:
                 details.append(_SAME.get(known, known))
             elif not known and (tag := _root(word, tags)) and len(word) > 2 and word not in FILLER:
                 details.append(tag)
-            elif not known and word not in FILLER:
+            elif not known and word not in FILLER and not _root(word, _SCENE):
                 unknown.append(word)
         if kind and found and found != kind:
             also.append(found)
         kind = kind or found
+    if kind == "city" and place == "street":
+        place = None
     details = [d for d in details if _KINDS.get(d, kind) not in also or d in _MATERIALS]
-    return {"kind": kind, "also": list(dict.fromkeys(also)), "count": count, "details": list(dict.fromkeys(details)), "traits": traits, "unknown": unknown,
-            "many": bool(kind) and kind not in _STEADY and any(_root(w, set(_KINDS)) and w.endswith("s") and w not in _KINDS and _KINDS.get(_root(w, set(_KINDS)) or "") == kind for p in parts for w in p)}
+    return {"kind": kind, "also": list(dict.fromkeys(also)), "count": count, "details": list(dict.fromkeys(details)), "traits": traits, "place": place, "unknown": unknown,
+            "many": bool(kind) and kind not in STEADY and any(_root(w, set(_KINDS)) and w.endswith("s") and w not in _KINDS and _KINDS.get(_root(w, set(_KINDS)) or "") == kind for p in parts for w in p)}
+
+
+CHARACTER = {"gunshot", "sword", "bow", "impact", "footstep", "door", "shatter", "hit", "explosion"}  # things that touch, break or hit
+MOIST = CHARACTER - {"gunshot", "explosion"}  # where "wet" means the thing itself, and not its echo
+
+
+def _menace(b: Bench, sound: Sound, kind: str) -> Sound:
+    """Something alive and far too large is inside the sound: a throat under it, stone that groans behind it, and more depth."""
+    dread, length = b.amount("dread"), b.u(0.7, 1.1)
+    swell = [[0, -14], [0.06, 0], [round(length * 0.5, 3), -8], [round(length, 3), -40]]
+    sound["low_db"] = round(min(12, sound.get("low_db", 0) + 2 * dread), 2)
+    if kind != "creature":
+        sound["layers"] = sound["layers"][:12] + [
+            b.made("menace", "throat", b.u(-13, -9) + 2 * dread, length, hz=b.u(38, 62), hz_end=b.u(24, 34), rough=1, at=0.01, envelope=swell, drive=b.u(0.4, 0.7), filters=[low(2200)]),
+            {**b.made("groan", "scrape", b.u(-19, -14) + 2 * dread, length * 0.5, hz=b.u(50, 90), rough=0.9, at=0.03, envelope=swell, drive=0.5), "speed": 0.5}]
+        if "seconds" in sound:
+            sound["seconds"] = round(max(sound["seconds"], length + 0.3), 3)
+    return sound
+
+
+def season(b: Bench, sound: Sound, kind: str) -> Sound:
+    """What makes a blow feel good, as the owner asked on 2026-12-24: crunchy, alive, juicy, and wet when it should be.
+
+    A little of the first three is always there. The words bring more, or take them away.
+    """
+    crunch, juice, squelch, alive = (b.amount(t) for t in ("crunch", "juice", "squelch", "alive"))
+    if kind in MOIST and b.traits.get("wet", 0) > 0:
+        squelch += b.amount("wet")
+    if b.traits.get("dread", 0) > 0 and not sound.get("loop"):
+        sound = _menace(b, sound, kind)
+    if kind not in CHARACTER and not (crunch or juice or squelch):
+        return sound
+    add, step = [], kind == "footstep"
+    if crunch > -1:  # many tiny breaks right behind the blow, pushed until they bite
+        length = b.u(0.07, 0.14) * (1 + 0.5 * max(0, crunch))
+        add.append(b.made("crunch", "drops", b.u(-17, -12) + 6 * crunch + 4 * (kind == "gunshot"), length, hz=b.u(1500, 3600), density=b.u(350, 900), decay=b.u(0.0012, 0.003), rough=0.7,
+                          at=b.u(0.002, 0.008), envelope=[[0, 0], [round(length, 4), -32]], drive=b.u(0.5, 0.8), filters=[high(700)]))
+    if juice > -1 and not (step and juice < 1):  # weight between bass and presence, where meat is. Footsteps stay light
+        add.append(b.made("juice", "thump", b.u(-13, -9) + 4 * juice - 7 * (kind == "gunshot"), 0.22, hz=b.u(320, 460), hz_end=b.u(130, 190), glide=b.u(0.015, 0.03), decay=b.u(0.03, 0.06), rough=0.6,
+                          at=0.002, drive=b.u(0.3, 0.6)))
+    if squelch > 0:
+        add += [b.made("squelch", "bubbles", b.u(-6, -2) + 3 * (squelch - 1), b.u(0.22, 0.38), hz=b.u(420, 900), density=b.u(110, 220), decay=b.u(0.03, 0.06), rough=b.u(0.6, 1),
+                       at=b.u(0.008, 0.02), envelope=[[0, 0], [0.12, -5], [0.38, -34]], drive=b.u(0.3, 0.6), filters=[high(180)]),
+                b.made("splat", "whoosh", b.u(-10, -6), b.u(0.1, 0.18), hz=b.u(900, 1500), hz_end=b.u(300, 500), glide=0.12, rough=0.9, at=0.004, drive=0.4)]
+    for i in range(0 if alive < 0 else (2 if step else 3) + 2 * alive):  # small things that move afterwards, never twice the same
+        at = b.u(0.05, 0.3)
+        add.append(b.made(f"alive_{i + 1}", "drops", b.u(-27, -19) + 3 * alive, b.u(0.012, 0.05), hz=b.u(1200, 5200), density=b.u(80, 400), decay=b.u(0.001, 0.004), rough=0.8, at=at,
+                          fade_out=0.008, **({"pan": b.u(-0.7, 0.7)} if sound.get("channels") != 1 else {})))
+    sound["layers"] = (sound["layers"] + add)[:16]
+    if kind in CHARACTER and juice > -1 and b.traits.get("wet", 0) > -1:
+        sound.setdefault("room", {"seconds": b.u(0.3, 0.5), "level_db": -20, "before": 0.008})  # nothing is presented bare
+    return sound
+
+
+LOUD = {"gunshot", "explosion", "thunder", "impact", "door"}
+
+
+def put_in(sound: Sound, place: str, kind: str = "") -> Sound:
+    """Move a sound to a real place. What the recipe assumed about its surroundings goes away."""
+    about = PLACES[place]
+    loud = 3.0 if kind in LOUD else 0.0  # a very loud sound is overload for the ear too, so more of its echo is heard
+    sound["room"] = {"place": place, "seconds": about["seconds"], "level_db": round(about["level"] + loud, 2)}
+    if not sound.get("loop"):
+        if "size" in about and kind == "gunshot":  # its recorded tail is of open land
+            sound["layers"] = [x for x in sound["layers"] if x["id"] != "tail"]
+        sound["channels"] = 2
+        if "seconds" in sound:
+            sound["seconds"] = round(sound["seconds"] + 0.75 * max(0.0, about["seconds"] - 0.3) + (about["answers"][-1] * 0.8 if "answers" in about else 0), 3)
+    return sound
 
 
 def flavor(sound: Sound, traits: dict[str, int]) -> Sound:
     """Apply the words that change any sound."""
-    size, far, bright, wet, rough, long = (traits.get(t, 0) for t in TRAITS)
+    size, far, bright, wet, rough, long = (traits.get(t, 0) for t in ("size", "far", "bright", "wet", "rough", "long"))
     loop = sound.get("loop")
 
     def shift(ids: tuple[str, ...], db: float) -> None:
@@ -540,7 +764,7 @@ def flavor(sound: Sound, traits: dict[str, int]) -> Sound:
         shift(("body", "punch", "weight", "low"), 2.0 * size)
         more("low_db", 2.5 * size, -15, 12)
     if far:
-        shift(("attack", "crack", "near", "grit", "latch", "snap"), -7.0 * far)
+        shift(("attack", "overload", "crack", "near", "grit", "latch", "snap"), -7.0 * far)
         shift(("punch", "weight"), -3.0 * far)
         shift(("tail",), 4.0 * far)
         more("high_db", -8.0 * far if far > 0 else 2.0, -24, 9)
@@ -549,7 +773,10 @@ def flavor(sound: Sound, traits: dict[str, int]) -> Sound:
     if rough:
         more("drive", 0.22 * rough, 0, 0.9)
         shift(("attack",), 2.0 * rough if rough > 0 else 3.0 * rough)
-    if wet > 0 or far > 0:
+        shift(("overload",), 3.0 * rough if rough > 0 else 9.0 * rough)
+    if (wet > 0 or far > 0) and "room" in sound and "place" in sound["room"]:
+        sound["room"]["level_db"] = round(min(4, sound["room"]["level_db"] + 6 * max(wet, 0) + 5 * max(far, 0)), 2)
+    elif wet > 0 or far > 0:
         room = sound.setdefault("room", {"seconds": 0.8, "level_db": -20})
         reach = max(wet, 0) + max(far, 0) * 0.7
         room["seconds"] = round(min(8, room["seconds"] * 1.6**reach + 0.6 * reach), 3)

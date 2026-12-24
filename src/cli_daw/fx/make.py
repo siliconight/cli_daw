@@ -1,4 +1,4 @@
-"""Sounds made from nothing: noise, wind, drops, bubbles, thumps, rings, tones, whooshes and engines.
+"""Sounds made from nothing: noise, wind, drops, bubbles, thumps, rings, tones, whooshes, engines, scrapes, throats and springs.
 
 The same settings and seed always give the same sound. Each one comes back in stereo with a peak of 1.
 """
@@ -15,7 +15,8 @@ from .shape import RATE, fast
 # How a struck thing rings: its partials, how long it rings, and how much sooner the high ones stop.
 MATERIALS = {"metal": ((1, 2.32, 2.76, 4.25, 5.4, 6.93, 8.93, 11.3, 13.7), 1.0, 0.35), "glass": ((1, 2.8, 4.1, 5.4, 7.9, 9.6, 12.2), 0.45, 0.3),
              "wood": ((1, 2.57, 4.9, 6.2, 8.8), 0.07, 0.9), "stone": ((1, 1.83, 3.1, 4.7, 6.6), 0.03, 0.6),
-             "crystal": ((1, 2, 3.01, 4.17, 5.43, 6.8), 1.6, 0.5), "plastic": ((1, 2.1, 3.4, 5.2), 0.04, 0.8)}
+             "crystal": ((1, 2, 3.01, 4.17, 5.43, 6.8), 1.6, 0.5), "plastic": ((1, 2.1, 3.4, 5.2), 0.04, 0.8),
+             "string": ((1, 2.01, 3.03, 4.07, 5.13, 6.22, 7.35, 8.5), 1.0, 0.6), "bar": ((1, 3.93, 9.2), 1.0, 0.9)}
 Spec = dict[str, Any]
 
 
@@ -182,8 +183,83 @@ def _engine(rs: np.random.RandomState, s: Spec, n: int) -> np.ndarray:
     return np.tanh(result * 1.4) + air / np.abs(air).max() * (0.1 + 0.5 * pulse)[:, None] * (0.2 + 0.4 * rough)
 
 
+def _through(rs: np.random.RandomState, source: np.ndarray, modes: list[tuple[float, float, float]]) -> np.ndarray:
+    """Something that is struck or rubbed, ringing in a body with these pitches, seconds and levels."""
+    t = np.arange(round(0.5 * RATE)) / RATE
+    size = fast(len(source) + len(t))
+    result = np.zeros((len(source), 2))
+    for side in range(2):
+        body = sum(level * rs.uniform(0.7, 1.3) * np.sin(2 * np.pi * hz * rs.uniform(0.985, 1.015) * t + rs.uniform(0, 6.28)) * np.exp(-t / own) for hz, own, level in modes)
+        result[:, side] = np.fft.irfft(np.fft.rfft(source, size) * np.fft.rfft(body, size), size)[:len(source)]
+    return result
+
+
+def _scrape(rs: np.random.RandomState, s: Spec, n: int) -> np.ndarray:
+    """Heavy stone dragged over floorboards: it sticks, lets go, and the wood under it groans. Its hertz are slips per second."""
+    rough, rate = s.get("rough", 0.6), s.get("hz", 45)
+    pull = rate * (s.get("hz_end", rate) / rate) ** (np.arange(n) / n) * 2 ** (0.9 * _slow(rs, n, 0.4) + 0.5 * rough * _slow(rs, n, 0.09))
+    turns = np.cumsum(pull) / RATE
+    at = np.searchsorted(turns, np.arange(1, int(turns[-1]) + 1))
+    at = np.clip(at + (rs.normal(0, 0.18 * rough, len(at)) * RATE / rate).astype(int), 0, n - 1)
+    press = 10 ** (_slow(rs, n, 0.25) * 7 / 20)
+    slips = np.zeros(n)
+    np.add.at(slips, at, press[at] * 10 ** (-rs.exponential(4, len(at)) / 20))
+    grit = _colored(rs, n, 1)[:, 0]
+    rub = np.convolve(slips, np.exp(-np.arange(1440) / 380), "full")[:n]
+    source = slips + 0.05 * grit / np.abs(grit).max() * rub
+    boards = [(hz * rs.uniform(0.9, 1.1), own, level) for hz, own, level in
+              ((88, 0.09, 1), (171, 0.06, 0.9), (263, 0.05, 0.8), (412, 0.035, 0.6), (690, 0.02, 0.45), (1180, 0.012, 0.35), (2300, 0.006, 0.3), (4100, 0.003, 0.25))]
+    result = _through(rs, source, boards)
+    return result / np.abs(result).max() + 0.25 * (grit / np.abs(grit).max() * rub / rub.max())[:, None]
+
+
+def _spring(rs: np.random.RandomState, s: Spec, n: int) -> np.ndarray:
+    """A long spring or wire that is struck at one end. High tones run through it faster than low ones, so a click arrives as a falling
+    sweep, and again after each trip there and back. `hz` is the tone that arrives after `glide` seconds; a longer wire has a longer glide.
+    """
+    size = fast(2 * n + RATE)
+    freq = np.fft.rfftfreq(size, 1 / RATE)
+    hz, arrive, rough = s.get("hz", 1000), s.get("glide", 0.03), s.get("rough", 0.3)
+    result = np.zeros((n, 2))
+    for side in range(2):
+        for coil in range(2):  # two takes that never agree completely
+            own = arrive * rs.uniform(0.94, 1.06)
+            total = np.zeros(len(freq), complex)
+            for trip in range(6):
+                far = own * (2 * trip + 1)
+                loss = np.exp(-far / s.get("decay", 0.12)) * np.exp(-freq * far / (900 + 2600 * (1 - rough)))
+                total += loss * (-1) ** trip * np.exp(-2j * np.pi * 2 * far * np.sqrt(hz * freq))
+            total *= (freq / (freq + 90)) ** 4 / (1 + (freq / 14000) ** 4)
+            total *= 1 + 0.5 * rough * np.interp(freq, np.linspace(0, RATE / 2, 90), rs.uniform(-1, 1, 90))  # what it hangs from colors it
+            result[:, side] += np.fft.irfft(total, size)[:n] * (1 if coil == side else 0.5)
+    return result
+
+
+def _throat(rs: np.random.RandomState, s: Spec, n: int) -> np.ndarray:
+    """A large animal: folds that flap unevenly, a second voice an octave below, breath, and a mouth that opens and closes again."""
+    rough, x = s.get("rough", 0.6), np.arange(n) / n
+    begin, end = s.get("hz", 70), s.get("hz_end", s.get("hz", 70) * 0.7)
+    rise = np.where(x < 0.25, 0.8 + 0.8 * x, 1.0) * begin * (end / begin) ** x
+    hz = rise * 2 ** (0.12 * _slow(rs, n, 0.13) + 0.10 * rough * _slow(rs, n, 0.018))
+    phase = np.cumsum(hz) / RATE
+    flap = (phase % 1) ** 3 - 0.25  # air builds up, and bursts through
+    lower = (phase / 2 % 1) ** 4 - 0.2
+    breath = _colored(rs, n, -1)
+    breath /= np.abs(breath).max()
+    air = breath * (0.25 + 0.9 * (phase % 1)[:, None] ** 2)
+    voice = flap + lower * (0.4 + 0.6 * rough) * (1 + _slow(rs, n, 0.07)) / 1.5
+    source = voice[:, None] * (1 + 0.7 * rough * _slow(rs, n, 0.03))[:, None] + air * (0.35 + 0.5 * rough)
+    mouth = np.sin(np.pi * np.clip(x * 1.15, 0, 1)) ** 0.7
+    size = s.get("hz", 70) / 70
+    shift = size ** 0.45
+    result = 0.35 * _moving(source.astype(np.float32), np.full(n, 110.0 * shift), 0.7)
+    for low, high, width, level in ((260, 620, 0.32, 1.0), (750, 1250, 0.25, 0.8), (1900, 2700, 0.3, 0.55), (3400, 4300, 0.4, 0.3)):
+        result += level * _moving(source.astype(np.float32), (low + (high - low) * mouth) * shift, width)
+    return result
+
+
 KINDS = {"noise": _noise, "wind": _wind, "drops": _drops, "bubbles": _bubbles, "thump": _thump, "ring": _ring, "tone": _tone,
-         "whoosh": _whoosh, "engine": _engine}
+         "whoosh": _whoosh, "engine": _engine, "scrape": _scrape, "throat": _throat, "spring": _spring}
 
 
 def make(spec: Spec) -> np.ndarray:

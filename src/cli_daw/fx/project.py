@@ -24,7 +24,7 @@ from ..files import promote, sha256, staging_name
 from ..paths import managed
 from ..project import Project
 from ..wavefile import decode, encode
-from . import godot, samples, shape
+from . import godot, places, samples, shape
 from .make import make
 
 RATE = shape.RATE
@@ -106,7 +106,13 @@ def shaped(layer: dict[str, Any], read: Callable[[str], np.ndarray]) -> np.ndarr
     return shape_source(make(layer["make"]) if "make" in layer else read(layer["asset"]), layer)
 
 
+def one_side(source: np.ndarray, side: str) -> np.ndarray:
+    return np.repeat(source[:, [int(side == "right")]], 2, 1)
+
+
 def shape_source(source: np.ndarray, layer: dict[str, Any]) -> np.ndarray:
+    if "side" in layer:
+        source = one_side(source, layer["side"])
     begin = round(layer.get("from", 0) * RATE)
     end = begin + max(1, round(layer["length"] * RATE)) if "length" in layer else len(source)
     audio = source[begin:end]
@@ -143,6 +149,8 @@ def _finish(sound: Sound, mixed: np.ndarray) -> np.ndarray:
     """What happens to all layers together: drive, tone, and the room."""
     mixed = shape.tilt(shape.drive(mixed, sound.get("drive", 0)), sound.get("low_db", 0), sound.get("high_db", 0))
     if room := sound.get("room"):
+        if "place" in room:
+            return places.around(mixed, room["place"], room["seconds"], room["level_db"])
         mixed = shape.room(mixed, room["seconds"], room["level_db"], room.get("before", 0.015))
     return mixed
 
@@ -157,7 +165,7 @@ def _circle(sound: Sound, parts: list[tuple[int, np.ndarray, bool]]) -> np.ndarr
         for begin in range(0, len(audio), length):
             piece = audio[begin:begin + length]
             mixed[(at + begin + np.arange(len(piece))) % length] += piece
-    before = round((sound.get("room", {}).get("seconds", 0) + 0.2) * RATE)  # what the loop played just before it starts again
+    before = round((places.rings(sound.get("room")) + 0.2) * RATE)  # what the loop played just before it starts again
     lead = mixed[np.arange(-before, 0) % length]
     return _finish(sound, np.vstack([lead, mixed, mixed[:min(length, 2400)]]))[before:before + length]
 

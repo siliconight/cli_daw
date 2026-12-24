@@ -4,13 +4,14 @@ from __future__ import annotations
 
 import argparse
 import copy
+import re
 from pathlib import Path
 from typing import Any
 
 from ..errors import DawError
 from . import project as fx
 from . import samples, vary
-from .recipes import RECIPES, understand
+from .recipes import RECIPES, STEADY, own_words, requests, understand
 
 NUMBERS = {"at": "seconds from the start", "from": "skip this many seconds of the recording", "length": "use this many seconds of it",
            "speed": "2 is twice as fast and an octave higher", "pitch": "semitones, at the same length", "drive": "0 to 1",
@@ -186,27 +187,43 @@ def _nothing(text: str) -> DawError:
 
 
 def cmd_new(args: argparse.Namespace) -> Any:
-    root = Path(args.project)
-    asked = understand(args.text, samples.load())
-    if not asked["kind"]:
+    root, library = Path(args.project), samples.load()
+    phrases, each = requests(args.text, library)
+    found = [(phrase, understand(phrase, library)) for phrase in phrases]
+    if not found[0][1]["kind"]:
         raise _nothing(args.text)
-    count = _count(args.count or asked["count"], 8 if asked["many"] else 1)
+    if args.name and len(found) > 1:
+        raise DawError("invalid_input", f"That sentence asks for {len(found)} different sounds, so one name does not fit.", "Leave --name out, or ask for one sound.")
+    several = bool(re.search(r"\b(?:sounds|effects|variations)\b", args.text.lower()))
     if not root.exists():
         fx.FxProject.create(root, fx.empty(root.name))
     project = fx.FxProject.open(root)
-    base = "_".join([asked["kind"], *(d for d in asked["details"] if RECIPES.get(asked["kind"]) and d not in RECIPES[asked["kind"]][1].split())])
-    name = args.name or samples.slug(base)[:40]
-    taken = {*project.song["sounds"], *project.song.get("families", {})}
-    if args.name and name in taken:
-        raise DawError("invalid_input", f"There is already a sound called '{name}'.", "Choose another name, or use 'daw fx change'.")
-    name = next(n for i in range(1, 9999) if (n := name if i == 1 else f"{name}_take_{i}") not in taken)
-    family = {"kind": asked["kind"], "words": args.text[:1000], "seed": args.seed, "count": count, **({"seconds": args.seconds} if args.seconds else {})}
-    result, lines = _family(project, name, family, f"Make {name}")
-    if also := [k for k in asked["also"] if k not in RECIPES[asked["kind"]][1]]:
-        lines.insert(0, f"Only the {asked['kind']} was made. Ask for each of these on its own: {', '.join(also)}.")
-    if asked["unknown"]:
-        lines.insert(0, f"Not understood, and left out: {', '.join(asked['unknown'])}.")
-    return {**result, "kind": asked["kind"], "unknown": asked["unknown"]}, [f"{name}: {result['count']} made", *lines]
+    data, taken = copy.deepcopy(project.song), {*project.song["sounds"], *project.song.get("families", {})}
+    made, lines = [], []
+    for phrase, asked in found:
+        base = "_".join([asked["kind"], *own_words(asked), *([asked["place"]] if asked["place"] else [])])
+        name = args.name or samples.slug(base)[:40]
+        if args.name and name in taken:
+            raise DawError("invalid_input", f"There is already a sound called '{name}'.", "Choose another name, or use 'daw fx change'.")
+        name = next(n for i in range(1, 9999) if (n := name if i == 1 else f"{name}_take_{i}") not in taken)
+        many = asked["many"] or len(found) > 1 or several
+        count = _count(args.count or asked["count"] or each, 8 if many and asked["kind"] not in STEADY else 1)
+        family = {"kind": asked["kind"], "words": phrase[:1000], "seed": args.seed, "count": count, **({"seconds": args.seconds} if args.seconds else {})}
+        facts = vary.put(project, data, name, family)
+        taken |= {name, *facts["sounds"]}
+        made.append({"family": name, "kind": asked["kind"], "words": phrase, "place": asked["place"], **facts})
+        lines.append(f"{name}: {facts['count']} made" + (" without recordings" if not facts["recordings"] else ""))
+        if facts["count"] < count:
+            lines.append(f"  Only {facts['count']} of {count} were different enough to keep. More recordings would give more.")
+        if also := [k for k in asked["also"] if k not in RECIPES[asked["kind"]][1]]:
+            lines.append(f"  Not made, ask for it on its own: {', '.join(also)}.")
+    unknown = list(dict.fromkeys(w for _, asked in found for w in asked["unknown"]))
+    if unknown:
+        lines.insert(0, f"Not understood, and left out: {', '.join(unknown)}.")
+    revision = project.commit(data, f"Make {', '.join(m['family'] for m in made)}"[:200])
+    done, text = _exported(fx.export(project, [m["family"] for m in made]))
+    return {"revision": revision, **made[0], "sounds": [s for m in made for s in m["sounds"]], "families": made, "unknown": unknown,
+            "folder": done["folder"]}, [*lines, *text]
 
 
 def cmd_vary(args: argparse.Namespace) -> Any:
@@ -229,8 +246,8 @@ def cmd_change(args: argparse.Namespace) -> Any:
     if args.name not in project.song.get("families", {}):
         raise DawError("not_found", f"'{args.name}' was not made from words.", "Change its layers with 'daw fx set'.")
     asked = understand(args.text, samples.load())
-    if not any(asked["traits"].values()) and not asked["details"] and not args.count:
-        raise DawError("not_understood", f"'{args.text}' does not say what to change.", "Try heavier, lighter, further away, closer, darker, brighter, wetter or drier.")
+    if not any(asked["traits"].values()) and not asked["details"] and not asked["place"] and not args.count:
+        raise DawError("not_understood", f"'{args.text}' does not say what to change.", "Try heavier, lighter, further away, closer, darker, brighter, drier, or a place such as 'in a small room'.")
     before = project.song["families"][args.name]
     family = {**before, "words": f"{before['words']}, {args.text}"[:1000], "count": _count(args.count, before["count"])}
     return _family(project, args.name, family, f"Change {args.name}: {args.text}"[:200])

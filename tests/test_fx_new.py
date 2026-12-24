@@ -9,14 +9,14 @@ import pytest
 
 from cli_daw import meter
 from cli_daw.errors import DawError
+from cli_daw.fx import places, samples, shape, vary
 from cli_daw.fx import project as fx
-from cli_daw.fx import samples, shape, vary
 from cli_daw.fx.make import KINDS, make
-from cli_daw.fx.recipes import RECIPES, TONE, understand
+from cli_daw.fx.recipes import RECIPES, TONE, TRAITS, Bench, requests, understand
 from cli_daw.wavefile import decode, encode
 
 RATE = 48000
-CALM = dict.fromkeys(("size", "far", "bright", "wet", "rough", "long"), 0)
+CALM = dict.fromkeys(TRAITS, 0)
 
 
 def bang(seed, seconds=1.6, rate=RATE):
@@ -139,7 +139,7 @@ def test_words_change_the_sound_in_the_right_direction():
 @pytest.mark.parametrize("text,kind", [
     ("rain on a car roof", "rain"), ("car door slam", "door"), ("sword whoosh", "whoosh"), ("spaceship engine room", "ship"), ("glass breaking", "shatter"),
     ("a huge explosion far away", "explosion"), ("shotgun blasts", "gunshot"), ("lightning strike", "thunder"), ("Footsteps in the snow!", "footstep"),
-    ("car passing by", "passing"), ("ocean waves", "sea"), ("creature roar", None), ("", None)])
+    ("car passing by", "passing"), ("ocean waves", "sea"), ("creature roar", "creature"), ("purple potato", None), ("", None)])
 def test_sentences_name_a_kind(text, kind):
     assert understand(text, {})["kind"] == kind
 
@@ -149,6 +149,104 @@ def test_sentences_carry_numbers_traits_and_leftovers():
     assert asked["count"] == 12 and asked["many"] and asked["traits"] == {**CALM, "far": 1, "size": 1}
     assert asked["unknown"] == ["purple"] and asked["also"] == ["thunder"]
     assert understand("less bright", {})["traits"]["bright"] == -1 and not understand("ocean waves", {})["many"]
+
+
+@pytest.mark.parametrize("text,wanted", [
+    ("give me sword and bow shooting sound effects for medieval fighting", ["sword", "bow"]), ("bow and arrow", ["bow"]), ("rain on a car roof", ["rain"]),
+    ("medieval fighting sounds", ["whoosh", "sword", "bow", "bow", "impact", "footstep"]), ("crossbow shots and arrows hitting wood", ["bow", "bow"]),
+    ("wooden door and metal door", ["door", "door"]), ("space battle sounds", ["laser", "explosion", "shield", "whoosh", "alarm", "ship"]),
+    ("heavy footsteps on gravel, slow and echoing", ["footstep"]), ("sword and shield sounds for a knight fight", ["sword", "impact"])])
+def test_one_sentence_can_ask_for_several_sounds(text, wanted):
+    assert [understand(p, {})["kind"] for p in requests(text, {})[0]] == wanted
+
+
+def test_a_place_or_a_trait_said_once_belongs_to_all():
+    both = [understand(p, {}) for p in requests("distant swords and bows in a cave", {})[0]]
+    assert [a["place"] for a in both] == ["cave", "cave"] and [a["traits"]["far"] for a in both] == [1, 1]
+    phrases, _ = requests("5 gunshots and 3 footsteps on gravel", {})
+    assert [understand(p, {})["count"] for p in phrases] == [5, 3]
+
+
+# Places
+
+@pytest.mark.parametrize("text,place", [
+    ("a gunshot in a small room", "small_room"), ("gunshot outside", "field"), ("footsteps in a huge cathedral", "cathedral"), ("explosion in the street", "street"),
+    ("vault door", None), ("car door slam", None), ("rain on a car roof", None), ("traffic in the city", None), ("footsteps on wood", None), ("sword fight in the woods", "forest")])
+def test_places_are_understood_and_do_not_change_the_sound_itself(text, place):
+    asked = understand(text, {})
+    assert asked["place"] == place and asked["traits"]["size"] == 0
+
+
+@pytest.mark.parametrize("name", places.PLACES)
+def test_every_place_answers_and_falls_silent(name):
+    echo = places.echoes(name, places.PLACES[name]["seconds"])
+    assert np.isfinite(echo).all() and abs((echo**2).sum() / 2 - 1) < 1e-4
+    level = [10 * np.log10((part**2).mean() + 1e-12) for part in np.array_split(echo, 8)]
+    assert level[-1] < max(level) - 25
+
+
+def test_the_first_echo_tells_the_size_of_the_place():
+    def middle(name):  # when half of what comes back has arrived
+        energy = np.cumsum((places.echoes(name, places.PLACES[name]["seconds"]) ** 2).sum(1))
+        return np.searchsorted(energy, energy[-1] / 2) / RATE
+    assert middle("car") < middle("small_room") < middle("hall") < middle("cathedral") < middle("canyon")
+
+
+def test_the_same_shot_in_two_places_differs_only_after_the_shot(guns):
+    near, far = finished("gunshot", "gunshot in a small room", guns), finished("gunshot", "gunshot in a canyon", guns)
+
+    def level(audio, a, b):
+        return 10 * np.log10((audio[round(a * RATE):round(b * RATE)] ** 2).mean() + 1e-12)
+    assert near[0]["room"]["place"] == "small_room" and near[0]["channels"] == 2
+    drop = [level(x[1], 0, 0.1) - level(x[1], 0.5, 0.7) for x in (near, far)]
+    assert drop[0] > drop[1] + 20
+
+
+# Character
+
+def test_one_microphone_keeps_the_highs_of_a_mono_sound(tmp_path):
+    shot = bang(3)
+    apart = np.stack([shot[:, 0], np.roll(shot[:, 0], 12)], 1)  # the second microphone hears it a quarter of a millisecond later
+    (tmp_path / "a.wav").write_bytes(encode(apart, RATE))
+    samples.add(tmp_path / "a.wav", license="CC0", maker="M", page="p", tags=["gunshot", "near", "mid"])
+    sound, *_ = finished("gunshot", library=samples.load())
+    assert {x["side"] for x in sound["layers"] if "sample" in x} == {"left"}
+    layer = next(x for x in sound["layers"] if "sample" in x)
+    audio = fx.shape_source(apart, layer)
+    assert np.array_equal(audio[:, 0], audio[:, 1])
+
+
+def test_words_for_taste_add_or_remove_layers():
+    def ids(words, kind="impact"):
+        return {x["id"] for x in finished(kind, words)[0]["layers"]}
+    assert {"crunch", "juice", "alive_1"} <= ids("impact") and "squelch" not in ids("impact")
+    assert "squelch" in ids("wet impact") and "squelch" in ids("sword hitting flesh", "sword") and "squelch" not in ids("wet explosion", "explosion")
+    assert "crunch" not in ids("smooth impact") and "juice" not in ids("footstep", "footstep") and "alive_5" in ids("lively impact")
+
+
+def test_a_scary_sound_has_something_alive_in_it():
+    calm, scary = finished("door", "door slam"), finished("door", "scary door slam")
+    assert "menace" in {x["id"] for x in scary[0]["layers"]} and "menace" not in {x["id"] for x in calm[0]["layers"]}
+    assert meter.bands(scary[1])[1] > -20
+
+
+def test_only_water_drops_are_made_of_plain_tones():
+    for kind in RECIPES:
+        bench = Bench({}, np.random.RandomState(1), [])
+        assert kind == "drop" or not [x for x in RECIPES[kind][0](bench)["layers"] if x.get("make", {}).get("kind") == "tone"], kind
+
+
+def test_a_struck_spring_falls_as_physics_says():
+    sound = make({"kind": "spring", "seconds": 0.4, "seed": 3, "hz": 1000, "glide": 0.03})[:, 0]
+    for at in (0.014, 0.02, 0.03):
+        part = np.abs(np.fft.rfft(sound[round(at * RATE) - 256:round(at * RATE) + 256] * np.hanning(512), 4096))
+        assert np.argmax(part) * RATE / 4096 == pytest.approx(1000 * (0.03 / at) ** 2, rel=0.2)
+
+
+def test_a_creature_stands_in_a_huge_place():
+    sound, audio, facts = finished("creature", "creature roar")
+    assert sound["room"]["place"] == "cave" and next(x for x in sound["layers"] if x["id"] == "scrape")["speed"] <= 0.6
+    assert meter.bands(audio)[0] > -9 and facts["channels"] == 2
 
 
 # Families
@@ -209,6 +307,20 @@ def test_new_change_vary_and_undo(daw, guns, tmp_path):
     assert daw("fx", "vary", root, "gunshot", "--from", "cannon")[1]["error"]["code"] == "sample_missing"
 
 
+def test_two_sounds_from_one_sentence_are_one_step_and_can_move_to_another_place(daw, tmp_path):
+    root = tmp_path / "game"
+    code, out = daw("fx", "new", root, "sword and bow shooting sounds in a cave", "--count", "2")
+    made = out["result"]
+    assert code == 0 and [m["kind"] for m in made["families"]] == ["sword", "bow"] and made["revision"] == 2
+    assert len(list(Path(made["folder"]).glob("*.wav"))) == 4
+    bow = made["families"][1]["family"]
+    assert daw("fx", "change", root, bow, "outside")[0] == 0
+    sounds = fx.FxProject.open(root).song["sounds"]
+    assert {s["room"]["place"] for n, s in sounds.items() if n.startswith(bow)} == {"field"}
+    assert {s["room"]["place"] for n, s in sounds.items() if n.startswith("sword")} == {"cave"}
+    assert daw("fx", "new", root, "sword and bow", "--name", "both")[1]["error"]["code"] == "invalid_input"
+
+
 def test_a_folder_for_godot(daw, tmp_path):
     root = tmp_path / "game"
     daw("fx", "new", root, "3 clicks")
@@ -226,3 +338,11 @@ def test_a_layer_cannot_loop_in_a_sound_that_ends(daw, tmp_path):
     song["sounds"]["a"] = {"seconds": 1, "layers": [{"id": "x", "loop": True, "make": {"kind": "noise", "seconds": 1}}]}
     with pytest.raises(DawError, match="can only loop"):
         fx.check(song)
+
+
+def test_effects_never_pass_through_the_music_master():
+    """Music has a compressor, glue and width on its master. Effects have a chain of their own, and may share only the meters."""
+    folder = Path(fx.__file__).parent
+    for file in folder.glob("*.py"):
+        used = set(re.findall(r"^from \.\.(\w+) import|^from \.\. import (\w+)", file.read_text(encoding="utf-8"), re.M))
+        assert {a or b for a, b in used} <= {"meter", "errors", "files", "paths", "project", "wavefile"}, file.name

@@ -19,6 +19,26 @@ all one flavor.
 Both use the same engine, synths, layering, driven strip, EQ, project history, undo, safety
 rules and origin records. FX is new commands and recipes on top, not a second engine.
 
+## Two chains, never one
+
+Music and effects are finished differently (project owner's decision, 2026-12-24).
+
+| | Music | Effects |
+|---|---|---|
+| Goal | One song that holds together | Each sound reads at once, and can be repeated and combined by a game |
+| Dynamics | Compressor and glue on the master | Saturation inside the sound; no compressor on the result, so nothing pumps |
+| Space | Shared reverb and echo | The place that was asked for |
+| Loudness | The whole song | The loudest 0.4 seconds, equal within a family |
+| Peaks | A limiter | A ceiling of -1 dBTP, reached by turning the sound down |
+
+A test keeps the music chain out of the code for effects.
+
+## Acoustic realism first
+
+Effects are built from recordings and from models of real things: struck bars and strings, stone dragged over wood, a throat, a mechanical siren.
+Only water drops are plain tones, because a real drop is one. Two recipes follow known film techniques: a creature is an everyday scrape slowed far
+down with voices and a huge real space around it, and a laser is a long spring that is struck, where high tones run ahead of low ones.
+
 ## The core rule: describe it, export it
 
 You say what you need and get finished files. **You never have to choose a synth, a sample or an
@@ -31,9 +51,19 @@ daw fx export my-game footstep_gravel --for godot
 ```
 
 The first word after the command is the project folder, which is created when it does not exist yet. Known kinds: gunshot (also bursts), sword,
-explosion, laser, footstep, door, impact, shatter, rain, wind, thunder, stream, sea, drop, fire, engine, passing, city, ship, whoosh, riser, boom,
-click, confirm, error, pickup, spell, shield and alarm. Words such as heavy, distant, dark, echoing, gritty and slow change any of them. Creatures,
-voices and cloth are missing: they need recordings.
+bow (also crossbows and arrow hits), creature, explosion, laser, footstep, door, impact, shatter, rain, wind, thunder, stream, sea, drop, fire, engine, passing, city, ship, whoosh, riser, boom,
+click, confirm, error, pickup, spell, shield and alarm. Words such as heavy, distant, dark, echoing, gritty and slow change any of them. Voices
+and cloth are missing: they need recordings. Creatures are made without any, and real animals would improve them.
+
+**Several sounds in one sentence.** "Give me sword and bow shooting sound effects" makes two families. A place or a trait that is said once
+belongs to all of them. A scene without named sounds, such as "medieval fighting sounds", gets the sounds that it needs. Medieval fights,
+firefights, space battles and menus are known.
+
+**Places.** Any sound can be put in a car, small room, bathroom, corridor, hall, cathedral, warehouse, cave, tunnel, field, forest, street or
+canyon: "a gunshot in a small room", "swords outside". The size and the surfaces of the place decide when each echo arrives and how dark it is.
+
+**Taste.** Crunchy, alive, juicy, wet and scary are words too. "Wet" means liquid and flesh for things that hit, and echo for the rest. Blows,
+steps and doors always get a little crunch and movement.
 
 What makes this different from a sample library:
 

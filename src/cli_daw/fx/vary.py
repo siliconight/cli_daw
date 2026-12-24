@@ -17,11 +17,12 @@ from ..wavefile import decode
 from . import project as fx
 from . import samples
 from .make import make
-from .recipes import RECIPES, TONE, Bench, flavor, understand
+from .recipes import RECIPES, TONE, Bench, flavor, put_in, season, understand
 
 RATE = fx.RATE
 ALIKE = 3.5  # dB. Two real shots from one gun in one place differ by about 2.2, and shots from different guns by about 10.
 SPIKE = 16.0  # dB from the loudest moment up to the peak
+TORN = {"gunshot": 12.5, "bow": 13.0}  # kinds that should sound overloaded are pushed further
 LOUDEST = -16.0  # LUFS, for one-shots
 AMBIENT = -24.0  # LUFS, for loops
 _EDGES = np.round(np.array([0, 0.008, 0.02, 0.045, 0.09, 0.18, 0.35, 0.7, 1.4]) * RATE).astype(int)
@@ -83,6 +84,10 @@ def settle(sound: dict[str, Any], shelf: Shelf) -> tuple[dict[str, Any], dict[st
         if "speed" in layer:
             layer["speed"] = round(layer["speed"], 2)
         skip = layer.pop("skip", 0)
+        if "sample" in layer and (sound.get("channels") == 1 or "place" in sound.get("room", {})):  # two microphones cancel each other's highs when mixed to one, so use one
+            left, right = (source[:RATE // 2] ** 2).sum(0)
+            layer["side"] = "left" if left >= right else "right"
+            source = fx.one_side(source, layer["side"])
         if layer.pop("align", False):
             at = _onset(source) / RATE + skip
             if at + 0.05 < len(source) / RATE:
@@ -113,13 +118,16 @@ def plan(family: dict[str, Any], library: dict[str, samples.Item], number: int, 
             for layer in sound["layers"]:
                 if layer.get("loop") and "make" in layer:
                     layer["make"]["seconds"] = min(120, family["seconds"] + 2)
+    sound = season(bench, sound, family["kind"])
+    if asked["place"]:
+        sound = put_in(sound, asked["place"], family["kind"])
     return settle(flavor(sound, bench.traits), shelf)
 
 
-def dense(sound: dict[str, Any], ready: dict[str, np.ndarray], audio: np.ndarray, facts: dict[str, Any]) -> tuple[np.ndarray, dict[str, Any]]:
+def dense(sound: dict[str, Any], ready: dict[str, np.ndarray], audio: np.ndarray, facts: dict[str, Any], spike: float = SPIKE) -> tuple[np.ndarray, dict[str, Any]]:
     """Push a sound that is all spike and no weight into saturation, so that it can be as loud as the others."""
     for _ in range(4):
-        if sound.get("loop") or facts["peak_db"] - facts["loudness"] <= SPIKE or sound.get("drive", 0) >= 0.9:
+        if sound.get("loop") or facts["peak_db"] - facts["loudness"] <= spike or sound.get("drive", 0) >= 0.9:
             break
         sound["drive"] = round(min(0.9, sound.get("drive", 0) + 0.2), 3)
         audio, facts = fx.mix(sound, lambda layer: ready[layer["id"]])
@@ -130,7 +138,7 @@ def balance(sound: dict[str, Any], ready: dict[str, np.ndarray], kind: str, trai
     """Mix a sound, and correct its tone when it comes out dull or boomy for its kind, unless that was asked for."""
     audio, facts = fx.mix(sound, lambda layer: ready[layer["id"]])
     if traits["rough"] >= 0:
-        audio, facts = dense(sound, ready, audio, facts)
+        audio, facts = dense(sound, ready, audio, facts, TORN.get(kind, SPIKE))
     if kind not in TONE:
         return audio, facts
     most = TONE[kind][0] + 2 * traits["size"]
@@ -148,6 +156,21 @@ def balance(sound: dict[str, Any], ready: dict[str, np.ndarray], kind: str, trai
     return audio, facts
 
 
+def complete(sound: dict[str, Any], ready: dict[str, np.ndarray], kind: str, traits: dict[str, int]) -> tuple[np.ndarray, dict[str, Any], np.ndarray]:
+    """Balance a sound, and only then put it in its place, so that the place may be as dark or bright as it is.
+
+    The last result is for comparing sounds: two of them are not alike because they share a room.
+    """
+    room = sound.get("room")
+    if not room or "place" not in room:
+        audio, facts = balance(sound, ready, kind, traits)
+        return audio, facts, fingerprint(audio)
+    del sound["room"]
+    dry, _ = balance(sound, ready, kind, traits)
+    sound["room"] = room
+    return *fx.mix(sound, lambda layer: ready[layer["id"]]), fingerprint(dry)
+
+
 def grow(family: dict[str, Any], library: dict[str, samples.Item], shelf: Shelf | None = None) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """The sounds of a family. Those that come out too alike are replaced, and all are equally loud."""
     shelf, count = shelf or Shelf(library), family["count"]
@@ -157,9 +180,9 @@ def grow(family: dict[str, Any], library: dict[str, samples.Item], shelf: Shelf 
 
     def attempt(number: int) -> tuple[dict[str, Any], np.ndarray, float, float]:
         sound, ready = plan(family, library, number, shelf)
-        audio, facts = balance(sound, ready, family["kind"], traits)
+        audio, facts, looks = complete(sound, ready, family["kind"], traits)
         # its loudness, and the loudest it could be without going over the ceiling
-        return sound, fingerprint(audio), facts["loudness"] + facts["lowered_db"], facts["loudness"] + fx.CEILING - facts["peak_db"]
+        return sound, looks, facts["loudness"] + facts["lowered_db"], facts["loudness"] + fx.CEILING - facts["peak_db"]
     while len(chosen) < count and tried < 24 + 5 * count:
         size = min(24, max(1, count - len(chosen) + (count > 1) * 2)) if tried or count < 12 else 24
         made = fx.each(attempt, range(tried, tried + size))

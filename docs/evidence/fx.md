@@ -30,6 +30,36 @@ Energy between 2 and 6 kHz relative to the whole, median: real gunshots recorded
 most of their energy was below 120 Hz, so they were dull and boomy. They now have -14 dB. Footsteps have -12 dB, and real ones -14 dB. Each kind now has a
 limit for both ends of the spectrum, which corrects a sound that comes out dull or boomy, unless the words asked for that.
 
+## Changes after the first listening notes
+
+The project owner found the footsteps a little heavy in the lows and wanted more highs in the gunshots. Median of eight sounds, energy relative to the whole:
+
+| Gunshots | Before | After |
+|---|---|---|
+| Below 120 Hz | -8.4 dB | -6.6 dB |
+| 2 to 6 kHz | -13.5 dB | -9.7 dB |
+| Above 6 kHz | -27.0 dB | -14.2 dB |
+| Loudest 0.4 seconds | -20.2 LUFS | -16.3 LUFS |
+
+The highs are recordings pushed into saturation, as a real shot overloads the ear. The result still stays below -1 dBTP, and all sounds of a family are
+equally loud. Lows of footsteps on gravel went down by 7 dB.
+
+Recordings with two microphones lost highs when a sound was made mono, because the microphones cancel each other. One of them is used now.
+
+## Smaller files with Pressor
+
+[Pressor](https://github.com/siliconight/pressor) 3.13.5 was tried on 15 effects and one song, to OGG Vorbis. It is not connected to `daw` yet.
+
+| Measured | Result |
+|---|---|
+| Size | 29.8 MB became 1.8 MB, 94% smaller, with no failures |
+| Length | Loops and the song exact. Footsteps and one pickup sound lost 128 samples (2.7 ms) of their silent end |
+| Average level | Within 0.1 dB; rain 0.7 dB lower |
+| Tone in five bands | Within 0.7 dB |
+| Peaks | Up to 0.4 dB higher in the song |
+
+Not checked: how it sounds, and its loops inside Godot. OGG files do not carry the loop points of our WAV files.
+
 ## Known limits
 
 - The gun recordings reach full scale, so some of their peaks may have been flattened before we got them.
