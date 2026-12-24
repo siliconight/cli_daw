@@ -27,7 +27,8 @@ def play(score: Score, part: str, section: Section, ahead: float = 0) -> list[di
     how, bpm = score.spec["performance"], score.spec["bpm"]
     size = section.bars * score.meter.steps * STEP
     if how["style"] == "rigid":
-        return _finish([(round(n.step * STEP), round(n.length * STEP), n.pitch, 90) for n in written], size)
+        return _finish([(round(n.step * STEP), round(n.length * STEP), n.pitch, 90) for n in written
+                        if part != "snare" or n.step == int(n.step)], size)  # grace notes are part of the feel that this leaves out
     if score.spec.get("band", players.LAYERED) != players.LAYERED:
         return players.perform(score, part, section, size, ahead)
     base, accents, spread, delay, drift = FAMILIES[part]

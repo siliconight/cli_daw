@@ -13,12 +13,12 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from . import character, intent, orchestra, players, tune, voices
+from . import character, drummer, intent, orchestra, players, tune, voices
 from .errors import DawError
 from .song import check_shape
 from .theory import Chord, Key, chord_at, chord_scale, nearest, parse_chord, parse_key, step_from
 
-VERSION = 10  # songs from another version cannot be rewritten one layer at a time
+VERSION = 11  # songs from another version cannot be rewritten one layer at a time
 STEP = 240  # ticks in a sixteenth note
 TEMPLATES = Path(__file__).parent / "templates"
 LAYERS = ("form", "harmony", "melody", "bass", "groove", "drums", "keys", "texture", "sounds")
@@ -792,6 +792,8 @@ def write_groove(score: Score) -> list[list[int]]:
     meter, style, rng = score.meter, score.spec["groove"], chance(score.spec, "groove", "kick")
     if style in GROOVES:
         return [list(bar) for bar in GROOVES[style].kick]
+    if beat := drummer.seven(score):
+        return [list(bar) for bar in beat.kick]
     if style == "four":
         return [list(meter.groups)] * 2
     if style == "sparse":
@@ -854,13 +856,13 @@ def write_bass(score: Score, groove: list[list[int]]) -> None:
 
 
 def write_drums(score: Score, groove: list[list[int]]) -> None:
-    spec, meter, style = score.spec, score.meter, score.spec["groove"]
+    spec, meter, style, base = score.spec, score.meter, score.spec["groove"], score.base
     named = GROOVES.get(style)
-    backbeats = list(named.snare) if named else meter.backbeats
+    backbeats = sorted({s for bar in (0, 1) for s in drummer.backbeats(score, bar)})
     ghosting = named.ghosts if named else 0.35 if style == "lazy" else 0
+    ghosting = min(1, max(ghosting, 0.5 if base.get("drummer") else 0) + (0.4 * spec["variation"] if ghosting else 0))
     rng = chance(spec, "drums", "pattern")
     offs = [s for s in range(1, meter.steps, 2)]
-    ghosts = rng.sample([s for s in offs if s - 1 not in backbeats], 4 if ghosting > 0.5 else 2)
     extra_hats = set(rng.sample(offs, max(1, round(len(offs) * spec["density"] * 0.4))))
     colors = sorted(rng.sample([s for s in range(2, meter.steps) if s not in backbeats], 3 if style != "sparse" else 2))
     parts: dict[str, dict[str, list[Note]]] = {d: {} for d in DRUMS if d not in spec["without"]}
@@ -878,25 +880,18 @@ def write_drums(score: Score, groove: list[list[int]]) -> None:
                     rows["kick"].append(Note(at + s, 1, 36, 1.0 if s == 0 else 0.75 if s in meter.groups else 0.5))
             if phrase_end and not last and style == "lazy" and rng.random() < 0.6:
                 rows["kick"].append(Note(at + meter.steps - 2, 1, 36, 0.4))
-            for s in backbeats:
-                rows["snare"].append(Note(at + s, 1, 60, 0.9))
-            if ghosting and section.energy > 0.5:
-                rows["snare"] += [Note(at + s, 1, 60, 0.12) for s in ghosts if rng.random() < ghosting + 0.4 * spec["variation"]]
-            if last or (bar % 8 == 7 and rng.random() < 0.8):  # a fill, different each time
-                size = meter.steps // 4 if not breath else meter.steps // 2
-                fill = [s for s in range(meter.steps - size, meter.steps) if rng.random() < 0.55 + 0.25 * section.energy]
-                used = {n.step for n in rows["snare"]}
-                rows["snare"] += [Note(at + s, 1, 60, 0.35 + 0.5 * (s - meter.steps + size) / size) for s in fill if at + s not in used]
             for s in range(meter.steps):
                 between = style == "four" or bool(named and named.offbeats)
                 even = s % 4 == 2 if between else s % (named.hats if named else 2) == 0
                 if style == "sparse" and s not in meter.groups:
                     continue
                 if even or (s in extra_hats and section.energy > 0.55) or (style == "four" and section.energy > 0.7):
-                    rows["hat"].append(Note(at + s, 1, 60, (0.75 if s % 4 == (2 if between else 0) else 0.45 if s % 2 == 0 else 0.25) if even else 0.2))
+                    rows["hat"].append(Note(at + s, 1, 60, (0.75 if (s % 4 == 2 if between else drummer.pulse(score, bar, s)) else 0.45 if s % 2 == 0 else 0.25) if even else 0.2))
             for i, s in enumerate(colors):
                 if rng.random() < 0.75:
                     rows["perc"].append(Note(at + s, 1, 60 + (0, 3, -2)[i % 3], 0.35 + 0.2 * (i == 0)))
+        rows["snare"], busy = drummer.snare(score, section, groove, ghosting)
+        rows["hat"] = [n for n in rows["hat"] if not any(a <= n.step < b for a, b in busy)]
         for drum, notes in rows.items():
             if drum in parts and drum in section.enters and spec["drums"]:
                 parts[drum][section.id] = sorted(notes, key=lambda n: n.step)

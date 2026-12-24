@@ -69,7 +69,7 @@ def test_it_develops_instead_of_looping():
 
 def test_drums_and_bass_follow_the_meter():
     for meter, backbeats, more in (("4/4", [4, 12], {"groove": "lazy"}), ("4/4", [8], {"groove": "half-time"}), ("6/8", [6], {}),
-                                   ("7/8", [8], {"grouping": [2, 2, 3]}), ("3/4", [8], {})):
+                                   ("3/4", [8], {})):
         s = score(meter=meter, seed=2, **more)
         section = next(x for x in s.sections if x.kind == "peak")
         snare = {n.step for n in s.parts["snare"][section.id] if n.accent > 0.8}

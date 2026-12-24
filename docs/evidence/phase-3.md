@@ -34,3 +34,6 @@ Recorded 2026-12-23. All three were written by `daw compose` from one line of wo
 - The owner heard that the odd-meter piece played an open hi-hat far too fast. The chosen recording opens and shuts on every stroke. The composer
   now keeps time on closed hats, opens one now and then before a new phrase, and no longer picks open hats to keep time. In the piece only
   the hat was changed, at the same loudness.
+- The owner asked for more nuance on the snare (rolls, light hits, strong backbeats, a cross-stick) and better 7/8 patterns. The old beat had one
+  backbeat every three seconds. The odd-meter piece now carries an even backbeat over two bars. One of the three snares a drummer could be given turned out
+  to be a recorded roll used as a single hit, and is gone. Sources: [Bonedo on odd meters](https://www.bonedo.de/artikel/schlagzeug-workshop-ungerade-metren-odd-meter-wwww-bonedo-de/).

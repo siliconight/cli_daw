@@ -85,6 +85,14 @@ while leaps, repeated notes and strong landings begin anew. A synth that joins n
 **Hi-hats** keep time closed. In fuller sections one may open on the last eighth before a new phrase, and the foot shuts it. That is a choice, not
 a rule of music, so the seed decides which phrases get one. Synth hats stay closed throughout.
 
+**The snare** has a strong backbeat that stays put, and far softer strokes around it: a light figure that repeats, two quick strokes that lean into a
+backbeat, and rolls that grow toward a new phrase. In calm sections a live drummer often lays the stick across the rim, and saves the open sound for
+later. Only one of our recorded snares has that stroke. The others play a soft hit instead. Rolls are made of single light strokes, because the recorded
+rolls cannot be stopped in time.
+
+**Seven eighths** is played in one of two ways. Either kick and snare share the first strokes of its groups (2+2+3, 3+2+2 or 2+3+2), or an even
+pulse of quarters runs over two bars, so that the ear does not trip at every bar line. Slow songs never get only one backbeat in a bar. Fills follow the groups.
+
 **Your ear decides.** Measurements find faults. They cannot say whether a sound is good.
 
 ```powershell

@@ -12,7 +12,7 @@ from typing import Any
 
 import numpy as np
 
-from . import character, airwindows, bounce, compose, edit, intent, meter, orchestra, originality, perform, players, production, pulse, sounds, tune
+from . import airwindows, bounce, character, compose, drummer, edit, intent, meter, orchestra, originality, perform, players, production, pulse, sounds, tune
 from .errors import BLOCKED, DawError
 from .files import sha256
 from .project import Project
@@ -255,7 +255,8 @@ def arrangement(score: compose.Score, tracks: dict[str, list[str]], singing: set
                 opens: set[str] = frozenset()) -> dict[str, Any]:  # type: ignore[assignment]
     """The Pulse spec: which layers play in each section, and when they enter.
 
-    `shifts` move a track's notes to where its recorded instrument has them. `opens` are hi-hats that can open.
+    `shifts` move a track's notes to where its recorded instrument has them. `opens` are drums with a second stroke: hi-hats that
+    can open, and snares with the stick across the rim.
     """
     sections = []
     for section in score.sections:
@@ -274,7 +275,8 @@ def arrangement(score: compose.Score, tracks: dict[str, list[str]], singing: set
                 if ending.startswith("-v") and not orchestra.heard(score.parts[part][section.id], ending):
                     continue
                 suffix = "-sung" if track in singing else "-hits" if part == "perc" and track in (shifts or {}) or \
-                    part == "hat" and track not in opens and any(n.pitch == players.OPEN_HAT for n in score.parts[part][section.id]) else \
+                    part in ("hat", "snare") and track not in opens and \
+                    any(n.pitch in (players.OPEN_HAT, drummer.CROSS) for n in score.parts[part][section.id]) else \
                     "-struck" if track in struck else "-dry" if track in dry else ""
                 layer: dict[str, Any] = {"track": track, "pattern": f"{section.id}-{part}{ending}{suffix}"}
                 if section.enters.get(part):
@@ -327,7 +329,8 @@ def _hits(notes: list[dict[str, Any]]) -> list[dict[str, Any]]:
             continue
         if result:
             result[-1]["duration"] = min(result[-1]["duration"], max(1, n["tick"] - result[-1]["tick"] - 1))
-        result.append({**n, "pitch": sounds.WRITTEN["perc"]})
+        softer = 40 if n["pitch"] == drummer.CROSS else 0  # what a stick on the rim would have been
+        result.append({**n, "pitch": sounds.WRITTEN["perc"], "velocity": max(1, n["velocity"] - softer)})
     return result
 
 
@@ -465,7 +468,7 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
             tracks[part].append(track["id"])
             if "note" in sound:
                 shifts[track["id"]] = sound["note"] - sounds.WRITTEN[part]
-                if part == "hat" and sounds.can_open(sound):
+                if part == "hat" and sounds.can_open(sound) or part == "snare" and sounds.has_rim(sound):
                     opens.add(track["id"])
             elif "keys" in sound:
                 shifts[track["id"]] = sound["shift"]

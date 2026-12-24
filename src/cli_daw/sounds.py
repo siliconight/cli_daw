@@ -559,6 +559,11 @@ def can_open(sound: Sound) -> bool:
     return sound.get("recorded", "").endswith("/Hi-Hat Cymbal.sfz") and sound.get("note") == 42
 
 
+def has_rim(sound: Sound) -> bool:
+    """The recorded snare that also has the stick laid across the rim, one key higher than its open stroke."""
+    return sound.get("recorded", "").endswith("/Snare Drum, Modern 2.sfz") and sound.get("note") == 61
+
+
 def _rings(sound: Sound) -> bool:
     """A hi-hat that is open. Struck in quick time it blurs, or opens and shuts on every note, as no drummer would."""
     if sound.get("recorded", "").endswith("/Hi-Hat Cymbal.sfz"):

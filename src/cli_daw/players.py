@@ -13,13 +13,13 @@ import math
 import random
 from typing import TYPE_CHECKING, Any
 
-from . import character, orchestra
+from . import character, drummer, orchestra
 from .theory import chord_scale, nearest
 
 if TYPE_CHECKING:
     from .compose import Note, Score, Section
 
-KIT = {"kick": ["Bass Drum 1"], "snare": ["Snare Drum, Modern 1 2", "Snare Drum, Modern 1 4", "Snare Drum, Modern 2 2"],
+KIT = {"kick": ["Bass Drum 1"], "snare": ["Snare Drum, Modern 1 2", "Snare Drum, Modern 2 2"],
        "hat": ["Hi-Hat Cymbal 1"]}  # the closed one
 PLUCKED = ["Concert harp", "Folk harp", "Kalimba, Kenya", "Kalimba, Tanzania", "Vibraphone", "Marimba"]
 LIVE_SENDS = {"keys": -9, "lead": -8, "bass": -18, "kick": -13, "snare": -8, "hat": -11, "perc": -10, "pad": -8, "texture": -6, "counter": -6}
@@ -104,7 +104,6 @@ RIFFS = (
     (((0, 9, "root", 0.9), (10, 6, "fifth", 0.55)), ((0, 6, "root", 0.85), (8, 4, "seventh", 0.55), (12, 4, "to", 0.6))),
     (((0, 11, "root", 0.9), (14, 2, "root", 0.4)), ((3, 6, "root", 0.7), (10, 4, "fifth", 0.6), (14, 2, "to", 0.5))),
 )
-FILLS = (((14, 0.4),), ((11, 0.25), (14, 0.5)), ((13, 0.3), (14, 0.4), (15, 0.6)), ((10, 0.3), (12, 0.75), (15, 0.35)), ())
 
 
 def write(score: Score) -> None:
@@ -287,27 +286,23 @@ def _drums(score: Score) -> None:
     from .compose import GROOVES, Note
     steps = score.meter.steps
     groove = GROOVES.get(score.spec["groove"], GROOVES["boom-bap"])
-    ghosts = _random(score, "drums", "ghosts").sample([s for s in (3, 7, 9, 11, 15) if s not in groove.snare], 2)
     made: dict[str, dict[str, list[Note]]] = {d: {} for d in ("kick", "snare", "hat")}
     for section in score.sections:
         rng = _random(score, "drums", section.id)
         rows: dict[str, list[Note]] = {d: [] for d in made}
         for bar in range(section.bars):
-            at, last = bar * steps, bar == section.bars - 1
-            fill = rng.choice(FILLS) if bar % 4 == 3 or last else None
+            at = bar * steps
             for s in groove.kick[bar % 2]:
                 if not (s not in (0, 8) and rng.random() < 0.15):
                     rows["kick"].append(Note(at + s, 1, 36, 0.9 if s == 0 else 0.7 if s == 8 else 0.45))
-            for s in groove.snare:
-                rows["snare"].append(Note(at + s, 1, 60, 0.85))
-            rows["snare"] += [Note(at + s, 1, 60, 0.1) for s in ghosts if fill is None and rng.random() < 0.55]
-            rows["snare"] += [Note(at + s, 1, 60, w) for s, w in fill or () if s not in groove.snare]
             for s in range(0, steps, 2):
-                if fill and s >= 14 or rng.random() < 0.04:
+                if rng.random() < 0.04:
                     continue
                 rows["hat"].append(Note(at + s, 1, 60, 0.7 if s % 8 == 0 else 0.5 if s % 4 == 0 else 0.25))
             if rng.random() < 0.3:
                 rows["hat"].append(Note(at + rng.choice((7, 15)), 1, 60, 0.12))
+        rows["snare"], busy = drummer.snare(score, section, [list(b) for b in groove.kick], max(0.55, groove.ghosts))
+        rows["hat"] = [n for n in rows["hat"] if not any(a <= n.step < b for a, b in busy)]  # both hands are on the snare
         for drum, notes in rows.items():
             if drum in section.enters and score.spec["drums"] and drum not in score.spec["without"]:
                 made[drum][section.id] = sorted(notes, key=lambda n: n.step)
@@ -443,6 +438,8 @@ def perform(score: Score, part: str, section: Section, size: int, ahead: float =
         drift = 0.75 * drift + rng.gauss(0, loose * 0.66)  # each player drifts, and is pulled back
         bar = step / steps
         at = step * STEP + (how["swing"] * STEP if int(step) % 2 and step == int(step) and part not in ("pad", "texture") else 0)
+        if part == "snare" and step != int(step):  # the strokes of a roll stay even inside a swung beat
+            at += how["swing"] * STEP * (1 - abs(step % 2 - 1))
         shared = 0 if machine else _wander(score, section.start + bar)
         slower = 0 if machine else ease(score, section, bar) * min(1.0, human)
         at += (room - ahead + slower + place + (drift + shared) * human * free * (2.2 if solo else 1)) * ms
@@ -451,14 +448,17 @@ def perform(score: Score, part: str, section: Section, size: int, ahead: float =
         roll = 0 if machine else rng.uniform(5, 13) * (2.5 if solo else 1) * human  # ms between the fingers of a chord
         for i, n in enumerate(sorted(chord, key=lambda n: n.pitch)):
             weight = lean.get(step, 0.82 * n.accent) - (0.25 * (1 - n.accent) if n.pitch < max(c.pitch for c in chord) and lean else 0)
-            force = min(1, max(0.02, weight + more + breath + together + rng.gauss(0, 0.025) * human))
+            if part == "snare" and n.accent > 0.8:  # everyone leans on the backbeat, so it stays put
+                together *= 0.4
+            force = min(1, max(0.02, weight + more + breath * (n.accent if part == "snare" else 1) + together + rng.gauss(0, 0.025) * human))
             late = (i * roll if part in ("keys", "lead", "pad") else 0) * ms
             length = n.length * STEP * (0.93 if part == "keys" else 0.97) * (1 if held or machine else rng.uniform(0.9, 1.04)) * longer - late
             if part in ("bass", "keys") and not held and n.length <= 2 and part not in score.base.get("pedal", ()):
                 length *= 0.66 + 0.34 * min(1.0, n.accent / 0.8)  # light notes are let go early, and that is the groove
             if part == "bass" and held and after[step] - n.step - n.length < 1.5:
                 length = (min(after[step], size / STEP) - n.step) * STEP + 45 * ms  # tied to the next note, with no hole between
-            result.append((round(at + late), round(max(length, STEP * 0.3)), n.pitch, round(low + (high - low) * force), step in tied))
+            rim = 24 if part == "snare" and n.pitch == drummer.CROSS else 0  # wood on wood is quieter, so it is struck harder
+            result.append((round(at + late), round(max(length, STEP * 0.3)), n.pitch, round(low + (high - low) * force) + rim, step in tied))
     return _finish(result, size)
 
 
