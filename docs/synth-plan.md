@@ -151,6 +151,36 @@ Not taken over from the guide yet: effects saved inside a preset (songs add thei
 and Character, tempo-synced movement, a moving pulse width, a rotary speaker, and the 0-to-1 scores for warmth, tension and so on, because made-up
 numbers would look like measurements. Presets have been tried alone, not yet in a full mix.
 
+## Four circuits, second version: 20 presets
+
+Built on 2026-12-24 from the owner's *Four Virtual Synthesizer Circuit Designs V2*. The five variants of each design are recipes of their
+own, and none plays in a song until somebody has rated it. The document's rule is that every part must earn its place, so each new part
+was taken away again from every preset that uses it, and the two versions compared at equal loudness.
+
+| Circuit | Presets | What carries it |
+|---|---|---|
+| Iron Floor V2 | Grounded, Warm Transit, Pressure, Low Ember, Clean Utility | A sine that no gain stage touches, under a body that does get driven |
+| Copper Bloom V2 | Copper Keys, Hearth, Sun Through Glass, Soft Iron, Quiet Room | Color only above 1.06 kHz, separately for each note |
+| Obsidian Bell V2 | Black Glass, Hollow Timber, Foundry, Obsidian Drop, Distant Shrine | One strike into up to six modes; a repeated key strikes the bell that still rings |
+| Liquid Brass V2 | Velvet Current II, Molten Brass, Tension Tide, Mercury, Quiet Signal | Two broad peaks that travel with pressure, then one gain stage for the whole body |
+
+| New part | Mean change when it is taken away | Verdict |
+|---|---|---|
+| Protected sine (`anchor`, not new) | 1.5 to 8.1 dB | Keep |
+| Drive above a split (`split`) | 0.4 to 2.9 dB | Keep. Without drive, both halves add up to the original within 0.1 dB |
+| Peaks that travel (`peakMove`), peaks before the last stage (`bodyFirst`) | 0.5 to 2.8 dB, 0.3 to 4.6 dB | Keep |
+| The second source steps forward with force (`bForce`) | 0 to 2 dB | Keep. It matters most in Pressure |
+| Slow memory (`give`, `giveTone`) | 0.8 to 3.4 dB | Keep in five presets, where pushing back is the point. Left out elsewhere |
+| Peaks that feed each other (`cross`) | 0.8 to 1.6 dB | Keep in three presets. Each peak passes at most what it gets and the feed stays below 1, so the loop dies away |
+| Small differences between notes (`vary`) | 0.1 to 0.3 dB | Keep, subtle on purpose |
+| Slow motion shared by all notes | Up to 0.2 dB | Dropped |
+| Two bell modes that feed each other | Under 1 dB by calculation | Not built. Foundry and Distant Shrine beat through two close modes instead |
+
+Every older preset still gives the same audio, bit for bit. The figures say that
+a part *changes* the sound, not that it makes it better. Not built: the overshooting follower for the peaks, the octave-down bass
+layer, and the macros of the document. Most presets lie as far from their nearest neighbor as the older ones do; Grounded comes
+closest, to Clean Foundation Bass.
+
 ## Phase S1: a raw sound worth hearing
 
 A test of whether this is worth doing at all. Fixed circuits, no general framework.

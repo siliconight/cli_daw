@@ -20,6 +20,9 @@ const Field kFields[] = {
     F(decay, 0.005, 20), F(sustain, 0, 1), F(release, 0.005, 10), F(toneAttack, 0.0005, 10), F(toneDecay, 0.005, 20),
     F(toneSustain, 0, 1), F(softness, 0, 40), F(vibratoHz, 0.1, 9), F(vibratoCents, 0, 60), F(vibratoDelay, 0, 4),
     F(motionHz, 0.01, 8), F(motionOctaves, 0, 2), F(mono, 0, 1), F(glide, 0, 2), F(spread, 0, 1), F(level, -40, 24),
+    F(bForce, 0, 30), F(split, 0, 8000), F(give, 0, 0.8), F(giveTone, -2, 2), F(giveRise, 0.005, 5), F(giveFall, 0.02, 30),
+    F(vary, 0, 1), F(moveTime, 0.01, 5), F(peakTrack, 0, 1), F(dry, 0, 1), F(cross, -0.9, 0.9),
+    F(bodyFirst, 0, 1), F(restrike, 0, 1),
 };
 #undef F
 const int kFieldCount = int(sizeof kFields / sizeof kFields[0]);
@@ -37,7 +40,7 @@ const int kGritCount = int(sizeof kGrits / sizeof kGrits[0]);
 #define L(name, count, low, high) {#name, offsetof(Patch, name), count, low, high}
 const ListField kLists[] = {
     L(modeRatio, kModes, 0.25, 24), L(modeLevel, kModes, 0, 2), L(modeDecay, kModes, 0.01, 12),
-    L(peakHz, kPeaks, 60, 9000), L(peakDb, kPeaks, -18, 18), L(peakQ, kPeaks, 0.3, 12),
+    L(peakHz, kPeaks, 60, 9000), L(peakDb, kPeaks, -18, 18), L(peakQ, kPeaks, 0.3, 12), L(peakMove, kPeaks, -2, 2),
 };
 #undef L
 const int kListCount = int(sizeof kLists / sizeof kLists[0]);

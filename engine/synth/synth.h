@@ -87,15 +87,18 @@ private:
         } grit[kGrit];
         Filter breath, strike, first, second, peak[kPeaks];
         double left = 0.7071, right = 0.7071;
+        double ownGain = 1, ownCut = 0, ownDrive = 0; // what makes this note a little different
+        double press = 0, below = 0, crossed[2]{};
         double driveA = 1, driveB = 1, volume = 0, anchor = 0;
         int octaveA = 0, octaveB = 0;
         // Worked out once per tick, because they need slow functions
         double up = 0, fall = 0, end = 0, toneUp = 0, toneFall = 0, noiseFall = 0, cut = 0;
-        double unbendA = 1, unbendB = 1, peakGain[kPeaks]{}, shelf = 0;
+        double unbendA = 1, unbendB = 1, peakGain[kPeaks]{}, shelf = 0, backB = 1;
     };
     void start(Voice& v, const Held& note, bool legato);
     void tick(Voice& v);
     double step(Voice& v);
+    double headroom(const Voice& v, double x);
     double noise(Voice& v);
     double grit(Voice& v);
     void letGo(Voice& v);
@@ -106,6 +109,8 @@ private:
     int stacked_ = 0;
     bool pedal_ = false;
     uint64_t count_ = 0;
+    double load_ = 0, demand_ = 0;    // what recent playing left behind, and what is asked for right now
+    double loadRise_ = 0, loadFall_ = 0, splitPace_ = 0;
     double sampleRate_ = 48000, rate_ = 192000;
     double lowPace_ = 0;
     std::array<double, 6> pinkPace_{};

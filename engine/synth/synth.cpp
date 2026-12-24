@@ -165,6 +165,11 @@ void Synth::prepare(double sampleRate) {
 void Synth::play(const Sound* sound) {
     silence();
     sound_ = sound;
+    if (sound) {
+        splitPace_ = 1 - std::exp(-2 * kPi * sound->patch.split / rate_);
+        loadRise_ = 1 - std::exp(-1 / (sound->patch.giveRise * rate_));
+        loadFall_ = 1 - std::exp(-1 / (sound->patch.giveFall * rate_));
+    }
 }
 
 void Synth::silence() {
@@ -173,10 +178,19 @@ void Synth::silence() {
     stacked_ = 0;
     pedal_ = false;
     count_ = 0;
+    load_ = demand_ = 0;
     std::fill(pastL_.begin(), pastL_.end(), 0.0);
     std::fill(pastR_.begin(), pastR_.end(), 0.0);
     resting_ = 1 << 20;
     smoothLevel_ = gain(controls.level);
+}
+
+/// The second gain stage. Its ceiling comes down with the load of the moment before.
+double Synth::headroom(const Voice& v, double x) {
+    const auto& p = sound_->patch;
+    const double h = 1 - p.give * load_, bent = bend(x * v.driveB / h, p.biasB);
+    demand_ += 1.5 * std::abs(bent) * v.amp; // how much of the ceiling this note is using
+    return h * bent * v.unbendB;
 }
 
 double Synth::noise(Voice& v) {
@@ -211,6 +225,11 @@ void Synth::start(Voice& v, const Held& note, bool legato) {
         const double place = p.mono > 0.5 ? 0 : p.spread * std::clamp((note.pitch - 60) / 24.0 + 0.4 * noise(v), -1.0, 1.0);
         v.left = std::cos((place + 1) * kPi / 4);
         v.right = std::sin((place + 1) * kPi / 4);
+        if (p.vary > 0) {
+            v.ownGain = gain(0.8 * p.vary * noise(v));
+            v.ownCut = 0.2 * p.vary * noise(v);
+            v.ownDrive = 1.5 * p.vary * noise(v);
+        }
     }
     v.born = ++count_;
     if (legato)
@@ -248,6 +267,12 @@ void Synth::noteOn(int32_t id, int channel, int pitch, double velocity) {
         start(voices_[0], note, legato);
         return;
     }
+    if (sound_->patch.restrike > 0.5)
+        for (auto& v : voices_)
+            if (v.on && !v.killed && v.note.pitch == pitch && v.note.channel == channel) {
+                start(v, note, false);
+                return;
+            }
     Voice* free = nullptr;
     int sounding = 0;
     for (auto& v : voices_) {
@@ -352,7 +377,8 @@ void Synth::tick(Voice& v) {
         v.wanderAim = noise(v);
     }
     const double eased = 0.5 - 0.5 * std::cos(kPi * v.motionPhase);
-    const double moved = (v.wander + (v.wanderAim - v.wander) * eased) * p.motionOctaves * c.motion;
+    const double wandered = v.wander + (v.wanderAim - v.wander) * eased;
+    const double moved = wandered * p.motionOctaves * c.motion + v.ownCut + p.giveTone * load_;
 
     if (p.fm > 0) {
         const double left = p.fmSustain + (1 - p.fmSustain) * std::exp(-6.9078 * seconds / p.fmDecay);
@@ -371,8 +397,13 @@ void Synth::tick(Voice& v) {
     const double damping = 2 * (1 - p.resonance) * (p.steep > 0.5 ? 0.92 : 0.7071);
     v.first.set(cut, std::max(0.05, damping), rate_);
     v.second.set(cut, 1.3, rate_);
+    v.press += (v.effort * v.amp - v.press) * pace(p.moveTime * 3, 1 / dt);
+    auto travel = [&](int i) {
+        const double octaves = p.peakMove[i] * (v.press + 0.3 * wandered * p.motionOctaves * c.motion) + p.peakTrack * (pitch - 60) / 12;
+        return octaves != 0 ? std::pow(2.0, octaves) : 1.0;
+    };
     for (int i = 0; i < kPeaks; ++i)
-        v.peak[i].set(p.peakHz[i], 1 / p.peakQ[i], rate_);
+        v.peak[i].set(std::clamp(p.peakHz[i] * travel(i), 40.0, 16000.0), 1 / p.peakQ[i], rate_);
 
     v.up = pace(p.attack * c.attack * 4.3, rate_);
     v.fall = pace(p.decay, rate_);
@@ -402,11 +433,12 @@ void Synth::tick(Voice& v) {
     v.cut = 1 - std::exp(-2 * kPi * p.lowCut / rate_);
     for (int i = 0; i < kPeaks; ++i)
         v.peakGain[i] = (gain(p.peakDb[i]) - 1) / p.peakQ[i];
-    v.driveA = gain(p.driveA + p.driveEffort * (v.effort - 0.7) + c.drive);
+    v.driveA = gain(p.driveA + p.driveEffort * (v.effort - 0.7) + c.drive + v.ownDrive);
     v.driveB = gain(p.driveB);
     v.unbendA = 1 / (slopeAt(p.biasA) * std::sqrt(v.driveA));
     v.unbendB = 1 / (slopeAt(p.biasB) * std::sqrt(v.driveB));
-    v.volume = gain(p.level - p.softness * (1 - v.effort));
+    v.backB = p.bForce > 0 ? gain(p.bForce * (v.effort - 1)) : 1;
+    v.volume = gain(p.level - p.softness * (1 - v.effort)) * v.ownGain;
     v.anchor = p.anchor * gain(c.weight);
     v.shelf = gain(c.weight / 2) - 1;
     if (p.modes > 0) {
@@ -517,7 +549,7 @@ double Synth::step(Voice& v) {
     if (p.aLevel > 0)
         x += p.aLevel * (read(s.aSoft, v.octaveA, at) * (1 - e) + read(s.aHard, v.octaveA, at) * e);
     if (p.bLevel > 0)
-        x += p.bLevel * v.layer * (read(s.bSoft, v.octaveB, v.phaseB) * (1 - e) + read(s.bHard, v.octaveB, v.phaseB) * e);
+        x += p.bLevel * v.backB * v.layer * (read(s.bSoft, v.octaveB, v.phaseB) * (1 - e) + read(s.bHard, v.octaveB, v.phaseB) * e);
     const double sine = v.anchor > 0 ? std::sin(2 * kPi * v.phaseA) * v.anchor : 0;
     v.phaseA += v.stepA;
     v.phaseA -= std::floor(v.phaseA);
@@ -564,13 +596,32 @@ double Synth::step(Voice& v) {
     double y = v.first.low(x);
     if (p.steep > 0.5)
         y = v.second.low(y);
-    y = bend(y * v.driveB, p.biasB) * v.unbendB;
-    double body = y;
-    for (int i = 0; i < kPeaks; ++i)
+    auto second = [&](double in) {
+        return p.give > 0 ? headroom(v, in) : bend(in * v.driveB, p.biasB) * v.unbendB;
+    };
+    if (p.split > 0) { // the two halves add up to exactly what came in, until the upper one is driven
+        v.below += (y - v.below) * splitPace_;
+        y = v.below + second(y - v.below);
+    } else if (p.bodyFirst <= 0.5) {
+        y = second(y);
+    }
+    double body = p.dry * y;
+    if (p.cross != 0) {
+        // Each peak passes at most what it gets, so a loop of two of them, each fed less than the whole, always dies away.
+        const double first = y + p.cross * v.crossed[1], other = y + p.cross * v.crossed[0];
+        v.peak[0].low(first);
+        v.peak[1].low(other);
+        v.crossed[0] = v.peak[0].band / p.peakQ[0];
+        v.crossed[1] = v.peak[1].band / p.peakQ[1];
+        body += v.peakGain[0] * v.peak[0].band + v.peakGain[1] * v.peak[1].band;
+    }
+    for (int i = p.cross != 0 ? 2 : 0; i < kPeaks; ++i)
         if (p.peakDb[i] != 0) {
             v.peak[i].low(y);
             body += v.peakGain[i] * v.peak[i].band;
         }
+    if (p.bodyFirst > 0.5 && p.split <= 0)
+        body = second(body);
     v.lows += (body - v.lows) * lowPace_;
     body += v.shelf * v.lows;
     // Uneven bending leaves a constant offset, which this removes.
@@ -592,6 +643,9 @@ void Synth::render(float* left, float* right, int frames) {
                     r += y * sideR;
                     resting_ = 0;
                 }
+            const double asked = std::min(1.0, demand_);
+            load_ += (asked - load_) * (asked > load_ ? loadRise_ : loadFall_);
+            demand_ = 0;
             at_ = at_ ? at_ - 1 : size - 1;
             pastL_[at_] = pastL_[at_ + size] = l;
             pastR_[at_] = pastR_[at_ + size] = r;

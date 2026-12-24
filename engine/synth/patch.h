@@ -49,6 +49,17 @@ struct Patch {
     double vibratoHz = 5.2, vibratoCents = 0, vibratoDelay = 0.4;
     double motionHz = 0.15, motionOctaves = 0;
     double mono = 0, glide = 0, spread = 0;
+    double bForce = 0; // dB that the second source steps back when a note is played softly
+    // Above this frequency the second gain stage works, below it the sound stays clean. 0 sends everything through it.
+    double split = 0;
+    // What the instrument remembers of recent playing: its headroom shrinks and its brightness shifts, and both recover.
+    double give = 0, giveTone = 0, giveRise = 0.1, giveFall = 0.3;
+    double vary = 0; // small fixed differences from note to note
+    // The body peaks as a moving throat: octaves they travel with pressure, how slowly, how far they follow the key,
+    // how much of the direct sound passes beside them, and how strongly the first two feed each other.
+    double peakMove[kPeaks] = {}, moveTime = 0.22, peakTrack = 0, dry = 1, cross = 0;
+    double bodyFirst = 0; // the peaks come before the second gain stage, not after it
+    double restrike = 0;  // a repeated key strikes the note that still rings, not a new one
     double level = 0; // dB
 };
 

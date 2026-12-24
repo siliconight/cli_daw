@@ -110,6 +110,8 @@ Patch busy() { // uses everything
     p.driveA = 12, p.biasA = 0.3, p.driveB = 6, p.driveEffort = 6, p.cutEnv = 2, p.resonance = 0.4, p.steep = 1;
     p.fm = 1.5, p.fmRatio = 2, p.fmSustain = 0.3, p.fmMotion = 0.5, p.bAttack = 0.1, p.bSustain = 0.5, p.pitchFrom = 12;
     p.contact = {.level = 0.3, .pink = 0.5}, p.residue = {.level = 0.2, .decay = 0.2, .dark = 1, .spread = 0.8, .grain = 0.6};
+    p.give = 0.4, p.giveTone = -0.4, p.vary = 0.6, p.bForce = 9, p.cross = 0.6, p.bodyFirst = 1;
+    p.peakDb[1] = 5, p.peakMove[0] = 0.7, p.peakMove[1] = 0.9, p.peakTrack = 0.3, p.dry = 0.6;
     p.peakDb[0] = 6, p.motionOctaves = 0.4, p.vibratoCents = 12, p.spread = 0.6;
     return p;
 }
@@ -263,6 +265,68 @@ int main() {
             check(std::abs(tilt + 3 * pink) < 1.6, "the color of noise", tilt);
             check(peakOf(Audio(a.begin() + 24000, a.begin() + 30000)) > 0.01, "what is left over outlives the body");
         }
+    }
+    { // The split adds up to what came in, and then drives only what lies above it.
+        Patch p = plain();
+        p.driveB = 0, p.aLevel = 0.1; // quiet enough for the stage to stay straight
+        const Audio whole = play(Sound(p), {{0, 45, 1}}, 96000);
+        p.split = 1061;
+        const Audio halves = play(Sound(p), {{0, 45, 1}}, 96000);
+        p.driveB = 24;
+        const Audio driven = play(Sound(p), {{0, 45, 1}}, 96000);
+        auto at = [](const Audio& a, int k) { return level(a.data() + 48000, 32768, 110 * k); };
+        for (int k : {1, 4, 10, 40, 120})
+            check(std::abs(at(halves, k) - at(whole, k)) < 0.1, "two halves make a whole", at(halves, k) - at(whole, k));
+        check(std::abs(at(driven, 1) - at(whole, 1)) < 0.6 && std::abs(at(driven, 40) - at(whole, 40)) > 1, "only highs are driven", at(driven, 1) - at(whole, 1));
+    }
+    { // Memory: an accent after steady playing meets less headroom than one after silence, and a rest brings it all back.
+        Patch p = plain();
+        p.driveA = 6, p.driveB = 18, p.give = 0.6, p.giveRise = 0.1, p.giveFall = 0.3, p.mono = 1, p.release = 0.02;
+        std::vector<Event> notes;
+        for (int i = 0; i < 8; ++i)
+            notes.push_back({i * 9600, 45, 1}), notes.push_back({i * 9600 + 7000, 45, 0});
+        notes.push_back({5 * 48000, 45, 1});
+        const Audio a = play(Sound(p), notes, 6 * 48000);
+        auto loud = [&](int from) { return level(a.data() + from + 480, 4800, 110); };
+        check(loud(0) - loud(7 * 9600) > 1, "steady playing takes headroom", loud(0) - loud(7 * 9600));
+        check(std::abs(loud(5 * 48000) - loud(0)) < 0.1, "a rest gives it back", loud(5 * 48000) - loud(0));
+    }
+    { // No two notes are quite alike, within bounds, and the same tune is always the same.
+        Patch p = plain();
+        p.vary = 1, p.release = 0.02;
+        const std::vector<Event> notes{{0, 57, 1}, {24000, 57, 0}, {48000, 57, 1}, {72000, 57, 0}};
+        const Audio a = play(Sound(p), notes, 96000);
+        const double apart = std::abs(level(a.data() + 9600, 9600, 220) - level(a.data() + 57600, 9600, 220));
+        check(apart > 0.01 && apart < 2 && a == play(Sound(p), notes, 96000), "notes differ a little, and repeat", apart);
+    }
+    { // The body travels upward while a note swells, and two peaks that feed each other die away with the note.
+        Patch p = plain();
+        p.peakHz[0] = 750, p.peakHz[1] = 1401, p.peakDb[0] = p.peakDb[1] = 18, p.dry = 0.1, p.attack = 1, p.moveTime = 0.2;
+        p.peakQ[0] = p.peakQ[1] = 4, p.peakMove[0] = p.peakMove[1] = 1.2, p.release = 0.05;
+        auto high = [](const Audio& a, int from) { return level(a.data() + from, 9600, 110 * 26) - level(a.data() + from, 9600, 110 * 7); };
+        const Audio a = play(Sound(p), {{0, 45, 1}}, 96000);
+        check(high(a, 72000) - high(a, 2400) > 6, "the body moves with pressure", high(a, 72000) - high(a, 2400));
+        p.cross = 0.9;
+        const Audio b = play(Sound(p), {{0, 45, 1}, {48000, 45, 0}}, 96000);
+        check(peakOf(b) < 12 && b[90000] == 0, "a coupled body stays within bounds and ends", peakOf(b));
+    }
+    { // A repeated key strikes the bell that still rings.
+        Patch p = plain();
+        p.aLevel = 0, p.modes = 1, p.modeLevel[0] = 1, p.modeDecay[0] = 8, p.release = 5, p.restrike = 1;
+        const Sound sound(p);
+        Synth synth;
+        synth.prepare(48000);
+        synth.play(&sound);
+        float l[480], r[480];
+        double peak = 0;
+        for (int i = 0; i < 400; ++i) {
+            if (i % 10 == 0)
+                synth.noteOn(i, 0, 69, 1), synth.noteOff(i, 0, 69);
+            synth.render(l, r, 480);
+            for (float x : l)
+                peak = std::max(peak, std::abs(double(x)));
+        }
+        check(synth.active() == 1 && peak < 20, "one bell, struck again", peak);
     }
     { // Random settings and random playing: always finite, always within bounds, always silent in the end.
         std::mt19937 dice(7);
