@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import sys
 import time
 import uuid
 from pathlib import Path
@@ -19,6 +20,12 @@ def app_home() -> Path:
     if override:
         return Path(override)
     return Path(os.environ["LOCALAPPDATA"]) / "cli-daw"
+
+
+def app_folder() -> Path | None:
+    """The folder of the installed program, or None when it runs from its source code."""
+    found = Path(sys.base_prefix).parent
+    return found if (found / "cli-daw-app.json").is_file() else None
 
 
 def sha256(path: Path) -> str:

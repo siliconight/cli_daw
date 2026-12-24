@@ -18,7 +18,7 @@ from typing import Any
 import jsonschema
 import numpy as np
 
-from .. import meter
+from .. import meter, rights
 from ..errors import DawError
 from ..files import promote, sha256, staging_name
 from ..paths import managed
@@ -274,6 +274,7 @@ def export(project: FxProject, names: list[str], target: str = "") -> dict[str, 
             done.append({"file": path.name, "sha256": sha256(path), **facts, "sources": sources(project, name), "made": made(project, name)})
         (staged / "sources.json").write_text(json.dumps({"schema_version": 1, "project": project.song["name"],
                                                          "revision": project.head["revision"], "sounds": done}, indent=2, ensure_ascii=False), encoding="utf-8")
+        (staged / "RIGHTS.txt").write_text(rights.effects(project.song["name"], done), encoding="utf-8")
         if target == "godot":
             families: dict[str, list[str]] = {}
             for name in names:

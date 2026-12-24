@@ -1,0 +1,150 @@
+"""Build the package that a new user unpacks and installs: one ZIP file with everything in it.
+
+    python scripts/package.py [--recordings FOLDER] [--out FOLDER]
+
+It downloads nothing. It takes this computer's own Python, the exact versions of the libraries in pyproject.toml, the built engine, and
+a library of recordings, of which only those free of all conditions are included.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import importlib.metadata as metadata
+import json
+import re
+import shutil
+import sys
+import tomllib
+import zipfile
+from pathlib import Path
+
+from dev import BUILD, ROOT, WORK
+from packaging.requirements import Requirement
+
+sys.path.insert(0, str(ROOT / "src"))
+from cli_daw import __version__  # noqa: E402
+from cli_daw.fx.samples import FREE  # noqa: E402
+
+UNUSED = ["test", "idlelib", "tkinter", "turtledemo", "ensurepip", "site-packages", "__pycache__", "venv", "pydoc_data", "lib2to3"]
+UNUSED_DLLS = re.compile(r"_tkinter|tcl\d|tk\d|_test|_ctypes_test|python\.cat|_remote_debugging", re.I)
+PRIVATE = re.compile(rb"[A-Za-z]:[\\/]+Users[\\/]+(?!Public|Default|\.\.\.|NAME)[A-Za-z0-9_.-]+", re.I)
+CODE = {".py", ".json", ".cmd", ".txt", ".md", ".vcse", ".pth", ".tres", "._pth", ""}
+
+
+def needed(name: str, found: dict[str, metadata.Distribution]) -> None:
+    """A library and everything it needs on Windows."""
+    key = re.sub(r"[-_.]+", "-", name).lower()
+    if key in found:
+        return
+    found[key] = metadata.distribution(name)
+    for text in found[key].requires or []:
+        wanted = Requirement(text)
+        if not wanted.marker or wanted.marker.evaluate({"extra": ""}):
+            needed(wanted.name, found)
+
+
+def python(app: Path) -> None:
+    source, target = Path(sys.base_prefix), app / "python"
+    shutil.copytree(source / "Lib", target / "Lib", ignore=lambda folder, names: [n for n in names if n in UNUSED and (Path(folder) == source / "Lib" or n == "__pycache__")])
+    shutil.copytree(source / "DLLs", target / "DLLs", ignore=lambda _, names: [n for n in names if UNUSED_DLLS.search(n)])
+    short = f"python{sys.version_info.major}{sys.version_info.minor}"
+    for name in ("python.exe", "python3.dll", f"{short}.dll", "vcruntime140.dll", "vcruntime140_1.dll", "LICENSE.txt"):
+        shutil.copy2(source / name, target / name)
+    # With this file, Python looks only here: not at the computer's own Python, its settings or the current folder.
+    (target / f"{short}._pth").write_text("Lib\nDLLs\nLib\\site-packages\n", encoding="utf-8")
+
+
+def libraries(app: Path) -> list[str]:
+    site = app / "python" / "Lib" / "site-packages"
+    found: dict[str, metadata.Distribution] = {}
+    pinned = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["dependencies"]
+    for text in pinned:
+        name, _, version = text.partition("==")
+        if metadata.version(name) != version:
+            sys.exit(f"{name} is {metadata.version(name)}, but {version} is pinned")
+        needed(name, found)
+    for dist in found.values():
+        for file in dist.files or []:
+            if ".." in file.parts or "__pycache__" in file.parts or "tests" in file.parts and dist.name == "numpy" or file.name in ("RECORD", "INSTALLER", "REQUESTED", "direct_url.json"):
+                continue
+            to = site / file
+            to.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(dist.locate_file(file), to)
+    shutil.copytree(ROOT / "src" / "cli_daw", site / "cli_daw", ignore=shutil.ignore_patterns("__pycache__", "bin"))
+    (site / "cli_daw" / "bin").mkdir()
+    shutil.copyfile(BUILD / "bin" / "daw-engine.exe", site / "cli_daw" / "bin" / "daw-engine.exe")
+    return sorted(f"{d.metadata['Name']} {d.version}: {d.metadata.get('License-Expression') or d.metadata.get('License', 'see its folder')[:60]}" for d in found.values())
+
+
+def recordings(app: Path, source: Path | None) -> int:
+    if not source:
+        return 0
+    index = json.loads((source / "index.json").read_text(encoding="utf-8"))["samples"]
+    kept = {n: i for n, i in index.items() if i["origin"]["license"] in FREE and i["origin"]["license"] != "Yours" and i["origin"].get("page", "").startswith("https://")}
+    (app / "recordings").mkdir()
+    for item in kept.values():
+        name = f"{item['sha256'][:32]}.wav"
+        data = (source / name).read_bytes()
+        if hashlib.sha256(data).hexdigest() != item["sha256"]:
+            sys.exit(f"{name} was changed")
+        (app / "recordings" / name).write_bytes(data)
+    (app / "recordings" / "index.json").write_text(json.dumps({"schema_version": 1, "samples": kept}, ensure_ascii=False), encoding="utf-8")
+    makers: dict[tuple[str, str, str], int] = {}
+    for item in kept.values():
+        o = item["origin"]
+        makers[(o["maker"], o["license"], o["page"])] = makers.get((o["maker"], o["license"], o["page"]), 0) + 1
+    (app / "recordings" / "RIGHTS.txt").write_text("Recordings that come with CLI DAW. All may be used, changed, sold and passed on without credit.\nThank you to everyone who made them:\n\n" + "".join(
+        f"{maker}\n  {count} recordings, {license}\n  {page}\n" for (maker, license, page), count in sorted(makers.items())), encoding="utf-8")
+    print(f"{len(kept)} of {len(index)} recordings")
+    return len(kept)
+
+
+def place(source: Path, target: Path) -> None:
+    """Copy a text file with the line ends that Windows programs expect."""
+    target.write_bytes(source.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--recordings", type=Path)
+    parser.add_argument("--out", type=Path, default=WORK / "package")
+    args = parser.parse_args()
+    top = args.out / f"CLI-DAW-{__version__}"
+    if top.exists():
+        if not (top / "app" / "cli-daw-app.json").is_file() and any(top.iterdir()):
+            sys.exit(f"{top} is not an earlier package")
+        shutil.rmtree(top)
+    app = top / "app"
+    app.mkdir(parents=True)
+    (app / "cli-daw-app.json").write_text(json.dumps({"program": "cli-daw", "version": __version__}), encoding="utf-8")
+    python(app)
+    used = libraries(app)
+    count = recordings(app, args.recordings)
+    for name in ("Install CLI DAW.cmd", "READ ME FIRST.txt"):
+        place(ROOT / "packaging" / name, top / name)
+    for name in ("daw.cmd", "Uninstall CLI DAW.cmd"):
+        place(ROOT / "packaging" / name, app / name)
+    place(ROOT / "docs" / "for-ai.md", app / "GUIDE FOR AI.md")
+    for name in ("LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md"):
+        place(ROOT / name, app / name)
+    (app / "LIBRARIES.txt").write_text("The full license of each is in its .dist-info folder, and Python's is in python\\LICENSE.txt.\n\n"
+                                       + "\n".join([f"Python {sys.version.split()[0]}: PSF-2.0", *used]) + "\n", encoding="utf-8")
+    for path in app.rglob("*"):  # nothing from the computer it was built on may leave with it
+        if path.is_file() and path.suffix.lower() in CODE and "site-packages" in path.parts and "cli_daw" in path.parts or path.parent == app and path.is_file():
+            if hit := PRIVATE.search(path.read_bytes()):
+                sys.exit(f"{path} names a personal folder: {hit[0]!r}")
+    files = {p.relative_to(app).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(app.rglob("*")) if p.is_file()}
+    (app / "files.json").write_text(json.dumps({"files": files}), encoding="utf-8")
+    archive = args.out / f"{top.name}-windows.zip"
+    with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
+        for path in sorted(top.rglob("*")):
+            if path.is_file():
+                z.write(path, path.relative_to(args.out))
+    digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+    archive.with_suffix(".zip.sha256").write_text(f"{digest}  {archive.name}\n", encoding="utf-8")
+    print(f"{archive}\n{archive.stat().st_size / 1e6:.0f} MB, {len(files)} files, {count} recordings\nSHA-256 {digest}")
+
+
+if __name__ == "__main__":
+    main()

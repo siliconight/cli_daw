@@ -9,7 +9,7 @@ import unicodedata
 from pathlib import Path
 from typing import Any
 
-from . import __version__, bootstrap, cli_project, doctor, render_test
+from . import __version__, bootstrap, cli_project, doctor, render_test, studio_commands
 from .catalog import Catalog, standard_folders
 from .errors import DawError
 from .fx import commands as fx_commands
@@ -241,6 +241,7 @@ def build_parser() -> argparse.ArgumentParser:
     render.set_defaults(run=cmd_render_test)
     cli_project.add_commands(commands, common)
     fx_commands.add_commands(commands, common)
+    studio_commands.add_commands(commands, common)
     return parser
 
 

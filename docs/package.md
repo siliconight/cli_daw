@@ -1,0 +1,35 @@
+# The package for users
+
+`python scripts/package.py --recordings FOLDER` builds one ZIP file with the program, its own Python, the audio engine and the
+CC0 recordings. It downloads nothing. `python scripts/try_package.py PACKAGE.zip NEW_FOLDER` installs it in an empty user profile, uses it
+through its MCP server, updates it and removes it. CI does the same on every push, without recordings, in a bare Windows container.
+
+## What the installer changes
+
+| Place | What |
+|---|---|
+| `%LOCALAPPDATA%\Programs\CLI DAW` | The program. An update replaces it whole; a failed one leaves the old copy |
+| `Documents\CLI DAW` | Your sounds. Never removed or replaced |
+| Start menu, "CLI DAW" | Three shortcuts |
+| Settings of AI apps | One entry, `cli-daw`, only when you agree. A copy of the old file is kept beside it |
+
+It needs no administrator rights. Every file is compared with a list made when the package was built. That finds damage; it does
+not prove who built the package. The ZIP is not signed yet, so compare its SHA-256 with the one you were given.
+
+## What an AI app can do with it
+
+Make, change and undo sounds, list projects, and read what words are understood. That is all. A request is only ever read as the
+description of a sound, so text that is hidden in a web page or file cannot make it do anything else. The tests try this: with
+hostile requests, no program is started, no connection is opened, and nothing is written outside the library and the settings folder.
+
+- No tool takes a path, a command or an address, and none can delete or replace a finished file.
+- A project name becomes one plain folder name. Links to other places are refused.
+- One request makes at most 60 sounds and 15 minutes.
+- The server is a local program that the AI app starts. It opens no port.
+
+It cannot protect you from other tools that you give to the same AI app.
+
+## What it costs
+
+Nothing. The AI app has its own plan and limits. Claude Desktop can start local MCP servers. The regular ChatGPT connectors are
+documented for online servers only, so they cannot use this one directly.

@@ -4,8 +4,34 @@ A command-line recording studio for Windows. The goal: describe a piece of music
 plain language and get a real, editable multitrack project, performed by real VST3
 instruments and exported as a master, mix, stems and MIDI.
 
-**Status: Phase 3 of 5 done, in development.** Today it can write, perform and mix whole songs, and make
-sound effects for games. There is no installer yet. See the [execution plan](docs/PLAN.md) for progress.
+**Status: in development.** Sound effects for games are packaged: one ZIP file, one double-click, and any AI app
+that speaks MCP can use it, such as Claude Desktop. Songs work too, but still need the setup under "Use while developing". See the
+[execution plan](docs/PLAN.md) for progress.
+
+It runs on your own computer. There is no account, key or fee. What you make with it is yours.
+
+## For users
+
+Unpack the ZIP file, double-click **Install CLI DAW**, and say yes when it offers to connect your AI app. Then ask the app:
+
+> Use CLI DAW to make sword clashes and bow shots for a fight in a cave.
+
+Everything it makes is in `Documents\CLI DAW`, one folder for each project, and every version comes with a `RIGHTS.txt` that
+lists each recording in it, who made it, its license and where it came from. [What it can and cannot do](docs/package.md),
+[the guide for AI apps](docs/for-ai.md).
+
+## What is where
+
+| Folder | Holds |
+|---|---|
+| `src/cli_daw` | The program. `fx/` makes sound effects, `studio.py` and `mcp.py` are what users and AI apps reach |
+| `engine` | The audio engine and our synth, in C++ |
+| `packaging`, `scripts` | What goes into the ZIP file, and the tools that build and try it |
+| `tests` | Tests; `tests/integration` needs real plugins |
+| `docs` | Plans, guides and evidence |
+| `examples` | Small songs written as code |
+
+No generated audio, plugins or recordings are kept here.
 
 ## Build
 
@@ -22,7 +48,7 @@ This downloads the pinned VST3 SDK, builds the engine and runs every test. To ke
 large files on another drive, set `CLI_DAW_WORK` to a folder there first; the `bin`
 folder is then under that folder's `build`.
 
-## Use
+## Use while developing
 
 ```powershell
 daw setup

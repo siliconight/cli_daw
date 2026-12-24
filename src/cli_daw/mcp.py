@@ -1,0 +1,141 @@
+"""Lets any AI app that speaks MCP make sounds, over standard input and output.
+
+It is a program on the user's own computer. It opens no port, needs no account and costs nothing. The app sees the tools below and
+nothing else: no shell, no file paths, no deleting. All text that comes in is treated as a description of a sound, never as a command.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import json
+import sys
+import traceback
+from collections.abc import Callable
+from typing import Any, TextIO
+
+import jsonschema
+
+from . import __version__, studio
+from .errors import DawError
+
+VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
+LONGEST = 1_000_000  # characters in one message
+GUIDE = """CLI DAW makes original sound effects on this computer. Describe sounds in plain words and it designs, mixes and exports finished WAV files, with a rights sheet.
+
+How to work:
+- Pass on what the user wants in one short, concrete sentence: the thing, what it is made of, how it feels, where it is. "heavy sword clashes in a cave".
+- One request may name several sounds: "sword clashes, bow shots and footsteps on stone".
+- Ask for 4 to 8 of anything that a game repeats often, such as steps, hits and shots.
+- If a result lists words under not_understood, say so, and try simpler words. Call sound_help to see what it knows.
+- You cannot hear the result. Tell the user where the files are, and ask how they sound. Then use change_sound_effects with their words.
+- Always tell the user the folder, and that RIGHTS.txt in it says where every sound came from.
+- It only makes sounds. Nothing here can delete files, run programs or reach the internet."""
+
+_NAME = {"type": "string", "minLength": 1, "maxLength": 80}
+_REQUEST = {"type": "string", "minLength": 1, "maxLength": studio.WORDS}
+_COUNT = {"type": "integer", "minimum": 1, "maximum": studio.MOST}
+
+
+def _tool(run: Callable[..., Any], title: str, description: str, properties: dict[str, Any], required: list[str], reads: bool = False) -> dict[str, Any]:
+    return {"run": run, "about": {"title": title, "description": description,
+                                  "inputSchema": {"type": "object", "properties": properties, "required": required, "additionalProperties": False},
+                                  "annotations": {"title": title, "readOnlyHint": reads, "destructiveHint": False, "idempotentHint": reads, "openWorldHint": False}}}
+
+
+TOOLS = {
+    "make_sound_effects": _tool(studio.make_effects, "Make sound effects",
+        "Make new sound effects from a plain description, and save them as WAV files. Give the name of an existing project to add to it. Takes from a few seconds to a minute.",
+        {"request": {**_REQUEST, "description": "What to make, such as 'sword clashes and bow shots in a cave'"},
+         "project": {**_NAME, "description": "Name of the project folder, such as 'Goblin Cave'. Left out, one is chosen from the request"},
+         "count": {**_COUNT, "description": "How many different versions of each sound"},
+         "seconds": {"type": "number", "minimum": 0.05, "maximum": 120, "description": "Exact length of each sound; best left out, except for backgrounds that loop"}}, ["request"]),
+    "change_sound_effects": _tool(studio.change_effects, "Change a sound",
+        "Change one sound of a project in plain words, such as 'heavier and further away'. The earlier version is kept.",
+        {"project": _NAME, "sound": {**_NAME, "description": "Its name, from make_sound_effects or show_project"}, "request": {**_REQUEST, "description": "How it should change"},
+         "count": _COUNT}, ["project", "sound", "request"]),
+    "undo_change": _tool(studio.undo_effects, "Undo the last change", "Go back to how the project was before its last change, as a new version.", {"project": _NAME}, ["project"]),
+    "list_projects": _tool(studio.projects, "List projects", "Every project, newest first, and the folder of its newest version.", {}, [], True),
+    "show_project": _tool(studio.show_effects, "Show a project", "What was asked for in a project, and the names of its sounds.", {"project": _NAME}, ["project"], True),
+    "sound_help": _tool(studio.help_effects, "What it can make", "The kinds of sounds, places, materials, character words and echoes that it understands, with examples.", {}, [], True)}
+
+
+class _Refused(Exception):
+    def __init__(self, code: int, message: str):
+        super().__init__(message)
+        self.code = code
+
+
+def _call(params: Any) -> dict[str, Any]:
+    name = params.get("name") if isinstance(params, dict) else None
+    tool = TOOLS.get(name) if isinstance(name, str) else None
+    if not tool:
+        raise _Refused(-32602, "There is no such tool.")
+    given = params.get("arguments") or {}
+    if error := jsonschema.exceptions.best_match(jsonschema.Draft202012Validator(tool["about"]["inputSchema"]).iter_errors(given)):
+        where = ".".join(map(str, error.absolute_path))
+        return _result({"error": f"{where + ': ' if where else ''}{error.message[:200]}"}, True)
+    try:
+        return _result(tool["run"](**given))
+    except DawError as e:
+        return _result({"error": e.message, "next_step": e.hint}, True)
+    except Exception:  # noqa: BLE001 (one failed request must not end the conversation)
+        traceback.print_exc(file=sys.stderr)
+        return _result({"error": "Something went wrong inside CLI DAW. Try other words. The details are in the app's log."}, True)
+
+
+def _result(data: dict[str, Any], failed: bool = False) -> dict[str, Any]:
+    return {"content": [{"type": "text", "text": json.dumps(data, ensure_ascii=False)}], "structuredContent": data, "isError": failed}
+
+
+def _answer(method: str, params: Any) -> dict[str, Any]:
+    if method == "initialize":
+        asked = params.get("protocolVersion") if isinstance(params, dict) else None
+        return {"protocolVersion": asked if asked in VERSIONS else VERSIONS[0], "capabilities": {"tools": {"listChanged": False}},
+                "serverInfo": {"name": "cli-daw", "title": "CLI DAW", "version": __version__}, "instructions": GUIDE}
+    if method == "ping":
+        return {}
+    if method == "tools/list":
+        return {"tools": [{"name": name, **tool["about"]} for name, tool in TOOLS.items()]}
+    if method == "tools/call":
+        return _call(params)
+    raise _Refused(-32601, "This server does not know that method.")
+
+
+def reply(line: str) -> dict[str, Any] | None:
+    """The answer to one message, or None when it needs none."""
+    try:
+        message = json.loads(line)
+    except (ValueError, RecursionError):
+        return {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "That is not JSON."}}
+    if not isinstance(message, dict) or not isinstance(message.get("method"), str):
+        if isinstance(message, dict) and ("result" in message or "error" in message):
+            return None
+        return {"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "That is not a request."}}
+    number = message.get("id")
+    if number is None:
+        return None  # a notification
+    if isinstance(number, bool) or not isinstance(number, (str, int)):
+        return {"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "The id must be text or a whole number."}}
+    try:
+        return {"jsonrpc": "2.0", "id": number, "result": _answer(message["method"], message.get("params"))}
+    except _Refused as e:
+        return {"jsonrpc": "2.0", "id": number, "error": {"code": e.code, "message": str(e)}}
+
+
+def serve(source: TextIO | None = None, target: TextIO | None = None) -> None:
+    """Answer until the app closes the connection. Only answers go to standard output; everything else goes to the log."""
+    for stream in (sys.stdin, sys.stdout, sys.stderr):  # Windows would otherwise read and write its own old alphabet
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
+    source, target = source or sys.stdin, target or sys.stdout
+    with contextlib.redirect_stdout(sys.stderr):
+        while line := source.readline(LONGEST + 1):
+            if len(line) > LONGEST:
+                while line and not line.endswith("\n"):
+                    line = source.readline(LONGEST)
+                answer: dict[str, Any] | None = {"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "That message is too long."}}
+            else:
+                answer = reply(line) if line.strip() else None
+            if answer is not None:
+                target.write(json.dumps(answer, ensure_ascii=True) + "\n")
+                target.flush()

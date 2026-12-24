@@ -1,0 +1,95 @@
+"""Install a built package as a new user would, use it through its MCP server, and remove it again.
+
+    python scripts/try_package.py PACKAGE.zip WORK_FOLDER
+
+Everything happens under WORK_FOLDER, with an empty user profile and a bare PATH, so nothing on this computer helps or is changed.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import time
+import zipfile
+from pathlib import Path
+
+
+def main() -> None:
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    package, work = Path(sys.argv[1]).absolute(), Path(sys.argv[2]).absolute()
+    if work.exists():
+        sys.exit(f"{work} must be a new folder")
+    user = work / "User Name é"  # spaces and accents are common, and break careless programs
+    local, roaming, sounds = user / "AppData/Local", user / "AppData/Roaming", user / "Documents/CLI DAW"
+    for folder in (local, roaming / "Claude"):
+        folder.mkdir(parents=True)
+    settings = roaming / "Claude" / "claude_desktop_config.json"
+    before = {"theme": "dark", "mcpServers": {"other": {"command": "x.exe", "args": []}}}
+    settings.write_text(json.dumps(before), encoding="utf-8")
+    system = os.environ["SYSTEMROOT"]
+    env = {"SYSTEMROOT": system, "SYSTEMDRIVE": os.environ["SYSTEMDRIVE"], "COMSPEC": os.environ["COMSPEC"], "PATH": f"{system}\\System32;{system}", "TEMP": str(work), "TMP": str(work),
+           "USERPROFILE": str(user), "LOCALAPPDATA": str(local), "APPDATA": str(roaming), "CLI_DAW_LIBRARY": str(sounds), "PYTHONPATH": "Z:\\wrong", "PYTHONHOME": "Z:\\wrong"}
+    with zipfile.ZipFile(package) as z:
+        z.extractall(work / "unpacked")
+    top = next((work / "unpacked").iterdir())
+
+    def run(*command: object, ok: bool = True) -> str:
+        done = subprocess.run([str(c) for c in command], env=env, cwd=work, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300, stdin=subprocess.DEVNULL)
+        if (done.returncode == 0) != ok:
+            sys.exit(f"{command} ended with {done.returncode}\n{done.stdout}\n{done.stderr}")
+        return done.stdout
+
+    start = time.monotonic()
+    print(run(top / "Install CLI DAW.cmd", "--quiet", "--connect"))
+    app = local / "Programs" / "CLI DAW"
+    entry = json.loads(settings.read_text(encoding="utf-8"))
+    assert entry["theme"] == "dark" and "other" in entry["mcpServers"], "the app's own settings must stay"
+    server = entry["mcpServers"]["cli-daw"]
+    assert Path(server["command"]) == app / "python" / "python.exe"
+    menu = roaming / "Microsoft/Windows/Start Menu/Programs/CLI DAW"
+    assert len(list(menu.glob("*.lnk"))) == 3 and (sounds / "START HERE.txt").is_file()
+    print(f"installed in {time.monotonic() - start:.0f} s")
+    print(run(app / "daw.cmd", "doctor"))
+
+    talk = subprocess.Popen([server["command"], *server["args"]], env=env, cwd=work, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8")
+
+    def ask(number: int, method: str, **params: object) -> dict:
+        talk.stdin.write(json.dumps({"jsonrpc": "2.0", "id": number, "method": method, "params": params}) + "\n")
+        talk.stdin.flush()
+        answer = json.loads(talk.stdout.readline())
+        assert answer["id"] == number and "result" in answer, answer
+        return answer["result"]
+
+    begun = time.monotonic()
+    ask(1, "initialize", protocolVersion="2025-06-18", capabilities={}, clientInfo={"name": "try", "version": "1"})
+    names = [t["name"] for t in ask(2, "tools/list")["tools"]]
+    print(f"server answered in {time.monotonic() - begun:.1f} s with {', '.join(names)}")
+    begun = time.monotonic()
+    made = ask(3, "tools/call", name="make_sound_effects", arguments={"request": "sword clashes and footsteps on stone in a cave", "project": "First Try", "count": 3})
+    assert not made["isError"], made
+    facts = made["structuredContent"]
+    folder = Path(facts["folder"])
+    assert folder == sounds / "Effects" / "First Try" / "Version 1" and len(list(folder.glob("*.wav"))) == 6, facts
+    assert facts["rights"]["clear_for_commercial_games"] and "YES" in (folder / "RIGHTS.txt").read_text(encoding="utf-8")
+    print(f"6 sounds from {facts['rights']['recordings_used']} recordings in {time.monotonic() - begun:.0f} s")
+    changed = ask(4, "tools/call", name="change_sound_effects", arguments={"project": "First Try", "sound": "sword", "request": "heavier"})
+    assert not changed["isError"] and (sounds / "Effects/First Try/Version 2").is_dir(), changed
+    talk.stdin.close()
+    assert talk.wait(20) == 0
+
+    print(run(top / "Install CLI DAW.cmd", "--quiet"))  # an update over the old copy
+    subprocess.run([str(app / "Uninstall CLI DAW.cmd"), "--quiet"], env=env, cwd=work, timeout=120, stdin=subprocess.DEVNULL)
+    for _ in range(50):
+        if not app.exists():
+            break
+        time.sleep(0.2)
+    assert not app.exists() and not menu.exists(), "the program must be gone"
+    assert json.loads(settings.read_text(encoding="utf-8")) == before, "the app's settings must be as they were"
+    assert len(list(folder.glob("*.wav"))) == 6, "the user's sounds must stay"
+    print("removed; the sounds stayed\nEverything passed.")
+
+
+if __name__ == "__main__":
+    main()

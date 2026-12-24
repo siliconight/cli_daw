@@ -174,7 +174,7 @@ def _exported(done: dict[str, Any]) -> tuple[Any, list[str]]:
         lines.append(f"  {s['file']}: {s['seconds']:.3f} s, {s['loudness']:g} LUFS, peak {s['peak_db']:g} dBTP{', loops' if s['loop'] else ''}{lowered}")
     if len(done["sounds"]) > 12:
         lines.append(f"  ... {len(done['sounds']) - 12} more")
-    return done, [*lines, "  sources.json: who made each source, and its license"]
+    return done, [*lines, "  RIGHTS.txt: where every sound came from, and what you may do with it"]
 
 
 def _family(project: fx.FxProject, name: str, family: dict[str, Any], action: str) -> tuple[Any, list[str]]:
@@ -186,8 +186,7 @@ def _family(project: fx.FxProject, name: str, family: dict[str, Any], action: st
         lines.append(f"Only {facts['count']} of {family['count']} were different enough to keep. More recordings would give more.")
     if not facts["recordings"]:
         lines.append("Made without recordings.")
-    done, text = _exported(fx.export(project, [name]))
-    return {"revision": revision, "family": name, **facts, "folder": done["folder"]}, [*lines, *text]
+    return {"revision": revision, "family": name, **facts}, lines
 
 
 def _count(count: int | None, default: int = 1) -> int:
@@ -201,16 +200,28 @@ def _nothing(text: str) -> DawError:
 
 
 def cmd_new(args: argparse.Namespace) -> Any:
+    project, result, lines = make(args)
+    done, text = _exported(fx.export(project, [m["family"] for m in result["families"]]))
+    return {**result, "folder": done["folder"]}, [*lines, *text]
+
+
+def make(args: argparse.Namespace, most: int = 500) -> tuple[fx.FxProject, dict[str, Any], list[str]]:
+    """Design every sound that a sentence asks for, and save them in the project. Nothing is exported yet."""
     root, library = Path(args.project), samples.load()
     phrases, each = requests(args.text, library)
     found = [(phrase, understand(phrase, library)) for phrase in phrases]
     if not found[0][1]["kind"]:
         raise _nothing(args.text)
+    total = sum(asked["count"] or args.count or each or 1 for _, asked in found)
+    if most < 500 and total * (args.seconds or 0) > 900:
+        raise DawError("too_many", "That asks for more than 15 minutes of sound at once.", "Ask for fewer or shorter sounds.")
+    if total > most:
+        raise DawError("too_many", f"That asks for more than {most} sounds at once.", "Ask for fewer, or in several requests.")
     if args.name and len(found) > 1:
         raise DawError("invalid_input", f"That sentence asks for {len(found)} different sounds, so one name does not fit.", "Leave --name out, or ask for one sound.")
     several = bool(re.search(r"\b(?:sounds|effects|variations)\b", args.text.lower()))
     if not root.exists():
-        fx.FxProject.create(root, fx.empty(root.name))
+        fx.FxProject.create(root, fx.empty(getattr(args, "title", "") or root.name))
     project = fx.FxProject.open(root)
     data, taken = copy.deepcopy(project.song), {*project.song["sounds"], *project.song.get("families", {})}
     made, lines = [], []
@@ -235,9 +246,7 @@ def cmd_new(args: argparse.Namespace) -> Any:
     if unknown:
         lines.insert(0, f"Not understood, and left out: {', '.join(unknown)}.")
     revision = project.commit(data, f"Make {', '.join(m['family'] for m in made)}"[:200])
-    done, text = _exported(fx.export(project, [m["family"] for m in made]))
-    return {"revision": revision, **made[0], "sounds": [s for m in made for s in m["sounds"]], "families": made, "unknown": unknown,
-            "folder": done["folder"]}, [*lines, *text]
+    return project, {"revision": revision, **made[0], "sounds": [s for m in made for s in m["sounds"]], "families": made, "unknown": unknown}, lines
 
 
 def cmd_vary(args: argparse.Namespace) -> Any:
@@ -251,20 +260,28 @@ def cmd_vary(args: argparse.Namespace) -> Any:
         raise _nothing(words)
     family = {"kind": kind, "words": words, "seed": args.seed, "count": _count(args.count, 12), **({"from": args.source} if args.source else {})}
     result, lines = _family(project, args.name, family, f"Make variations of {args.name}")
+    done, text = _exported(fx.export(project, [args.name]))
+    result["folder"], lines = done["folder"], [*lines, *text]
     closest = f" The two most alike differ by {result['closest_db']:g} dB." if result["closest_db"] is not None else ""
     return result, [f"{result['count']} made, {result['dropped']} replaced.{closest}", *lines]
 
 
 def cmd_change(args: argparse.Namespace) -> Any:
+    project, result, lines = change(args)
+    done, text = _exported(fx.export(project, [args.name]))
+    return {**result, "folder": done["folder"]}, [*lines, *text]
+
+
+def change(args: argparse.Namespace) -> tuple[fx.FxProject, dict[str, Any], list[str]]:
     project = fx.FxProject.open(Path(args.project))
     if args.name not in project.song.get("families", {}):
         raise DawError("not_found", f"'{args.name}' was not made from words.", "Change its layers with 'daw fx set'.")
     asked = understand(args.text, samples.load())
-    if not any(asked["traits"].values()) and not asked["details"] and not asked["place"] and not args.count:
+    if not any(asked["traits"].values()) and not asked["details"] and not asked["place"] and not asked["echo"] and not args.count:
         raise DawError("not_understood", f"'{args.text}' does not say what to change.", "Try heavier, lighter, further away, closer, darker, brighter, drier, or a place such as 'in a small room'.")
     before = project.song["families"][args.name]
     family = {**before, "words": f"{before['words']}, {args.text}"[:1000], "count": _count(args.count, before["count"])}
-    return _family(project, args.name, family, f"Change {args.name}: {args.text}"[:200])
+    return project, *_family(project, args.name, family, f"Change {args.name}: {args.text}"[:200])
 
 
 def cmd_history(args: argparse.Namespace) -> Any:

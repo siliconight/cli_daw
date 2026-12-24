@@ -19,7 +19,7 @@ import numpy as np
 
 from .. import meter
 from ..errors import BLOCKED, IO, DawError
-from ..files import app_home, save_own_json, sha256
+from ..files import app_folder, app_home, save_own_json, sha256
 from ..paths import is_link
 from ..wavefile import MAX_BYTES, decode, encode
 from . import flac, shape
@@ -47,8 +47,19 @@ def folder() -> Path:
     return app_home() / "fx-samples"
 
 
+def shipped() -> Path | None:
+    """The recordings that came with the installed program. They are only read, so an update can replace them whole."""
+    found = app_folder()
+    return found / "recordings" if found and (found / "recordings" / "index.json").is_file() else None
+
+
 def load() -> dict[str, Item]:
-    path = folder() / "index.json"
+    """Every recording there is. The user's own come first when two have the same name."""
+    return {**(_index(came) if (came := shipped()) else {}), **_index(folder())}
+
+
+def _index(where: Path) -> dict[str, Item]:
+    path = where / "index.json"
     if not path.exists():
         return {}
     try:
@@ -210,7 +221,7 @@ def add(source: Path, *, license: str, maker: str, page: str = "", tags: list[st
                              "tags": _words(path.stem, path.parent.name if source.is_dir() else "", about, *(tags or []))}
             added.append(name)
     if added:
-        save_own_json(folder() / "index.json", {"schema_version": 1, "samples": library})
+        save_own_json(folder() / "index.json", {"schema_version": 1, "samples": {**_index(folder()), **{name: library[name] for name in added}}})
     return {"added": added, "skipped": skipped, "license": license, "free": license in FREE}
 
 
@@ -226,7 +237,10 @@ def read(name: str, library: dict[str, Item] | None = None) -> tuple[Item, bytes
     library = load() if library is None else library
     if name not in library:
         raise DawError("sample_missing", f"There is no sample called '{name}'.", "Find one with 'daw fx samples search WORDS'.")
-    path = folder() / f"{library[name]['sha256'][:32]}.wav"
+    file = f"{library[name]['sha256'][:32]}.wav"
+    path = folder() / file
+    if not path.is_file() and (came := shipped()):
+        path = came / file
     if not path.is_file() or sha256(path) != library[name]["sha256"]:
         raise DawError("file_changed", f"The recording of '{name}' is missing or was changed.", "Add it again.", IO)
     return library[name], path.read_bytes()

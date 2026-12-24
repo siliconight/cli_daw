@@ -1,0 +1,32 @@
+CLI DAW: make sound effects by describing them
+==============================================
+
+INSTALL
+  1. Unpack the whole ZIP file: right-click it and choose "Extract All...".
+  2. Open the new folder and double-click "Install CLI DAW".
+  3. If Windows says "Windows protected your PC" or "Unknown publisher": that appears because this program is new and has
+     no paid signing certificate yet. Only go on if you got the file from someone you trust. You can compare it with the
+     fingerprint (SHA-256) they gave you; in PowerShell:   Get-FileHash "the ZIP file"
+     To go on, choose "More info" and then "Run anyway".
+  4. The installer asks once whether it may connect CLI DAW to the AI apps it finds, such as Claude Desktop.
+
+USE IT
+  Close your AI app completely, open it again, and write, for example:
+     "Use CLI DAW to make sword clashes and bow shots for a fight in a cave."
+  Then say what you want changed: "Make the swords heavier."
+  Or without any AI app, from the Start menu: "CLI DAW", then   daw make "heavy footsteps on gravel"
+
+WHERE THINGS GO
+  Your sounds:   Documents\CLI DAW    one folder for each project, and nothing else of yours is touched
+  The program:   %LOCALAPPDATA%\Programs\CLI DAW
+
+WHAT IT COSTS
+  Nothing. It runs on your own computer, with no account, key, subscription or fee. It does not go online.
+  Your AI app has its own plan, and the messages you send it count toward that plan's limits as usual.
+
+YOUR RIGHTS
+  The sounds are yours to use and sell in games, films and videos, with no credit and no fee. Every export has a
+  RIGHTS.txt that lists each recording in it, who made it, its license, and where it came from.
+
+REMOVE IT
+  Start menu, "CLI DAW", "Uninstall CLI DAW". Your sounds in Documents stay.

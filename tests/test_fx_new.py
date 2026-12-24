@@ -368,7 +368,7 @@ def test_a_folder_for_godot(daw, tmp_path):
     daw("fx", "new", root, "3 clicks")
     daw("fx", "new", root, "alarm")
     folder = Path(daw("fx", "export", root, "--for", "godot")[1]["result"]["folder"])
-    assert {p.name for p in folder.iterdir()} == {"click_01.wav", "click_02.wav", "click_03.wav", "click.tres", "alarm.wav", "sources.json", "HOW_TO_USE.txt"}
+    assert {p.name for p in folder.iterdir()} == {"click_01.wav", "click_02.wav", "click_03.wav", "click.tres", "alarm.wav", "RIGHTS.txt", "sources.json", "HOW_TO_USE.txt"}
     text = (folder / "click.tres").read_text()
     assert text.startswith('[gd_resource type="AudioStreamRandomizer" load_steps=4 format=3]') and "streams_count = 3" in text
     assert [n for n in re.findall(r'path="(.+?)"', text) if (folder / n).exists()] == ["click_01.wav", "click_02.wav", "click_03.wav"]

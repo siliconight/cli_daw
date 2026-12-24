@@ -24,3 +24,7 @@ Downloaded only when the user asks, with `daw recorded install`:
 VST is a trademark of Steinberg Media Technologies GmbH.
 
 No third-party plugins, presets or samples are included in this repository.
+
+The package for users also contains Python (PSF-2.0, with the licenses in its `LICENSE.txt`), the libraries that NumPy and
+jsonschema need (listed in the package's `LIBRARIES.txt`, each with its license), and CC0-1.0 recordings (listed with their makers
+in `recordings/RIGHTS.txt`).
