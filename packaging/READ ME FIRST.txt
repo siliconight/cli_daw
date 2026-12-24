@@ -1,4 +1,4 @@
-CLI DAW: make sound effects by describing them
+CLI DAW: make sound effects and songs by describing them
 ==============================================
 
 INSTALL
@@ -14,6 +14,8 @@ USE IT
   Close your AI app completely, open it again, and write, for example:
      "Use CLI DAW to make sword clashes and bow shots for a fight in a cave."
   Then say what you want changed: "Make the swords heavier."
+  For songs as well, open "Add music" in the Start menu folder "CLI DAW" once. It shows the licenses of the free
+  instruments, and downloads about 4.5 GB. Then: "Use CLI DAW to make tense battle music in a snowy fortress."
   Or without any AI app, from the Start menu: "CLI DAW", then   daw make "heavy footsteps on gravel"
 
 WHERE THINGS GO
@@ -21,7 +23,7 @@ WHERE THINGS GO
   The program:   %LOCALAPPDATA%\Programs\CLI DAW
 
 WHAT IT COSTS
-  Nothing. It runs on your own computer, with no account, key, subscription or fee. It does not go online.
+  Nothing. It runs on your own computer, with no account, key, subscription or fee. It only goes online for "Add music".
   Your AI app has its own plan, and the messages you send it count toward that plan's limits as usual.
 
 YOUR RIGHTS

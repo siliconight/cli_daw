@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from typing import Any
 
-from . import connect, mcp, studio
+from . import connect, mcp, music_setup, studio
+from .errors import DawError
 
 
 def _files(result: dict[str, Any]) -> list[str]:
@@ -16,6 +18,33 @@ def _files(result: dict[str, Any]) -> list[str]:
             f"Rights: {'free to use in commercial games, no credit needed' if clear else 'NOT CLEAR, read the sheet'}. See RIGHTS.txt.", f"Saved in {result['folder']}"]
 
 
+def cmd_song(args: argparse.Namespace) -> Any:
+    result = studio.make_song(args.text, args.project or "", args.minutes)
+    return result, [line for s in result["songs"] for line in _song(s)]
+
+
+def _song(s: dict[str, Any]) -> list[str]:
+    return [f"{s['project']}: {s['seconds']:.0f} seconds", *(f"  Warning: {w}" for w in s["warnings"]),
+            f"Rights: {'free to use in commercial games, no credit needed' if s['rights']['clear_for_commercial_games'] else 'NOT FULLY CLEAR, read the sheet'}. See RIGHTS.txt.", f"Saved in {s['folder']}"]
+
+
+def cmd_music(args: argparse.Namespace) -> Any:
+    found = music_setup.plan()
+    if not args.accept_licenses:
+        if args.json or not sys.stdin.isatty():
+            raise DawError("needs_consent", "Adding music needs a person who agrees to the download.", "Run 'daw music' in a terminal, or use the Start menu.", 4)
+        print("To make songs, CLI DAW needs these free instruments. They are downloaded from their makers:\n")
+        for i in found["plugins"]["items"]:
+            print(f"  {i['name']} {i['version']} by {i['publisher']}: {i['license']}. {i['license_summary']}\n    {i['license_url']}")
+        for s in found["recorded"]["sources"]:
+            print(f"  {s['title']} by {s['maker']}: {s['license']}, {s['bytes'] / 1e6:.0f} MB")
+        print(f"\nDownload: {found['download_bytes'] / 1e9:.1f} GB. You can stop at any time and continue later.")
+        if input("Accept these licenses and download? [y/N] ").strip().lower() not in ("y", "yes"):
+            raise DawError("license_not_accepted", "Nothing was downloaded.", "Run it again when you are ready.", 4)
+    done = music_setup.install(say=lambda text: None if args.json else print(text, flush=True))
+    return done, [f"Ready, with {done['sounds']} instruments and sounds. Try: daw song \"tense battle music in a snowy fortress\""]
+
+
 def cmd_make(args: argparse.Namespace) -> Any:
     result = studio.make_effects(args.text, args.project or "", args.count, args.seconds)
     missed = [f"Not understood, and left out: {', '.join(result['not_understood'])}."] if result["not_understood"] else []
@@ -23,13 +52,20 @@ def cmd_make(args: argparse.Namespace) -> Any:
 
 
 def cmd_remake(args: argparse.Namespace) -> Any:
-    result = studio.undo_effects(args.project) if args.text is None else studio.change_effects(args.project, args.sound, args.text, args.count)
-    return result, _files(result)
+    if args.text is None:
+        result = studio.undo(args.project)
+    elif args.sound is None:
+        result = studio.change_song(args.project, args.text)
+    else:
+        result = studio.change_effects(args.project, args.sound, args.text, args.count)
+    return result, _files(result) if "sounds" in result else [*result.get("understood", []), *(f"Not understood: {w}." for w in result.get("not_understood", [])), *_song(result)]
 
 
 def cmd_library(args: argparse.Namespace) -> Any:
     if args.project:
-        result = studio.show_effects(args.project)
+        result = studio.show(args.project)
+        if "sounds" not in result:
+            return result, [f"{result['project']}, {result['versions']} versions, {result['bpm']:g} BPM", f"  Parts: {', '.join(result['parts'])}", f"Newest: {result['folder']}"]
         return result, [f"{result['project']}, {result['versions']} versions", *(f"  {n} ({s['count']}): {s['asked_for']}" for n, s in result["sounds"].items()), f"Newest: {result['folder']}"]
     result = studio.projects()
     return result, [f"Everything is in {result['folder']}", *(f"  {p['kind']}: {p['name']}, {p['versions']} versions" for p in result["projects"])]
@@ -65,10 +101,15 @@ def add_commands(commands: Any, common: argparse.ArgumentParser) -> None:
     p.add_argument("--project", help="its name; an existing project gets the sounds added")
     p.add_argument("--count", type=int, help="how many different ones of each")
     p.add_argument("--seconds", type=float)
-    p = add("change", cmd_remake, "change a sound of a project in plain words")
+    p = add("song", cmd_song, "make a song from a sentence, in your CLI DAW folder")
+    p.add_argument("text", help="such as \"tense battle music in a snowy fortress\"")
+    p.add_argument("--project", help="its name")
+    p.add_argument("--minutes", type=float)
+    add("music", cmd_music, "download the free instruments that songs need").add_argument("--accept-licenses", action="store_true", help="you have read them and agree")
+    p = add("change", cmd_remake, "change a sound or a song in plain words")
     p.add_argument("project")
-    p.add_argument("sound")
-    p.add_argument("text", help="such as \"heavier and further away\"")
+    p.add_argument("text", help="such as \"heavier and further away\", or \"softer drums\"")
+    p.add_argument("--sound", help="which sound of an effects project")
     p.add_argument("--count", type=int)
     p = add("take-back", cmd_remake, "undo the last change of a project")
     p.add_argument("project")

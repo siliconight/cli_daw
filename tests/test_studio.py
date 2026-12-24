@@ -207,3 +207,56 @@ def test_installing_refuses_damaged_packages_and_folders_of_others(tmp_path):
     with pytest.raises(DawError, match="not a copy"):
         install.install(_package(tmp_path / "again"), other)
     assert not install.is_app(other) and (other / "me.jpg").is_file()
+
+
+def test_songs_say_what_is_missing_and_never_download_by_themselves(place, daw, monkeypatch):
+    from cli_daw import bootstrap, recorded
+    for owner, name in ((bootstrap, "download"), (recorded, "install")):
+        monkeypatch.setattr(owner, name, lambda *a, **k: pytest.fail("a request may not download"))
+    failed, facts = ask("make_song", request="battle music")
+    assert failed and "Add music" in facts["next_step"] and not list(place.rglob("*.wav"))
+    code, out = daw("music")
+    assert code == 4 and out["error"]["code"] == "needs_consent"
+
+
+def test_the_music_list_is_complete_and_names_no_computer():
+    from cli_daw import bootstrap
+    from cli_daw.recorded import pack
+    folder = Path(library.__file__).parent / "packs"
+    listed = json.loads((folder / "measured.json").read_text(encoding="utf-8"))
+    places = {e["id"] for e in bootstrap.load_pack("music")["entries"]} | {"recorded", "instruments"}
+    known = {f"{s['id']}/{i['file']}" for s in pack()["sources"] for i in s["instruments"]}
+    for sound in listed["sounds"].values():
+        place, _, name = sound["file"].partition(":")
+        assert place in places and "\\" not in name and ":" not in name and ".." not in name.split("/")
+        assert place != "recorded" or name in known
+        assert rights._song_license(sound["license"])[0], sound["license"]
+
+
+def test_measured_sounds_find_their_files(tmp_path, home):
+    from cli_daw import music_setup, sounds, vcse
+    count = music_setup.restore({})
+    found = sounds.load()["sounds"]
+    assert 0 < count == len(found) <= len(vcse.instruments()) and all(Path(s["file"]).is_file() for s in found.values())
+
+
+def test_a_song_sheet_names_what_is_not_clear():
+    used = [{"kind": "recorded instrument", "source": "VSCO 2 Community Edition, Cellos", "license": "CC0-1.0"}, {"kind": "plugin settings", "source": "Evilous.fxp", "license": "Included with Surge XT"},
+            {"kind": "pattern", "source": "x", "license": "Yours"}, {"kind": "plugin settings", "source": "Settings chosen by name"}]
+    sheet = rights.song("Test", used)
+    assert rights.song_clear(used) and "game, film or video:  YES" in sheet and "- Cellos" in sheet and "- Evilous.fxp" in sheet and "not with\n  modern music" in sheet
+    used.append({"kind": "plugin settings", "source": "A.h2p", "license": "Included with Zebralette3"})
+    assert not rights.song_clear(used) and "NOT FULLY CLEAR. Check these before you release it: Zebralette3" in rights.song("Test", used)
+
+
+def test_slow_work_answers_early_and_is_finished_later(monkeypatch):
+    import threading
+    go = threading.Event()
+    monkeypatch.setattr(mcp, "PATIENCE", 0.05)
+    monkeypatch.setitem(mcp.TOOLS["make_song"], "run", lambda request: go.wait(20) and {"done": request})
+    assert ask("make_song", request="x")[1]["status"] == "still working"
+    failed, facts = ask("make_sound_effects", request="click")
+    assert failed and "check_progress" in facts["next_step"] and ask("list_projects")[0] is False
+    go.set()
+    monkeypatch.setattr(mcp, "PATIENCE", 20)
+    assert ask("check_progress")[1] == {"done": "x"} and ask("check_progress")[1] == {"status": "nothing is running"}

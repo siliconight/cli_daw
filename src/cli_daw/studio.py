@@ -11,11 +11,12 @@ from argparse import Namespace
 from pathlib import Path
 from typing import Any
 
-from . import library, rights
+from . import assemble, bounce, brief, library, music_setup, repair, revise, rights, scenes
 from .errors import DawError
 from .fx import commands
 from .fx import project as fx
 from .fx.recipes import RECIPES, SCENES, TRAITS
+from .project import Project
 
 WORDS, MOST = 1000, 60
 
@@ -98,6 +99,77 @@ def undo_effects(project: str) -> dict[str, Any]:
     return {**_deliver(opened, folder), "undone": action}
 
 
+def _song(project: Project, folder: Path) -> dict[str, Any]:
+    done = bounce.run(project, stems=True)
+    where = Path(done["folder"])
+    (where / "master.wav").rename(where / f"{folder.name}.wav")
+    (where / "mix.wav").unlink(missing_ok=True)
+    (where / "stems").rename(where / "Stems")
+    (where / "render_manifest.json").rename(where / "sources.json")
+    used = bounce.provenance(project.song)
+    (where / "RIGHTS.txt").write_text(rights.song(folder.name, used), encoding="utf-8")
+    where = library.deliver(where, folder)
+    made = project.song.get("composition", {})
+    return {"project": folder.name, "folder": str(where), "file": f"{folder.name}.wav", "seconds": round(done["seconds"], 1),
+            "about": {k: made["spec"][k] for k in ("mood", "bpm", "key", "meter") if k in made.get("spec", {})},
+            "rights": {"clear_for_commercial_games": rights.song_clear(used), "credit_needed": bool(bounce.credits(project.song)), "sheet": str(where / "RIGHTS.txt")},
+            "warnings": done.get("warnings", [])}
+
+
+def make_song(request: str, project: str = "", minutes: float | None = None) -> dict[str, Any]:
+    """Write, play and mix the music that a sentence asks for. A sentence with several scenes gives a piece for each."""
+    text = _text(request)
+    music_setup.need()
+    if minutes is not None and not 0.25 <= minutes <= 6:
+        raise DawError("invalid_input", "A song can be 0.25 to 6 minutes long.")
+    cues, unknown = scenes.read(text)
+    pieces = scenes.one_world(cues, secrets.randbelow(10**6) + 1, minutes)
+    songs = []
+    for cue, wishes in zip(cues, pieces):
+        name = library.title(project or text) if len(cues) == 1 else f"{library.title(project or text)[:library.LONGEST - 12].strip()} {cue['scene'].title()}"
+        folder = library.new("music", name)
+        wishes = {**wishes, "title": folder.name}
+        wishes["sounds"] = {**wishes.get("sounds", {}), "exclude": sorted(brief.recent_sounds())}
+        try:
+            made, _ = assemble.build(folder / library.WORKING, wishes, say=lambda text: print(text, flush=True))
+            brief.remember_sounds([s["id"] for part in made.song["composition"]["plan"]["sounds"].values() for s in part])
+            repair.run(made)
+            songs.append(_song(made, folder))
+        except Exception:
+            library.discard(folder)
+            raise
+    return {"songs": songs, "not_understood": unknown}
+
+
+def change_song(project: str, request: str) -> dict[str, Any]:
+    folder = library.find("music", project)
+    music_setup.need()
+    opened = Project.open(folder / library.WORKING)
+    done = revise.run(opened, _text(request))
+    return {**_song(opened, folder), "understood": done["understood"], "not_understood": done["not_understood"]}
+
+
+def undo(project: str) -> dict[str, Any]:
+    if library.kind_of(project) == "effects":
+        return undo_effects(project)
+    folder = library.find("music", project)
+    music_setup.need()
+    opened = Project.open(folder / library.WORKING)
+    if len(library.versions(folder)) < 2:
+        raise DawError("nothing_to_undo", "This song has not been changed yet.")
+    action = opened.undo()
+    return {**_song(opened, folder), "undone": action}
+
+
+def show(project: str) -> dict[str, Any]:
+    if library.kind_of(project) == "effects":
+        return show_effects(project)
+    folder = library.find("music", project)
+    opened, done = Project.open(folder / library.WORKING), library.versions(folder)
+    return {"project": folder.name, "folder": str(done[-1][1] if done else folder), "versions": len(done), "bpm": opened.song["tempo_map"][0]["bpm"],
+            "parts": [b["name"] for b in opened.song["buses"] if b["id"].endswith("-bus")], "sections": [s["name"] for s in opened.song.get("sections", [])]}
+
+
 def show_effects(project: str) -> dict[str, Any]:
     folder = library.find("effects", project)
     opened = fx.FxProject.open(folder / library.WORKING)
@@ -114,7 +186,9 @@ def projects() -> dict[str, Any]:
 def help_effects() -> dict[str, Any]:
     from .fx.places import PLACES
     from .fx.repeats import SAYS
-    return {"kinds": [k for k in RECIPES if k != "hit"], "scenes": {k: ", ".join(s[2]) for k, s in SCENES.items()},
+    return {"songs": ("Describe the scene and mood in a sentence, such as 'tense battle music that turns into a quiet camp theme'. To change one, name a part and a direction: 'softer drums', "
+                      "'brighter melody', 'less reverb', 'faster', 'new melody'." if music_setup.ready() else "Not installed. The user can add them from the Start menu: CLI DAW, then 'Add music'."),
+            "kinds": [k for k in RECIPES if k != "hit"], "scenes": {k: ", ".join(s[2]) for k, s in SCENES.items()},
             "character": {"more": [a.split()[0] for a, _ in TRAITS.values() if a], "less": [b.split()[0] for _, b in TRAITS.values() if b]},
             "materials": ["metal", "wood", "stone", "glass", "gravel", "snow", "mud", "grass", "leather"],
             "places": [p.replace("_", " ") for p in PLACES], "echoes": list(SAYS.values()),

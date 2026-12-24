@@ -11,6 +11,7 @@ import json
 import sys
 import traceback
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any, TextIO
 
 import jsonschema
@@ -20,14 +21,16 @@ from .errors import DawError
 
 VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
 LONGEST = 1_000_000  # characters in one message
-GUIDE = """CLI DAW makes original sound effects on this computer. Describe sounds in plain words and it designs, mixes and exports finished WAV files, with a rights sheet.
+GUIDE = """CLI DAW makes original sound effects and songs on this computer. Describe them in plain words and it designs, plays, mixes and exports finished WAV files, with a rights sheet.
 
 How to work:
 - Pass on what the user wants in one short, concrete sentence: the thing, what it is made of, how it feels, where it is. "heavy sword clashes in a cave".
 - One request may name several sounds: "sword clashes, bow shots and footsteps on stone".
 - Ask for 4 to 8 of anything that a game repeats often, such as steps, hits and shots.
 - If a result lists words under not_understood, say so, and try simpler words. Call sound_help to see what it knows.
-- You cannot hear the result. Tell the user where the files are, and ask how they sound. Then use change_sound_effects with their words.
+- When an answer says "still working", call check_progress until the result arrives.
+- Songs: one sentence about the scene and mood. If they are not installed yet, tell the user how to add them.
+- You cannot hear the result. Tell the user where the files are, and ask how they sound. Then use change_sound_effects or change_song with their words.
 - Always tell the user the folder, and that RIGHTS.txt in it says where every sound came from.
 - It only makes sounds. Nothing here can delete files, run programs or reach the internet."""
 
@@ -53,10 +56,19 @@ TOOLS = {
         "Change one sound of a project in plain words, such as 'heavier and further away'. The earlier version is kept.",
         {"project": _NAME, "sound": {**_NAME, "description": "Its name, from make_sound_effects or show_project"}, "request": {**_REQUEST, "description": "How it should change"},
          "count": _COUNT}, ["project", "sound", "request"]),
-    "undo_change": _tool(studio.undo_effects, "Undo the last change", "Go back to how the project was before its last change, as a new version.", {"project": _NAME}, ["project"]),
+    "make_song": _tool(studio.make_song, "Make a song",
+        "Write, play and mix original music from one plain sentence about the scene and mood, for a game or anything else. Takes several minutes.",
+        {"request": {**_REQUEST, "description": "Such as 'tense battle music in a snowy fortress'"}, "project": {**_NAME, "description": "Name of the song. Left out, one is chosen from the request"},
+         "minutes": {"type": "number", "minimum": 0.25, "maximum": 6}}, ["request"]),
+    "change_song": _tool(studio.change_song, "Change a song", "Change a song in plain words: name a part and a direction, such as 'softer drums, brighter melody' or 'faster'. The earlier version is kept.",
+        {"project": _NAME, "request": _REQUEST}, ["project", "request"]),
+    "undo_change": _tool(studio.undo, "Undo the last change", "Go back to how the project was before its last change, as a new version.", {"project": _NAME}, ["project"]),
     "list_projects": _tool(studio.projects, "List projects", "Every project, newest first, and the folder of its newest version.", {}, [], True),
-    "show_project": _tool(studio.show_effects, "Show a project", "What was asked for in a project, and the names of its sounds.", {"project": _NAME}, ["project"], True),
+    "show_project": _tool(studio.show, "Show a project", "What was asked for in a project, and the names of its sounds or parts.", {"project": _NAME}, ["project"], True),
     "sound_help": _tool(studio.help_effects, "What it can make", "The kinds of sounds, places, materials, character words and echoes that it understands, with examples.", {}, [], True)}
+
+
+PATIENCE = 40  # seconds
 
 
 class _Refused(Exception):
@@ -67,6 +79,8 @@ class _Refused(Exception):
 
 def _call(params: Any) -> dict[str, Any]:
     name = params.get("name") if isinstance(params, dict) else None
+    if name == "check_progress":
+        return _WORK.wait()
     tool = TOOLS.get(name) if isinstance(name, str) else None
     if not tool:
         raise _Refused(-32602, "There is no such tool.")
@@ -74,8 +88,37 @@ def _call(params: Any) -> dict[str, Any]:
     if error := jsonschema.exceptions.best_match(jsonschema.Draft202012Validator(tool["about"]["inputSchema"]).iter_errors(given)):
         where = ".".join(map(str, error.absolute_path))
         return _result({"error": f"{where + ': ' if where else ''}{error.message[:200]}"}, True)
+    if tool["about"]["annotations"]["readOnlyHint"]:
+        return _run(tool["run"], given)
+    if _WORK.job and not _WORK.job.done():
+        return _result({"error": "The last request is still being worked on.", "next_step": "Call check_progress until it is done."}, True)
+    _WORK.start(lambda: _run(tool["run"], given))
+    return _WORK.wait()
+
+
+class _Work:
+    """One long job at a time. Apps give up on a tool that takes too long, so a slow one answers early and is asked for again."""
+
+    def __init__(self) -> None:
+        self.pool, self.job, self.told = ThreadPoolExecutor(1), None, True
+
+    def start(self, job: Callable[[], dict[str, Any]]) -> None:
+        self.job, self.told = self.pool.submit(job), False
+
+    def wait(self) -> dict[str, Any]:
+        if not self.job or self.told:
+            return _result({"status": "nothing is running"})
+        try:
+            answer = self.job.result(PATIENCE)
+        except TimeoutError:
+            return _result({"status": "still working", "next_step": "Call check_progress. Keep calling it until the result arrives; a song takes several minutes."})
+        self.told = True
+        return answer
+
+
+def _run(run: Callable[..., Any], given: dict[str, Any]) -> dict[str, Any]:
     try:
-        return _result(tool["run"](**given))
+        return _result(run(**given))
     except DawError as e:
         return _result({"error": e.message, "next_step": e.hint}, True)
     except Exception:  # noqa: BLE001 (one failed request must not end the conversation)
@@ -87,6 +130,9 @@ def _result(data: dict[str, Any], failed: bool = False) -> dict[str, Any]:
     return {"content": [{"type": "text", "text": json.dumps(data, ensure_ascii=False)}], "structuredContent": data, "isError": failed}
 
 
+_WORK = _Work()
+
+
 def _answer(method: str, params: Any) -> dict[str, Any]:
     if method == "initialize":
         asked = params.get("protocolVersion") if isinstance(params, dict) else None
@@ -95,7 +141,8 @@ def _answer(method: str, params: Any) -> dict[str, Any]:
     if method == "ping":
         return {}
     if method == "tools/list":
-        return {"tools": [{"name": name, **tool["about"]} for name, tool in TOOLS.items()]}
+        return {"tools": [{"name": name, **tool["about"]} for name, tool in TOOLS.items()]
+                + [{"name": "check_progress", **_tool(studio.projects, "Check progress", "Wait for a request that answered 'still working', and get its result.", {}, [], True)["about"]}]}
     if method == "tools/call":
         return _call(params)
     raise _Refused(-32601, "This server does not know that method.")

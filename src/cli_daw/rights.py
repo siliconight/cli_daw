@@ -5,6 +5,8 @@ from __future__ import annotations
 from datetime import date
 from typing import Any
 
+from .originality import KNOWN
+
 LICENSES = {
     "CC0-1.0": ("the maker gave up all rights; use, change and sell it, with no credit", "https://creativecommons.org/publicdomain/zero/1.0/"),
     "Public domain": ("nobody owns it; use, change and sell it, with no credit", ""),
@@ -18,6 +20,43 @@ LIMIT = """What this sheet can and cannot promise
 
 def clear(source: dict[str, Any]) -> bool:
     return source["license"] in LICENSES
+
+
+def _song_license(license: str) -> tuple[bool, str]:
+    """Whether music made with a sound may be sold without conditions, and why. docs/rights.md has the evidence."""
+    if license.startswith("CC0") or license.partition(" (")[0] in LICENSES:
+        return True, "the maker gave up all rights"
+    known = {"Included with Surge XT": "the makers say that music made with it may be sold: https://surge-synthesizer.github.io/faq",
+             "Our own instrument, free to use in anything": "made for this program, free to use in anything",
+             "CC-BY-4.0, free of conditions in music": "the maker sets no conditions for music; passing on the single notes needs credit",
+             "Included with TyrellN6": "its license allows profit from music; do not sell its single notes as samples"}
+    return license in known, known.get(license, "its license does not clearly name music; read it first")
+
+
+def song_clear(used: list[dict[str, Any]]) -> bool:
+    return all(_song_license(u["license"])[0] for u in used if u.get("license"))
+
+
+def song(name: str, used: list[dict[str, Any]]) -> str:
+    """`used` is the record that every export of a song keeps of its sources."""
+    groups: dict[tuple[str, str], set[str]] = {}
+    for u in used:
+        if u.get("license") and u["kind"] != "pattern":
+            source, _, instrument = " ".join(str(u.get("source", "")).split())[:200].partition(", ")
+            groups.setdefault((source if u["kind"] == "recorded instrument" else u["license"].removeprefix("Included with "), u["license"]), set()).add(instrument or source)
+    bad = [who for (who, license), _ in groups.items() if not _song_license(license)[0]]
+    credit = sorted({u["credit"] for u in used if u.get("credit")})
+    lines = [f"RIGHTS SHEET: {name}", f"Written {date.today():%Y-%m-%d}", "", "In short"]
+    lines += [f"  NOT FULLY CLEAR. Check these before you release it: {', '.join(bad)}"] if bad else [
+        "  Use in a commercial game, film or video:  YES", "  Release or sell it as music:              YES", "  Pay royalties or fees:                    NO",
+        f"  Credit anyone:                            {'YES: ' + '; '.join(credit) if credit else 'NO, though makers enjoy it'}"]
+    lines += ["", "The notes", "  Written by CLI DAW for this song. It claims no rights in them: they are yours.",
+              f"  The melody was compared only with {len(KNOWN)} famous old melodies and the songs made before on this computer, not with",
+              "  modern music. If it reminds you of a song you know, change it before you release it.", "", "Instruments and sounds used"]
+    for (who, license), names in sorted(groups.items()):
+        lines += [f"  {who}", f"    License: {license}: {_song_license(license)[1]}", *(f"    - {n}" for n in sorted(names))]
+    return "\n".join([*lines, "", LIMIT.replace("the page of the recording stated on the day it was fetched", "its maker stated on the day we read it").replace("a recording.\n", "a sound.\n"), "",
+                      "sources.json has the same facts for programs. The parts in Stems are for mixing, not for selling as samples.", ""])
 
 
 def effects(name: str, sounds: list[dict[str, Any]]) -> str:

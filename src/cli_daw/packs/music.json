@@ -1,0 +1,141 @@
+{
+  "schema_version": 1,
+  "pack": "music",
+  "revision": "0.1-dev",
+  "signature": "unsigned development manifest",
+  "entries": [
+    {
+      "id": "surge-xt",
+      "name": "Surge XT",
+      "version": "1.3.4",
+      "roles": [
+        "pad",
+        "texture",
+        "bass",
+        "lead",
+        "effects"
+      ],
+      "publisher": "Surge Synth Team",
+      "homepage": "https://surge-synthesizer.github.io/",
+      "acquisition_state": "approved",
+      "license": {
+        "code": "GPL-3.0-or-later",
+        "url": "https://github.com/surge-synthesizer/surge/blob/release_xt_1.3.4/LICENSE",
+        "summary": "Free and open source. The publisher's FAQ permits commercial use of music made with it.",
+        "output_evidence": "https://surge-synth-team.org/surge-xt/faq/",
+        "reviewed": "2026-12-22"
+      },
+      "needs_account": false,
+      "needs_admin": false,
+      "artifact": {
+        "url": "https://github.com/surge-synthesizer/releases-xt/releases/download/1.3.4/surge-xt-win64-1.3.4-portable-install.zip",
+        "redirect_hosts": [
+          "release-assets.githubusercontent.com",
+          "objects.githubusercontent.com"
+        ],
+        "size": 301759660,
+        "sha256": "a5f2376702ad218c0382640ed0c7b9ebb222ba2410a210879899c0f726859d8e",
+        "sha256_origin": "Computed by this project on 2026-12-22. The publisher lists no checksum.",
+        "unpacked_size": 499343824
+      },
+      "skip": [
+        "*.exe",
+        "*.clap"
+      ],
+      "create_folders": [
+        "Surge Synth Team/SurgeXTUserData"
+      ],
+      "plugins": [
+        {
+          "path": "Surge Synth Team/Surge XT.vst3",
+          "sha256": "9a27d2c16d032d491bdfd036438f23b76dfa063988d82f0968c2f32d4aeb1815"
+        },
+        {
+          "path": "Surge Synth Team/Surge XT Effects.vst3",
+          "sha256": "bde6f7eb55c0610071a7e80bc049f841df4d26d0eb564c19adeed21642f84e57"
+        }
+      ]
+    },
+    {
+      "id": "ob-xf",
+      "name": "OB-Xf",
+      "version": "1.1.0",
+      "roles": [
+        "pad",
+        "lead",
+        "bass",
+        "keys"
+      ],
+      "publisher": "Surge Synth Team",
+      "homepage": "https://surge-synth-team.org/ob-xf/",
+      "acquisition_state": "approved",
+      "license": {
+        "code": "GPL-3.0-or-later",
+        "url": "https://github.com/surge-synthesizer/OB-Xf/blob/v1.1.0/LICENSE",
+        "summary": "Free and open source synth.",
+        "output_evidence": "https://github.com/surge-synthesizer/OB-Xf",
+        "reviewed": "2026-12-24"
+      },
+      "needs_account": false,
+      "needs_admin": false,
+      "artifact": {
+        "url": "https://github.com/surge-synthesizer/OB-Xf/releases/download/v1.1.0/ob-xf-Windows-v1.1.0.zip",
+        "redirect_hosts": [
+          "release-assets.githubusercontent.com",
+          "objects.githubusercontent.com"
+        ],
+        "size": 11377780,
+        "sha256": "c997490cab860c5e4075d93a587ff015e4dde56eb3f3376b93d75265c31ba128",
+        "sha256_origin": "Listed by GitHub for the publisher's release, and computed by this project on 2026-12-24.",
+        "unpacked_size": 30197176
+      },
+      "skip": [
+        "*.exe",
+        "*.clap",
+        "*.exp",
+        "*.lib"
+      ],
+      "create_folders": [],
+      "plugins": [
+        {
+          "path": "obxf_products/OB-Xf.vst3",
+          "sha256": "9fa10139186ba49d40fb10c038cb34228ba8dbf92427047af4f0dd0cb8a75455"
+        }
+      ]
+    },
+    {
+      "id": "ob-xf-patches",
+      "name": "OB-Xf patches",
+      "version": "1.1.0",
+      "roles": [
+        "patches"
+      ],
+      "publisher": "Surge Synth Team",
+      "homepage": "https://surge-synth-team.org/ob-xf/",
+      "acquisition_state": "approved",
+      "license": {
+        "code": "GPL-3.0-or-later",
+        "url": "https://github.com/surge-synthesizer/OB-Xf/blob/v1.1.0/LICENSE",
+        "summary": "Sounds for OB-Xf. Only those that their makers marked CC0 are used.",
+        "output_evidence": "https://github.com/surge-synthesizer/OB-Xf",
+        "reviewed": "2026-12-24"
+      },
+      "needs_account": false,
+      "needs_admin": false,
+      "artifact": {
+        "url": "https://github.com/surge-synthesizer/OB-Xf/releases/download/v1.1.0/ob-xf-assets-v1.1.0.zip",
+        "redirect_hosts": [
+          "release-assets.githubusercontent.com",
+          "objects.githubusercontent.com"
+        ],
+        "size": 29753481,
+        "sha256": "4efb6737672292a8c3dd195e3e8b935d5867237c1c0d6a405ca6d9e1341ee753",
+        "sha256_origin": "Listed by GitHub for the publisher's release, and computed by this project on 2026-12-24.",
+        "unpacked_size": 37727168
+      },
+      "skip": [],
+      "create_folders": [],
+      "plugins": []
+    }
+  ]
+}

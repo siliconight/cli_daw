@@ -1,0 +1,101 @@
+"""Everything that songs need beyond the program itself: free synths, recorded instruments, and the list of measured sounds.
+
+It is one step that the user starts and agrees to, because it downloads a lot. Each file comes from its maker, at a fixed version, and
+is compared with a fingerprint from our review. An AI app cannot start it.
+"""
+
+from __future__ import annotations
+
+import json
+import shutil
+from collections.abc import Callable
+from importlib import resources
+from pathlib import Path
+from typing import Any
+
+from . import bootstrap, recorded, sfizz, sounds, surge, vcse
+from .catalog import Catalog
+from .errors import BLOCKED, IO, DawError
+from .files import app_folder, app_home, save_own_json
+
+PACK = "music"
+CARRIED = ("sfizz.vst3", "Airwindows Consolidated.vst3")  # small free plugins that come inside the package
+
+
+def ready() -> bool:
+    try:
+        have = {c["name"] for e in Catalog().plugins.values() if e["status"] == "ready" for c in e.get("classes", [])}
+    except DawError:
+        return False
+    return {surge.PLUGIN_NAME, sfizz.PLUGIN_NAME} <= have and bool(sounds.load(required=False)["sounds"])
+
+
+def need() -> None:
+    if not ready():
+        raise DawError("music_not_installed", "Songs need free instruments that are not installed yet.",
+                       "The user can add them once, from the Start menu: CLI DAW, then 'Add music' (about 4.5 GB). In a terminal: daw music.", BLOCKED)
+
+
+def plan() -> dict[str, Any]:
+    items, played = bootstrap.make_plan(PACK), recorded.plan()
+    missing = [i for i in items["items"] if not i["installed"]]
+    return {"plugins": items, "recorded": played, "download_bytes": sum(i["download_bytes"] for i in missing) + (0 if recorded.root() else sum(s["bytes"] for s in played["sources"]))}
+
+
+def install(say: Callable[[str], None] = lambda _: None, progress: Callable[[int, int], None] = lambda done, total: None) -> dict[str, Any]:
+    """Can be run again at any time. It continues where it stopped."""
+    items = bootstrap.make_plan(PACK)
+    app_home().mkdir(parents=True, exist_ok=True)
+    if shutil.disk_usage(app_home()).free < (space := plan()["download_bytes"] + 1_500_000_000):
+        raise DawError("disk_full", f"This needs {space / 1e9:.0f} GB free on {app_home().absolute().anchor}", "Free some space and try again.", IO)
+    say("Synths...")
+    done = bootstrap.apply(items, [i["id"] for i in items["items"]], progress)
+    _carried()
+    vcse.ready()
+    say("Recorded instruments. This is the large part, and can take a while...")
+    recorded.install(say=say)
+    count = restore({i["id"]: Path(i["folder"]) for i in items["items"]})
+    if not ready():
+        broken = [p for d in done for p in d["plugins"] if p["status"] != "ready"]
+        raise DawError("music_incomplete", "Some instruments could not be started." + "".join(f" {p['name']}: {p['reason']}" for p in broken), "Run 'daw music' again, or 'daw doctor' for details.")
+    return {"sounds": count, "folder": str(app_home())}
+
+
+def _carried() -> None:
+    """The plugins inside the package are as trusted as the program they came with, and still run confined."""
+    app = app_folder()
+    catalog = Catalog()
+    for name in CARRIED:
+        path = app / "plugins" / name if app else None
+        known = [e for e in catalog.plugins.values() if e["status"] == "ready" and e["name"] == name.removesuffix(".vst3")]
+        if path and path.exists() and not known:
+            catalog.approve(path)
+
+
+def restore(folders: dict[str, Path]) -> int:
+    """Fill the sound library with what was measured before the program was published. The user's own measurements stay."""
+    shipped = json.loads(resources.files("cli_daw").joinpath("packs/measured.json").read_text(encoding="utf-8"))
+    places = {**folders, "recorded": recorded.root(), "instruments": vcse.FOLDER}
+    index = {p.relative_to(surge_folder).as_posix(): p for surge_folder in [folders["surge-xt"]] for p in surge_folder.rglob("*.fxp")} if "surge-xt" in folders else {}
+    result = {}
+    for digest, sound in shipped["sounds"].items():
+        place, _, name = sound["file"].partition(":")
+        folder = places.get(place)
+        path = index.get(f"Surge Synth Team/{name}") if place == "surge-xt" else folder / name if folder else None
+        if path and path.is_file():
+            result[digest] = {**sound, "file": str(path)}
+    mine = sounds.load(required=False)
+    save_own_json(sounds.index_path(), {"version": shipped["version"], "sounds": {**result, **mine["sounds"]}})
+    return len(result)
+
+
+def remove() -> float:
+    """Delete what this module downloaded, and nothing that the user added. Returns gigabytes."""
+    gone = 0
+    folders = [Path(i["folder"]) for i in bootstrap.make_plan(PACK)["items"] if (Path(i["folder"]) / bootstrap.RECEIPT).is_file()]
+    if (played := recorded.root()) and played.is_relative_to(app_home()):
+        folders += [played / s["id"] for s in recorded.pack()["sources"] if (played / s["id"]).is_dir()]
+    for folder in folders:
+        gone += sum(p.stat().st_size for p in folder.rglob("*") if p.is_file())
+        shutil.rmtree(folder, ignore_errors=True)
+    return gone / 1e9

@@ -102,7 +102,8 @@ def new(kind: str, name: str) -> Path:
     """A free folder for a new project. A number is added when the name is taken."""
     prepare()
     clean = title(name) or "Untitled"
-    folder = next(f for i in range(1, 10000) if not (f := _project(kind, clean if i == 1 else f"{clean[:LONGEST - 5].strip()} {i}")).exists())
+    names = (clean if i == 1 else f"{clean[:LONGEST - 5].strip()} {i}" for i in range(1, 10000))
+    folder = next(_project(kind, n) for n in names if not any(_project(k, n).exists() for k in KINDS))  # one name, one project
     check_root(folder)
     return folder
 
@@ -113,6 +114,11 @@ def find(kind: str, name: str) -> Path:
         known = ", ".join(p["name"] for p in listing(kind)[:20])
         raise DawError("not_found", f"There is no {kind} project called '{title(name)}'.", f"Known projects: {known}." if known else "Nothing has been made yet.")
     return folder
+
+
+def kind_of(name: str) -> str:
+    """Whether a project holds effects or music."""
+    return "music" if (_project("music", name) / WORKING).is_dir() else "effects"
 
 
 def versions(folder: Path) -> list[tuple[int, Path]]:

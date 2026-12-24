@@ -16,7 +16,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from . import __version__, connect, library
+from . import __version__, connect, library, music_setup
 from .errors import IO, DawError
 from .files import app_folder, sha256
 from .paths import is_link
@@ -90,6 +90,7 @@ def shortcuts(dest: Path, folder: Path) -> None:
     script = ("$s=New-Object -ComObject WScript.Shell; function Add-Link($n,$t,$a,$w){$l=$s.CreateShortcut((Join-Path $env:DAW_MENU \"$n.lnk\"));"
               "$l.TargetPath=$t;$l.Arguments=$a;$l.WorkingDirectory=$w;$l.Save()};"
               "Add-Link 'CLI DAW' \"$env:SystemRoot\\System32\\cmd.exe\" '/k daw words' $env:DAW_APP;"
+              "Add-Link 'Add music' \"$env:SystemRoot\\System32\\cmd.exe\" '/k daw music' $env:DAW_APP;"
               "Add-Link 'My sounds' $env:DAW_LIBRARY '' $env:DAW_LIBRARY;"
               "Add-Link 'Uninstall CLI DAW' (Join-Path $env:DAW_APP 'Uninstall CLI DAW.cmd') '' $env:DAW_APP")
     shell = Path(os.environ["SYSTEMROOT"]) / "System32/WindowsPowerShell/v1.0/powershell.exe"
@@ -135,6 +136,8 @@ def _install(args: argparse.Namespace) -> None:
               '  Use CLI DAW to make sword clashes and bow shots for a fight in a cave.')
     else:
         print('Open "CLI DAW" in the Start menu, and write:\n  daw make "heavy footsteps on gravel"')
+    if not music_setup.ready():
+        print('For songs as well, open "Add music" in the same Start menu folder once. It downloads about 4.5 GB of free instruments.')
 
 
 def _remove(args: argparse.Namespace) -> None:
@@ -143,6 +146,8 @@ def _remove(args: argparse.Namespace) -> None:
         raise DawError("not_installed", f"{folder} is not an installed copy of CLI DAW.", "", IO)
     if not args.quiet and input("Remove CLI DAW? Your sounds in Documents stay. [y/N] ").strip().lower() not in ("y", "yes"):
         raise DawError("cancelled", "Cancelled.")
+    if not args.quiet and input("Also remove the instruments that 'Add music' downloaded? [y/N] ").strip().lower() in ("y", "yes"):
+        print(f"  Freed {music_setup.remove():.1f} GB.")
     connect.entry = lambda: _entry(folder)
     for key in connect.apps():
         try:
@@ -150,7 +155,7 @@ def _remove(args: argparse.Namespace) -> None:
         except DawError as e:
             print(f"  {e.message}")
     menu = start_menu()
-    for name in ("CLI DAW", "My sounds", "Uninstall CLI DAW"):
+    for name in ("CLI DAW", "Add music", "My sounds", "Uninstall CLI DAW"):
         (menu / f"{name}.lnk").unlink(missing_ok=True)
     if menu.is_dir() and not any(menu.iterdir()):
         menu.rmdir()

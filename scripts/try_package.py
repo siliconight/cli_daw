@@ -1,6 +1,6 @@
 """Install a built package as a new user would, use it through its MCP server, and remove it again.
 
-    python scripts/try_package.py PACKAGE.zip WORK_FOLDER
+    python scripts/try_package.py PACKAGE.zip WORK_FOLDER [--container]
 
 Everything happens under WORK_FOLDER, with an empty user profile and a bare PATH, so nothing on this computer helps or is changed.
 """
@@ -35,9 +35,9 @@ def main() -> None:
         z.extractall(work / "unpacked")
     top = next((work / "unpacked").iterdir())
 
-    def run(*command: object, ok: bool = True) -> str:
+    def run(*command: object, ok: bool | None = True) -> str:
         done = subprocess.run([str(c) for c in command], env=env, cwd=work, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300, stdin=subprocess.DEVNULL)
-        if (done.returncode == 0) != ok:
+        if ok is not None and (done.returncode == 0) != ok:
             sys.exit(f"{command} ended with {done.returncode}\n{done.stdout}\n{done.stderr}")
         return done.stdout
 
@@ -49,9 +49,13 @@ def main() -> None:
     server = entry["mcpServers"]["cli-daw"]
     assert Path(server["command"]) == app / "python" / "python.exe"
     menu = roaming / "Microsoft/Windows/Start Menu/Programs/CLI DAW"
-    assert len(list(menu.glob("*.lnk"))) == 3 and (sounds / "START HERE.txt").is_file()
+    assert len(list(menu.glob("*.lnk"))) == 4 and (sounds / "START HERE.txt").is_file()
     print(f"installed in {time.monotonic() - start:.0f} s")
-    print(run(app / "daw.cmd", "doctor"))
+    checks = json.loads(run(app / "daw.cmd", "doctor", "--json", ok=None))["result"]["checks"]
+    print("\n".join(f"[{c['state']}] {c['check']}: {c['detail']}" for c in checks))
+    # A server container has no desktop, so a confined program cannot start there. Sound effects do not need the engine.
+    allowed = {"Audio engine"} if "--container" in sys.argv else set()
+    assert not [c for c in checks if c["state"] == "problem" and c["check"] not in allowed]
 
     talk = subprocess.Popen([server["command"], *server["args"]], env=env, cwd=work, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8")
 

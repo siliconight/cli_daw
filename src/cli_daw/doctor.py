@@ -6,6 +6,7 @@ import ctypes
 import platform
 import shutil
 import sys
+import sysconfig
 from typing import Any
 
 from . import engine
@@ -22,7 +23,7 @@ def run() -> list[dict[str, Any]]:
     def add(name: str, state: str, detail: str, fix: str = "") -> None:
         checks.append({"check": name, "state": state, "detail": detail, "fix": fix})
 
-    x64 = sys.platform == "win32" and platform.machine().upper() == "AMD64"
+    x64 = sysconfig.get_platform() == "win-amd64"  # built into Python; platform.machine() asks the environment, which apps may leave out
     add("System", "ok" if x64 else "problem", f"{platform.system()} {platform.version()}",
         "" if x64 else "Only 64-bit Windows is supported so far.")
     add("Python", "ok", platform.python_version())
@@ -47,7 +48,7 @@ def run() -> list[dict[str, Any]]:
         ready = sum(p["status"] == "ready" for p in plugins)
         waiting = sum(p["status"] in ("needs_approval", "changed") for p in plugins)
         add("Plugins", "ok" if ready else "warning", f"{ready} ready, {waiting} waiting for approval",
-            "" if ready else "Install a VST3 instrument, then run 'daw plugins scan'.")
+            "" if ready else "Sound effects work without any. For songs, use 'Add music' in the Start menu, or 'daw music'.")
     except DawError as e:
         add("Plugins", "problem", e.message, e.hint)
     folders = [str(f) for f in standard_folders() if f.is_dir()]

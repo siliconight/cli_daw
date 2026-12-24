@@ -1,6 +1,6 @@
 """Build the package that a new user unpacks and installs: one ZIP file with everything in it.
 
-    python scripts/package.py [--recordings FOLDER] [--out FOLDER]
+    python scripts/package.py [--recordings FOLDER] [--plugins FOLDER] [--out FOLDER]
 
 It downloads nothing. It takes this computer's own Python, the exact versions of the libraries in pyproject.toml, the built engine, and
 a library of recordings, of which only those free of all conditions are included.
@@ -25,6 +25,7 @@ from packaging.requirements import Requirement
 sys.path.insert(0, str(ROOT / "src"))
 from cli_daw import __version__  # noqa: E402
 from cli_daw.fx.samples import FREE  # noqa: E402
+from cli_daw.music_setup import CARRIED  # noqa: E402
 
 UNUSED = ["test", "idlelib", "tkinter", "turtledemo", "ensurepip", "site-packages", "__pycache__", "venv", "pydoc_data", "lib2to3"]
 UNUSED_DLLS = re.compile(r"_tkinter|tcl\d|tk\d|_test|_ctypes_test|python\.cat|_remote_debugging", re.I)
@@ -74,7 +75,25 @@ def libraries(app: Path) -> list[str]:
     shutil.copytree(ROOT / "src" / "cli_daw", site / "cli_daw", ignore=shutil.ignore_patterns("__pycache__", "bin"))
     (site / "cli_daw" / "bin").mkdir()
     shutil.copyfile(BUILD / "bin" / "daw-engine.exe", site / "cli_daw" / "bin" / "daw-engine.exe")
+    shutil.copytree(BUILD / "bin" / "VCSE.vst3", site / "cli_daw" / "bin" / "VCSE.vst3")
     return sorted(f"{d.metadata['Name']} {d.version}: {d.metadata.get('License-Expression') or d.metadata.get('License', 'see its folder')[:60]}" for d in found.values())
+
+
+SOURCES = """Two free plugins that songs need. They are separate programs, unchanged, and each keeps its own license.
+
+sfizz 1.2.3, BSD-2-Clause          https://github.com/sfztools/sfizz-ui/releases/tag/1.2.3
+Airwindows Consolidated, GPL-3.0   its complete source: https://github.com/baconpaul/airwin2rack/tree/5f121f31dff3d8a47d3def65b463ca46ff270e3e
+"""
+
+
+def plugins(app: Path, source: Path | None) -> None:
+    if not source:
+        return
+    for name in CARRIED:
+        license = f"{name.removesuffix('.vst3')} LICENSE.txt"
+        shutil.copytree(source / name, app / "plugins" / name)
+        shutil.copyfile(source / license, app / "plugins" / license)
+    (app / "plugins" / "ABOUT.txt").write_text(SOURCES, encoding="utf-8")
 
 
 def recordings(app: Path, source: Path | None) -> int:
@@ -108,6 +127,7 @@ def place(source: Path, target: Path) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--recordings", type=Path)
+    parser.add_argument("--plugins", type=Path, help="folder with sfizz.vst3, Airwindows Consolidated.vst3 and their licenses")
     parser.add_argument("--out", type=Path, default=WORK / "package")
     args = parser.parse_args()
     top = args.out / f"CLI-DAW-{__version__}"
@@ -121,6 +141,7 @@ def main() -> None:
     python(app)
     used = libraries(app)
     count = recordings(app, args.recordings)
+    plugins(app, args.plugins)
     for name in ("Install CLI DAW.cmd", "READ ME FIRST.txt"):
         place(ROOT / "packaging" / name, top / name)
     for name in ("daw.cmd", "Uninstall CLI DAW.cmd"):

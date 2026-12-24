@@ -1,8 +1,9 @@
 # The package for users
 
-`python scripts/package.py --recordings FOLDER` builds one ZIP file with the program, its own Python, the audio engine and the
-CC0 recordings. It downloads nothing. `python scripts/try_package.py PACKAGE.zip NEW_FOLDER` installs it in an empty user profile, uses it
-through its MCP server, updates it and removes it. CI does the same on every push, without recordings, in a bare Windows container.
+`python scripts/package.py --recordings FOLDER --plugins FOLDER` builds one ZIP file with the program, its own Python, the audio engine, two small
+free plugins and the CC0 recordings. It downloads nothing. `python scripts/try_package.py PACKAGE.zip NEW_FOLDER` installs it in an empty user profile, uses it
+through its MCP server, updates it and removes it. CI does the same on every push, without recordings, in a bare Windows
+container with no Python or developer tools. That container cannot start the audio engine, so songs are only tested on normal Windows.
 
 ## What the installer changes
 
@@ -10,7 +11,7 @@ through its MCP server, updates it and removes it. CI does the same on every pus
 |---|---|
 | `%LOCALAPPDATA%\Programs\CLI DAW` | The program. An update replaces it whole; a failed one leaves the old copy |
 | `Documents\CLI DAW` | Your sounds. Never removed or replaced |
-| Start menu, "CLI DAW" | Three shortcuts |
+| Start menu, "CLI DAW" | Four shortcuts |
 | Settings of AI apps | One entry, `cli-daw`, only when you agree. A copy of the old file is kept beside it |
 
 It needs no administrator rights. Every file is compared with a list made when the package was built. That finds damage; it does
@@ -18,7 +19,7 @@ not prove who built the package. The ZIP is not signed yet, so compare its SHA-2
 
 ## What an AI app can do with it
 
-Make, change and undo sounds, list projects, and read what words are understood. That is all. A request is only ever read as the
+Make, change and undo sounds and songs, list projects, and read what words are understood. That is all. A request is only ever read as the
 description of a sound, so text that is hidden in a web page or file cannot make it do anything else. The tests try this: with
 hostile requests, no program is started, no connection is opened, and nothing is written outside the library and the settings folder.
 
@@ -28,6 +29,14 @@ hostile requests, no program is started, no connection is opened, and nothing is
 - The server is a local program that the AI app starts. It opens no port.
 
 It cannot protect you from other tools that you give to the same AI app.
+
+## Songs
+
+"Add music" in the Start menu (`daw music`) downloads Surge XT, OB-Xf and the recorded instruments from their makers, about 4.5 GB, after showing
+every license. Each file is compared with a fingerprint from our review. It can be stopped and continued. The plugins run confined, without
+access to your files or the network ([details](plugin-confinement.md)). An AI app cannot start this download.
+
+A new user's songs use only Surge XT, OB-Xf, the recordings and the effects in the package. No u-he synth is included.
 
 ## What it costs
 
