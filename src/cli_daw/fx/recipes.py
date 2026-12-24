@@ -66,6 +66,9 @@ class Bench:
         return name
 
     def take(self, name: str, sample: str, db: float, **shaping: Any) -> dict[str, Any]:
+        """A recording. Slowed down, its rumble falls below hearing, where it would only take up level."""
+        if shaping.get("speed", 1) < 0.8 and not any(f["kind"] == "high" for f in shaping.get("filters", [])):
+            shaping["filters"] = [high(24), *shaping.get("filters", [])]
         return {"id": name, "sample": sample, "db": db, **shaping}
 
     def made(self, name: str, kind: str, db: float, seconds: float, **settings: Any) -> dict[str, Any]:
@@ -229,8 +232,8 @@ def explosion(b: Bench) -> Sound:
                    b.made("second_punch", "thump", b.u(-9, -4), 1.0, hz=b.u(80, 150), hz_end=b.u(30, 45), decay=b.u(0.15, 0.35), at=round(again, 4))]
     if metal and b.has("metal", "ship", "car", "vehicle", "robot"):
         layers.append(b.take("debris", metal, -12, speed=b.u(0.4, 0.7), at=0.08, fade_out=1.0))
-    for i in range(5 if b.pool("rubble debris") else 0):  # what flew up comes down again
-        layers.append(b.take(f"rubble_{i + 1}", b.pick("rubble debris") or "", b.u(-20, -11), speed=b.u(0.45, 1.0), at=round(b.u(0.35, 0.6) + b.u(0.15, 0.3) * i, 4), fade_out=0.08, pan=b.u(-0.7, 0.7)))
+    for i in range(3 if b.pool("rubble debris") else 0):  # what flew up comes down again
+        layers.append(b.take(f"rubble_{i + 1}", b.pick("rubble debris") or "", b.u(-20, -11), speed=b.u(0.45, 1.0), at=round(b.u(0.35, 0.6) + b.u(0.2, 0.45) * i, 4), fade_out=0.08, pan=b.u(-0.7, 0.7)))
     return {"seconds": round(size + 1.6, 3), "drive": 0.45, "low_db": b.u(-1, 4), "room": {"seconds": 2.2, "level_db": -14, "before": 0.03}, "layers": layers}
 
 
@@ -521,7 +524,7 @@ def boom(b: Bench) -> Sound:
     drum, gong, hit = b.pick("bass drum|bdrum|drum"), b.pick("gong", longer=2), b.pick("anvil|brake|metal", shorter=8)
     layers = [b.made("punch", "thump", -4, 3, hz=b.u(80, 120), hz_end=b.u(27, 40), glide=0.12, decay=b.u(0.6, 1.1)),
               b.made("attack", "noise", 0, 0.2, color=0, envelope=fall(0.1), drive=0.5),
-              b.made("crunch", "noise", 0, 2.4, color=b.u(-2.5, -1), filters=[low(b.u(7000, 12000), 300, 1.8)], envelope=fall(b.u(1.2, 2.0), 0.05), drive=0.7)]
+              b.made("burst", "noise", 0, 2.4, color=b.u(-2.5, -1), filters=[low(b.u(7000, 12000), 300, 1.8)], envelope=fall(b.u(1.2, 2.0), 0.05), drive=0.7)]
     if drum:
         layers.append(b.take("body", drum, -1, speed=b.u(0.5, 0.75), drive=0.55))
     if hit:
@@ -592,7 +595,8 @@ def alarm(b: Bench) -> Sound:
     hz, rough = b.u(420, 950), b.u(0.05, 0.5)
 
     def horn(i: int, at: float, long: float, begin: float, end: float | None = None, level: float = 0) -> dict[str, Any]:
-        return b.made(f"horn_{i + 1}", "engine", level, long, hz=begin, **({"hz_end": end} if end else {}), rough=rough, at=round(at, 3), fade_in=0.012, fade_out=0.025)
+        return b.made(f"horn_{i + 1}", "engine", level, long, hz=begin, **({"hz_end": end} if end else {}), rough=rough, at=round(at, 3), fade_in=0.012, fade_out=0.025,
+                      filters=[high(round(0.75 * min(begin, end or begin)))])  # a horn has no motor under it
     if way == "two":
         every, step = b.u(0.28, 0.6), (1.122, 1.189, 1.26, 1.335, 1.414, 1.498)[int(b.u(0, 5.999))]
         seconds, notes = 4 * every, [horn(i, i * every, every * b.u(0.7, 0.92), hz * (1 if i % 2 else step)) for i in range(4)]

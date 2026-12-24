@@ -12,7 +12,7 @@ from cli_daw.errors import DawError
 from cli_daw.fx import places, samples, shape, vary
 from cli_daw.fx import project as fx
 from cli_daw.fx.make import KINDS, make
-from cli_daw.fx.recipes import RECIPES, TONE, TRAITS, Bench, requests, understand
+from cli_daw.fx.recipes import RECIPES, TONE, TRAITS, Bench, flavor, requests, season, understand
 from cli_daw.wavefile import decode, encode
 
 RATE = 48000
@@ -404,3 +404,24 @@ def test_real_glass_water_and_coins_lead_when_there_are_recordings(tmp_path):
     for recipe, words, start in ((shatter, ["glass"], "glass_break"), (pickup, ["coin"], "coin"), (impact, ["punch"], "body_hit")):
         sound = recipe(Bench(library, np.random.RandomState(3), words))
         assert any(str(layer.get("sample", "")).startswith(start) for layer in sound["layers"]), recipe.__name__
+
+
+@pytest.mark.parametrize("words", ["alarm", "siren", "klaxon", "engine", "car passing by", "creature roar", "explosion"])
+def test_no_level_is_spent_on_what_nobody_hears(words):
+    """Alarms once were a constant push with a faint horn on top."""
+    family = {"words": words, "kind": understand(words, {})["kind"], "seed": 7, "count": 1}
+    shelf = vary.Shelf({})
+    sound, ready = vary.plan(family, {}, 0, shelf)
+    audio, facts, _ = vary.complete(sound, ready, family["kind"], understand(words, {})["traits"])
+    power = (np.abs(np.fft.rfft(audio, 1 << 20, axis=0)) ** 2).sum(1)
+    assert power[:20 * (1 << 20) // 48000].sum() < 0.03 * power.sum()
+
+
+@pytest.mark.parametrize("kind", sorted(RECIPES))
+def test_a_long_wish_never_makes_two_layers_with_one_name(kind):
+    """Two layers with one name would become one of them, twice."""
+    asked = understand(f"juicy crunchy scary wet alive metal ship {RECIPES[kind][1].split(' ')[0]}", {})
+    for number in range(12):
+        bench = Bench({}, np.random.RandomState(number), asked["details"], "", dict(asked["traits"]))
+        names = [x["id"] for x in flavor(season(bench, RECIPES[kind][0](bench), kind), bench.traits)["layers"]]
+        assert len(names) == len(set(names)) <= 16, names

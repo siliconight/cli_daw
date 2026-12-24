@@ -10,7 +10,7 @@ from typing import Any
 
 import numpy as np
 
-from .shape import RATE, fast
+from .shape import RATE, fast, filtered
 
 # How a struck thing rings: its partials, how long it rings, and how much sooner the high ones stop.
 MATERIALS = {"metal": ((1, 2.32, 2.76, 4.25, 5.4, 6.93, 8.93, 11.3, 13.7), 1.0, 0.35), "glass": ((1, 2.8, 4.1, 5.4, 7.9, 9.6, 12.2), 0.45, 0.3),
@@ -175,10 +175,12 @@ def _engine(rs: np.random.RandomState, s: Spec, n: int) -> np.ndarray:
         pipe = sum(np.sin(2 * np.pi * hz * rs.uniform(0.97, 1.03) * t) * np.exp(-t / own) * level
                    for hz, own, level in ((62, 0.03, 1), (118, 0.02, 0.9), (240, 0.012, 0.6), (530, 0.006, 0.45), (1300, 0.003, 0.3)))
         pipe = pipe + rs.normal(0, 0.35 * rough, len(t)) * np.exp(-t / 0.004)
+        push = np.exp(-t / 0.02)
+        pipe = pipe - push * pipe.sum() / push.sum()  # or fast bangs would pile up into a push that nobody hears
         result[:, side] = np.fft.irfft(np.fft.rfft(bangs, size) * np.fft.rfft(pipe, size), size)[:n]
     air = _colored(rs, n, -4)
     pulse = np.convolve(bangs, np.exp(-np.arange(960) / 240), "full")[:n]
-    return np.tanh(result * 1.4) + air / np.abs(air).max() * (0.1 + 0.5 * pulse)[:, None] * (0.2 + 0.4 * rough)
+    return filtered(np.tanh(result * 1.4) + air / np.abs(air).max() * (0.1 + 0.5 * pulse)[:, None] * (0.2 + 0.4 * rough), "high", 20)
 
 
 def _through(rs: np.random.RandomState, source: np.ndarray, modes: list[tuple[float, float, float]]) -> np.ndarray:

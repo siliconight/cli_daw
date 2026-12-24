@@ -97,6 +97,9 @@ Every kind was asked for eight sounds, or for three when it loops. Sounds closer
 | Thunder | 8 of 8 after 39 tries | 8 of 8 after 14: from a close crack to a distant roll |
 | All other kinds | | All gave a full family |
 
+The same check found alarms with 99.6% of their energy below 20 Hz, where nobody hears it: fast engine pulses piled up into a constant push. Now it is below 0.5%,
+and alarms are 3 dB louder at the same peak limit. Slowed animal recordings had 17% there, and now have their rumble removed.
+
 Breaking glass, punches, stone, splashes and coins are now led by recordings too, when the library has them.
 
 Rain, fire, gravel and bubbles were made with dozens of long transforms. Adding their ticks one by one gives the same sound, within -130 dB, and takes 0.02 to 0.15 s
