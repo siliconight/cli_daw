@@ -9,7 +9,7 @@ and status.
 machine. Phase 2 is done. Phase 3 is under way: [`daw compose`](composing.md) writes, builds and
 mixes whole songs, and its gate (3.9) waits for listening scores. Next is the
 [FX route](fx-plan.md) for games. A third workstream has begun:
-[our own synth](synth-plan.md), a VST3 plugin whose first four instruments wait for a listening round.
+[our own synth](synth-plan.md), a VST3 plugin whose 35 presets wait for a listening round.
 
 ## The hypothesis
 

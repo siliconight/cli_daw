@@ -1,6 +1,8 @@
 {
  "format": "vcse-1",
+ "id": "L01",
  "name": "Velvet Current",
+ "family": "lead",
  "roles": ["lead"],
  "tags": ["analogue", "soft", "warm", "mono"],
  "range": [45, 88],
@@ -8,6 +10,9 @@
   "hear": "A close, smooth lead that you recognize again. Soft and expressive.",
   "reject": "A plain oscillator, random drift, harsh highs, or needing reverb."
  },
+ "intent": ["heartfelt", "romantic", "expressive", "yearning", "sincere", "uplifting", "vulnerable", "nostalgic", "passionate", "lyrical", "graceful", "human", "tender"],
+ "scenes": ["love theme", "solo", "remembrance"],
+ "avoid": ["harsh combat", "dense wall of guitars"],
  "sound": {
   "mono": 1,
   "glide": 0.045,

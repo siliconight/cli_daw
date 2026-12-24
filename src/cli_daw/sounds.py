@@ -20,7 +20,7 @@ from typing import Any
 import mido
 import numpy as np
 
-from . import meter, obxf, recorded, sfizz, surge, uhe, vcse
+from . import brief, meter, obxf, recorded, sfizz, surge, uhe, vcse
 from .catalog import Catalog
 from .errors import BLOCKED, DawError
 from .files import app_home, save_own_json, sha256
@@ -351,6 +351,12 @@ def scan(folders: list[Path], *, limit: int | None = None, workers: int = 6,
     library = load(required=False)
     if vcse.ready():
         folders = [*folders, vcse.FOLDER]
+        now = {str(i["path"]): sha256(i["path"]) for i in vcse.instruments()}
+        library["sounds"] = {k: s for k, s in library["sounds"].items()  # a recipe that was changed is a new sound
+                             if Path(s["file"]).suffix != vcse.SUFFIX or now.get(s["file"], k) == k and Path(s["file"]).is_file()}
+        for path, digest in now.items():
+            if digest in library["sounds"]:
+                library["sounds"][digest].update(vcse.describe(Path(path)) or {})
     ready = {c["name"] for e in Catalog().plugins.values() if e["status"] == "ready" for c in e.get("classes", [])}
     jobs = []
     for path in find_presets(folders):
@@ -581,8 +587,11 @@ def rank(library: dict[str, Any], role: str, *, mood: list[str] | None = None, s
                 continue
             sound["shift"] = shift
         near = [difference(sound, other) for other in beside or []]
+        fits = _fit(tags, mood or [])
+        if mood and (meant := brief.moods_of(sound.get("intent", ()))):  # what its makers wrote it for
+            fits = max(fits, 0.5 + 0.5 * len(meant & set(mood)) / len(set(mood)))
         response = sound["m"]["velocity"]
-        parts = {"mood": _fit(tags, mood or []), "role": _suits(role, sound["m"]), "style": _fit(tags, style or []),
+        parts = {"mood": fits, "role": _suits(role, sound["m"]), "style": _fit(tags, style or []),
                  "contrast": min(near) if near else 0.5, "expression": min(1, max(0, response) / 8),
                  "quality": quality(sound), "level": 1 - min(1, max(0, -28 - sound["m"]["lufs"]) / 18)}
         # A melody or a chord part stands in front, so a lifeless sound costs more there than in the background.
@@ -615,7 +624,8 @@ def choose(library: dict[str, Any], role: str, count: int, seed: str, *, real: l
                   "exclude": {*(wishes.get("exclude") or ()), *(s["id"] for s in picked)}}
         best = []
         if like and i in like:
-            best = rank(library, role, **{**wanted, "exclude": set(), "avoid": []}, like=like[i])
+            named = {**wanted, "exclude": set(), "avoid": [], "like": like[i]}
+            best = (rank(library, role, **named, real=True) if real and real[i] else []) or rank(library, role, **named)  # not a synth of that name
         best = best or (rank(library, role, **wanted, real=real[i]) if real else []) or rank(library, role, **wanted)
         if not best:
             break

@@ -202,7 +202,9 @@ void Synth::start(Voice& v, const Held& note, bool legato) {
     if (legato)
         return;
     v.age = 0;
-    v.rising = v.toneRising = true;
+    v.rising = v.toneRising = v.layerRising = true;
+    if (!sounding && p.bAttack <= 0)
+        v.layer = 1;
     // A harder strike is a shorter one, so it holds more highs.
     const double tone = p.strikeTone * std::pow(2.0, 2.0 * (v.force - 0.7));
     v.push = p.strike > 0 || p.modes > 0 ? 1e-9 : 0;
@@ -314,12 +316,13 @@ void Synth::tick(Voice& v) {
     // Vibrato grows in after a moment; the wheel adds more.
     const double grown = std::clamp((seconds - p.vibratoDelay) / 0.4, 0.0, 1.0);
     const double depth = p.vibratoCents * grown * c.motion + 35 * c.wheel;
-    const double pitch = v.pitch + c.bend + depth / 100 * std::sin(2 * kPi * p.vibratoHz * seconds);
+    const double pitch = v.pitch + c.bend + depth / 100 * std::sin(2 * kPi * p.vibratoHz * seconds) +
+                         p.pitchFrom * std::exp(-6.9078 * seconds / p.pitchTime);
     const double hz = std::min(440 * std::pow(2.0, (pitch - 69) / 12), rate_ * 0.2);
     const double hzB = std::min(hz * p.bRatio * std::pow(2.0, p.bCents / 1200), rate_ * 0.2);
     v.stepA = hz / rate_;
     v.stepB = hzB / rate_;
-    v.octaveA = octaveFor(hz);
+    v.octaveA = octaveFor(hz * (1 + p.fm * p.fmRatio)); // shaking adds harmonics above those of the wave
     v.octaveB = octaveFor(hzB);
 
     v.motionPhase += p.motionHz * dt;
@@ -331,6 +334,17 @@ void Synth::tick(Voice& v) {
     const double eased = 0.5 - 0.5 * std::cos(kPi * v.motionPhase);
     const double moved = (v.wander + (v.wanderAim - v.wander) * eased) * p.motionOctaves * c.motion;
 
+    if (p.fm > 0) {
+        const double left = p.fmSustain + (1 - p.fmSustain) * std::exp(-6.9078 * seconds / p.fmDecay);
+        const double alive = 1 + p.fmMotion * c.motion * (v.wander + (v.wanderAim - v.wander) * eased);
+        v.stepF = std::min(hz * p.fmRatio, rate_ * 0.2) / rate_;
+        v.shakeAim = p.fm * left * std::max(0.0, alive) * (0.3 + 0.7 * v.effort) / (2 * kPi);
+        v.shakePace = pace(0.002, rate_);
+        if (!v.age)
+            v.shake = v.amp > 0 ? v.shake : v.shakeAim;
+    }
+    v.layerUp = pace(std::max(0.001, p.bAttack) * 4.3, rate_);
+    v.layerFall = pace(p.bDecay, rate_);
     v.mixEffort = v.effort;
     const double octaves = p.cutTrack * (pitch - 60) / 12 + p.cutEffort * (v.effort - 0.7) + p.cutEnv * v.tone + moved + c.tone;
     const double cut = std::clamp(p.cutoff * std::pow(2.0, octaves), 30.0, 20000.0);
@@ -393,6 +407,12 @@ double Synth::step(Voice& v) {
     } else {
         v.tone += (p.toneSustain - v.tone) * v.toneFall;
     }
+    if (v.layerRising) {
+        v.layer = std::min(1.0, v.layer + (1.25 - v.layer) * v.layerUp);
+        v.layerRising = v.layer < 1;
+    } else {
+        v.layer += (p.bSustain - v.layer) * v.layerFall;
+    }
     if (v.killed)
         v.kill -= 1 / (0.004 * rate_);
     if (v.kill <= 0 || (!v.rising && v.amp < kEnd)) {
@@ -403,10 +423,18 @@ double Synth::step(Voice& v) {
     // Sources
     double x = 0;
     const double e = v.mixEffort;
+    double at = v.phaseA;
+    if (p.fm > 0) {
+        v.shake += (v.shakeAim - v.shake) * v.shakePace;
+        at += v.shake * std::sin(2 * kPi * v.phaseF);
+        at -= std::floor(at);
+        v.phaseF += v.stepF;
+        v.phaseF -= std::floor(v.phaseF);
+    }
     if (p.aLevel > 0)
-        x += p.aLevel * (read(s.aSoft, v.octaveA, v.phaseA) * (1 - e) + read(s.aHard, v.octaveA, v.phaseA) * e);
+        x += p.aLevel * (read(s.aSoft, v.octaveA, at) * (1 - e) + read(s.aHard, v.octaveA, at) * e);
     if (p.bLevel > 0)
-        x += p.bLevel * (read(s.bSoft, v.octaveB, v.phaseB) * (1 - e) + read(s.bHard, v.octaveB, v.phaseB) * e);
+        x += p.bLevel * v.layer * (read(s.bSoft, v.octaveB, v.phaseB) * (1 - e) + read(s.bHard, v.octaveB, v.phaseB) * e);
     const double sine = v.anchor > 0 ? std::sin(2 * kPi * v.phaseA) * v.anchor : 0;
     v.phaseA += v.stepA;
     v.phaseA -= std::floor(v.phaseA);

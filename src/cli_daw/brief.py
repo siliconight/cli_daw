@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Iterable
 from typing import Any
 
 from .files import app_home, save_own_json
@@ -15,11 +16,11 @@ from .files import app_home, save_own_json
 TEMPLATES = {"trip-hop": "trip-hop|trip hop|triphop|downtempo|lo-?fi", "synthwave": "synthwave|retrowave|outrun|80s",
              "ambient": "ambient|drone|meditation|soundscape"}
 MOODS = {
-    "melancholic": "melanchol\\w*|sad|lonely|wistful|sorrow\\w*", "nostalgic": "nostalgi\\w*|vintage|retro",
-    "hopeful": "hopeful|uplifting|happy|optimistic", "serene": "serene|calm|peaceful|gentle|quiet",
-    "unsettling": "unsettling|eerie|creepy|uneasy|haunting", "tense": "tense|anxious|suspense\\w*", "dark": "dark|night|noir",
-    "warm": "warm|cozy", "bright": "bright|sunny", "cold": "cold|icy|frozen", "gritty": "gritty|dirty|raw",
-    "dreamy": "dreamy|dream|floating|hazy", "energetic": "energetic|driving|upbeat", "aggressive": "aggressive|angry|harsh"}
+    "melancholic": "melanchol\\w*|sad|lonely|wistful|sorrow\\w*|mournful|griev\\w+|heartbr\\w+|bittersweet|vulnerable|isolated|desolate", "nostalgic": "nostalgi\\w*|vintage|retro|sentimental|remin\\w+|familiar|faded",
+    "hopeful": "hopeful|uplifting|happy|optimistic|triumphant|heroic|victorious|majestic|inspir\\w+|joyful|cheerful|noble|celebratory|courageous|playful", "serene": "serene|calm|peaceful|gentle|quiet|tranquil|restful|meditative|comforting|tender|delicate|reassuring|soothing",
+    "unsettling": "unsettling|eerie|creepy|uneasy|haunting|ominous|sinister|uncanny|alien|threatening|dreadful|foreboding|menacing|paranoid", "tense": "tense|anxious|suspense\\w*|restless|nervous|urgent|anticipat\\w+|claustrophobic|unresolved", "dark": "dark|night|noir|gloomy|brooding|oppressive",
+    "warm": "warm|cozy|soulful|romantic|intimate|earthy|embracing|compassionate|heartfelt", "bright": "bright|sunny|brilliant|lively|optimism", "cold": "cold|icy|frozen|detached|sterile|clinical|mechanical", "gritty": "gritty|dirty|raw|industrial|abrasive|grainy|rebellious",
+    "dreamy": "dreamy|dream|floating|hazy|ethereal|celestial|magical|mystical|wondrous|enchant\\w+|weightless|surreal|mysterious|dreamlike|otherworldly", "energetic": "energetic|driving|upbeat|exhilarating|adventurous|infectious|rhythmic|funky|athletic", "aggressive": "aggressive|angry|harsh|furious|relentless|defiant|hostile|confrontational|explosive|destructive|dangerous"}
 GROOVES = {"boom-bap": "boom[ -]?bap", "half-time": "half[ -]?time", "one-drop": "one[ -]?drop|reggae|dub", "funk": "funk|funky",
            "two-step": "two[ -]?step|2[ -]?step", "four": "four[ -]on[ -]the[ -]floor", "backbeat": "back ?beat"}
 SHAPES = {"seamless": "(?:seamless|game|looping|looped|endless)(?: loops?)?|loops? (?:seamlessly|forever)",
@@ -39,6 +40,11 @@ WITHOUT = {"drums": ("kick", "snare", "hat", "perc"), "melody": ("lead", "counte
            "keys": ("keys",), "percussion": ("perc",)}
 SMALL = {"a", "an", "the", "and", "but", "with", "in", "of", "for", "to", "at", "piece", "song", "track", "music", "about", "long",
          "very", "make", "me", "some", "it", "is", "that", "feel", "feeling", "atmospheric", "not"}
+
+
+def moods_of(words: Iterable[str]) -> set[str]:
+    """Which of the known moods these words speak of."""
+    return {mood for mood, known in MOODS.items() if any(re.fullmatch(known, w.lower()) for w in words)}
 
 
 def read(text: str) -> tuple[dict[str, Any], list[str]]:

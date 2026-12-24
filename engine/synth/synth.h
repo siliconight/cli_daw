@@ -71,7 +71,9 @@ private:
         double pitch = 0, aim = 0, effort = 0, force = 0;
         double phaseA = 0, phaseB = 0, stepA = 0, stepB = 0, mixEffort = 0;
         double amp = 0, tone = 0, kill = 1;
-        bool rising = true, toneRising = true;
+        double layer = 0, layerUp = 0, layerFall = 0;
+        double phaseF = 0, stepF = 0, shake = 0, shakeAim = 0, shakePace = 0;
+        bool rising = true, toneRising = true, layerRising = true;
         uint32_t random = 1;
         double motionPhase = 0, wander = 0, wanderAim = 0;
         double push = 0, pushStep = 0, noiseEnv = 0;

@@ -1,6 +1,8 @@
 {
  "format": "vcse-1",
+ "id": "B02",
  "name": "Iron Floor",
+ "family": "bass",
  "roles": ["bass"],
  "tags": ["analogue", "phat", "warm", "mono"],
  "range": [24, 60],
@@ -8,6 +10,9 @@
   "hear": "Authority from the center. Warm but not dull, and its notes can be followed on a small speaker.",
   "reject": "A loud sine, beating without control, mud, or buzz."
  },
+ "intent": ["warm", "confident", "familiar", "nostalgic", "human", "groovy", "comforting", "soulful", "relaxed", "approachable", "vintage", "dependable", "understated"],
+ "scenes": ["live band", "steady groove", "town"],
+ "avoid": ["light, airy scenes"],
  "sound": {
   "mono": 1,
   "glide": 0.0,

@@ -12,6 +12,12 @@ struct Patch {
     double aLevel = 1, aSlope = 1, aEven = 1, aPluck = 0, aSoft = 12, aHard = 60;
     double bLevel = 0, bSlope = 1, bEven = 1, bPluck = 0, bSoft = 12, bHard = 60;
     double bRatio = 1, bCents = 0;
+    // The second source can arrive later than the first, or leave earlier. No attack: it is there at once.
+    double bAttack = 0, bDecay = 0.3, bSustain = 1;
+    // A sine that shakes the phase of the first source: glass, metal and reeds, depending on ratio and decay.
+    double fm = 0, fmRatio = 1, fmDecay = 0.3, fmSustain = 1, fmMotion = 0;
+    // Where the pitch starts, in semitones from the note, and how long it takes to arrive.
+    double pitchFrom = 0, pitchTime = 0.05;
     double anchor = 0; // a sine on the note itself, which no stage can thin out
     double breath = 0, breathTone = 2000;
     // What strikes: a short push whose length sets how bright it is, with some noise in it.

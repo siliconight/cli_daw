@@ -44,7 +44,8 @@ It tests the project's [hypothesis](PLAN.md#the-hypothesis) at the source: a sou
 7. **A failed idea is a result.** Each experiment ends as keep, iterate or drop, with its evidence.
 8. **A sound card before a circuit.** One page for each instrument: purpose, what is heard in the first second, how it changes in time, range,
    controls, place in a mix, and what would make us reject it.
-9. **Few and excellent.** Eight clearly different instruments beat a hundred presets. The 19 named sounds are ideas to test, not a quota.
+9. **Few and excellent.** Clearly different instruments beat a hundred presets. The bank holds five for each of seven families, and
+   one that sounds like its neighbor is changed or dropped.
 10. **The project owner owns the sound.** Sounds are heard during the work, not only at a gate. Without an ear on it, a sound is
     called a preview, never premium.
 
@@ -95,7 +96,7 @@ Checked by calculation against the design and the schematics. None of this says 
 like every other plugin. A recipe is also the plugin's saved state, so a new sound never needs a new build.
 
 - **Voice:** two band-limited sources that go from a soft to a hard form with effort, a sine that anchors the low end, breath
-  noise, and a strike that rings up to six modes. Then low cut, gain, filter, gain, up to three body peaks, and level.
+  noise, and a strike that rings up to six modes. Phase modulation, a late layer and pitch sweeps are described under [the bank](#the-bank-35-presets). Then low cut, gain, filter, gain, up to three body peaks, and level.
 - **Playing:** mono with legato and glide, or up to 32 notes; pitch bend, vibrato wheel, expression as *effort*, brightness (CC 74),
   sustain and pressure. Seven knobs work on every recipe: Tone, Drive, Weight, Attack, Release, Motion, Level. On Air Grain,
   Weight and Release can hardly be heard, because a tick has no lows and ends before its note does.
@@ -113,12 +114,40 @@ like every other plugin. A recipe is also the plugin's saved state, so a new sou
 | S1.7 | Done | In a song, all other parts stay identical, sample for sample |
 | S1.8 | **Open** | Waits for ears. `daw presets rate "Iron Floor" 4` lets an instrument into new songs |
 
-Cost: 32 notes with every feature on take about 70% of one core at 48 kHz. That is fine offline and too much for live playing (S3.6).
+Cost: 32 notes with every feature on take about 90% of one core at 48 kHz. That is fine offline and too much for live playing (S3.6).
 The Steinberg validator passes all 47 tests.
 
 **Found on the way.** Surge XT gives a burst of up to +8 dB when a note arrives in the first moment after loading. It
 happened in 13 of 20 renders of one patch. Every instrument now runs for 4,096 samples in silence before a song starts, and it is gone.
 Sounds measured with a burst were measured again: one had been taken for 15 dB louder than it is.
+
+## The bank: 35 presets
+
+Built on 2026-12-23 from the owner's *Synth Preset Design and Authoring Guide*. Every preset is dry, with one job, and none has been
+approved by ear yet, so new songs do not use them by themselves. The four instruments of S1 take four of the places.
+
+| Family | Presets |
+|---|---|
+| Bass | Pure Sub, **Iron Floor**, Percussive Groove, Driven Bass, Evolving Cinematic Bass |
+| Lead | **Velvet Current**, Cutting Lead, Lyrical Lead, Heroic Lead, Evolving Lead |
+| Keys | Soft Electric Keys, Bright Performance Keys, Organ Keys, Hammered Keys, Cinematic Hybrid Keys |
+| Pluck | Warm Analog Pluck, **Glass Ember**, Organic String Pluck, Metallic Pluck, Spatial Pluck |
+| Pad | Warm Ensemble, Airy Pad, Dark Drone, Evolving Texture, Dramatic Swell |
+| Percussion | Low Punch, Snap, **Air Grain**, Organic Resonance, Hybrid Percussion |
+| Effects | Impact, Riser, Transition, Environmental Texture, Signal |
+
+- **Three abilities were added**, because presets needed them: a second layer that arrives late or leaves early, a phase shaken
+  by a sine (glass, metal, reeds), and a pitch that falls or climbs to its note. The four older instruments still give the same
+  audio, sample for sample.
+- **Each recipe says what it is for:** intent words, scenes, what to avoid, what you should hear and what would make us reject it. When someone
+  asks for "mysterious" or "triumphant", those words are matched as well as the measured tone. They are what we *meant*. A listener may correct them.
+- **Measured:** in tune, no clipping, answers to force, stops when it should, across the range. Within a family, tone and shape over time
+  differ by at least 6 dB on average between any two presets.
+- **Effects are not parts of a song.** They wait for the [FX route](fx-plan.md). The length of the note sets the length of the event.
+
+Not taken over from the guide yet: effects saved inside a preset (songs add their own channel strip, echo and room), the macros Width, Space
+and Character, tempo-synced movement, a moving pulse width, a rotary speaker, and the 0-to-1 scores for warmth, tension and so on, because made-up
+numbers would look like measurements. Presets have been tried alone, not yet in a full mix.
 
 ## Phase S1: a raw sound worth hearing
 

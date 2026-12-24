@@ -393,6 +393,7 @@ def cmd_presets(args: argparse.Namespace) -> Any:
         return {"roles": found}, [f"{role}: {s['usable']} usable, {s['rated']} rated, {len(s['approved'])} of {s['needed']} approved"
                                   + (f" ({', '.join(s['approved'])})" if s["approved"] else "") for role, s in found.items()]
     words = [w for text in args.mood or [] for w in text.lower().split(",")]
+    words = [m for w in words for m in ([w] if w in sounds.WORDS or w in sounds.CHARACTERS else sorted(brief.moods_of([w])) or [w])]
     unknown = [w for w in words if w not in sounds.WORDS and w not in sounds.CHARACTERS]
     found = sounds.rank(sounds.load(), args.role, mood=words, avoid=args.avoid)[:args.top]
     return {"sounds": found, "unknown_words": unknown}, [
@@ -439,15 +440,16 @@ def cmd_recorded(args: argparse.Namespace) -> Any:
 
 def cmd_instruments(args: argparse.Namespace) -> Any:
     if args.action == "list":
-        found = [{"name": i["name"], "roles": i["roles"], "sounds_like": i["card"]["hear"], "file": str(i["path"])} for i in vcse.instruments()]
-        return {"instruments": found}, [f"{i['name']} ({', '.join(i['roles'])}): {i['sounds_like']}" for i in found]
+        found = [{"name": i["name"], "family": i["family"], "roles": i["roles"], "sounds_like": i["card"]["hear"], "intent": i["intent"],
+                  "scenes": i["scenes"], "avoid": i["avoid"], "file": str(i["path"])} for i in vcse.instruments()]
+        return {"instruments": found}, [f"{i['name']} ({i['family']}): {i['sounds_like']}" for i in found]
     found = vcse.find(args.name)
     if not vcse.ready():
         raise DawError("plugin_missing", f"Our synth {vcse.PLUGIN_NAME} is not next to the engine, or it failed its check.",
                        "Build it with 'python scripts/dev.py build'.", BLOCKED)
     with tempfile.TemporaryDirectory(prefix="cli-daw-play-") as folder:
         midi = Path(folder) / "phrase.mid"
-        seconds = vcse.write_phrase(found["roles"][0], midi)
+        seconds = vcse.write_phrase(vcse.role(found), midi)
         result = render_test.render(vcse.PLUGIN_NAME, midi, Path(args.out), patch=found["path"], seconds=seconds)
     return result, [f"Saved {found['name']} as {result['output']}"]
 

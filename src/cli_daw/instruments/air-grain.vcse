@@ -1,6 +1,8 @@
 {
  "format": "vcse-1",
+ "id": "R03",
  "name": "Air Grain",
+ "family": "percussion",
  "roles": ["hat"],
  "tags": ["digital", "airy"],
  "range": [36, 84],
@@ -8,6 +10,9 @@
   "hear": "A small tick of shaped air, clean from the first moment.",
   "reject": "A click without tone, or hiss that hangs on."
  },
+ "intent": ["precise", "nervous", "restless", "intricate", "subtle", "anticipatory", "mechanical", "persistent", "delicate", "ticking", "kinetic"],
+ "scenes": ["clockwork", "stealth", "fast hats"],
+ "avoid": ["big impacts"],
  "sound": {
   "aLevel": 0,
   "strike": 1.6,

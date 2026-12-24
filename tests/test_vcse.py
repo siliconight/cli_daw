@@ -1,5 +1,6 @@
 """Our own synth: its recipes, and the real plugin playing them inside the DAW."""
 import json
+from collections import Counter
 from pathlib import Path
 
 import mido
@@ -7,14 +8,34 @@ import numpy as np
 import pytest
 from conftest import note, read_wav
 
-from cli_daw import abilities, audition, bounce, catalog, edit, render_test, sounds, uhe, vcse
+from cli_daw import abilities, audition, bounce, brief, catalog, edit, render_test, sounds, uhe, vcse
 from cli_daw.errors import DawError
 from cli_daw.project import Project
 
 ALL = [i["path"] for i in vcse.instruments()]
+PARTS = [i["path"] for i in vcse.instruments() if i["roles"]]
+EFFECTS = [i["path"] for i in vcse.instruments() if not i["roles"]]
 
 
-@pytest.mark.parametrize("path", ALL, ids=lambda p: p.stem)
+def test_the_bank_is_complete():
+    bank = vcse.instruments()
+    assert len({i["id"] for i in bank}) == len({i["name"] for i in bank}) == len(bank) == 35
+    assert Counter(i["family"] for i in bank) == dict.fromkeys(("bass", "lead", "keys", "pluck", "pad", "percussion", "fx"), 5)
+    for i in bank:
+        assert len(i["intent"]) >= 10 and i["scenes"] and i["avoid"] and all(i["card"][k] for k in ("hear", "reject"))
+        assert i["family"] == "fx" or brief.moods_of(i["intent"]), i["name"]
+
+
+@pytest.mark.parametrize("path", EFFECTS, ids=lambda p: p.stem)
+def test_every_effect_is_heard_and_ends(path, tmp_path):
+    assert vcse.ready() and sounds.describe(path)["roles"] == []  # not a part of a song
+    seconds = vcse.write_phrase(vcse.role(vcse.recipe(path)), tmp_path / "a.mid") + 3
+    render_test.render("VCSE", tmp_path / "a.mid", tmp_path / "a.wav", patch=path, seconds=seconds, sample_format="float32")
+    audio = np.abs(read_wav(tmp_path / "a.wav"))
+    assert 0.1 < audio.max() < 1 and audio[-4800:].max() < 1e-3
+
+
+@pytest.mark.parametrize("path", PARTS, ids=lambda p: p.stem)
 def test_every_recipe_plays_in_tune_and_answers_to_force(path, tmp_path):
     assert vcse.ready()
     sound = sounds.describe(path)
@@ -22,13 +43,13 @@ def test_every_recipe_plays_in_tune_and_answers_to_force(path, tmp_path):
     assert all(vcse.recipe(path)["card"][k] for k in ("hear", "reject"))
     role = sound["roles"][0]
     sounds._fixture(role, tmp_path / "a.mid")
-    render_test.render("VCSE", tmp_path / "a.mid", tmp_path / "a.wav", patch=path, seconds=2.2, sample_format="float32")
+    render_test.render("VCSE", tmp_path / "a.mid", tmp_path / "a.wav", patch=path, seconds=sounds._SECONDS.get(role, 2.2), sample_format="float32")
     m = sounds.analyze(read_wav(tmp_path / "a.wav"), role)
     assert sounds.problem(role, m) is None, m
     assert m["peak"] < 0 and m["velocity"] > 4, m
 
 
-@pytest.mark.parametrize("path", ALL, ids=lambda p: p.stem)
+@pytest.mark.parametrize("path", PARTS, ids=lambda p: p.stem)
 def test_every_recipe_holds_up_across_its_range(path, tmp_path):
     vcse.ready()
     sound = {**sounds.describe(path), "file": str(path)}
@@ -47,7 +68,7 @@ def test_our_lead_tells_what_it_can_do(tmp_path):
 def test_scan_audition_rate_and_song_choice(daw, tmp_path):
     assert daw("presets", "scan")[0] == 0
     library = sounds.load()
-    assert len(library["sounds"]) == len(ALL) and all(sounds._ranged(s) and not s["problems"] for s in library["sounds"].values())
+    assert len(library["sounds"]) == len(PARTS) and all(sounds._ranged(s) and not s["problems"] for s in library["sounds"].values())
     assert sounds.scan([])["measured"] == 0  # nothing is played twice
     assert sounds.rank(library, "bass") == []  # not in songs yet, but offered to the listener
     code, said = daw("presets", "audition", "--role", "bass", "--out", tmp_path / "a.wav")
@@ -83,7 +104,7 @@ def test_broken_recipes_are_refused(tmp_path, text):
 @pytest.mark.parametrize("change", [{"cutof": 500}, {"cutoff": 1e9}, {"cutoff": "high"}, {"modeRatio": [1] * 7}, {"modeRatio": [1, None]}])
 def test_the_plugin_refuses_settings_it_does_not_know(tmp_path, midi_file, change):
     vcse.ready()
-    recipe = json.loads(ALL[0].read_text(encoding="utf-8"))
+    recipe = json.loads(vcse.find("Air Grain")["path"].read_text(encoding="utf-8"))
     recipe["sound"].update(change)
     (tmp_path / "a.vcse").write_text(json.dumps(recipe))
     with pytest.raises(DawError):
@@ -129,6 +150,18 @@ def test_new_songs_wait_until_people_have_heard_our_instruments():
     library = {"sounds": {"a" * 64: {**sounds.describe(vcse.find("iron-floor")["path"]), "file": "x", "measured": {"bass": m}, "problems": {}}}}
     assert sounds.usable(library, "bass")
     assert not sounds.rank(library, "bass") and sounds.rank(library, "bass", synths=["VCSE"])
+
+
+def test_instruments_are_found_by_what_they_were_written_for():
+    m = {"lufs": -20, "peak": -5, "attack_ms": 5, "bands": [-60, -20, -3, -12, -20], "width": -20, "sustain": -3, "release": -30,
+         "velocity": 8, "moves": 2, "tuned": 1}
+    leads = [i for i in vcse.instruments() if i["family"] == "lead"]
+    library = {"sounds": {str(n) * 64: {**sounds.describe(i["path"]), "file": "x", "measured": {"lead": m}, "problems": {}} for n, i in enumerate(leads)}}
+    def fits(word):
+        return {s["name"]: s["why"]["mood"] for s in sounds.rank(library, "lead", mood=[word], synths=["VCSE"])}
+    assert fits("melancholic")["Lyrical Lead"] == 1 > fits("melancholic")["Cutting Lead"]
+    assert fits("aggressive")["Cutting Lead"] > fits("aggressive")["Lyrical Lead"]
+    assert brief.read("a triumphant, restless and mysterious piece")[0]["mood"] == ["hopeful", "tense", "dreamy"]
 
 
 def test_a_song_plays_ours_beside_other_synths(song, project, daw):

@@ -1,6 +1,8 @@
 {
  "format": "vcse-1",
+ "id": "P02",
  "name": "Glass Ember",
+ "family": "pluck",
  "roles": ["keys"],
  "tags": ["bells", "bright", "plucks", "digital", "poly"],
  "range": [48, 96],
@@ -8,6 +10,9 @@
   "hear": "A crystal pluck you can almost touch: a careful attack, then a ringing body.",
   "reject": "A click followed by a tone, scraping, smearing, or whistling high notes."
  },
+ "intent": ["magical", "crystalline", "innocent", "celestial", "wondrous", "delicate", "shimmering", "fantastical", "ethereal", "clean", "fragile", "enchanted"],
+ "scenes": ["discovery", "item found", "snow"],
+ "avoid": ["heavy industry", "low bass notes"],
  "sound": {
   "aLevel": 0.1,
   "aSlope": 1.6,

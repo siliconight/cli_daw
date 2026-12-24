@@ -22,7 +22,7 @@ if TYPE_CHECKING:
 KIT = {"kick": ["Bass Drum 1"], "snare": ["Snare Drum, Modern 1 2", "Snare Drum, Modern 1 4", "Snare Drum, Modern 2 2"],
        "hat": ["Hi-Hat Cymbal 1", "Hi-Hat Cymbal 4"]}
 PLUCKED = ["Concert harp", "Folk harp", "Kalimba, Kenya", "Kalimba, Tanzania", "Vibraphone", "Marimba"]
-LIVE_SENDS = {"keys": -9, "lead": -8, "bass": -18, "kick": -13, "snare": -8, "hat": -11, "pad": -8, "texture": -6}
+LIVE_SENDS = {"keys": -9, "lead": -8, "bass": -18, "kick": -13, "snare": -8, "hat": -11, "perc": -10, "pad": -8, "texture": -6, "counter": -6}
 # What a lineup changes in the style's own settings. `cast` names the instruments that suit a part; one is
 # picked for each song. Recorded solo strings, winds and brass are never cast for the melody: they have
 # few layers and cannot swell, so on their own they give a song away as programmed.

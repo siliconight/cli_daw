@@ -159,3 +159,18 @@ def test_slow_songs_get_a_deep_bass():
     three = [{"tags": [], "m": {}}] * 3
     assert assemble._deep(score()) and assemble._deep(score("ambient", "drift")) and not assemble._deep(score("synthwave", "machines"))
     assert [assemble._drop(three, i, 0, True) for i in range(3)] == [0, 3, 6]
+
+
+def test_no_lineup_leaves_a_part_without_a_room():
+    for name, band in players.BANDS.items():
+        parts = {*band["parts"], *band["drums"], "counter"} - {"kick"}
+        assert parts <= set(band.get("sends", assemble.SENDS)), name
+
+
+def test_a_named_recording_is_not_replaced_by_a_synth_of_that_name():
+    m = {"lufs": -20, "peak": -5, "attack_ms": 5, "bands": [-60, -20, -3, -3, -3], "width": -20, "sustain": -30, "release": -30, "velocity": 8}
+    def sound(synth, **more):
+        return {"synth": synth, "name": "Tambourine", "roles": ["perc"], "tags": [], "file": "x", "measured": {"perc": m}, "problems": {}, **more}
+    library = {"sounds": {"a" * 64: sound("OB-Xf"), "b" * 64: sound("Recorded percussion", recorded="t", note=54, depth={"layers": 1, "takes": 1, "apart": 1})}}
+    for seed in "abcdefgh":
+        assert "recorded" in sounds.choose(library, "perc", 1, seed, real=[True], like={0: "Tambourine"})[0]

@@ -108,6 +108,7 @@ Patch busy() { // uses everything
     p.bLevel = 0.6, p.bCents = 7, p.anchor = 0.4, p.breath = 0.1, p.strike = 0.6, p.strikeNoise = 0.4, p.modes = 0.5;
     p.modeLevel[0] = 1, p.modeLevel[1] = 0.5, p.modeRatio[1] = 2.76;
     p.driveA = 12, p.biasA = 0.3, p.driveB = 6, p.driveEffort = 6, p.cutEnv = 2, p.resonance = 0.4, p.steep = 1;
+    p.fm = 1.5, p.fmRatio = 2, p.fmSustain = 0.3, p.fmMotion = 0.5, p.bAttack = 0.1, p.bSustain = 0.5, p.pitchFrom = 12;
     p.peakDb[0] = 6, p.motionOctaves = 0.4, p.vibratoCents = 12, p.spread = 0.6;
     return p;
 }
@@ -217,6 +218,26 @@ int main() {
                 worst = std::max(worst, std::abs(double(a[i]) - 3.0 * a[i - 1] + 3.0 * a[i - 2] - a[i - 3]));
             check(worst < 2e-3, "no clicks", worst);
         }
+    }
+    { // Shaking the phase adds overtones and leaves the pitch alone; what is in between stays clean.
+        Patch p = plain();
+        p.aSoft = p.aHard = 1, p.aSlope = 4, p.fm = 2, p.fmRatio = 3;
+        const Audio a = play(Sound(p), {{0, 57, 1}}, 48000 + 32768);
+        const double base = level(a.data() + 48000, 32768, 220);
+        check(level(a.data() + 48000, 32768, 220 * 4) - base > -12, "overtones appear");
+        check(level(a.data() + 48000, 32768, 220 * 2.5) - base < -80, "nothing in between", level(a.data() + 48000, 32768, 550) - base);
+        p.fmSustain = 0, p.fmDecay = 0.2;
+        const Audio b = play(Sound(p), {{0, 57, 1}}, 48000 + 32768);
+        check(level(b.data() + 48000, 32768, 220 * 4) - level(b.data() + 48000, 32768, 220) < -60, "and they fade when asked");
+    }
+    { // The second source arrives late, and the pitch arrives where it belongs.
+        Patch p = plain();
+        p.aSoft = p.aHard = p.bSoft = p.bHard = 1, p.aSlope = p.bSlope = 4, p.bLevel = 1, p.bRatio = 2, p.bAttack = 1;
+        const Audio a = play(Sound(p), {{0, 57, 1}}, 96000);
+        check(level(a.data() + 60000, 9600, 440) - level(a.data() + 2400, 9600, 440) > 9, "a late layer grows");
+        p.bLevel = 0, p.pitchFrom = 24, p.pitchTime = 0.2;
+        const Audio b = play(Sound(p), {{0, 57, 1}}, 96000);
+        check(level(b.data() + 24000, 24000, 220) > level(b.data(), 2400, 220) + 6, "a drop lands on the note");
     }
     { // Modes ring at their pitch and die away in their time.
         Patch p = plain();

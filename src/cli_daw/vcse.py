@@ -52,10 +52,10 @@ def find(name: str) -> dict[str, Any]:
 def describe(path: Path) -> dict[str, Any] | None:
     """The same facts the sound library keeps for every other synth."""
     found = recipe(path)
-    roles, tags = found.get("roles"), found.get("tags")
-    if not all(isinstance(v, list) and all(isinstance(w, str) for w in v) for v in (roles, tags)):
+    roles, tags, intent = found.get("roles"), found.get("tags"), found.get("intent", [])
+    if not all(isinstance(v, list) and all(isinstance(w, str) for w in v) for v in (roles, tags, intent)):
         return None
-    return {"synth": PLUGIN_NAME, "name": found["name"], "roles": sorted(roles), "tags": sorted(tags),
+    return {"synth": PLUGIN_NAME, "name": found["name"], "roles": sorted(roles), "tags": sorted(tags), "intent": sorted(intent),
             "license": LICENSE if path.resolve().parent == FOLDER.resolve() else "Made by the user"}
 
 
@@ -81,6 +81,11 @@ def ready() -> bool:
     return entry["status"] == "ready"  # one that crashed stays out until it is built again
 
 
+def role(found: dict[str, Any]) -> str:
+    """The part an instrument is for, or its event if it is a sound effect."""
+    return found["roles"][0] if found["roles"] else found["name"].lower()
+
+
 # What each kind of instrument plays to show itself: (beat, length, pitch, force)
 _SCALE = [0, 3, 5, 7, 10, 12]
 PHRASES: dict[str, list[tuple[float, float, int, float]]] = {
@@ -91,6 +96,12 @@ PHRASES: dict[str, list[tuple[float, float, int, float]]] = {
     "keys": [*((i * .5, .5, 57 + s, .45 + .09 * i) for i, s in enumerate(_SCALE)), (3.5, 2, 72, .9), (3.5, 2, 64, .7), (3.5, 2, 57, .7),
              (6, .5, 81, .5), (6.5, .5, 84, .7), (7, 3, 88, .85)],
     "pad": [*((0, 3.9, p, .6) for p in (45, 57, 60, 64)), *((4, 5, p, .75) for p in (41, 57, 60, 65))],
+    **{drum: [(i * .5, .3, key, f) for i, f in enumerate((1, .35, .6, .35, .95, .4, .7, .5, 1, .35, .6, .45, 1, .7, .85, 1))]
+       for drum, key in (("kick", 36), ("snare", 60), ("perc", 60))},
+    # Effects: the length of the note is the length of the event
+    "impact": [(0, 1, 36, 1), (6, .4, 43, .6)], "riser": [(0, 8, 48, .95)], "transition": [(0, 2.5, 60, .9), (5, 2.5, 67, .6)],
+    "environmental texture": [(0, 12, 40, .8), (0, 12, 47, .6)],
+    "signal": [(0, .3, 76, .8), (.3, .6, 83, .9), (3, .3, 79, .9), (3.4, .3, 79, .9), (3.8, .6, 72, 1)],
     "hat": [(i * .5, .25, 60 + 4 * (i % 4 == 2), .45 + .5 * (i % 2 == 0)) for i in range(16)],
 }
 

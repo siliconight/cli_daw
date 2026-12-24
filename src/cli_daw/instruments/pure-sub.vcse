@@ -1,0 +1,37 @@
+{
+ "format": "vcse-1",
+ "id": "B01",
+ "name": "Pure Sub",
+ "family": "bass",
+ "roles": ["bass"],
+ "tags": ["clean", "soft", "dark", "mono"],
+ "range": [24, 52],
+ "card": {
+  "hear": "Weight without a voice: steady, deep and centered.",
+  "reject": "A click at the start, a wobble, or so little above the lowest notes that a small speaker stays silent."
+ },
+ "intent": ["grounded", "stable", "imposing", "restrained", "mysterious", "subterranean", "ominous", "weighty", "reassuring", "minimal", "deep"],
+ "scenes": ["suspense", "sparse arrangements", "under a second bass"],
+ "avoid": ["small speakers alone", "fast funk"],
+ "sound": {
+  "mono": 1,
+  "aSlope": 2.2,
+  "aSoft": 1,
+  "aHard": 2.2,
+  "anchor": 0.55,
+  "driveA": -2,
+  "driveEffort": 6,
+  "biasA": 0.3,
+  "cutoff": 420,
+  "cutTrack": 0.6,
+  "cutEffort": 1.6,
+  "driveB": -6,
+  "attack": 0.012,
+  "decay": 0.8,
+  "sustain": 0.92,
+  "release": 0.11,
+  "softness": 11,
+  "lowCut": 12,
+  "level": -1.3
+ }
+}
