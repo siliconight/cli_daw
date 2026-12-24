@@ -118,12 +118,13 @@ def undo_effects(project: str) -> dict[str, Any]:
         return {**_deliver(opened, folder), "undone": action}
 
 
-def _song(project: Project, folder: Path) -> dict[str, Any]:
-    done = bounce.run(project, stems=True)
+def _song(project: Project, folder: Path, stems: bool = True) -> dict[str, Any]:
+    done = bounce.run(project, stems=stems)
     where = Path(done["folder"])
     (where / "master.wav").rename(where / f"{folder.name}.wav")
     (where / "mix.wav").unlink(missing_ok=True)
-    (where / "stems").rename(where / "Stems")
+    if stems:
+        (where / "stems").rename(where / "Stems")
     (where / "render_manifest.json").rename(where / "sources.json")
     used = bounce.provenance(project.song)
     (where / "RIGHTS.txt").write_text(rights.song(folder.name, used, project.ours()), encoding="utf-8")
@@ -136,9 +137,10 @@ def _song(project: Project, folder: Path) -> dict[str, Any]:
             "warnings": done.get("warnings", [])}
 
 
-def make_song(request: str = "", project: str = "", minutes: float | None = None, choices: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Write, play and mix the music that a sentence or choices ask for. A sentence with several scenes gives a piece for each."""
-    wanted = settings.song(choices or {})
+def make_song(request: str = "", project: str = "", minutes: float | None = None, choices: dict[str, Any] | None = None, *, stems: bool = True, look: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Write, play and mix the music that a sentence or choices ask for. A sentence with several scenes gives a piece for each.
+    `look` holds values of the composer's own, for music that belongs to other music."""
+    wanted = {**(look or {}), **settings.song(choices or {})}
     text = _text(request or " ".join([*(choices or {}).get("mood", []), "song"]) if choices else request)
     music_setup.need()
     if minutes is not None and not 0.25 <= minutes <= 6:
@@ -146,6 +148,8 @@ def make_song(request: str = "", project: str = "", minutes: float | None = None
     cues, unknown = scenes.read(text)
     cues = [{**c, **wanted, **({"sounds": {**c.get("sounds", {}), **wanted["sounds"]}} if "sounds" in wanted else {})} for c in cues]
     pieces = scenes.one_world(cues, secrets.randbelow(10**6) + 1, minutes or USUAL)
+    if look and "key" in look:
+        pieces = [{**p, "key": look["key"]} for p in pieces]
     songs = []
     for cue, wishes in zip(cues, pieces):
         name = library.title(project or text) if len(cues) == 1 else f"{library.title(project or text)[:library.LONGEST - 12].strip()} {cue['scene'].title()}"
@@ -158,7 +162,7 @@ def make_song(request: str = "", project: str = "", minutes: float | None = None
             _say("Checking the mix.")
             repair.run(made)
             _say("Exporting the song.")
-            songs.append(_song(made, folder))
+            songs.append(_song(made, folder, stems))
     return {"songs": songs, "not_understood": unknown}
 
 
@@ -182,6 +186,11 @@ def undo(project: str) -> dict[str, Any]:
     with jobs.whole("music", folder):
         action = _undo(opened, folder)
         return {**_song(opened, folder), "undone": action}
+
+
+def owned(kind: str, project: str) -> bool:
+    """Whether this computer made it."""
+    return (fx.FxProject if kind == "effects" else Project).open(library.folder(kind, project) / library.WORKING).ours()
 
 
 def _quoted(text: Any, most: int = 120) -> str:

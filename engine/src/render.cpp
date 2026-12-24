@@ -7,10 +7,13 @@
 #include "wav_writer.h"
 #include "workers.h"
 #include <algorithm>
+#include <bit>
+#include <chrono>
 #include <cmath>
 #include <fstream>
 #include <map>
 #include <set>
+#include <windows.h>
 #include <xmmintrin.h>
 
 #include "public.sdk/source/vst/hosting/eventlist.h"
@@ -264,6 +267,7 @@ struct Node {
     int64_t inputLatency = 0, outputLatency = 0;
     Stereo input, pre, post;
     Meter preMeter, postMeter;
+    std::chrono::steady_clock::duration busy{}; // how long its plugins took
     std::map<std::pair<int, int>, std::pair<bool, uint32_t>> mapping;
     std::set<int> unmapped;
 };
@@ -281,6 +285,7 @@ class Graph {
 public:
     explicit Graph(const json& request);
     json run(Playback* playback);
+    const json& loadTimes() const { return loadTimes_; }
 
 private:
     void addNode(const json& spec);
@@ -300,6 +305,7 @@ private:
             use(size_t(from), size_t(to - from));
     }
 
+    json loadTimes_ = json::object(); // seconds for each node's plugins
     const json& request_;
     int64_t sampleRate_, start_, frames_;
     int32_t blockSize_;
@@ -345,8 +351,11 @@ Graph::Graph(const json& request)
 
     if (request.at("nodes").size() > kMaxNodes)
         throw Error("invalid_request", "There are too many tracks.");
-    for (const auto& spec : request["nodes"])
+    for (const auto& spec : request["nodes"]) {
+        const auto begin = std::chrono::steady_clock::now();
         addNode(spec);
+        loadTimes_[nodes_.back().id] = std::chrono::duration<double>(std::chrono::steady_clock::now() - begin).count();
+    }
     for (size_t i = 0; i < nodes_.size(); ++i)
         addEdges(request["nodes"][i], i);
     sort();
@@ -465,8 +474,12 @@ void Graph::sort() {
 
 /// Copies of one plugin can share hidden state, such as a random number generator. Nodes that
 /// use the same plugin file therefore share a lane, so the result never depends on timing.
+/// The request can name plugins that were shown to keep everything to themselves.
 void Graph::makeStages() {
     std::vector<size_t> stage(nodes_.size(), 0);
+    std::set<std::string> alone;
+    for (const auto& path : request_.value("independent", json::array()))
+        alone.insert(path.get<std::string>());
     for (size_t i : order_) {
         for (size_t e : nodes_[i].in)
             stage[i] = std::max(stage[i], stage[edges_[e].from] + 1);
@@ -483,6 +496,7 @@ void Graph::makeStages() {
                 used.insert(spec["instrument"].at("path"));
             for (const auto& insert : spec.value("inserts", json::array()))
                 used.insert(insert.at("path"));
+            std::erase_if(used, [&](const auto& f) { return alone.contains(f); });
             // Join every lane that shares a plugin with this node.
             std::vector<size_t> joined{i};
             for (size_t lane = files.size(); lane-- > 0;) {
@@ -631,6 +645,14 @@ void Graph::process(Node& node, int64_t position, int32_t count) {
     }
 }
 
+/// The processors that this program may use, which can be fewer than there are.
+size_t allowedProcessors() {
+    DWORD_PTR mine = 0, all = 0;
+    if (GetProcessAffinityMask(GetCurrentProcess(), &mine, &all) && mine)
+        return size_t(std::popcount(uint64_t{mine}));
+    return std::thread::hardware_concurrency();
+}
+
 json Graph::run(Playback* playback) {
     int64_t end = 0;
     for (const auto& output : outputs_)
@@ -639,7 +661,7 @@ json Graph::run(Playback* playback) {
     for (const auto& stage : stages_)
         widest = std::max(widest, stage.size());
     const size_t wanted = request_.value("threads", size_t{0});
-    const size_t available = std::clamp<size_t>(std::thread::hardware_concurrency(), 1, 12);
+    const size_t available = std::clamp<size_t>(allowedProcessors(), 1, 12);
     Workers workers(std::min(widest, wanted ? std::min<size_t>(wanted, 64) : available));
     const int64_t lastPart = std::max<int64_t>(frames_ - sampleRate_ / 100, 0);
     bool stopped = false;
@@ -647,8 +669,11 @@ json Graph::run(Playback* playback) {
         const int32_t count = int32_t(std::min<int64_t>(blockSize_, end - position));
         for (const auto& stage : stages_)
             workers.run(stage.size(), [&](size_t lane) {
-                for (size_t i : stage[lane])
+                for (size_t i : stage[lane]) {
+                    const auto begin = std::chrono::steady_clock::now();
                     process(nodes_[i], position, count);
+                    nodes_[i].busy += std::chrono::steady_clock::now() - begin;
+                }
             });
         for (auto& output : outputs_) {
             const Stereo& audio = output.tap == Output::Tap::Edge    ? edges_[output.index].audio
@@ -675,6 +700,7 @@ json Graph::run(Playback* playback) {
 
     // Settings are saved before the audio is finalized, so a failure leaves no finished WAV.
     json nodes = json::object();
+    json busy = json::object();
     for (size_t i = 0; i < nodes_.size(); ++i) {
         auto& node = nodes_[i];
         const json& spec = request_["nodes"][i];
@@ -690,6 +716,7 @@ json Graph::run(Playback* playback) {
             close(*node.instrument, spec["instrument"]);
         for (size_t k = 0; k < node.inserts.size(); ++k)
             close(*node.inserts[k], spec["inserts"][k]);
+        busy[node.id] = std::chrono::duration<double>(node.busy).count();
         nodes[node.id] = {{"pre_fader", node.preMeter.report()},
                           {"post_fader", node.postMeter.report()},
                           {"latency_samples", node.outputLatency},
@@ -709,14 +736,20 @@ json Graph::run(Playback* playback) {
         outputs.push_back(std::move(report));
     }
     return {{"frames", frames_}, {"sample_rate", sampleRate_}, {"channels", 2},
-            {"nodes", std::move(nodes)}, {"outputs", std::move(outputs)}};
+            {"nodes", std::move(nodes)}, {"outputs", std::move(outputs)}, {"timing", {{"render_each", std::move(busy)}}}};
 }
 
 } // namespace
 
 json render(const json& request, Playback* playback) {
     _MM_SET_FLUSH_ZERO_MODE(_MM_FLUSH_ZERO_ON); // fading tails would otherwise run very slowly
-    return Graph(request).run(playback);
+    const auto begin = std::chrono::steady_clock::now();
+    const auto since = [](auto from) { return std::chrono::duration<double>(std::chrono::steady_clock::now() - from).count(); };
+    Graph graph(request);
+    const double loaded = since(begin);
+    json result = graph.run(playback);
+    result["timing"].update({{"load_seconds", loaded}, {"render_seconds", since(begin) - loaded}, {"load_each", graph.loadTimes()}});
+    return result;
 }
 
 } // namespace daw

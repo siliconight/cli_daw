@@ -1,0 +1,153 @@
+"""The guided installer, walked through page by page with its window out of sight."""
+
+import json
+import sys
+import time
+import tkinter as tk
+from pathlib import Path
+from tkinter import ttk
+
+import pytest
+
+from cli_daw import connect, install, library, music_setup, setup_window
+from cli_daw.errors import DawError
+
+PLAN = {"download_bytes": 4_400_000_000, "plugins": {"items": [{"name": "Synth", "version": "1", "publisher": "Someone", "license": "GPL-3.0", "license_summary": "Free.", "license_url": "https://example.org/l"}]},
+        "recorded": {"sources": [{"title": "Strings", "maker": "Someone", "license": "CC0-1.0", "bytes": 5e8}]}}
+
+
+@pytest.fixture
+def seen(tmp_path, monkeypatch):
+    """Records what the installer would have changed, instead of changing it."""
+    seen = []
+    monkeypatch.setenv("CLI_DAW_LIBRARY", str(tmp_path / "Library"))
+    monkeypatch.setattr(connect, "apps", lambda: {"claude": {"name": "Claude Desktop"}, "other": {"name": "Other"}})
+    monkeypatch.setattr(connect, "add", lambda key: seen.append(("connect", key)) or {"app": key})
+    monkeypatch.setattr(connect, "entry", connect.entry)
+    monkeypatch.setattr(install, "install", lambda source, dest, progress: [progress(n, 10) for n in range(10)] and seen.append("copied"))
+    monkeypatch.setattr(install, "shortcuts", lambda dest, folder: seen.append("menu"))
+    monkeypatch.setattr(music_setup, "ready", lambda: False)
+    monkeypatch.setattr(music_setup, "plan", lambda: PLAN)
+    return seen
+
+
+@pytest.fixture
+def window(tmp_path, seen):
+    try:
+        made = setup_window.Setup(Path(__file__).parents[1], tmp_path / "Programs" / "CLI DAW")
+    except tk.TclError as e:
+        pytest.skip(f"no desktop here: {e}")
+    made.withdraw()
+    yield made
+    if made._next:
+        made.destroy()
+
+
+def parts(widget, kind):
+    return [w for c in widget.winfo_children() for w in ([c] if type(c) is kind else []) + parts(c, kind)]
+
+
+def press(window, text):
+    button = next(b for b in parts(window, ttk.Button) + parts(window, ttk.Checkbutton) if b.cget("text").startswith(text))
+    assert str(button.cget("state")) != "disabled", f"{text} cannot be pressed"
+    button.invoke()
+
+
+def shown(window):
+    return "\n".join(str(w.cget("text")) for w in parts(window.body, ttk.Label))
+
+
+def wait(window, text):
+    end = time.monotonic() + 20
+    while text not in shown(window):
+        assert time.monotonic() < end, shown(window)
+        window.update()
+        time.sleep(0.01)
+
+
+def test_nothing_happens_before_the_license_and_the_choices(window, seen):
+    assert str(window.dest) in shown(window) and str(library.root()) in shown(window)
+    press(window, "Next")
+    with pytest.raises(AssertionError, match="cannot be pressed"):
+        press(window, "Next")
+    assert "Apache License" in parts(window, tk.Text)[0].get("1.0", "end")
+    press(window, "I accept the license")
+    press(window, "Next")
+    assert not window.music.get(), "the large download must be the user's own choice"
+    press(window, "Add music now: free instruments, 4.4 GB")
+    with pytest.raises(AssertionError, match="cannot be pressed"):
+        press(window, "Install")
+    assert "Strings by Someone: CC0-1.0, 500 MB" in parts(window, tk.Text)[0].get("1.0", "end")
+    press(window, "Add music now")
+    assert not seen
+    press(window, "Other")
+    press(window, "Install")
+    wait(window, "CLI DAW is ready")
+    assert seen == ["copied", "menu", ("connect", "claude")]
+    assert "Claude Desktop completely" in shown(window) and "Other" not in shown(window)
+
+
+def test_the_download_shows_how_far_it_is_and_can_be_stopped(window, seen, tmp_path, monkeypatch):
+    script = "import json,time\nfor n in range(1, 400):\n    print(json.dumps({'done': n * 1e7, 'total': 4e9}), flush=True)\n    time.sleep(0.05)\n"
+    real = setup_window.subprocess.Popen
+    monkeypatch.setattr(setup_window.subprocess, "Popen", lambda command, **more: real([sys.executable, "-c", script], **more))
+    window.music.set(True)
+    window.run()
+    wait(window, "of 4.00 GB")
+    assert "✓  Check and copy the program" in shown(window) and "●  Download the instruments" in shown(window)
+    press(window, "Cancel")
+    wait(window, "CLI DAW is ready")
+    assert window.child.poll() is not None and "goes on where it stopped" in shown(window)
+
+
+def test_a_problem_is_explained_and_can_be_tried_again(window, monkeypatch):
+    def busy(*_):
+        raise DawError("in_use", "CLI DAW is running.", "Close your AI apps completely, and install again.")
+    monkeypatch.setattr(install, "install", busy)
+    window.run()
+    wait(window, "That did not work")
+    assert "CLI DAW is running." in shown(window) and "Close your AI apps" in shown(window)
+    press(window, "Try again")
+    assert "Your choices" in shown(window)
+
+
+def test_cancel_during_the_copy_closes_without_connecting(window, seen, monkeypatch):
+    def slow(source, dest, progress):
+        for n in range(1000):
+            progress(n, 1000)
+            time.sleep(0.01)
+    monkeypatch.setattr(install, "install", slow)
+    window.run()
+    window.update()
+    press(window, "Cancel")
+    end = time.monotonic() + 10
+    while window._next and time.monotonic() < end:
+        window.update()
+        time.sleep(0.01)
+    assert not window._next and not seen
+
+
+def test_the_music_worker_reports_as_lines(monkeypatch, capsys):
+    def install_music(say, progress):
+        say("Synths...")
+        progress(1, 2)
+        raise DawError("download_failed", "No connection.", "Try later.")
+    monkeypatch.setattr(music_setup, "install", install_music)
+    assert setup_window.music_worker() == 1
+    assert [json.loads(x) for x in capsys.readouterr().out.splitlines()] == [{"say": "Synths..."}, {"done": 1, "total": 2}, {"error": "No connection.", "hint": "Try later."}]
+
+
+def test_the_two_downloads_count_as_one(tmp_path, monkeypatch):
+    from cli_daw import bootstrap, recorded
+    monkeypatch.setenv("CLI_DAW_HOME", str(tmp_path))
+    monkeypatch.setattr(bootstrap, "make_plan", lambda pack: {"items": []})
+    monkeypatch.setattr(music_setup, "plan", lambda: {"download_bytes": 100})
+    monkeypatch.setattr(bootstrap, "apply", lambda items, accepted, progress: [progress(n, 20) for n in (5, 20)] + [progress(n, 10) for n in (4, 10)] and [])
+    monkeypatch.setattr(recorded, "install", lambda say, progress: [progress(n, 70) for n in (1, 70)])
+    monkeypatch.setattr(music_setup, "_carried", lambda: None)
+    monkeypatch.setattr(music_setup.vcse, "ready", lambda: None)
+    monkeypatch.setattr(music_setup, "restore", lambda folders: 1)
+    monkeypatch.setattr(music_setup, "ready", lambda: True)
+    at = []
+    music_setup.install(progress=lambda done, total: at.append((done, total)))
+    assert at == [(5, 100), (20, 100), (24, 100), (30, 100), (31, 100), (100, 100)]

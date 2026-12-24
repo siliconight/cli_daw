@@ -15,6 +15,23 @@ import time
 import zipfile
 from pathlib import Path
 
+# Walks through the installer's window as a person would, with the window itself out of sight.
+GUIDED = """
+import sys, time
+from cli_daw import install, setup_window as s
+w = s.Setup(install.package(), install.target()); w.withdraw()
+def parts(x): return [p for c in x.winfo_children() for p in [c, *parts(c)]]
+def press(text): next(p for p in parts(w) if p.winfo_class() in ("TButton", "TCheckbutton") and p.cget("text") == text).invoke()
+def shown(): return " ".join(str(p.cget("text")) for p in parts(w) if p.winfo_class() == "TLabel")
+assert "Update CLI DAW" in shown(), shown()
+press("Next"); press("I accept the license"); press("Next"); assert "Your choices" in shown(), shown()
+press("Install"); end = time.monotonic() + 200
+while "CLI DAW is ready" not in shown():
+    assert time.monotonic() < end and "did not work" not in shown(), shown()
+    w.update(); time.sleep(0.02)
+print("the guided window installed the update"); press("Finish")
+"""
+
 
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -90,7 +107,10 @@ def main() -> None:
     assert "Version:" in report and user.name not in report and "First Try" not in report, report
     print("repair found nothing to mend, and the report names nobody")
 
-    print(run(top / "Install CLI DAW.cmd", "--quiet"))  # an update over the old copy
+    if "--container" in sys.argv:
+        print(run(top / "Install CLI DAW.cmd", "--quiet"))  # an update over the old copy
+    else:
+        print(run(top / "app" / "python" / "python.exe", "-c", GUIDED))
     subprocess.run([str(app / "Uninstall CLI DAW.cmd"), "--quiet"], env=env, cwd=work, timeout=120, stdin=subprocess.DEVNULL)
     for _ in range(50):
         if not app.exists():

@@ -18,7 +18,7 @@ from typing import Any
 
 import numpy as np
 
-from . import meter
+from . import meter, power
 from .errors import BLOCKED, DawError
 from .files import app_home, promote, sha256, staging_name
 from .paths import is_link
@@ -132,7 +132,7 @@ def optimize(folder: Path, files: list[dict[str, Any]], role: str, limit: int | 
                 raise DawError("file_changed", f"{f['file']} was changed after it was exported.", "Export it again.")
         seconds = sum((folder / f["file"]).stat().st_size for f in files) / 288_000
         ran = _call([sys.executable, "-E", "-s", str(work / "app" / "pressor.py"), "--input", str(work / "in"), "--output", str(work / "out"), "--profile", role,
-                     "--strict-routing", "--fail-on-lossy-inputs", "--structured-output", "--keep-larger", "--output-format", "ogg", "--workers", str(min(4, os.cpu_count() or 1)),
+                     "--strict-routing", "--fail-on-lossy-inputs", "--structured-output", "--keep-larger", "--output-format", "ogg", "--workers", str(min(8, power.cores())),
                      "--ffmpeg", str(mpeg), "--ffprobe", str(probe)], work, 120 + 2 * seconds)
         made = {p.stem: p for p in (work / "out").rglob("*.ogg") if "encoded" in p.parts}
         staged.mkdir()

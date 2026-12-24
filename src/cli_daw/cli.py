@@ -9,7 +9,7 @@ import unicodedata
 from pathlib import Path
 from typing import Any
 
-from . import __version__, bootstrap, cli_project, doctor, problems, render_test, studio_commands
+from . import __version__, bootstrap, cli_project, doctor, power, problems, render_test, studio_commands
 from .catalog import Catalog, standard_folders
 from .errors import DawError
 from .files import app_folder
@@ -251,6 +251,7 @@ def main(argv: list[str] | None = None) -> int:
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8", errors="replace")
     args = build_parser().parse_args(argv)
+    power.apply(listening=args.command == "play")
     try:
         result, code = cli_project.run(args, say) if "project_run" in args else args.run(args)
         output: dict[str, Any] = {"status": "success" if code == 0 else "blocked", "result": result}

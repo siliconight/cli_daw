@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from . import connect, fix, jobs, library, mcp, music_setup, problems, settings, studio
+from . import connect, fix, game, jobs, library, mcp, music_setup, power, problems, settings, studio
 from .errors import DawError
 
 
@@ -75,6 +75,30 @@ def cmd_library(args: argparse.Namespace) -> Any:
     return result, [f"Everything is in {result['folder']}", *(f"  {p['kind']}: {p['name']}, {p['versions']} versions" for p in result["projects"])]
 
 
+def cmd_game(args: argparse.Namespace) -> Any:
+    if not args.go_on:
+        found = game.plan(args.text, args.name or "", args.leave_out)
+    else:
+        found = game.show(args.text)
+    shown = [f"{found['game']}: {len(found['pieces'])} pieces", *(f"  [{'x' if p['done'] else ' '}] {p['id']:<24} {p['request']}" for p in found["pieces"])]
+    if not args.make and not args.go_on:
+        return found, [*shown, f"Making them takes about {found['minutes_left']} minutes. Start with: daw game \"{found['game']}\" --go-on"]
+    if not args.json:
+        print("\n".join(shown), flush=True)
+    done = game.make(found["game"], args.most)
+    return done, [f"  Not made: {f['piece']}. {f['reason']}" for f in done["failed"]] + \
+        ([f"Saved in {done['folder']}", f"{done['songs']} songs and {done['sounds']} sounds, {done['megabytes']:g} MB.", *done["notes"]] if "folder" in done else []) + \
+        ([f"{done['left']} pieces are still missing. Go on with: daw game \"{done['game']}\" --go-on"] if done["left"] else [])
+
+
+def cmd_power(args: argparse.Namespace) -> Any:
+    if args.choice:
+        power.choose(args.choice)
+        power.apply()
+    now = power.mode()
+    return {"mode": now, "processors": power.cores()}, [f"{'* ' if m == now else '  '}{m:<6} {about}" for m, about in power.MODES.items()] + ["Change it with: daw power light, or daw power full"]
+
+
 def cmd_settings(args: argparse.Namespace) -> Any:
     result = studio.all_settings()
     return result, ["For songs, such as: daw song --set mood=sad --set speed=slow --set tone=dark", *settings.shown(result["songs"]), "",
@@ -136,6 +160,13 @@ def add_commands(commands: Any, common: argparse.ArgumentParser) -> None:
     p.add_argument("--set", action="append", default=[], metavar="NAME=CHOICE", help="a choice instead of words; see 'daw settings'")
     p.add_argument("--project", help="its name")
     p.add_argument("--minutes", type=float)
+    p = add("game", cmd_game, "plan and make all the music and sounds of a whole game, sorted for Godot")
+    p.add_argument("text", help="a sentence about the game, or its name together with --go-on")
+    p.add_argument("--name", help="what the game is called")
+    p.add_argument("--leave-out", action="append", default=[], metavar="PIECE")
+    p.add_argument("--make", action="store_true", help="make everything right away")
+    p.add_argument("--go-on", action="store_true", help="make what is still missing, and renew the folder")
+    p.add_argument("--most", type=int, help="stop after so many pieces")
     add("music", cmd_music, "download the free instruments that songs need").add_argument("--accept-licenses", action="store_true", help="you have read them and agree")
     p = add("change", cmd_remake, "change a sound or a song in plain words")
     p.add_argument("project")
@@ -149,6 +180,8 @@ def add_commands(commands: Any, common: argparse.ArgumentParser) -> None:
     add("fix", cmd_repair, "check this installation and your projects, and mend what is broken")
     add("report", cmd_report, "write a problem report that you can read and share")
     add("trust", cmd_trust, "say that you trust whoever made a project on another computer").add_argument("project", help="its name or its folder")
+    p = add("power", cmd_power, "how much of the computer CLI DAW may take")
+    p.add_argument("choice", nargs="?", choices=list(power.MODES))
     add("settings", cmd_settings, "every choice for songs and sound effects, for those who would rather pick than write")
     add("words", cmd_words, "what can be asked for")
     p = add("connect", cmd_connect, "let an AI app on this computer use CLI DAW")

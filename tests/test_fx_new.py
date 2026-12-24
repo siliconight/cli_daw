@@ -501,3 +501,14 @@ def test_a_reverse_echo_swells():
 def test_a_loop_says_that_it_has_no_room_for_echoes(daw, tmp_path):
     code, out = daw("fx", "new", tmp_path / "x", "rain with a tape echo")
     assert code != 0 and "echoes" in out["error"]["message"]
+
+
+def test_near_and_distant_sounds_of_one_kind_are_both_made(tmp_path, monkeypatch):
+    from cli_daw import studio
+    from cli_daw.fx.recipes import requests, understand
+    assert requests("4 gunshots, 3 distant gunshots, 3 explosions", {})[0] == ["4 gunshots", "3 distant gunshots", "3 explosions"]
+    assert len(requests("lasers and lasers", {})[0]) == 1
+    assert not understand("loopable rain", {})["unknown"]
+    monkeypatch.setenv("CLI_DAW_LIBRARY", str(tmp_path / "Library"))
+    made = studio.make_effects("2 laser shots, 2 distant laser shots")
+    assert sorted(made["sounds"]) == ["distant_laser_shot", "laser_shot"] and all(len(s) == 2 for s in made["sounds"].values())

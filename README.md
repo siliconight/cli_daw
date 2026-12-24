@@ -12,9 +12,13 @@ It runs on your own computer. There is no account, key or fee. What you make wit
 
 ## For users
 
-Unpack the ZIP file, double-click **Install CLI DAW**, and say yes when it offers to connect your AI app. Then ask the app:
+Unpack the ZIP file and double-click **Install CLI DAW**. A window leads through the license, your choices and the installation. Then ask your AI app:
 
 > Use CLI DAW to make sword clashes and bow shots for a fight in a cave.
+
+or for a whole game at once:
+
+> Make all of the sounds and music for a game about war in medieval, modern and futuristic worlds.
 
 Everything it makes is in `Documents\CLI DAW`, one folder for each project, and every version comes with a `RIGHTS.txt` that
 lists each recording in it, who made it, its license and where it came from. [What it can and cannot do](docs/package.md),

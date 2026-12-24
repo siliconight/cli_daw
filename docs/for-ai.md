@@ -5,7 +5,7 @@ mixes and exports finished WAV files, ready for Godot, with a rights sheet. It c
 
 ## If you can use MCP tools
 
-Look for the `cli-daw` server. Its tools are `make_sound_effects`, `change_sound_effects`, `make_song`, `change_song`,
+Look for the `cli-daw` server. Its tools are `make_sound_effects`, `change_sound_effects`, `make_song`, `change_song`, `plan_game`, `make_game`, `show_game`,
 `undo_change`, `check_progress`, `stop_work`, `list_projects`, `show_project` and `sound_help`. If they are missing, the user can run `daw connect claude`, or add the entry that `daw connect`
 prints to your app's settings, and restart the app.
 
@@ -20,6 +20,7 @@ An installed copy is at `%LOCALAPPDATA%\Programs\CLI DAW\daw.cmd`. Add `--json` 
 | Change a sound | `daw change "Goblin Cave" "heavier and further away" --sound sword_cave` |
 | Make a song | `daw song "tense battle music in a snowy fortress" --project "Fortress"`; takes several minutes |
 | Change a song | `daw change "Fortress" "softer drums, brighter melody"` |
+| Plan a whole game's audio | `daw game "a war game in medieval, modern and futuristic worlds" --name "My Game"`, then `daw game "My Game" --go-on` |
 | Undo the last change | `daw take-back "Goblin Cave"` |
 | See what there is | `daw library`, or `daw library "Goblin Cave"` |
 | See what it understands | `daw words` |
@@ -38,6 +39,12 @@ An installed copy is at `%LOCALAPPDATA%\Programs\CLI DAW\daw.cmd`. Add `--json` 
 - One sentence about the scene and the mood is enough: "a quiet village theme that feels like home, with piano".
 - To change one, name a part and a direction: softer drums, brighter melody, less reverb, faster, new melody.
 - Songs need free instruments that the user adds once: Start menu, CLI DAW, "Add music" (about 4.5 GB). You cannot do that for them.
+
+## A whole game
+
+When the user asks for all sounds and music of a game, use `plan_game` first and show them the list of pieces and the time it takes. After their yes, use
+`make_game`, and go on until `show_game` says that nothing is missing. Do not make the pieces one by one with the other tools: they would not
+share a melody idea, a home note or a folder.
 
 ## Choices instead of a sentence
 

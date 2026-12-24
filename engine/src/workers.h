@@ -1,5 +1,4 @@
 #pragma once
-#include <atomic>
 #include <condition_variable>
 #include <cstddef>
 #include <exception>
@@ -16,9 +15,9 @@ class Workers {
 public:
     explicit Workers(size_t threads) {
         for (size_t i = 1; i < threads; ++i)
-            threads_.emplace_back([this, mode = _mm_getcsr()] {
+            threads_.emplace_back([this, i, mode = _mm_getcsr()] {
                 _mm_setcsr(mode); // the same rounding and flush-to-zero as the calling thread
-                loop();
+                loop(i);
             });
     }
     ~Workers() {
@@ -45,13 +44,12 @@ public:
             std::lock_guard lock(mutex_);
             job_ = &job;
             count_ = count;
-            next_ = 0;
             errors_.assign(count, nullptr);
             busy_ = threads_.size();
             ++round_;
         }
         wake_.notify_all();
-        work();
+        work(0);
         std::unique_lock lock(mutex_);
         done_.wait(lock, [this] { return busy_ == 0; });
         for (const auto& error : errors_)
@@ -60,8 +58,9 @@ public:
     }
 
 private:
-    void work() {
-        for (size_t i; (i = next_.fetch_add(1)) < count_;) {
+    /// Each job has a fixed thread. Plugins may keep hidden state per thread, such as the random numbers of the C library.
+    void work(size_t thread) {
+        for (size_t i = thread; i < count_; i += threads_.size() + 1) {
             try {
                 (*job_)(i);
             } catch (...) {
@@ -69,7 +68,7 @@ private:
             }
         }
     }
-    void loop() {
+    void loop(size_t thread) {
         size_t seen = 0;
         for (;;) {
             {
@@ -79,7 +78,7 @@ private:
                     return;
                 seen = round_;
             }
-            work();
+            work(thread);
             std::lock_guard lock(mutex_);
             if (--busy_ == 0)
                 done_.notify_one();
@@ -90,7 +89,6 @@ private:
     std::mutex mutex_;
     std::condition_variable wake_, done_;
     const std::function<void(size_t)>* job_ = nullptr;
-    std::atomic<size_t> next_{0};
     size_t count_ = 0, busy_ = 0, round_ = 0;
     bool stopping_ = false;
     std::vector<std::exception_ptr> errors_;

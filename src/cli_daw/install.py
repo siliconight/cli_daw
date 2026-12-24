@@ -13,6 +13,7 @@ import shutil
 import subprocess
 import sys
 import uuid
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -54,7 +55,7 @@ def check(folder: Path) -> list[str]:
     return sorted(listed)
 
 
-def install(source: Path, dest: Path) -> None:
+def install(source: Path, dest: Path, progress: Callable[[int, int], None] = lambda done, total: None) -> None:
     """Copy next to the old copy first, so that a failure in between leaves the old one working."""
     if dest.exists() and not is_app(dest):
         raise DawError("folder_in_use", f"{dest} exists and is not a copy of CLI DAW.", "Move that folder away, and install again.", IO)
@@ -65,7 +66,8 @@ def install(source: Path, dest: Path) -> None:
         raise DawError("disk_full", f"CLI DAW needs {size / 1e6 + 200:.0f} MB free on {dest.anchor}", "Free some space and install again.", IO)
     staged, old = (dest.with_name(f".{dest.name}.{part}-{uuid.uuid4().hex[:8]}") for part in ("new", "old"))
     try:
-        for name in [*names, LIST]:
+        for n, name in enumerate([*names, LIST]):
+            progress(n, len(names))
             (staged / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(source / name, staged / name)
         if dest.exists():
@@ -90,13 +92,13 @@ def shortcuts(dest: Path, folder: Path) -> None:
     script = ("$s=New-Object -ComObject WScript.Shell; function Add-Link($n,$t,$a,$w){$l=$s.CreateShortcut((Join-Path $env:DAW_MENU \"$n.lnk\"));"
               "$l.TargetPath=$t;$l.Arguments=$a;$l.WorkingDirectory=$w;$l.Save()};"
               "Add-Link 'CLI DAW' \"$env:SystemRoot\\System32\\cmd.exe\" '/k daw words' $env:DAW_APP;"
-              "Add-Link 'Add music' \"$env:SystemRoot\\System32\\cmd.exe\" '/k daw music' $env:DAW_APP;"
+              "Add-Link 'Add music' (Join-Path $env:DAW_APP 'python\\pythonw.exe') '-m cli_daw.setup_window --music' $env:DAW_APP;"
               "Add-Link 'Repair CLI DAW' \"$env:SystemRoot\\System32\\cmd.exe\" '/k daw fix' $env:DAW_APP;"
               "Add-Link 'Report a problem' \"$env:SystemRoot\\System32\\cmd.exe\" '/k daw report' $env:DAW_APP;"
               "Add-Link 'My sounds' $env:DAW_LIBRARY '' $env:DAW_LIBRARY;"
               "Add-Link 'Uninstall CLI DAW' (Join-Path $env:DAW_APP 'Uninstall CLI DAW.cmd') '' $env:DAW_APP")
     shell = Path(os.environ["SYSTEMROOT"]) / "System32/WindowsPowerShell/v1.0/powershell.exe"
-    subprocess.run([str(shell), "-NoProfile", "-NonInteractive", "-Command", script], check=True, capture_output=True, timeout=60,
+    subprocess.run([str(shell), "-NoProfile", "-NonInteractive", "-Command", script], check=True, capture_output=True, timeout=60, creationflags=subprocess.CREATE_NO_WINDOW,
                    env={**os.environ, "DAW_MENU": str(folder), "DAW_APP": str(dest), "DAW_LIBRARY": str(library.root())})
 
 
@@ -104,10 +106,15 @@ def _entry(dest: Path) -> dict[str, Any]:
     return {"command": str(dest / "python" / "python.exe"), "args": ["-m", "cli_daw", "mcp"]}
 
 
-def _install(args: argparse.Namespace) -> None:
+def package() -> Path:
     source = app_folder()
     if not source:
         raise DawError("not_a_package", "This copy runs from its source code, so there is nothing to install.", "Build a package with 'python scripts/package.py'.")
+    return source
+
+
+def _install(args: argparse.Namespace) -> None:
+    source = package()
     dest = Path(args.dest).absolute() if args.dest else target()
     if source.resolve() == dest.resolve():
         raise DawError("already_installed", "This copy is already installed.", "To update, run the installer from the newly unpacked folder.")

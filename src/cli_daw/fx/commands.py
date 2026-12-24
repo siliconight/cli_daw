@@ -12,7 +12,7 @@ from .. import delivery
 from ..errors import DawError
 from . import godot, samples, vary
 from . import project as fx
-from .recipes import RECIPES, STEADY, own_words, requests, understand
+from .recipes import RECIPES, STEADY, _leads, own_words, requests, understand
 
 NUMBERS = {"at": "seconds from the start", "from": "skip this many seconds of the recording", "length": "use this many seconds of it",
            "speed": "2 is twice as fast and an octave higher", "pitch": "semitones, at the same length", "drive": "0 to 1",
@@ -230,6 +230,8 @@ def make(args: argparse.Namespace, most: int = 500) -> tuple[fx.FxProject, dict[
         name = args.name or samples.slug(base)[:40]
         if args.name and name in taken:
             raise DawError("invalid_input", f"There is already a sound called '{name}'.", "Choose another name, or use 'daw fx change'.")
+        if name in taken and not args.name and (lead := _leads(phrase)):  # "gunshots and distant gunshots": the name says which is which
+            name = samples.slug(f"{lead} {base}")[:40]
         name = next(n for i in range(1, 9999) if (n := name if i == 1 else f"{name}_take_{i}") not in taken)
         many = asked["many"] or len(found) > 1 or several
         count = _count(args.count or asked["count"] or each, 8 if many and asked["kind"] not in STEADY else 1)

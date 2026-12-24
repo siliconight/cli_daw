@@ -27,8 +27,8 @@ from cli_daw import __version__  # noqa: E402
 from cli_daw.fx.samples import FREE  # noqa: E402
 from cli_daw.music_setup import CARRIED  # noqa: E402
 
-UNUSED = ["test", "idlelib", "tkinter", "turtledemo", "ensurepip", "site-packages", "__pycache__", "venv", "pydoc_data", "lib2to3"]
-UNUSED_DLLS = re.compile(r"_tkinter|tcl\d|tk\d|_test|_ctypes_test|python\.cat|_remote_debugging", re.I)
+UNUSED = ["test", "idlelib", "turtledemo", "ensurepip", "site-packages", "__pycache__", "venv", "pydoc_data", "lib2to3"]
+UNUSED_DLLS = re.compile(r"_test|_ctypes_test|python\.cat|_remote_debugging", re.I)
 PRIVATE = re.compile(rb"[A-Za-z]:[\\/]+Users[\\/]+(?!Public|Default|\.\.\.|NAME)[A-Za-z0-9_.-]+", re.I)
 CODE = {".py", ".json", ".cmd", ".txt", ".md", ".vcse", ".pth", ".tres", "._pth", ""}
 
@@ -50,8 +50,10 @@ def python(app: Path) -> None:
     shutil.copytree(source / "Lib", target / "Lib", ignore=lambda folder, names: [n for n in names if n in UNUSED and (Path(folder) == source / "Lib" or n == "__pycache__")])
     shutil.copytree(source / "DLLs", target / "DLLs", ignore=lambda _, names: [n for n in names if UNUSED_DLLS.search(n)])
     short = f"python{sys.version_info.major}{sys.version_info.minor}"
-    for name in ("python.exe", "python3.dll", f"{short}.dll", "vcruntime140.dll", "vcruntime140_1.dll", "LICENSE.txt"):
+    for name in ("python.exe", "pythonw.exe", "python3.dll", f"{short}.dll", "vcruntime140.dll", "vcruntime140_1.dll", "LICENSE.txt"):
         shutil.copy2(source / name, target / name)
+    for name in ("tcl8", "tcl8.6", "tk8.6"):  # for the windows of the installer
+        shutil.copytree(source / "tcl" / name, target / "tcl" / name, ignore=lambda _, names: [n for n in names if n in ("demos", "tzdata", "images")])
     # With this file, Python looks only here: not at the computer's own Python, its settings or the current folder.
     (target / f"{short}._pth").write_text("Lib\nDLLs\nLib\\site-packages\n", encoding="utf-8")
 

@@ -112,7 +112,7 @@ def drop_damaged() -> int:
 
 
 def install(dest: Path | None = None, *, say: Callable[[str], None] = lambda _: None, workers: int = 8,
-            fetch: Callable[[str, int], bytes] = _fetch) -> dict[str, Any]:
+            fetch: Callable[[str, int], bytes] = _fetch, progress: Callable[[int, int], None] = lambda done, total: None) -> dict[str, Any]:
     """Download what is missing. Running it again continues where it stopped."""
     folder = Path(plan(dest)["folder"])
     if folder.exists():
@@ -144,6 +144,7 @@ def install(dest: Path | None = None, *, say: Callable[[str], None] = lambda _: 
     try:
         for size in pool.map(get, jobs):
             done += size
+            progress(done, needed)
             if done * 20 // max(1, needed) > shown:
                 shown = done * 20 // needed
                 say(f"Downloaded {done / 1e6:.0f} of {needed / 1e6:.0f} MB.")

@@ -48,12 +48,22 @@ def install(say: Callable[[str], None] = lambda _: None, progress: Callable[[int
     app_home().mkdir(parents=True, exist_ok=True)
     if shutil.disk_usage(app_home()).free < (space := plan()["download_bytes"] + 1_500_000_000):
         raise DawError("disk_full", f"This needs {space / 1e9:.0f} GB free on {app_home().absolute().anchor}", "Free some space and try again.", IO)
+    whole, before, last = max(1, plan()["download_bytes"]), 0, 0
+
+    def add(now: int, _: int) -> None:
+        """Several downloads after each other, as one."""
+        nonlocal before, last
+        if now < last:
+            before += last
+        last = now
+        progress(min(before + now, whole), whole)
     say("Synths...")
-    done = bootstrap.apply(items, [i["id"] for i in items["items"]], progress)
+    done = bootstrap.apply(items, [i["id"] for i in items["items"]], add)
     _carried()
     vcse.ready()
     say("Recorded instruments. This is the large part, and can take a while...")
-    recorded.install(say=say)
+    recorded.install(say=say, progress=add)
+    say("Checking the instruments...")
     count = restore({i["id"]: Path(i["folder"]) for i in items["items"]})
     if not ready():
         broken = [p for d in done for p in d["plugins"] if p["status"] != "ready"]

@@ -5,6 +5,7 @@
       Effects/Goblin Cave/Version 2/    finished files and their rights sheet
       Effects/Goblin Cave/Project files/    what the program needs to change them later
       Music/...
+      Games/Medieval Game/Version 1/    music and sounds of a whole game, sorted for a game engine
 
 Only names cross into this module, never paths, so a request can neither read nor write anywhere else.
 """
@@ -27,6 +28,7 @@ from .files import promote, save_own_json
 from .paths import check_root, is_link
 
 KINDS = {"effects": "Effects", "music": "Music"}
+SHELVES = {**KINDS, "games": "Games"}  # a game is a list of projects, so it is no project itself
 WORKING, VERSION = "Project files", re.compile(r"Version (\d{1,5})")
 LONGEST = 40
 HEARD = "versions.json"
@@ -35,6 +37,7 @@ WELCOME = """This folder holds everything that CLI DAW makes for you.
 
   Effects    sound effects, one folder for each project
   Music      songs, one folder for each project
+  Games      everything for a whole game, sorted for a game engine
 
 Inside a project, "Version 1", "Version 2" and so on hold the finished files. The highest number is the newest. Each has
 a RIGHTS.txt that says where every sound came from and what you may do with it.
@@ -94,7 +97,7 @@ def folder(kind: str, name: str) -> Path:
     clean = title(name)
     if not clean:
         raise DawError("invalid_input", "A project needs a name with letters or numbers.")
-    found = root() / KINDS[kind] / clean
+    found = root() / SHELVES[kind] / clean
     if is_link(found) or is_link(found.parent) or is_link(found / WORKING):
         raise DawError("path_unsafe", f"{found} is a link to another location.", "Use the real folder.", IO)
     return found
@@ -105,7 +108,7 @@ def new(kind: str, name: str) -> Path:
     prepare()
     clean = title(name) or "Untitled"
     names = (clean if i == 1 else f"{clean[:LONGEST - 5].strip()} {i}" for i in range(1, 10000))
-    free = next(folder(kind, n) for n in names if not any(folder(k, n).exists() for k in KINDS))  # one name, one project
+    free = next(folder(kind, n) for n in names if not any(folder(k, n).exists() for k in SHELVES))  # one name, one project
     check_root(free)
     return free
 
@@ -114,7 +117,7 @@ def find(kind: str, name: str) -> Path:
     found = folder(kind, name)
     if not (found / WORKING).is_dir():
         known = ", ".join(p["name"] for p in listing(kind)[:20])
-        raise DawError("not_found", f"There is no {kind} project called '{title(name)}'.", f"Known projects: {known}." if known else "Nothing has been made yet.")
+        raise DawError("not_found", f"There is no {kind.removesuffix('s') if kind == 'games' else kind + ' project'} called '{title(name)}'.", f"Known projects: {known}." if known else "Nothing has been made yet.")
     return found
 
 
@@ -148,7 +151,7 @@ def deliver(finished: Path, folder: Path) -> Path:
 
 
 def listing(kind: str) -> list[dict[str, Any]]:
-    where = root() / KINDS[kind]
+    where = root() / SHELVES[kind]
     if not where.is_dir() or is_link(where):
         return []
     found = [p for p in where.iterdir() if (p / WORKING).is_dir() and not is_link(p)]

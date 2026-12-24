@@ -698,7 +698,7 @@ TRAITS: dict[str, tuple[str, str]] = {
     "rough": ("aggressive dirty distorted gritty brutal harsh nasty overloaded", "soft gentle quiet subtle calm"),
     "long": ("long slow lasting", "short quick fast brief snappy")}
 FILLER = set("a an the of for my me in on at to with and or some sound sounds effect effects sfx noise noises please make give through over under into further farther ui room strike like as is it that very really "
-             "game video scene single one someone something being by from against inside outside down up off".split())
+             "loop loops looping loopable looped seamless game video scene single one someone something being by from against inside outside down up off".split())
 MORE, LESS = {"more", "much", "very", "really", "extra"}, {"less", "not", "without", "no", "never"}
 
 
@@ -763,7 +763,7 @@ def requests(text: str, library: dict[str, Item]) -> tuple[list[str], int | None
                 waiting += f" {piece.strip()}"
             continue
         phrase, waiting = f"{waiting} {piece}".strip(), ""
-        same = [f for f in found if f[1]["kind"] == kind and own_words(f[1]) == own_words(asked)]
+        same = [f for f in found if f[1]["kind"] == kind and own_words(f[1]) == own_words(asked) and f[1]["traits"] == asked["traits"]]
         if not same:
             found.append((" ".join(phrase.split()), asked))
     if not found:

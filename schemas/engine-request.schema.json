@@ -403,6 +403,7 @@
             }
           }
         },
+        "independent": {"type": "array", "items": {"type": "string"}, "description": "Paths of plugins whose copies share nothing, and so may play side by side"},
         "outputs": {
           "type": "array",
           "items": {

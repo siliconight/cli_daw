@@ -46,3 +46,132 @@ SMALL_GUIDE = """Copy this folder anywhere into your Godot 4 project. It holds s
 - For a sound that plays very often at the same time, the WAV files cost the game less work.
 - sources.json in the folder above lists who made every recording that was used, and its license. No credit is required.
 """
+
+
+def ogg_import(loop: bool, bpm: float = 0, beats: int = 0, bar: int = 4) -> str:
+    """Import settings for one OGG file. With its tempo, Godot can change from one piece to another on the bar."""
+    return (f'[remap]\n\nimporter="oggvorbisstr"\ntype="AudioStreamOggVorbis"\n\n[params]\n\nloop={"true" if loop else "false"}\nloop_offset=0\n'
+            f"bpm={bpm:g}\nbeat_count={beats}\nbar_beats={bar}\n")
+
+
+def interactive(clips: dict[str, str]) -> str:
+    """An AudioStreamInteractive: pieces that take turns. The next one starts from its beginning on the next bar, and they fade across."""
+    lines = [f'[gd_resource type="AudioStreamInteractive" load_steps={len(clips) + 1} format=3]', ""]
+    lines += [f'[ext_resource type="AudioStream" path={json.dumps(file)} id="{n}"]' for n, file in enumerate(clips.values(), 1)]
+    lines += ["", "[resource]", f"clip_count = {len(clips)}"]
+    for n, name in enumerate(clips):
+        lines += [f"clip_{n}/name = &{json.dumps(name)}", f'clip_{n}/stream = ExtResource("{n + 1}")', f"clip_{n}/auto_advance = 0"]
+    lines += ["_transitions = {", 'Vector2i(-1, -1): {', '"fade_beats": 2.0,', '"fade_mode": 3,', '"from_time": 2,', '"to_time": 1', "}", "}"]
+    return "\n".join(lines) + "\n"
+
+
+_PLAYER = '''extends Node
+## All music and sounds of the game. Add this file under Project Settings > Globals > Autoload, with the name GameAudio. Then:
+##
+##   GameAudio.music("game", "menu")             any piece from the list MUSIC
+##   GameAudio.music("medieval", "explore")
+##   GameAudio.music("medieval", "battle")       changes on the next bar when the world stays the same
+##   GameAudio.sound("medieval", "sword")        another variation each time
+##   GameAudio.sound("medieval", "sword", node)  at the place of a 2D or 3D node
+##   GameAudio.stop_music()
+
+const MUSIC := @MUSIC@
+const SOUNDS := @SOUNDS@
+
+## Give these the names of your own audio buses, if you have them.
+@export var music_bus := &"Master"
+@export var sound_bus := &"Master"
+
+var _here: String = get_script().resource_path.get_base_dir()
+var _player: AudioStreamPlayer
+var _world := ""
+
+
+func music(world: String, piece: String) -> void:
+	if not MUSIC.has(world) or not MUSIC[world].has(piece):
+		push_warning("GameAudio has no music called %s, %s." % [world, piece])
+		return
+	if _player and _world == world and _player.stream is AudioStreamInteractive and _player.playing:
+		var clips := _player.stream as AudioStreamInteractive
+		for i in clips.clip_count:
+			if clips.get_clip_name(i) == StringName(piece):
+				(_player.get_stream_playback() as AudioStreamPlaybackInteractive).switch_to_clip(i)
+				return
+	stop_music()
+	var file: String = MUSIC[world][piece]
+	_player = AudioStreamPlayer.new()
+	_player.bus = music_bus
+	_player.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(_player)
+	_world = world
+	var stream: AudioStream = load(_here.path_join("music").path_join(file))
+	if stream is AudioStreamInteractive:
+		stream = stream.duplicate()
+		for i in stream.clip_count:
+			if stream.get_clip_name(i) == StringName(piece):
+				stream.initial_clip = i
+	_player.stream = stream
+	_player.play()
+
+
+func stop_music(seconds := 1.0) -> void:
+	if not _player:
+		return
+	var old := _player
+	_player = null
+	_world = ""
+	var fade := create_tween()
+	fade.tween_property(old, "volume_db", -60.0, seconds)
+	fade.tween_callback(old.queue_free)
+
+
+## The sound itself, for a player of your own.
+func stream(world: String, name: String) -> AudioStream:
+	if not SOUNDS.has(world) or not SOUNDS[world].has(name):
+		push_warning("GameAudio has no sound called %s, %s." % [world, name])
+		return null
+	return load(_here.path_join("sounds").path_join(world).path_join(SOUNDS[world][name]))
+
+
+## Plays a sound once. Returns its player, so that a loop can be stopped with queue_free().
+func sound(world: String, name: String, at: Node = null) -> Node:
+	var what := stream(world, name)
+	if not what:
+		return null
+	var player: Node = AudioStreamPlayer3D.new() if at is Node3D else AudioStreamPlayer2D.new() if at is Node2D else AudioStreamPlayer.new()
+	player.stream = what
+	player.bus = sound_bus
+	(at if at is Node3D or at is Node2D else self).add_child(player)
+	player.finished.connect(player.queue_free)
+	player.play()
+	return player
+'''
+
+
+def player(files: list[dict[str, object]], families: dict[str, dict[str, list[str]]], names: dict[str, str]) -> str:
+    """A small script that plays everything by name."""
+    music: dict[str, dict[str, str]] = {}
+    for f in files:
+        if f["kind"] == "music":
+            one = f["world"] == "game" or not f["loop"]
+            music.setdefault(str(f["world"]), {})[str(f["moment"])] = str(f["name"]) if one else f"{f['world']}.tres"
+    sounds = {w: {family: f"{family}.tres" if len(stems) > 1 else names[stems[0]] for family, stems in kinds.items()} for w, kinds in families.items()}
+    return _PLAYER.replace("@MUSIC@", json.dumps(music, indent="\t")).replace("@SOUNDS@", json.dumps(sounds, indent="\t"))
+
+
+GAME_GUIDE = """Copy this whole folder into your Godot 4 project (4.3 or newer). For another engine, use the files in "music" and "sounds" as they are.
+
+In Godot
+1. Open Project > Project Settings > Globals > Autoload. Choose game_audio.gd, and name it GameAudio.
+2. Write this anywhere in your game:
+     GameAudio.music("game", "menu")
+     GameAudio.music("medieval", "battle")
+     GameAudio.sound("medieval", "sword")
+   The start of game_audio.gd lists all the names.
+
+What is in here
+- music    One file for each piece. The .tres of a world holds its calm, battle and faction music, and changes between them on the bar.
+- sounds   One folder for each world, and "game" for the menus. A .tres plays another variation each time.
+- .import  Copy these too: they tell Godot which files loop, and how fast the music is.
+- RIGHTS.txt and the folder "rights" say where every sound came from. No credit is required.
+"""

@@ -19,7 +19,7 @@ from typing import Any
 import jsonschema
 import numpy as np
 
-from .. import meter, rights, sandbox
+from .. import meter, power, rights, sandbox
 from ..archive import split_safe
 from ..errors import DawError
 from ..files import promote, sha256, staging_name
@@ -259,7 +259,7 @@ def render(project: FxProject, name: str, read: Callable[[str], np.ndarray] | No
 
 def each(function: Callable[[Any], Any], items: Iterable[Any], heaviest: float = 0) -> list[Any]:
     """Work on a few at once, and on fewer when they are long, to spare the memory. The results keep their order."""
-    with ThreadPoolExecutor(max(1, min(6, os.cpu_count() or 1, int(600 / max(heaviest, 1))))) as pool:
+    with ThreadPoolExecutor(max(1, min(6, power.cores(), int(600 / max(heaviest, 1))))) as pool:
         return list(pool.map(function, items))
 
 

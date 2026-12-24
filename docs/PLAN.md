@@ -445,7 +445,7 @@ ready**. It builds on the guided setup in 5.6.
 
 **Status, 2026-12-24.** The owner made this the goal now, for a small group of friends first, without a signing certificate.
 B1 and B2 work: [the package](package.md) installs with one double-click, connects Claude Desktop and similar apps, and "Add music" fetches the
-instruments after one yes. B4 is done: updates, clean removal, resumed downloads and repair work. B3 is not
+instruments after one yes. A window leads through the license, the choices and the progress. B4 is done: updates, clean removal, resumed downloads and repair work. B3 is not
 needed, because no u-he synth is included. B5 is open: no other person has installed it yet.
 
 One limit: licenses are never accepted on someone's behalf, and we only bundle what its license

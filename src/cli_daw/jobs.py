@@ -10,6 +10,8 @@ import contextlib
 import json
 import msvcrt
 import os
+import shutil
+import time
 import uuid
 from collections.abc import Iterator
 from pathlib import Path
@@ -19,6 +21,7 @@ from . import library
 from .errors import DawError
 from .files import app_home
 from .fx.project import FxProject
+from .paths import is_link
 from .project import Project
 
 OPEN: dict[str, type[Project]] = {"effects": FxProject, "music": Project}
@@ -79,8 +82,19 @@ def whole(kind: str, folder: Path) -> Iterator[None]:
         path.unlink(missing_ok=True)
 
 
+def _clear_work(older: float = 24 * 3600) -> None:
+    """Working files of programs that were killed. What another copy still uses is new, or held open, and stays."""
+    work = app_home() / "work"
+    for folder in work.iterdir() if work.is_dir() else []:
+        with contextlib.suppress(OSError):
+            if folder.is_dir() and not is_link(folder) and time.time() - max(p.lstat().st_mtime for p in (folder, *folder.rglob("*"))) > older:
+                gone = folder.rename(folder.with_name(f"old-{uuid.uuid4().hex[:12]}"))  # fails while something inside is open
+                shutil.rmtree(gone, ignore_errors=True)
+
+
 def tidy() -> list[str]:
     """Undo what a killed program left half done. Returns the names of the projects."""
+    _clear_work()
     done = []
     for path in sorted(_notes().glob("*.json")) if _notes().is_dir() else []:
         try:

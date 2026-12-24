@@ -46,6 +46,11 @@ def freeze_key(song: Song, track: Song) -> str:
     return hashlib.sha256(json.dumps(parts, sort_keys=True).encode()).hexdigest()
 
 
+# Copies of these may play at the same time, as every DAW lets them. Two exports then differ by no more than noise at -100 dBFS, and the
+# synths among them start at random phases anyway. sfizz is not one: its copies draw takes from one hidden row of random numbers.
+INDEPENDENT = ("Airwindows Consolidated", "OB-Xf", "Surge XT", "Surge XT Effects")
+
+
 class _Builder:
     """Turns a song into an engine request, copying what the engine needs into the work folder."""
 
@@ -345,6 +350,7 @@ def run(project: Project, *, stems: bool = False, mix: bool = False, with_midi: 
                 "sample_rate": rate, "start_frame": start, "frames": frames, "block_size": block_size,
                 "ppq": clock.ppq, "tempo": clock.tempo, "meter": clock.meter,
                 "nodes": [builder.node(n) for n in needed],
+                "independent": sorted({p["path"] for p in builder.plugins.values() if p["name"] in INDEPENDENT}),
                 "outputs": [{"path": str(work / o["file"])} | {k: o[k] for k in ("node", "tap", "to", "format") if k in o}
                             for o in outputs]}
             if lead:

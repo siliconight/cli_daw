@@ -54,6 +54,10 @@ def song_clear(used: list[dict[str, Any]], ours: bool) -> bool:
     return ours and all(_song_license(u["license"])[0] for u in _said(used, ours))
 
 
+def one_line(text: str) -> str:
+    return " ".join(str(text).split())[:200]
+
+
 def song(name: str, used: list[dict[str, Any]], ours: bool) -> str:
     """`used` is the record that every export of a song keeps of its sources. `ours`: every step of it was made on this computer."""
     name = " ".join(name.split())

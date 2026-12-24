@@ -5,6 +5,19 @@ free plugins and the CC0 recordings. It downloads nothing. `python scripts/try_p
 through its MCP server, updates it and removes it. CI does the same on every push, without recordings, in a bare Windows
 container with no Python or developer tools. That container cannot start the audio engine, so songs are only tested on normal Windows.
 
+## Installing
+
+Double-click **Install CLI DAW**. A window leads through it, on Windows 10 and 11:
+
+1. **Welcome**: what the installer changes, where, and what it does not do.
+2. **License**: the full text, and a box to accept it.
+3. **Your choices**: which AI apps to connect, and whether to add music now. The download is off until you choose it, shows each source
+   with its license, and needs its own yes.
+4. **Installing**: each step, a progress bar and, for music, how many gigabytes are done. Cancel works at any time; a stopped download goes on later.
+5. **Ready**: the first sentence to try, with a button to copy it.
+
+In a terminal, `"Install CLI DAW.cmd" --quiet` installs without a window and without questions.
+
 ## What the installer changes
 
 | Place | What |
@@ -29,6 +42,23 @@ hostile requests, no program is started, no connection is opened, and nothing is
 - The server is a local program that the AI app starts. It opens no port.
 
 It cannot protect you from other tools that you give to the same AI app.
+
+## How much of your computer it uses
+
+By default, little: at most half of the processor, and only what other programs leave over, so a game or a browser stays quick. If you want
+the fastest results, allow it with `daw power full`; `daw power light` goes back. While it waits for a request, it uses no processor time and about 50 MB
+of memory. [Measurements](evidence/performance.md).
+
+## A whole game at once
+
+> Make me all of the sounds and music for a video game where you are at war in a medieval, modern and futuristic environment.
+
+`daw game` or an AI app turns this into a plan first: menu, victory and defeat music, and for each world battle, exploring and faction
+music, a set of effects and background sounds. You can leave pieces out. Songs take a few minutes each. It can be stopped, and goes on where it was.
+
+The result is one folder, `Documents\CLI DAW\Games\<name>`, made for Godot 4: copy its `audio` folder into your project, and
+`game_audio.gd` plays everything by name. Battle and exploring music of a world share a melody idea and a home note, and change at the next bar. With
+[Pressor](https://github.com/siliconight/pressor) installed, the files are small `.ogg` files; otherwise they are WAV files.
 
 ## Picking instead of writing
 
@@ -59,7 +89,7 @@ A shared project can claim anything about itself, so the program remembers on yo
 
 ## Songs
 
-"Add music" in the Start menu (`daw music`) downloads Surge XT, OB-Xf and the recorded instruments from their makers, about 4.5 GB, after showing
+"Add music" in the installer or the Start menu (`daw music` in a terminal) downloads Surge XT, OB-Xf and the recorded instruments from their makers, about 4.5 GB, after showing
 every license. Each file is compared with a fingerprint from our review. It can be stopped and continued. The plugins run confined, without
 access to your files or the network ([details](plugin-confinement.md)). An AI app cannot start this download.
 
