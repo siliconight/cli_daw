@@ -21,7 +21,7 @@ from typing import Any
 
 from . import song as songs
 from .errors import BLOCKED, IO, DawError
-from .files import promote, save_own_json, sha256, staging_name
+from .files import app_home, promote, save_own_json, sha256, staging_name
 from .paths import check_root, is_link, managed
 from .song import SCHEMA_VERSION, Song
 
@@ -62,6 +62,23 @@ def _disk_errors() -> Iterator[None]:
                        "Your last saved version is unchanged. "
                        + ("Free some space and try again." if full else "Check that you can write to its folder."),
                        IO) from e
+
+
+def _made_here_path() -> Path:
+    return app_home() / "made-here.txt"
+
+
+def _made_here() -> set[str]:
+    try:
+        return set(_made_here_path().read_text(encoding="ascii").split())
+    except (OSError, UnicodeDecodeError):
+        return set()
+
+
+def _remember_ours(digest: str) -> None:
+    app_home().mkdir(parents=True, exist_ok=True)
+    with _made_here_path().open("a", encoding="ascii") as f:
+        f.write(digest + "\n")
 
 
 class Project:
@@ -134,6 +151,19 @@ class Project:
             raise DawError("revision_damaged", f"The saved version {name} is damaged.", "", IO)
         return json.loads(data)
 
+    # Who made it
+
+    def ours(self, snapshot: str | None = None) -> bool:
+        """Whether every step of this project was saved on this computer. A project from someone else can claim anything about itself."""
+        try:
+            return sha256(managed(self.root, f"history/{snapshot or self.head['snapshot']}")) in _made_here()
+        except (DawError, OSError):
+            return False
+
+    def trust(self) -> None:
+        """Treat this project as made here, because the user says so."""
+        _remember_ours(sha256(managed(self.root, f"history/{self.head['snapshot']}")))
+
     # Saving
 
     @contextmanager
@@ -176,6 +206,7 @@ class Project:
             if not first and not force and self._read_head()[1] != self.head:
                 raise DawError("stale_revision", "The project was changed by another command.",
                                "Nothing was saved. Run the command again to use the latest version.", BLOCKED)
+            ours = first or bool(parent) and self.ours(parent)
             numbers = [int(p.name[:6]) for p in (self.root / "history").glob("[0-9]*.json")]
             revision = max(numbers, default=0) + 1
             body = _dump({"schema_version": 1, "revision": revision, "parent": parent, "restores": restores,
@@ -183,6 +214,8 @@ class Project:
                           "created": datetime.now(UTC).isoformat(timespec="seconds"), "project": song})
             name = f"{revision:06}-{hashlib.sha256(body).hexdigest()[:16]}.json"
             self._write_new(managed(self.root, f"history/{name}"), body)
+            if ours:
+                _remember_ours(hashlib.sha256(body).hexdigest())
             head = {"revision": revision, "snapshot": name}
             save_own_json(managed(self.root, self.FILE), {"saved": head, **song})
         self.song, self.head = copy.deepcopy(song), head

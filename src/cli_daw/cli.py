@@ -9,9 +9,10 @@ import unicodedata
 from pathlib import Path
 from typing import Any
 
-from . import __version__, bootstrap, cli_project, doctor, render_test, studio_commands
+from . import __version__, bootstrap, cli_project, doctor, problems, render_test, studio_commands
 from .catalog import Catalog, standard_folders
 from .errors import DawError
+from .files import app_folder
 from .fx import commands as fx_commands
 
 LABELS = {"needs_approval": "needs approval", "ready": "ready", "quarantined": "quarantined",
@@ -253,7 +254,13 @@ def main(argv: list[str] | None = None) -> int:
     try:
         result, code = cli_project.run(args, say) if "project_run" in args else args.run(args)
         output: dict[str, Any] = {"status": "success" if code == 0 else "blocked", "result": result}
-    except DawError as e:
+    except (DawError, KeyboardInterrupt, Exception) as e:
+        if isinstance(e, KeyboardInterrupt):
+            e = DawError("stopped", "Stopped. What was half made is gone.", "", 1)
+        elif not isinstance(e, DawError):
+            if not app_folder():
+                raise  # while developing, the full story is worth more
+            e = problems.explain(e, args.command)
         code = e.exit_code
         output = {"status": "failure",
                   "error": {"code": e.code, "message": e.message, "next_step": e.hint}}

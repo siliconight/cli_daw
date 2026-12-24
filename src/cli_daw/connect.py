@@ -74,7 +74,7 @@ def remove(key: str) -> dict[str, Any]:
 
 def _save(file: Path, data: dict[str, Any]) -> None:
     try:
-        if file.exists():
+        if file.exists() and not file.with_name(file.name + ".before-cli-daw").exists():  # the first copy is the original
             shutil.copyfile(file, file.with_name(file.name + ".before-cli-daw"))
         save_own_json(file, data)
     except OSError as e:

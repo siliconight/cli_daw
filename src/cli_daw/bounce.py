@@ -18,8 +18,8 @@ import numpy as np
 
 from . import __version__, engine, meter, midi, recorded, sfizz
 from .catalog import Catalog
-from .errors import IO, DawError
-from .files import app_home, promote, sha256
+from .errors import BLOCKED, IO, DawError
+from .files import app_home, promote, save_own_json, sha256
 from .paths import managed
 from .project import Project
 from .render_test import verify_wav
@@ -357,7 +357,7 @@ def run(project: Project, *, stems: bool = False, mix: bool = False, with_midi: 
                 return known
             report = engine.call("render", request, timeout=max(120.0, end / rate * 20), work=work,
                                  readable=[*(Path(p["folder"]) for p in plugins), *builder.shared],
-                                 confined=all(p["confined"] for p in plugins))
+                                 confined=confined(project, plugins))
             staged.mkdir()
             files = []
             for output, measured in zip(outputs, report["outputs"]):
@@ -430,6 +430,7 @@ def run(project: Project, *, stems: bool = False, mix: bool = False, with_midi: 
         if target.exists():
             target = renders / f"{name}-{uuid.uuid4().hex[:4]}"
         promote(staged, target)
+        _remember_export(key, target / "render_manifest.json")
     except OSError as e:
         raise DawError("write_failed", "The export could not be written.",
                        "Check the free space and that you can write to the project folder.", IO) from e
@@ -452,14 +453,39 @@ def _cache_key(request: dict[str, Any], work: Path, song: Song, plugins: list[di
 
 def _again_whole(renders: Path, key: str) -> dict[str, Any] | None:
     """An earlier export with this key, if every one of its files is still as it was written."""
-    for path in sorted(renders.glob("*/render_manifest.json"), reverse=True):
+    known = _exports().get(key)  # a shared project could hold a forged one
+    for path in sorted(renders.glob("*/render_manifest.json"), reverse=True) if known else ():
         try:
+            if sha256(path) != known:
+                continue
             made = json.loads(path.read_text(encoding="utf-8"))
-            if made.get("cache_key") == key and all(sha256(path.parent / f["file"]) == f["sha256"] for f in made["files"]):
+            if made.get("cache_key") == key and all(sha256(managed(path.parent, f["file"])) == f["sha256"] for f in made["files"]):
                 return {"folder": str(path.parent), "reused": True, **{k: made[k] for k in RESULT if k in made}}
-        except (OSError, ValueError, KeyError, TypeError):
+        except (DawError, OSError, ValueError, KeyError, TypeError):
             continue
     return None
+
+
+def _exports() -> dict[str, str]:
+    try:
+        found = json.loads((app_home() / "exports.json").read_text(encoding="utf-8"))
+        return found if isinstance(found, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _remember_export(key: str, manifest: Path) -> None:
+    save_own_json(app_home() / "exports.json", dict(list({**_exports(), key: sha256(manifest)}.items())[-500:]))
+
+
+def confined(project: Project, plugins: list[dict[str, Any]]) -> bool:
+    """Whether to lock the plugins in. A stranger's project may not bring its settings to a plugin that runs with the user's rights."""
+    if all(p["confined"] for p in plugins):
+        return True
+    if not project.ours():
+        raise DawError("project_not_trusted", "This project was made on another computer, and uses a plugin that you allowed to run without protection.",
+                       "If you trust whoever made it, run 'daw trust PROJECT' first.", BLOCKED)
+    return False
 
 
 def freeze(project: Project, name: str) -> dict[str, Any]:
@@ -482,7 +508,7 @@ def freeze(project: Project, name: str) -> dict[str, Any]:
         engine.call("render", {"sample_rate": rate, "start_frame": 0, "frames": frames, "block_size": 512, "ppq": clock.ppq, "tempo": clock.tempo, "meter": clock.meter,
                                "nodes": [node, master], "outputs": [{"node": MASTER, "path": str(out), "format": "float32"}]},
                     timeout=max(120.0, frames / rate * 20), work=work, readable=[*(Path(p["folder"]) for p in plugins), *builder.shared],
-                    confined=all(p["confined"] for p in plugins))
+                    confined=confined(project, plugins))
         verify_wav(out, frames, rate, "float32")
         data = out.read_bytes()
     file, digest = project.add_file("assets", data, ".wav")

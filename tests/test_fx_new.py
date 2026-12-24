@@ -388,7 +388,7 @@ def test_effects_never_pass_through_the_music_master():
     folder, shared = Path(fx.__file__).parent, {"meter", "errors", "files", "paths", "project", "wavefile"}
     for file in folder.glob("*.py"):
         used = set(re.findall(r"^from \.\.(\w+) import|^from \.\. import (\w+)", file.read_text(encoding="utf-8"), re.M))
-        assert {a or b for a, b in used} <= shared | {"delivery"}, file.name
+        assert {a or b for a, b in used} <= shared | {"archive", "sandbox", "delivery"}, file.name
     used = set(re.findall(r"^from \.(\w+) import|^from \. import (\w+)", (folder.parent / "delivery.py").read_text(encoding="utf-8"), re.M))
     assert {a or b for a, b in used} <= shared
 

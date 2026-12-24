@@ -35,7 +35,7 @@ def pitches(sound: dict[str, Any], role: str) -> list[int]:
     if role in sounds.DRUMS:
         return [sound.get("note", sounds.WRITTEN[role])]
     if "keys" not in sound:
-        return list(RANGE[role])
+        return [p + sounds.lower(sound, role) for p in RANGE[role]]
     shift = sounds.shift_into(sound["keys"], set(sounds.PITCH[role])) or 0
     return [p + shift for p in RANGE[role] if p + shift in set(sound["keys"])]
 
@@ -94,7 +94,7 @@ def check(sound: dict[str, Any], role: str, work: Path) -> dict[str, Any]:
     name = f"{abs(hash((sound['file'], sound.get('note'), role))):x}"
     midi = work / f"{name}-range.mid"
     seconds = write_test(role, notes, midi)
-    return measure(play(sound, midi, work / f"{name}-range.wav", seconds), role, notes)
+    return measure(play(sound, midi, work / f"{name}-range.wav", seconds), role, [p - sounds.lower(sound, role) for p in notes])
 
 
 def play(sound: dict[str, Any], midi: Path, out: Path, seconds: float) -> np.ndarray:
@@ -181,7 +181,7 @@ def notes_for(sound: dict[str, Any], role: str) -> list[tuple[float, float, int,
         return [(at, length, sound.get("note", sounds.WRITTEN[role]), force) for at, length, _, force in vcse.PHRASES["hat"][::1 if role == "hat" else 2]]
     phrase = vcse.PHRASES.get(role, vcse.PHRASES["pad"])
     if "keys" not in sound:
-        return phrase
+        return [(at, length, p + sounds.lower(sound, role), force) for at, length, p, force in phrase]
     keys = sound["keys"]
     shift = sounds.shift_into(keys, {p for _, _, p, _ in phrase})
     if shift is None:

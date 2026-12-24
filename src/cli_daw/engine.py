@@ -80,6 +80,7 @@ def call(command: str, params: dict[str, Any], timeout: float = 30, *, work: Pat
 
 def _call(command: str, params: dict[str, Any], timeout: float, work: Path, readable: list[Path],
           confined: bool, stop: Path | None) -> dict[str, Any]:
+    sandbox.check_stop()
     request = json.dumps({"protocol": PROTOCOL, "command": command, "params": params})
     path = engine_path()
     if confined:

@@ -10,6 +10,7 @@ import ctypes
 import msvcrt
 import os
 import subprocess
+import threading
 import time
 from ctypes import wintypes as w
 from functools import lru_cache
@@ -130,10 +131,23 @@ def readable_by_default(path: Path) -> bool:
     return any(root and path.is_relative_to(root) for root in roots)
 
 
+class Stopped(KeyboardInterrupt):
+    """Someone asked for the work to end. It passes through every handler for ordinary errors, like Ctrl+C does."""
+
+
+STOP = threading.Event()  # set by the AI server
+
+
+def check_stop() -> None:
+    if STOP.is_set():
+        raise Stopped
+
+
 def _wait(process: int, timeout: float, stop: Path | None) -> bool:
     """Waits in short steps, because Python only notices Ctrl+C between them."""
     end = time.monotonic() + timeout
     while (left := end - time.monotonic()) > 0:
+        check_stop()  # leaving closes the job, and with it the worker
         try:
             if _k.WaitForSingleObject(process, max(1, int(min(left, 0.2) * 1000))) != TIMED_OUT:
                 return True

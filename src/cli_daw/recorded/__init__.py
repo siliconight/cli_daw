@@ -10,7 +10,6 @@ import hashlib
 import json
 import re
 import shutil
-import urllib.error
 import urllib.parse
 import urllib.request
 from collections.abc import Callable
@@ -21,7 +20,7 @@ from typing import Any
 
 from .. import sfizz
 from ..errors import BLOCKED, IO, DawError
-from ..files import app_home, save_own_json, sha256, staging_name
+from ..files import app_home, patiently, save_own_json, sha256, staging_name
 from . import own
 from .sfz import depth, keys
 
@@ -82,7 +81,34 @@ def _fetch(url: str, size: int) -> bytes:
     with urllib.request.urlopen(url, timeout=60) as response:  # noqa: S310 (always HOST)
         if not response.geturl().startswith(HOST + "/"):
             raise DawError("download_failed", "The download was sent to another site.", "Nothing was saved.", BLOCKED)
-        return response.read(size + 1)
+        data = response.read(size + 1)
+        if len(data) < int(response.headers.get("Content-Length") or 0):
+            raise ConnectionError("The connection ended early.")
+        return data
+
+
+def missing(folder: Path) -> list[tuple[str, Path, int, str]]:
+    """What is still to be downloaded: address, file, size and fingerprint."""
+    return [(f"{HOST}/{source['repo']}/{source['commit']}/{urllib.parse.quote(path)}", target, size, digest)
+            for source in pack()["sources"] for path, size, digest in source["files"]
+            if not ((target := _target(folder, source["id"], path)).is_file() and target.stat().st_size == size)]
+
+
+def drop_damaged() -> int:
+    """Remove our downloads whose content has changed, so that the next setup fetches them again. Returns how many."""
+    folder = root()
+    if not folder:
+        return 0
+
+    def bad(item: tuple[Path, int, str]) -> bool:
+        path, size, digest = item
+        return path.is_file() and (path.stat().st_size != size or fingerprint(path.read_bytes()) != digest)
+    files = [(_target(folder, s["id"], path), size, digest) for s in pack()["sources"] for path, size, digest in s["files"]]
+    with ThreadPoolExecutor(4) as pool:
+        damaged = [f[0] for f, wrong in zip(files, pool.map(bad, files)) if wrong]
+    for path in damaged:
+        path.unlink()
+    return len(damaged)
 
 
 def install(dest: Path | None = None, *, say: Callable[[str], None] = lambda _: None, workers: int = 8,
@@ -91,13 +117,7 @@ def install(dest: Path | None = None, *, say: Callable[[str], None] = lambda _: 
     folder = Path(plan(dest)["folder"])
     if folder.exists():
         sfizz.sound_folder(folder)
-    jobs = []
-    for source in pack()["sources"]:
-        for path, size, digest in source["files"]:
-            target = _target(folder, source["id"], path)
-            if not (target.is_file() and target.stat().st_size == size):
-                url = f"{HOST}/{source['repo']}/{source['commit']}/{urllib.parse.quote(path)}"
-                jobs.append((url, target, size, digest))
+    jobs = missing(folder)
     folder.mkdir(parents=True, exist_ok=True)
     needed = sum(j[2] for j in jobs)
     if shutil.disk_usage(folder).free < needed * 1.05 + 100_000_000:
@@ -106,15 +126,7 @@ def install(dest: Path | None = None, *, say: Callable[[str], None] = lambda _: 
 
     def get(job: tuple[str, Path, int, str]) -> int:
         url, target, size, digest = job
-        for attempt in range(3):
-            try:
-                data = fetch(url, size)
-                break
-            except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
-                if attempt == 2:
-                    raise DawError("download_failed", "The download failed.",
-                                   "Check the internet connection and run the command again. It continues where it stopped.",
-                                   IO) from e
+        data = patiently(lambda: fetch(url, size))
         if len(data) != size or fingerprint(data) != digest:
             raise DawError("hash_mismatch", f"{target.name} is not the file that was reviewed.",
                            "It was not saved. The publisher may have changed it.", BLOCKED)

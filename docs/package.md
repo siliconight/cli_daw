@@ -11,7 +11,7 @@ container with no Python or developer tools. That container cannot start the aud
 |---|---|
 | `%LOCALAPPDATA%\Programs\CLI DAW` | The program. An update replaces it whole; a failed one leaves the old copy |
 | `Documents\CLI DAW` | Your sounds. Never removed or replaced |
-| Start menu, "CLI DAW" | Four shortcuts |
+| Start menu, "CLI DAW" | Six shortcuts |
 | Settings of AI apps | One entry, `cli-daw`, only when you agree. A copy of the old file is kept beside it |
 
 It needs no administrator rights. Every file is compared with a list made when the package was built. That finds damage; it does
@@ -19,7 +19,7 @@ not prove who built the package. The ZIP is not signed yet, so compare its SHA-2
 
 ## What an AI app can do with it
 
-Make, change and undo sounds and songs, list projects, and read what words are understood. That is all. A request is only ever read as the
+Make, change, undo and stop sounds and songs, list projects, and read what words are understood. That is all. A request is only ever read as the
 description of a sound, so text that is hidden in a web page or file cannot make it do anything else. The tests try this: with
 hostile requests, no program is started, no connection is opened, and nothing is written outside the library and the settings folder.
 
@@ -30,13 +30,41 @@ hostile requests, no program is started, no connection is opened, and nothing is
 
 It cannot protect you from other tools that you give to the same AI app.
 
+## Picking instead of writing
+
+Nobody has to write a prompt. `daw settings` lists every choice, and `--json` gives the same list as a JSON schema for a form or a script:
+
+```
+daw song --set mood=sad --set speed=slow --set tone=dark
+daw make --set kind=footsteps --set material=gravel --set weight=heavy
+```
+
+## When something goes wrong
+
+- **All or nothing.** Every request ends in a finished version, or the project is as it was before, also when the program is killed or the disk is full.
+  A note in the settings folder says what was being done; the next start cleans up after it.
+- **Repair CLI DAW** (`daw fix`) checks the program's files, every project and every downloaded instrument. A damaged project goes back to its
+  newest readable state. Finished files are never touched. What must be downloaded again is left to you.
+- **Report a problem** (`daw report`) writes a text file into your CLI DAW folder, without names, project names or requests. It is sent to nobody.
+- Downloads wait and try again when the connection drops. Files that an antivirus or backup program holds open are waited for.
+
+## Projects from other people
+
+A shared project can claim anything about itself, so the program remembers on your computer which projects it saved here. For all others:
+
+- The rights sheet of a song says NOT CHECKED. Recordings in an effects project count as clear only when your own library knows exactly the same ones.
+- A plugin that you allowed to run without protection refuses such a project, until you run `daw trust PROJECT`.
+- Its texts are shortened and marked as a stranger's words before an AI app sees them.
+- Its size is checked before anything is played, so that a small file cannot fill the memory.
+
 ## Songs
 
 "Add music" in the Start menu (`daw music`) downloads Surge XT, OB-Xf and the recorded instruments from their makers, about 4.5 GB, after showing
 every license. Each file is compared with a fingerprint from our review. It can be stopped and continued. The plugins run confined, without
 access to your files or the network ([details](plugin-confinement.md)). An AI app cannot start this download.
 
-A new user's songs use only Surge XT, OB-Xf, the recordings and the effects in the package. No u-he synth is included.
+Songs made this way use only sounds that are CC0: the recordings, and the presets for OB-Xf that their makers marked CC0. Surge XT's own presets are left
+out; Surge XT only adds reverb and echo. No u-he synth is included.
 
 ## What it costs
 

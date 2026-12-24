@@ -5,9 +5,10 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from pathlib import Path
 from typing import Any
 
-from . import connect, mcp, music_setup, studio
+from . import connect, fix, jobs, library, mcp, music_setup, problems, settings, studio
 from .errors import DawError
 
 
@@ -19,7 +20,8 @@ def _files(result: dict[str, Any]) -> list[str]:
 
 
 def cmd_song(args: argparse.Namespace) -> Any:
-    result = studio.make_song(args.text, args.project or "", args.minutes)
+    jobs.tidy()
+    result = studio.make_song(args.text, args.project or "", args.minutes, settings.read(args.set, settings.SONG))
     return result, [line for s in result["songs"] for line in _song(s)]
 
 
@@ -46,12 +48,14 @@ def cmd_music(args: argparse.Namespace) -> Any:
 
 
 def cmd_make(args: argparse.Namespace) -> Any:
-    result = studio.make_effects(args.text, args.project or "", args.count, args.seconds)
+    jobs.tidy()
+    result = studio.make_effects(args.text, args.project or "", args.count, args.seconds, settings.read(args.set, settings.effect_schema()))
     missed = [f"Not understood, and left out: {', '.join(result['not_understood'])}."] if result["not_understood"] else []
     return result, missed + _files(result)
 
 
 def cmd_remake(args: argparse.Namespace) -> Any:
+    jobs.tidy()
     if args.text is None:
         result = studio.undo(args.project)
     elif args.sound is None:
@@ -71,9 +75,34 @@ def cmd_library(args: argparse.Namespace) -> Any:
     return result, [f"Everything is in {result['folder']}", *(f"  {p['kind']}: {p['name']}, {p['versions']} versions" for p in result["projects"])]
 
 
+def cmd_settings(args: argparse.Namespace) -> Any:
+    result = studio.all_settings()
+    return result, ["For songs, such as: daw song --set mood=sad --set speed=slow --set tone=dark", *settings.shown(result["songs"]), "",
+                    "For sound effects, such as: daw make --set kind=footsteps --set material=gravel --set weight=heavy", *settings.shown(result["sound_effects"]),
+                    "", "A sentence can be added to both. With --json, this list is a JSON schema."]
+
+
 def cmd_words(args: argparse.Namespace) -> Any:
     result = studio.help_effects()
     return result, [f"{k}: {', '.join(v) if isinstance(v, list) else json.dumps(v)}" for k, v in result.items()]
+
+
+def cmd_repair(args: argparse.Namespace) -> Any:
+    done = fix.run(say=lambda text: None if args.json else print(text, flush=True))
+    return done, [*(f"  Repaired: {m}." for m in done["mended"]), *(f"  Needs you: {n}" for n in done["needs_you"]),
+                  "Everything is in order." if done["ok"] and not done["mended"] else "Done."]
+
+
+def cmd_trust(args: argparse.Namespace) -> Any:
+    kind = library.kind_of(args.project)
+    project = jobs.OPEN[kind].open(library.find(kind, args.project) / library.WORKING if not Path(args.project).is_dir() else Path(args.project))
+    project.trust()
+    return {"project": str(project.root)}, ["This project now counts as made on this computer."]
+
+
+def cmd_report(args: argparse.Namespace) -> Any:
+    path = problems.report()
+    return {"file": str(path)}, [f"Saved {path}", "It was sent to nobody. Read it, then share it with whoever helps you."]
 
 
 def cmd_connect(args: argparse.Namespace) -> Any:
@@ -97,12 +126,14 @@ def add_commands(commands: Any, common: argparse.ArgumentParser) -> None:
         p.set_defaults(project_run=run)
         return p
     p = add("make", cmd_make, "make sound effects from a sentence, in your CLI DAW folder")
-    p.add_argument("text", help="such as \"sword clashes and bow shots in a cave\"")
+    p.add_argument("text", nargs="?", default="", help="such as \"sword clashes and bow shots in a cave\"")
+    p.add_argument("--set", action="append", default=[], metavar="NAME=CHOICE", help="a choice instead of words; see 'daw settings'")
     p.add_argument("--project", help="its name; an existing project gets the sounds added")
     p.add_argument("--count", type=int, help="how many different ones of each")
     p.add_argument("--seconds", type=float)
     p = add("song", cmd_song, "make a song from a sentence, in your CLI DAW folder")
-    p.add_argument("text", help="such as \"tense battle music in a snowy fortress\"")
+    p.add_argument("text", nargs="?", default="", help="such as \"tense battle music in a snowy fortress\"")
+    p.add_argument("--set", action="append", default=[], metavar="NAME=CHOICE", help="a choice instead of words; see 'daw settings'")
     p.add_argument("--project", help="its name")
     p.add_argument("--minutes", type=float)
     add("music", cmd_music, "download the free instruments that songs need").add_argument("--accept-licenses", action="store_true", help="you have read them and agree")
@@ -115,6 +146,10 @@ def add_commands(commands: Any, common: argparse.ArgumentParser) -> None:
     p.add_argument("project")
     p.set_defaults(text=None)
     add("library", cmd_library, "list your projects, or show one").add_argument("project", nargs="?")
+    add("fix", cmd_repair, "check this installation and your projects, and mend what is broken")
+    add("report", cmd_report, "write a problem report that you can read and share")
+    add("trust", cmd_trust, "say that you trust whoever made a project on another computer").add_argument("project", help="its name or its folder")
+    add("settings", cmd_settings, "every choice for songs and sound effects, for those who would rather pick than write")
     add("words", cmd_words, "what can be asked for")
     p = add("connect", cmd_connect, "let an AI app on this computer use CLI DAW")
     p.add_argument("app", nargs="*", help="such as claude; none lists the apps that were found")

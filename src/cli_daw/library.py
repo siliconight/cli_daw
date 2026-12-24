@@ -12,6 +12,7 @@ Only names cross into this module, never paths, so a request can neither read no
 from __future__ import annotations
 
 import ctypes
+import json
 import os
 import re
 import shutil
@@ -22,12 +23,13 @@ from pathlib import Path
 from typing import Any
 
 from .errors import IO, DawError
-from .files import promote
+from .files import promote, save_own_json
 from .paths import check_root, is_link
 
 KINDS = {"effects": "Effects", "music": "Music"}
 WORKING, VERSION = "Project files", re.compile(r"Version (\d{1,5})")
 LONGEST = 40
+HEARD = "versions.json"
 _DEVICES = re.compile(r"(?:con|prn|aux|nul|com\d|lpt\d)", re.I)
 WELCOME = """This folder holds everything that CLI DAW makes for you.
 
@@ -88,14 +90,14 @@ def title(text: str) -> str:
     return f"{name} Sounds" if _DEVICES.fullmatch(name) else name
 
 
-def _project(kind: str, name: str) -> Path:
+def folder(kind: str, name: str) -> Path:
     clean = title(name)
     if not clean:
         raise DawError("invalid_input", "A project needs a name with letters or numbers.")
-    folder = root() / KINDS[kind] / clean
-    if is_link(folder) or is_link(folder.parent) or is_link(folder / WORKING):
-        raise DawError("path_unsafe", f"{folder} is a link to another location.", "Use the real folder.", IO)
-    return folder
+    found = root() / KINDS[kind] / clean
+    if is_link(found) or is_link(found.parent) or is_link(found / WORKING):
+        raise DawError("path_unsafe", f"{found} is a link to another location.", "Use the real folder.", IO)
+    return found
 
 
 def new(kind: str, name: str) -> Path:
@@ -103,22 +105,35 @@ def new(kind: str, name: str) -> Path:
     prepare()
     clean = title(name) or "Untitled"
     names = (clean if i == 1 else f"{clean[:LONGEST - 5].strip()} {i}" for i in range(1, 10000))
-    folder = next(_project(kind, n) for n in names if not any(_project(k, n).exists() for k in KINDS))  # one name, one project
-    check_root(folder)
-    return folder
+    free = next(folder(kind, n) for n in names if not any(folder(k, n).exists() for k in KINDS))  # one name, one project
+    check_root(free)
+    return free
 
 
 def find(kind: str, name: str) -> Path:
-    folder = _project(kind, name)
-    if not (folder / WORKING).is_dir():
+    found = folder(kind, name)
+    if not (found / WORKING).is_dir():
         known = ", ".join(p["name"] for p in listing(kind)[:20])
         raise DawError("not_found", f"There is no {kind} project called '{title(name)}'.", f"Known projects: {known}." if known else "Nothing has been made yet.")
-    return folder
+    return found
 
 
 def kind_of(name: str) -> str:
     """Whether a project holds effects or music."""
-    return "music" if (_project("music", name) / WORKING).is_dir() else "effects"
+    return "music" if (folder("music", name) / WORKING).is_dir() else "effects"
+
+
+def note_version(project: Path, snapshot: str) -> None:
+    """Remember which saved states the user has heard, so that undo goes back to one of those."""
+    save_own_json(project / WORKING / HEARD, [*heard(project), snapshot][-1000:])
+
+
+def heard(project: Path) -> list[str]:
+    try:
+        found = json.loads((project / WORKING / HEARD).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    return [s for s in found if isinstance(s, str)] if isinstance(found, list) else []
 
 
 def versions(folder: Path) -> list[tuple[int, Path]]:
@@ -146,5 +161,5 @@ def listing(kind: str) -> list[dict[str, Any]]:
 
 def discard(folder: Path) -> None:
     """Remove a project that failed before it had anything to show."""
-    if folder.parent in [root() / k for k in KINDS.values()] and not is_link(folder) and not versions(folder):
+    if folder.parent in [root() / k for k in KINDS.values()] and folder.is_dir() and not is_link(folder) and not versions(folder):
         shutil.rmtree(folder, ignore_errors=True)

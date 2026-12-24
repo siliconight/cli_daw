@@ -49,7 +49,7 @@ def main() -> None:
     server = entry["mcpServers"]["cli-daw"]
     assert Path(server["command"]) == app / "python" / "python.exe"
     menu = roaming / "Microsoft/Windows/Start Menu/Programs/CLI DAW"
-    assert len(list(menu.glob("*.lnk"))) == 4 and (sounds / "START HERE.txt").is_file()
+    assert len(list(menu.glob("*.lnk"))) == 6 and (sounds / "START HERE.txt").is_file()
     print(f"installed in {time.monotonic() - start:.0f} s")
     checks = json.loads(run(app / "daw.cmd", "doctor", "--json", ok=None))["result"]["checks"]
     print("\n".join(f"[{c['state']}] {c['check']}: {c['detail']}" for c in checks))
@@ -82,6 +82,13 @@ def main() -> None:
     assert not changed["isError"] and (sounds / "Effects/First Try/Version 2").is_dir(), changed
     talk.stdin.close()
     assert talk.wait(20) == 0
+
+    mended = json.loads(run(app / "daw.cmd", "fix", "--json"))["result"]
+    assert mended == {"mended": [], "needs_you": [], "ok": True}, mended
+    run(app / "daw.cmd", "report")
+    report = (sounds / "Problem report.txt").read_text(encoding="utf-8")
+    assert "Version:" in report and user.name not in report and "First Try" not in report, report
+    print("repair found nothing to mend, and the report names nobody")
 
     print(run(top / "Install CLI DAW.cmd", "--quiet"))  # an update over the old copy
     subprocess.run([str(app / "Uninstall CLI DAW.cmd"), "--quiet"], env=env, cwd=work, timeout=120, stdin=subprocess.DEVNULL)

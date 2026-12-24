@@ -106,6 +106,11 @@ def remember(project_id: str, name: str, melodies: list[Melody]) -> None:
     save_own_json(_own_path(), {"version": VERSION, "songs": dict(list(songs.items())[-200:])})
 
 
+def private(report: dict[str, Any]) -> dict[str, Any]:
+    """For a project file, which may be shared: without the names of the user's other songs."""
+    return {**report, "findings": [{**f, "source": "one of your earlier songs"} if f["source"].startswith("your song") else f for f in report["findings"]]}
+
+
 def check(melodies: list[Melody], project_id: str = "") -> dict[str, Any]:
     known = {name: [[(sum(n for _, n in notes[:i]), length, pitch) for i, (pitch, length) in enumerate(notes)]]
              for name, notes in KNOWN.items()}

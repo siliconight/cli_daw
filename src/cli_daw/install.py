@@ -91,6 +91,8 @@ def shortcuts(dest: Path, folder: Path) -> None:
               "$l.TargetPath=$t;$l.Arguments=$a;$l.WorkingDirectory=$w;$l.Save()};"
               "Add-Link 'CLI DAW' \"$env:SystemRoot\\System32\\cmd.exe\" '/k daw words' $env:DAW_APP;"
               "Add-Link 'Add music' \"$env:SystemRoot\\System32\\cmd.exe\" '/k daw music' $env:DAW_APP;"
+              "Add-Link 'Repair CLI DAW' \"$env:SystemRoot\\System32\\cmd.exe\" '/k daw fix' $env:DAW_APP;"
+              "Add-Link 'Report a problem' \"$env:SystemRoot\\System32\\cmd.exe\" '/k daw report' $env:DAW_APP;"
               "Add-Link 'My sounds' $env:DAW_LIBRARY '' $env:DAW_LIBRARY;"
               "Add-Link 'Uninstall CLI DAW' (Join-Path $env:DAW_APP 'Uninstall CLI DAW.cmd') '' $env:DAW_APP")
     shell = Path(os.environ["SYSTEMROOT"]) / "System32/WindowsPowerShell/v1.0/powershell.exe"
@@ -155,7 +157,7 @@ def _remove(args: argparse.Namespace) -> None:
         except DawError as e:
             print(f"  {e.message}")
     menu = start_menu()
-    for name in ("CLI DAW", "Add music", "My sounds", "Uninstall CLI DAW"):
+    for name in ("CLI DAW", "Add music", "My sounds", "Repair CLI DAW", "Report a problem", "Uninstall CLI DAW"):
         (menu / f"{name}.lnk").unlink(missing_ok=True)
     if menu.is_dir() and not any(menu.iterdir()):
         menu.rmdir()

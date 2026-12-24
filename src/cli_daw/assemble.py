@@ -5,14 +5,13 @@ from __future__ import annotations
 import copy
 import dataclasses
 import shutil
-import tempfile
 from collections import Counter
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 
-from . import airwindows, bounce, character, compose, drummer, edit, intent, meter, orchestra, originality, perform, players, production, pulse, sounds, tune
+from . import airwindows, bounce, character, compose, drummer, edit, engine, intent, meter, orchestra, originality, perform, players, production, pulse, sounds, tune
 from .errors import BLOCKED, DawError
 from .files import sha256
 from .project import Project
@@ -204,7 +203,7 @@ def _piano(score: compose.Score, real: bool) -> str | None:
 def _warm_chords(score: compose.Score) -> str | None:
     """Whether a soft electric piano plays the chords inside the pads, under the piano."""
     wanted = score.spec.get("sounds", {})
-    if wanted.get("recorded", "some") == "none" or wanted.get("keys") in ("electric-piano", "Rhodes"):
+    if wanted.get("recorded", "some") == "none" or wanted.get("only") == "cc0" or wanted.get("keys") in ("electric-piano", "Rhodes"):
         return None
     return "electric-piano" if compose.chance(score.spec, "sounds", "warm chords").random() < score.base["warm_chords"] else None
 
@@ -407,6 +406,8 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
     spec = compose.complete(wishes)
     score, report = original_score(spec)
     library = sounds.load()
+    if spec.get("sounds", {}).get("only") == "cc0":
+        library = sounds.cc0(library)
     chosen = choose_sounds(score, library)
     spec, base = score.spec, score.base
     spec["title"] = spec.get("title") or root.name.replace("-", " ").replace("_", " ").title()
@@ -472,6 +473,8 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
                     opens.add(track["id"])
             elif "keys" in sound:
                 shifts[track["id"]] = sound["shift"]
+            elif low := sounds.lower(sound, ROLE_OF.get(part, part)):
+                shifts[track["id"]] = shifts.get(track["id"], 0) + low
             if part in base.get("pedal", ()) and not sounds.piano_of(sound):
                 dry.add(track["id"])  # only pianos have a pedal; it would smear the layers around them
             if part in ("lead", "counter") and spec["performance"]["style"] == "expressive" and (wheel := sounds.wheel(sound)):
@@ -525,7 +528,7 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
     layered = spec.get("band", players.LAYERED) in (players.LAYERED, "machines")
     master["gain_db"] = (-1.7 if layered else -1) if master["inserts"] else -6
     song["tail"] = {"policy": "loop"} if score.seamless else {"policy": "append", "seconds": 6}
-    song["composition"] = {"schema_version": 1, "spec": spec, "plan": {**plan_of(score, chosen), "ahead_ms": ahead}, "originality": report}
+    song["composition"] = {"schema_version": 1, "spec": spec, "plan": {**plan_of(score, chosen), "ahead_ms": ahead}, "originality": originality.private(report)}
     warnings += [f"This may sound programmed: {fault}." for fault in players.stiffness(score, played)]
     warnings += [f"This may sound lifeless: {fault}." for fault in (dry_parts(song) if space and master["inserts"] else [])]
     if balance:
@@ -669,7 +672,7 @@ def _excerpt(song: Song, section: compose.Section, bars: int) -> Song:
 
 def _listen(project: Project, short: Song, *, stems: bool) -> dict[str, Any]:
     """Render an excerpt outside the project. Gives the audio of the master, or of each stem."""
-    with tempfile.TemporaryDirectory(prefix="cli-daw-balance-") as folder:
+    with engine.work_folder() as folder:
         trial = Project.create(Path(folder) / "trial", {**short, "tracks": [], "patterns": {},
                                                         "buses": [{"id": "master", "name": "Master"}]})
         shutil.copytree(project.root / "plugin-state", trial.root / "plugin-state", dirs_exist_ok=True)
@@ -1029,7 +1032,7 @@ def vary(project: Project, layer: str, seed: int | None = None) -> dict[str, Any
                 count += 1
     plan = plan_of(score, {})
     plan["sounds"] = made["plan"]["sounds"]
-    song["composition"] = {**made, "spec": score.spec, "plan": plan, "originality": report}
+    song["composition"] = {**made, "spec": score.spec, "plan": plan, "originality": originality.private(report)}
     revision = project.commit(song, f"New {layer}")
     originality.remember(song["project_id"], song["name"], lead_melodies(song))
     return {"revision": revision, "layer": layer, "seed": score.spec["seeds"][layer], "clips_changed": count,

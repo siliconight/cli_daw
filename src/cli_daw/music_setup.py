@@ -39,7 +39,7 @@ def need() -> None:
 def plan() -> dict[str, Any]:
     items, played = bootstrap.make_plan(PACK), recorded.plan()
     missing = [i for i in items["items"] if not i["installed"]]
-    return {"plugins": items, "recorded": played, "download_bytes": sum(i["download_bytes"] for i in missing) + (0 if recorded.root() else sum(s["bytes"] for s in played["sources"]))}
+    return {"plugins": items, "recorded": played, "download_bytes": sum(i["download_bytes"] for i in missing) + sum(j[2] for j in recorded.missing(Path(played["folder"])))}
 
 
 def install(say: Callable[[str], None] = lambda _: None, progress: Callable[[int, int], None] = lambda done, total: None) -> dict[str, Any]:
@@ -59,6 +59,26 @@ def install(say: Callable[[str], None] = lambda _: None, progress: Callable[[int
         broken = [p for d in done for p in d["plugins"] if p["status"] != "ready"]
         raise DawError("music_incomplete", "Some instruments could not be started." + "".join(f" {p['name']}: {p['reason']}" for p in broken), "Run 'daw music' again, or 'daw doctor' for details.")
     return {"sounds": count, "folder": str(app_home())}
+
+
+def started() -> bool:
+    """Whether the user has ever agreed to this download."""
+    return bool(recorded.root()) or any(i["installed"] for i in bootstrap.make_plan(PACK)["items"])
+
+
+def mend() -> dict[str, list[str]]:
+    """Check every downloaded file, and repair the lists. What must be downloaded again is left to the user."""
+    if not started():
+        return {"mended": [], "needs": []}
+    damaged = recorded.drop_damaged()
+    if size := plan()["download_bytes"]:
+        return {"mended": [], "needs": [f"{f'{damaged} instrument files were damaged. ' if damaged else ''}Instruments are missing. Open 'Add music' in the Start menu to download them again ({max(1, size / 1e6):.0f} MB)."]}
+    was_ready = ready()
+    try:
+        install()
+    except DawError as e:
+        return {"mended": [], "needs": [f"Songs: {e.message} {e.hint}"]}
+    return {"mended": [] if was_ready else ["Songs work again"], "needs": []}
 
 
 def _carried() -> None:

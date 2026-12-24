@@ -1654,7 +1654,10 @@
      "type": "object",
      "additionalProperties": false,
      "properties": {
-      "exclude": {
+      "only": {
+      "const": "cc0"
+     },
+     "exclude": {
        "type": "array",
        "maxItems": 500,
        "items": {

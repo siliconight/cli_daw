@@ -21,6 +21,18 @@ effect can end up in a pack, so the FX route waits for the maker's answer.
 To do: ask u-he to confirm Zebralette 3, Podolski and ZebraCM, for music and for game sound effects. Until
 then, the FX route uses none of the u-he synths.
 
+## Songs from the package are CC0 only
+
+`daw song` and the AI tools choose only sounds with a CC0 license, and our own instruments once they are approved. That leaves out Surge XT's
+presets, whose makers allow commercial music but do not call them CC0, the jRhodes3d and the steel drum. `daw compose` can still use everything.
+
+## Proof
+
+[proof.json](../src/cli_daw/packs/proof.json) says, for each source of the effects, who made it and what its page says about that. Of the 927
+recordings, 826 have the maker's own statement or permission behind them. For the other 101, only the CC0 license itself is stated. The rights
+sheets repeat this. `python scripts/license_proof.py FOLDER` keeps dated copies of every license page and reports any that changed. Run it
+before each release. On 2026-12-24, all 43 pages said what we rely on.
+
 ## Considered, not used yet
 
 | Source | What we know | Still open |

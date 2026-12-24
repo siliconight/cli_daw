@@ -194,7 +194,7 @@ def _fixture(role: str, path: Path, notes: tuple[int, ...] = ()) -> None:
 
 
 def analyze(audio: np.ndarray, role: str, rate: int = 48000, notes: tuple[int, ...] = ()) -> dict[str, Any]:
-    """Level, attack, sustain, tone, width, tuning and velocity response of the fixture."""
+    """`notes` are the pitches that should be heard. Level, attack, sustain, tone, width, tuning and velocity response of the fixture."""
     drum, slow = role in DRUMS, role in ("pad", "texture")
     first, second, held = (0, 0.6, 0.5) if drum else (0, 2.8, 2.2) if slow else (0, 1.5, 1.0)
     body = audio[int(first * rate):int((first + held) * rate)]
@@ -263,12 +263,20 @@ def quality(sound: Sound) -> float:
     return round(0.6 * min(1, sound["m"]["moves"] / 2.5) + 0.4 * min(1, max(0, sound["m"]["velocity"]) / 10), 3)
 
 
+OUT_OF_TUNE = "not in tune with the notes played"
+
+
+def lower(sound: Sound, role: str) -> int:
+    """How many semitones below the key a sound is heard. It has to be played that much higher."""
+    return sound.get("lower", {}).get(role, 0)
+
+
 def problem(role: str, m: dict[str, Any]) -> str | None:
     """Why a sound cannot be used for this role, or None if it can."""
     if m["lufs"] < -46:
         return "almost silent"
     if m.get("tuned", 1) < {"texture": 0.35, "pad": 0.7, "bass": 0.7}.get(role, 0.75):
-        return "not in tune with the notes played"
+        return OUT_OF_TUNE
     if role == "pad" and m["sustain"] < -20 or role == "bass" and m["sustain"] < -30:
         return "fades out while the note is held"
     if role in ("keys", "bass", "lead") and m["attack_ms"] > {"keys": 120, "bass": 150, "lead": 260}[role]:
@@ -365,7 +373,8 @@ def scan(folders: list[Path], *, limit: int | None = None, workers: int = 6,
             digest = sha256(path)
             known = library["sounds"].get(digest)
             if known and known["file"] == str(path) and set(known["measured"]) >= set(sound["roles"]) \
-                    and all("moves" in m for r, m in known["measured"].items() if r not in DRUMS) and _ranged(known):
+                    and all("moves" in m for r, m in known["measured"].items() if r not in DRUMS) and _ranged(known) \
+                    and ("lower" in known or known["problems"].get("bass") != OUT_OF_TUNE):
                 continue
             jobs.append((path, digest, sound))
     if sfizz.PLUGIN_NAME in ready:
@@ -402,6 +411,19 @@ def scan(folders: list[Path], *, limit: int | None = None, workers: int = 6,
                 render_test.render(sfizz.PLUGIN_NAME if "recorded" in sound else sound["synth"], song, out, **play,
                                    seconds=_SECONDS.get(role, 2.2), sample_format="float32")
                 m = measured[role] = analyze(meter.read_float(out), role, notes=notes)
+                if role == "bass" and "recorded" not in sound and problem(role, m) == OUT_OF_TUNE:
+                    sound = {**sound, "lower": {}}
+                    for low in (12, 24):  # many are built to sound one or two octaves below the key, so play them that much higher
+                        higher = work / f"{digest[:20]}-{low}.mid"
+                        _fixture(role, higher, tuple(p + low for p in PITCH[role]))
+                        out.unlink(missing_ok=True)
+                        out.with_name(out.name + ".json").unlink(missing_ok=True)
+                        render_test.render(sound["synth"], higher, out, **play, seconds=2.2, sample_format="float32")
+                        tried = analyze(meter.read_float(out), role)
+                        if problem(role, tried) is None:
+                            m = measured[role] = tried
+                            sound = {**sound, "lower": {role: low}}
+                            break
                 if not (fault := problem(role, m)):
                     m["range"] = audition.check({**sound, "file": str(path)}, role, work)
                     fault = audition.problem(role, m["range"], real="recorded" in sound)
@@ -459,6 +481,11 @@ HELD = {"Zebralette3": "Its license file speaks of purchase and registration, so
 # Our own instruments join new songs once a listener gives them at least 4 of 5. Until then, ask for them by name.
 UNHEARD = {vcse.PLUGIN_NAME}
 APPROVED, REFUSED = 4, 2
+
+
+def cc0(library: dict[str, Any]) -> dict[str, Any]:
+    """Only sounds that nobody holds any rights in: CC0 recordings and presets, and our own instruments."""
+    return {**library, "sounds": {k: s for k, s in library["sounds"].items() if str(s.get("license", "")).startswith("CC0") or s.get("license") == vcse.LICENSE}}
 
 
 def ratings() -> dict[str, dict[str, Any]]:

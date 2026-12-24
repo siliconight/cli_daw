@@ -20,7 +20,9 @@ class Server:
 
     def open(self, artifact):
         self.requests += 1
-        return io.BytesIO(self.data)
+        response = io.BytesIO(self.data)
+        response.headers = {"Content-Length": str(len(self.data))}
+        return response
 
 
 @pytest.fixture

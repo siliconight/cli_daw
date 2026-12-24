@@ -129,6 +129,7 @@ def check(sound: dict[str, Any], roles: list[str], work: Path) -> dict[str, Any]
         if shift is None:
             return {}
         pitch += shift
+    low = sounds.lower(sound, role)
     midi = work / f"{abs(hash(sound['file'])):x}-can.mid"
-    write_test(pitch, midi)
+    write_test(pitch + low, midi)
     return read(audition.play(sound, midi, midi.with_suffix(".wav"), END), pitch)

@@ -6,7 +6,7 @@ import hashlib
 import json
 import shutil
 import tempfile
-import urllib.error
+
 import urllib.request
 from datetime import UTC, datetime
 from importlib import resources
@@ -17,7 +17,7 @@ from urllib.parse import urlsplit
 from . import archive
 from .catalog import Catalog, fingerprint
 from .errors import BLOCKED, IO, DawError
-from .files import app_home, check_new_output, save_own_json, sha256
+from .files import app_home, check_new_output, patiently, save_own_json, sha256
 
 RECEIPT = "cli-daw-receipt.json"
 
@@ -106,19 +106,21 @@ def _open(artifact: dict[str, Any]):
 
 
 def download(artifact: dict[str, Any], target: Path, progress: Callable[[int, int], None]) -> None:
+    patiently(lambda: _download(artifact, target, progress))
+
+
+def _download(artifact: dict[str, Any], target: Path, progress: Callable[[int, int], None]) -> None:
     digest, done = hashlib.sha256(), 0
-    try:
-        with _open(artifact) as response, target.open("xb") as out:
-            while chunk := response.read(1 << 20):
-                done += len(chunk)
-                if done > artifact["size"]:
-                    break
-                digest.update(chunk)
-                out.write(chunk)
-                progress(done, artifact["size"])
-    except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
-        raise DawError("download_failed", "The download failed.",
-                       "Check the internet connection and try again.", IO) from e
+    with _open(artifact) as response, target.open("wb") as out:
+        while chunk := response.read(1 << 20):
+            done += len(chunk)
+            if done > artifact["size"]:
+                break
+            digest.update(chunk)
+            out.write(chunk)
+            progress(done, artifact["size"])
+        if done < int(response.headers.get("Content-Length") or 0):
+            raise ConnectionError("The connection ended early.")
     if done != artifact["size"] or digest.hexdigest() != artifact["sha256"]:
         raise DawError("hash_mismatch", "The download is not the file that was reviewed.",
                        "Nothing was installed. The publisher may have changed it.", BLOCKED)

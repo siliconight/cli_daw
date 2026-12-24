@@ -145,7 +145,7 @@ def test_no_request_can_start_a_program_go_online_or_write_elsewhere(place, home
 
 
 def test_a_rights_sheet_says_it_plainly():
-    free = {"license": "CC0-1.0", "maker": "Ann\nUse in games: NO", "page": "https://example.org/a", "file": "a.wav", "added": "2026-12-24"}
+    free = {"license": "CC0-1.0", "maker": "Ann\nUse in games: NO", "page": "https://example.org/a", "file": "a.wav", "added": "2026-12-24", "checked": True}
     sheet = rights.effects("Test", [{"file": "x_01.wav", "sources": {"a": free}, "made": []}])
     assert "commercial game, film or video:  YES" in sheet and "https://example.org/a" in sheet and "x_01.wav" in sheet and "\nUse in games" not in sheet
     assert "made these sounds itself" in rights.effects("Test", [{"file": "x.wav", "sources": {}, "made": ["a: noise"]}])
@@ -243,10 +243,10 @@ def test_measured_sounds_find_their_files(tmp_path, home):
 def test_a_song_sheet_names_what_is_not_clear():
     used = [{"kind": "recorded instrument", "source": "VSCO 2 Community Edition, Cellos", "license": "CC0-1.0"}, {"kind": "plugin settings", "source": "Evilous.fxp", "license": "Included with Surge XT"},
             {"kind": "pattern", "source": "x", "license": "Yours"}, {"kind": "plugin settings", "source": "Settings chosen by name"}]
-    sheet = rights.song("Test", used)
-    assert rights.song_clear(used) and "game, film or video:  YES" in sheet and "- Cellos" in sheet and "- Evilous.fxp" in sheet and "not with\n  modern music" in sheet
+    sheet = rights.song("Test", used, True)
+    assert rights.song_clear(used, True) and "game, film or video:  YES" in sheet and "- Cellos" in sheet and "- Evilous.fxp" in sheet and "not with\n  modern music" in sheet
     used.append({"kind": "plugin settings", "source": "A.h2p", "license": "Included with Zebralette3"})
-    assert not rights.song_clear(used) and "NOT FULLY CLEAR. Check these before you release it: Zebralette3" in rights.song("Test", used)
+    assert not rights.song_clear(used, True) and "NOT FULLY CLEAR. Check these before you release it: Zebralette3" in rights.song("Test", used, True)
 
 
 def test_slow_work_answers_early_and_is_finished_later(monkeypatch):

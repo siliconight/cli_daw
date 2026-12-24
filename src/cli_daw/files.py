@@ -3,11 +3,15 @@
 from __future__ import annotations
 
 import hashlib
+import http.client
 import json
 import os
 import sys
 import time
+import urllib.error
+import urllib.request
 import uuid
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -33,8 +37,23 @@ def sha256(path: Path) -> str:
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
+OFFLINE = (urllib.error.URLError, http.client.HTTPException, TimeoutError, ConnectionError)
+PAUSES = (2, 5, 15, 30)  # seconds; long enough for a router to come back
+
+
+def patiently(fetch: Callable[[], Any]) -> Any:
+    """Try a download again when the connection drops, but not when the server says no."""
+    for pause in (*PAUSES, None):
+        try:
+            return fetch()
+        except OFFLINE as e:
+            if pause is None or isinstance(e, urllib.error.HTTPError) and e.code < 500 and e.code not in (408, 429):
+                raise DawError("download_failed", "The download failed.", "Check the internet connection and try again. It continues where it stopped.", IO) from e
+            time.sleep(pause)
+
+
 def staging_name(target: Path) -> Path:
-    return target.with_name(f".{target.name}.{uuid.uuid4().hex}.partial")
+    return target.with_name(f".{target.name}.{uuid.uuid4().hex[:12]}.partial")
 
 
 def check_new_output(target: Path) -> None:
@@ -48,11 +67,21 @@ def check_new_output(target: Path) -> None:
 
 def promote(staged: Path, target: Path) -> None:
     """Move a finished file into place. Windows refuses if the target exists."""
-    try:
-        os.rename(staged, target)
-    except FileExistsError:
-        raise DawError("output_exists", f"{target} already exists.",
-                       "Choose a new name. Existing files are never replaced.", IO) from None
+    for wait in (0.1, 0.2, 0.5, 1, 2, 4, 0):  # antivirus and cloud backup programs hold new files open for a moment
+        try:
+            os.rename(staged, target)
+            return
+        except FileExistsError:
+            break
+        except PermissionError:
+            if os.path.lexists(target):
+                break
+            if not wait:
+                raise DawError("file_in_use", f"Another program is using {staged.parent}.",
+                               "Wait a moment and try again. An antivirus or cloud backup program may be reading it.", IO) from None
+            time.sleep(wait)
+    raise DawError("output_exists", f"{target} already exists.",
+                   "Choose a new name. Existing files are never replaced.", IO)
 
 
 def save_own_json(path: Path, data: Any) -> None:

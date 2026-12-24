@@ -18,10 +18,10 @@ TEMPLATES = {"trip-hop": "trip-hop|trip hop|triphop|downtempo|lo-?fi", "synthwav
 MOODS = {
     "melancholic": "melanchol\\w*|sad|lonely|wistful|sorrow\\w*|mournful|griev\\w+|heartbr\\w+|bittersweet|vulnerable|isolated|desolate", "nostalgic": "nostalgi\\w*|vintage|retro|sentimental|remin\\w+|familiar|faded",
     "hopeful": "hopeful|uplifting|happy|optimistic|triumphant|heroic|victorious|majestic|inspir\\w+|joyful|cheerful|noble|celebratory|courageous|playful", "serene": "serene|calm|peaceful|gentle|quiet|tranquil|restful|meditative|comforting|tender|delicate|reassuring|soothing",
-    "unsettling": "unsettling|eerie|creepy|uneasy|haunting|ominous|sinister|uncanny|alien|threatening|dreadful|foreboding|menacing|paranoid", "tense": "tense|anxious|suspense\\w*|restless|nervous|urgent|anticipat\\w+|claustrophobic|unresolved", "dark": "dark|night|noir|gloomy|brooding|oppressive",
+    "unsettling": "unsettling|scary|spooky|horror|eerie|creepy|uneasy|haunting|ominous|sinister|uncanny|alien|threatening|dreadful|foreboding|menacing|paranoid", "tense": "tense|anxious|suspense\\w*|restless|nervous|urgent|anticipat\\w+|claustrophobic|unresolved", "dark": "dark|night|noir|gloomy|brooding|oppressive",
     "warm": "warm|cozy|soulful|romantic|intimate|earthy|embracing|compassionate|heartfelt", "bright": "bright|sunny|brilliant|lively|optimism", "cold": "cold|icy|frozen|detached|sterile|clinical|mechanical", "gritty": "gritty|dirty|raw|industrial|abrasive|grainy|rebellious",
     "dreamy": "dreamy|dream|floating|hazy|ethereal|celestial|magical|mystical|wondrous|enchant\\w+|weightless|surreal|mysterious|dreamlike|otherworldly", "energetic": "energetic|driving|upbeat|exhilarating|adventurous|infectious|rhythmic|funky|athletic", "aggressive": "aggressive|angry|harsh|furious|relentless|defiant|hostile|confrontational|explosive|destructive|dangerous"}
-GROOVES = {"boom-bap": "boom[ -]?bap", "half-time": "half[ -]?time", "one-drop": "one[ -]?drop|reggae|dub", "funk": "funk|funky",
+GROOVES = {"boom-bap": "boom[ -]?bap", "half-time": "half[ -]?time", "one-drop": "one[ -]?drop|reggae|dub", "funk": "funk|funky|groovy",
            "two-step": "two[ -]?step|2[ -]?step", "four": "four[ -]on[ -]the[ -]floor", "backbeat": "back ?beat"}
 SHAPES = {"seamless": "(?:seamless|game|looping|looped|endless)(?: loops?)?|loops? (?:seamlessly|forever)",
           "verse-chorus": "verses?(?:,? and |[ /-]+)(?:a )?chorus(?:es)?|(?:with a )?(?:big )?chorus|pop song", "aaba": "aaba",

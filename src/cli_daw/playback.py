@@ -99,4 +99,4 @@ def song(project: Project, *, span: tuple[int, int] | None = None, live: bool = 
         plugins = list(builder.plugins.values())
         return {"source": "live", "tracks_left_out": omitted, "warnings": list(builder.warnings)} | _run(
             work, request, readable=[*(Path(p["folder"]) for p in plugins), *builder.shared],
-            confined=all(p["confined"] for p in plugins), **how)
+            confined=bounce.confined(project, plugins), **how)

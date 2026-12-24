@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import uuid
 from collections.abc import Callable, Iterable
 from concurrent.futures import ThreadPoolExecutor
@@ -18,7 +19,8 @@ from typing import Any
 import jsonschema
 import numpy as np
 
-from .. import meter, rights
+from .. import meter, rights, sandbox
+from ..archive import split_safe
 from ..errors import DawError
 from ..files import promote, sha256, staging_name
 from ..paths import managed
@@ -29,6 +31,8 @@ from .make import make
 
 RATE = shape.RATE
 CEILING = -1.0  # dBTP
+NAME = re.compile(r"[a-z0-9][a-z0-9_]{0,63}")
+MOST_RECORDED, MOST_STRETCHED, MOST_LAYERS, MOST_ALL = 3600, 240, 1800, 36_000  # seconds
 QUIET = 10 ** (-60 / 20)
 Sound = dict[str, Any]
 
@@ -42,6 +46,22 @@ def _invalid(message: str) -> DawError:
     return DawError("project_invalid", message)
 
 
+def _heavy(name: str, sound: Sound, data: dict[str, Any]) -> float:
+    """Seconds of audio to work on for one sound. A small file can ask for a huge amount, so it is counted before anything is played."""
+    total = 0.0
+    for layer in sound["layers"]:
+        whole = layer["make"]["seconds"] if "make" in layer else data["assets"].get(layer["asset"], {}).get("frames", 0) / RATE
+        seconds, speed = min(whole, layer.get("length", whole)), layer.get("speed", 1)
+        if speed < 1:
+            seconds /= speed
+            if seconds > MOST_STRETCHED:
+                raise _invalid(f"The layer '{layer['id']}' of '{name}' is stretched to more than {MOST_STRETCHED} seconds.")
+        total += seconds
+    if total > MOST_LAYERS:
+        raise _invalid(f"The layers of '{name}' are longer than {MOST_LAYERS // 60} minutes together.")
+    return total
+
+
 def check(data: dict[str, Any]) -> None:
     """Refuse anything that would not render as written."""
     try:
@@ -51,6 +71,13 @@ def check(data: dict[str, Any]) -> None:
     if error := jsonschema.exceptions.best_match(_validator().iter_errors(data)):
         where = ".".join(map(str, error.absolute_path)) or "the top level"
         raise _invalid(f"At {where}: {error.message[:300]}")
+    for name in [*data["sounds"], *data.get("families", {}), *data["assets"]]:
+        if not NAME.fullmatch(name) or not split_safe(f"{name}.wav"):  # such as "con", which Windows takes for a device
+            raise _invalid(f"{name[:70]!r} cannot be the name of a file.")
+    if sum(a["frames"] for a in data["assets"].values()) > MOST_RECORDED * RATE:
+        raise _invalid(f"The project holds more than {MOST_RECORDED // 60} minutes of recordings.")
+    if sum(_heavy(name, sound, data) for name, sound in data["sounds"].items()) > MOST_ALL:
+        raise _invalid("The project is too large to export. Split it into smaller ones.")
     for name, sound in data["sounds"].items():
         if len({layer["id"] for layer in sound["layers"]}) != len(sound["layers"]):
             raise _invalid(f"Two layers of '{name}' have the same name.")
@@ -142,7 +169,11 @@ def tidy(data: dict[str, Any]) -> None:
 
 def recording(project: FxProject, name: str) -> np.ndarray:
     asset = project.song["assets"][name]
-    return decode(project.checked(asset["file"], asset["sha256"]).read_bytes()).samples.astype(np.float64)
+    path = project.checked(asset["file"], asset["sha256"])
+    audio = decode(path.read_bytes()).samples if path.stat().st_size <= asset["frames"] * 8 + 1_000_000 else ()
+    if len(audio) != asset["frames"]:
+        raise DawError("file_changed", f"The recording '{name}' is not as long as the project says.", "Do not use this project unless you trust its source.")
+    return audio.astype(np.float64)
 
 
 def _finish(sound: Sound, mixed: np.ndarray) -> np.ndarray:
@@ -216,6 +247,7 @@ def mix(sound: Sound, shaped: Callable[[dict[str, Any]], np.ndarray]) -> tuple[n
 
 
 def render(project: FxProject, name: str, read: Callable[[str], np.ndarray] | None = None) -> tuple[np.ndarray, dict[str, Any]]:
+    sandbox.check_stop()
     if name not in project.song["sounds"]:
         raise DawError("not_found", f"There is no sound called '{name}'.", "See them with 'daw fx show PROJECT'.")
     try:
@@ -225,15 +257,23 @@ def render(project: FxProject, name: str, read: Callable[[str], np.ndarray] | No
         raise
 
 
-def each(function: Callable[[Any], Any], items: Iterable[Any]) -> list[Any]:
-    """Work on a few at once. The results keep their order."""
-    with ThreadPoolExecutor(min(6, os.cpu_count() or 1)) as pool:
+def each(function: Callable[[Any], Any], items: Iterable[Any], heaviest: float = 0) -> list[Any]:
+    """Work on a few at once, and on fewer when they are long, to spare the memory. The results keep their order."""
+    with ThreadPoolExecutor(max(1, min(6, os.cpu_count() or 1, int(600 / max(heaviest, 1))))) as pool:
         return list(pool.map(function, items))
 
 
+def _known() -> dict[str, dict[str, Any]]:
+    try:
+        return {i["sha256"]: i["origin"] for i in samples.load().values()}
+    except DawError:
+        return {}
+
+
 def sources(project: FxProject, name: str) -> dict[str, dict[str, Any]]:
-    assets = project.song["assets"]
-    return {layer["asset"]: assets[layer["asset"]]["origin"] for layer in project.song["sounds"][name]["layers"]
+    """Where its recordings come from, and whether this computer's own library says the same about exactly these recordings."""
+    assets, known = project.song["assets"], _known()
+    return {layer["asset"]: {**assets[layer["asset"]]["origin"], "checked": known.get(assets[layer["asset"]]["sha256"]) == assets[layer["asset"]]["origin"]} for layer in project.song["sounds"][name]["layers"]
             if not layer.get("mute") and "asset" in layer}
 
 
@@ -258,20 +298,21 @@ def export(project: FxProject, names: list[str], target: str = "") -> dict[str, 
     names = pick(project, names)
     if not names:
         raise DawError("not_found", "This project has no sounds yet.", "Add one with 'daw fx add'.")
-    done = []
+    used = {name: sources(project, name) for name in names}
     for name in names:
-        samples.check_free(sources(project, name))
-    needed = {asset for name in names for asset in sources(project, name)}
+        samples.check_free(used[name])
+    needed = {asset for name in names for asset in used[name]}
     read = dict(zip(needed, each(partial(recording, project), needed))).__getitem__
-    rendered = dict(zip(names, each(lambda name: render(project, name, read), names)))
     final = managed(project.root, f"renders/{datetime.now():%Y%m%d-%H%M%S}-r{project.head['revision']}-{uuid.uuid4().hex[:4]}")
     staged = staging_name(final)
     staged.mkdir(parents=True)
     try:
-        for name, (audio, facts) in rendered.items():
+        def finish(name: str) -> dict[str, Any]:
+            audio, facts = render(project, name, read)
             path = staged / f"{name}.wav"
             path.write_bytes(encode(audio, RATE, facts["channels"], loop=facts["loop"]))
-            done.append({"file": path.name, "sha256": sha256(path), **facts, "sources": sources(project, name), "made": made(project, name)})
+            return {"file": path.name, "sha256": sha256(path), **facts, "sources": used[name], "made": made(project, name)}
+        done = each(finish, names, max(_heavy(n, project.song["sounds"][n], project.song) for n in names))
         (staged / "sources.json").write_text(json.dumps({"schema_version": 1, "project": project.song["name"],
                                                          "revision": project.head["revision"], "sounds": done}, indent=2, ensure_ascii=False), encoding="utf-8")
         (staged / "RIGHTS.txt").write_text(rights.effects(project.song["name"], done), encoding="utf-8")
