@@ -15,10 +15,11 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from . import delivery, library, music_setup, rights, sandbox, studio
+from . import delivery, library, meter, music_setup, rights, sandbox, studio
 from .errors import BLOCKED, DawError
 from .files import save_own_json, sha256
 from .fx import godot
+from .wavefile import decode, encode
 
 KIND, PLAN = "games", "game.json"
 
@@ -45,6 +46,8 @@ MENU_SOUNDS = "2 clicks, 2 confirms, 2 errors, 2 pickups"
 _PEACE = re.compile(r"\b(?:cozy|farm\w*|puzzle\w*|peaceful|relax\w*|no (?:fight\w*|combat|battles?|violence))\b")
 _MUSIC, _SOUNDS = re.compile(r"\b(?:music|soundtrack|songs?|themes?)\b"), re.compile(r"\b(?:sounds?|effects?|sfx|fx)\b")
 MOST_WORLDS = 4
+# How loud each kind of music is in a game, in LUFS. Calm music stays under the fight, so a change of music means something.
+LEVELS, QUIETEST = {"battle": -16.0, "victory": -16.0, "faction": -17.0, "menu": -18.0, "explore": -18.0, "defeat": -18.0}, 3.0
 
 
 def _worlds(text: str) -> list[str]:
@@ -213,6 +216,19 @@ def _gather(items: list[dict[str, Any]], work: Path) -> tuple[list[dict[str, Any
     return files, families
 
 
+def _level(files: list[dict[str, Any]], work: Path) -> None:
+    """Set the songs of a game to levels that fit each other. Songs are only turned down, so nothing can clip. The quietest one
+    decides how far the others come down, up to a limit."""
+    songs = [(f, decode((work / f["file"]).read_bytes())) for f in files if f["kind"] == "music"]
+    loud = [meter.loudness(a.samples, a.rate) - LEVELS[f["moment"]] for f, a in songs]
+    heard = [over for over in loud if over > -40]  # silence has no level to meet
+    goal = max(-QUIETEST, min([0.0, *heard]))
+    for (f, audio), over in zip(songs, loud):
+        if over > goal:
+            (work / f["file"]).write_bytes(encode(audio.samples * 10 ** ((goal - over) / 20), audio.rate, 2, f["loop"]))
+            f["sha256"] = sha256(work / f["file"])
+
+
 def _sheet(name: str, items: list[dict[str, Any]], staged: Path) -> bool:
     """One short rights sheet for the game, and the full sheet of every piece in a folder beside it."""
     lines, clear = [], True
@@ -242,6 +258,7 @@ def collect(name: str) -> dict[str, Any]:
         work.mkdir()
         staged.mkdir()
         files, families = _gather(now["items"], work)
+        _level(files, work)
         small, notes = set(), []
         for kind, role in (("music", "music"), ("effects", "sfx")):
             chosen = [f for f in files if f["kind"] == kind]

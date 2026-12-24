@@ -337,8 +337,9 @@ Chords that you give with `progression` are played as written, without these che
 
 A kick that settles on one low tone, or a knock that rings like a marimba bar, plays a note of its own against the bass and
 the chords. So every drum in the library is measured: after the first 20 ms, how much of it lies within one semitone of its
-strongest tone. Drums that sing are taken only when nothing drier is left, or when you ask for one by name. The drums of our own synth
-use a falling pitch, short clashing resonances and low noise for their body.
+strongest tone. Drums that sing are taken only when nothing drier is left, or when you ask for one by name. The
+orchestra keeps to the dry hits of its bass and frame drums. Drums of our own that people picked by ear also play beside recorded
+ones. The drums of our own synth use a falling pitch, short clashing resonances and low noise for their body.
 
 ## Sub bass
 

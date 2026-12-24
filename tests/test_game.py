@@ -10,10 +10,10 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from cli_daw import compose, game, library, mcp, music_setup, scenes, settings, studio
+from cli_daw import compose, game, library, mcp, meter, music_setup, scenes, settings, studio
 from cli_daw.errors import DawError
 from cli_daw.fx.recipes import understand
-from cli_daw.wavefile import encode
+from cli_daw.wavefile import decode, encode
 
 SENTENCE = "Make me all of the sounds and music for a video game where you are at war in a medieve, modern, and futurstiv environment"
 
@@ -181,3 +181,19 @@ def test_godot_plays_everything(tmp_path, songs, monkeypatch):
     print(out.stdout)
     assert "ALL PLAYED" in out.stdout and "BAD" not in out.stdout and "changed to explore of 3" in out.stdout, out.stdout + out.stderr
     assert not [line for line in out.stderr.splitlines() if "ERROR" in line and "still in use at exit" not in line], out.stderr
+
+
+def test_the_songs_fit_each_other_in_loudness(tmp_path):
+    """Calm music is never louder than the fight, and no song is turned up."""
+    noise = np.random.RandomState(2).normal(size=(5 * 48000, 2))
+    files = []
+    for moment, gain in (("battle", 0.08), ("explore", 0.1), ("victory", 0.2), ("defeat", 0.01)):
+        (tmp_path / f"{moment}.wav").write_bytes(encode(gain * noise, 48000, 2))
+        files.append({"file": f"{moment}.wav", "kind": "music", "moment": moment, "loop": moment in ("battle", "explore"), "sha256": ""})
+    before = {f["moment"]: meter.loudness(decode((tmp_path / f["file"]).read_bytes()).samples) for f in files}
+    game._level(files, tmp_path)
+    after = {f["moment"]: meter.loudness(decode((tmp_path / f["file"]).read_bytes()).samples) for f in files}
+    assert all(after[m] <= before[m] + 0.01 for m in before)
+    assert after["battle"] - after["explore"] == pytest.approx(2, abs=0.1) and after["victory"] == pytest.approx(after["battle"], abs=0.1)
+    assert after["defeat"] == pytest.approx(before["defeat"], abs=0.01) and after["battle"] > -19.2  # one very quiet song does not pull the rest down with it
+    assert b"smpl" in (tmp_path / "battle.wav").read_bytes()

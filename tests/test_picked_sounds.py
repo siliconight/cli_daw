@@ -5,7 +5,9 @@ from pathlib import Path
 
 import numpy as np
 
-from cli_daw import sounds
+from cli_daw import orchestra, sounds
+
+LIBRARY = sounds.cc0(json.loads((Path(sounds.__file__).parent / "packs/measured.json").read_text(encoding="utf-8")))
 
 
 def test_no_synth_poses_as_a_real_instrument_and_picked_presets_play():
@@ -58,3 +60,20 @@ def test_songs_take_dry_drums_before_singing_ones():
         ranked = sounds.rank(library, role)
         dry = [s["m"]["sings"] <= sounds.SINGS[role] for s in ranked]
         assert sum(dry) >= 12 and dry == sorted(dry, reverse=True), (role, sum(dry), len(dry))
+
+
+def test_a_part_that_wants_a_recorded_drum_never_gets_one_that_rings_on_a_note():
+    library, own = LIBRARY, 0
+    for role in sounds.DRUMS:
+        for seed in range(25):
+            for real in ([True], [False]):
+                picked = sounds.choose(library, role, 1, str(seed), real=real, mood=["dark"], style=["gritty"])[0]
+                assert picked["m"]["sings"] <= sounds.SINGS[role], (role, picked["name"])
+                assert real[0] or "recorded" not in picked
+                own += real[0] and "recorded" not in picked
+    assert own  # drums of our own that were picked by ear play beside the recordings
+
+
+def test_the_orchestra_has_no_drum_that_rings_on_a_note():
+    for name in {*orchestra.LOW_DRUMS}:
+        assert sounds._dry(sounds.rank(LIBRARY, "kick", like=name, real=True), "kick"), name

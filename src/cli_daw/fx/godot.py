@@ -171,6 +171,7 @@ In Godot
 
 What is in here
 - music    One file for each piece. The .tres of a world holds its calm, battle and faction music, and changes between them on the bar.
+- The songs are set to levels that fit each other: battles are the loudest, calm music is a little quieter.
 - sounds   One folder for each world, and "game" for the menus. A .tres plays another variation each time.
 - .import  Copy these too: they tell Godot which files loop, and how fast the music is.
 - RIGHTS.txt and the folder "rights" say where every sound came from. No credit is required.

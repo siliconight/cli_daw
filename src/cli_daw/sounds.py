@@ -705,6 +705,18 @@ def rank(library: dict[str, Any], role: str, *, mood: list[str] | None = None, s
     return result
 
 
+def _dry(best: list[Sound], role: str) -> list[Sound]:
+    return [s for s in best if s["m"].get("sings", 0) <= SINGS[role]]
+
+
+def _drums(library: dict[str, Any], role: str, real: bool | None, wanted: dict[str, Any]) -> list[Sound]:
+    """Where a recorded drum is wanted, drums of our own that people picked by ear may play too. One that rings on a note
+    comes last, after every dry drum of the other kind."""
+    every = rank(library, role, **wanted)
+    fit = [s for s in every if real is None or real == ("recorded" in s) or real and s.get("rating", 0) >= APPROVED]
+    return _dry(fit, role) or _dry(every, role) or fit or every
+
+
 def choose(library: dict[str, Any], role: str, count: int, seed: str, *, real: list[bool] | None = None,
            like: dict[int, str] | None = None, deep: int | None = None, **wishes: Any) -> list[Sound]:
     """Pick layers for one part: good fits that differ from each other. The same seed picks the same.
@@ -727,6 +739,8 @@ def choose(library: dict[str, Any], role: str, count: int, seed: str, *, real: l
                 like = {**like, i: "electric-piano"}  # the nearest thing to one
             named = {**wanted, "exclude": set(), "avoid": [], "like": like[i]}
             best = (rank(library, role, **named, real=True) if real and real[i] else []) or rank(library, role, **named)  # not a synth of that name
+        if not best and role in DRUMS:
+            best = _drums(library, role, real[i] if real else None, wanted)
         best = best or (rank(library, role, **wanted, real=real[i]) if real else []) or rank(library, role, **wanted)
         if not best:
             break

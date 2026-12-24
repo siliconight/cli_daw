@@ -171,7 +171,7 @@ def tellers(score: Score) -> dict[str, tuple[str, ...]]:
 # Who plays the broken chords, the shimmer and the low drum. The same players in every song would give them all one color.
 CHORDS = ("Concert harp", "Concert harp", "Folk harp", "Hungarian zither", "Cellos, plucked", "Marimba")
 SHIMMER = ("Violins, tremolo", "Cellos, tremolo", "Vibraphone, bowed")
-LOW_DRUMS = ("Bass Drum 1", "Bass Drum 1", "Frame Drum", "Bass Drum 2")
+LOW_DRUMS = ("Bass Drum 1", "Bass Drum 1", "Frame Drum", "Bass Drum 3")
 
 
 def seats(score: Score) -> dict[str, list[Seat]]:
@@ -215,8 +215,9 @@ def cast(score: Score, library: dict[str, Any], **wishes: Any) -> dict[str, list
                       for n in notes if seat["voices"] is None or n.voice in seat["voices"]]
             if not played:
                 continue
-            if part in ("kick", "snare"):  # one drum has many hits: the fullest one is meant
+            if part in ("kick", "snare"):  # one drum has many hits: the fullest one that gives no note is meant
                 hits = sounds.rank(library, part, like=seat["name"], real=True)
+                hits = sounds._dry(hits, part) or hits
                 sound = hits[0] if hits else None
             else:
                 sound = _named(library, seat["name"], {n.pitch for n in played}, seat["octave"]) if seat["name"] else None
