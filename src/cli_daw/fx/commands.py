@@ -8,9 +8,10 @@ import re
 from pathlib import Path
 from typing import Any
 
+from .. import delivery
 from ..errors import DawError
+from . import godot, samples, vary
 from . import project as fx
-from . import samples, vary
 from .recipes import RECIPES, STEADY, own_words, requests, understand
 
 NUMBERS = {"at": "seconds from the start", "from": "skip this many seconds of the recording", "length": "use this many seconds of it",
@@ -150,7 +151,20 @@ def cmd_show(args: argparse.Namespace) -> Any:
 
 def cmd_export(args: argparse.Namespace) -> Any:
     project = fx.FxProject.open(Path(args.project))
-    return _exported(fx.export(project, args.sound, args.target or ""))
+    limit = delivery.size(args.max_size) if args.max_size else None
+    done = fx.export(project, args.sound, args.target or "")
+    result, lines = _exported(done)
+    if limit or args.optimize:
+        extra = {}
+        if args.target == "godot":
+            families: dict[str, list[str]] = {}
+            for s in done["sounds"]:
+                name = s["file"].removesuffix(".wav")
+                families.setdefault(project.song["sounds"][name].get("family", name), []).append(f"{name}.ogg")
+            extra = {**godot.resources(families), **godot.imports([s["file"].removesuffix(".wav") for s in done["sounds"] if s["loop"]]), "HOW_TO_USE.txt": godot.SMALL_GUIDE}
+        made = delivery.optimize(Path(done["folder"]), done["sounds"], "sfx", limit, extra)
+        return {**result, "small": made}, lines + delivery.lines(made)
+    return result, lines
 
 
 def _exported(done: dict[str, Any]) -> tuple[Any, list[str]]:
@@ -314,6 +328,8 @@ def add_commands(commands: Any, common: argparse.ArgumentParser) -> None:
     p = add("export", cmd_export, "write finished WAV files")
     p.add_argument("sound", nargs="*", help="sounds or families; all of them if none is named")
     p.add_argument("--for", dest="target", choices=("godot",), help="also write what this program needs")
+    p.add_argument("--optimize", action="store_true", help="also much smaller OGG copies, made by Pressor")
+    p.add_argument("--max-size", help="the size that all copies together should stay under, such as 4MB")
     p = add("new", cmd_new, "make a sound from plain words, such as \"heavy footsteps on gravel\"")
     p.add_argument("text")
     p.add_argument("--count", type=int, help="how many different ones")

@@ -78,6 +78,20 @@ daw reused song.wav --in my-samples
 `cut` makes an exact loop that repeats without a gap. It finds the tempo when the pulse is clear; otherwise give `--bpm`.
 `reused` looks for known recordings inside a finished file, even under other sounds. It cannot find copies at another speed or pitch.
 
+### Smaller copies
+
+```powershell
+daw bounce midnight --optimize --max-size 4MB
+daw fx export my-game --for godot --optimize
+```
+
+`--optimize` also writes much smaller OGG copies into a folder called `small`, next to the WAV files, which stay as they are. Each copy is decoded and
+compared with its WAV: length, level, tone and, for a loop, the seam. One that differs too much is not kept. If the size you ask for cannot be reached without
+losing more quality, the command says so. For Godot, loops keep looping and families keep varying.
+
+This needs two other programs: [FFmpeg](https://ffmpeg.org), and version 3.13.5 of [Pressor](https://github.com/siliconight/pressor), unpacked into
+`%LOCALAPPDATA%\cli-daw\tools\pressor` or a folder named in `CLI_DAW_PRESSOR`. Only that reviewed version runs. Everything else works without them.
+
 ## Sounds
 
 `--patch` starts from a sound file: `.fxp` for Surge XT or OB-Xf, or `.h2p` for the free u-he synths

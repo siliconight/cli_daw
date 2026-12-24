@@ -9,9 +9,10 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from . import assemble, audition, bounce, brief, compose, edit, intent, listen, measure, originality, playback, players, production, pulse, recorded, render_test, repair, reuse, revise, scenes, sfizz, sounds, vcse
+from . import assemble, audition, bounce, brief, compose, delivery, edit, intent, listen, measure, originality, playback, players, production, pulse, recorded, render_test, repair, reuse, revise, scenes, sfizz, sounds, vcse
 from .catalog import Catalog
 from .errors import BLOCKED, DawError
+from .files import sha256
 from .project import Project, edited_outside, read_json
 from .render_test import parse_parameters
 from .song import MASTER, PLAYABLE, find, new_id
@@ -515,6 +516,7 @@ def cmd_loop(args: argparse.Namespace) -> Any:
 
 
 def cmd_bounce(args: argparse.Namespace) -> Any:
+    small = delivery.size(args.max_size) if getattr(args, "max_size", None) else None
     project = Project.open(Path(args.project))
     if args.command == "preview":
         span, label = bounce.span_of(project.song, args.bars, args.loop)
@@ -530,7 +532,15 @@ def cmd_bounce(args: argparse.Namespace) -> Any:
     if left := result.get("midi_leaves_out"):
         lines += ["The MIDI file cannot hold:", *(f"  {item}" for item in left)]
     lines += [f"Include this credit when you release it: {c}" for c in result["credits"]]
-    return result, lines + [f"Warning: {w}" for w in result["warnings"]]
+    lines += [f"Warning: {w}" for w in result["warnings"]]
+    if small or getattr(args, "optimize", False):
+        folder = Path(result["folder"])
+        if (folder / "small").exists():
+            raise DawError("output_exists", f"{folder / 'small'} already has smaller copies.", "Delete that folder first, or export with --fresh.")
+        master_only = [{"file": master["file"], "sha256": sha256(folder / master["file"]), "loop": project.song["tail"]["policy"] == "loop"}]
+        made = delivery.optimize(folder, master_only, "music", small)
+        return {**result, "small": made}, lines + delivery.lines(made)
+    return result, lines
 
 
 def cmd_play(args: argparse.Namespace) -> Any:
@@ -897,6 +907,8 @@ def add_commands(commands: Any, common: argparse.ArgumentParser) -> None:
     p.add_argument("--midi", action="store_true")
     p.add_argument("--fresh", action="store_true", help="render again even when nothing changed")
     p.add_argument("--format", default="pcm24", choices=["pcm24", "float32"], help="format of the master")
+    p.add_argument("--optimize", action="store_true", help="also a much smaller OGG copy, made by Pressor")
+    p.add_argument("--max-size", help="the size that copy should stay under, such as 4MB")
 
 
 def run(args: argparse.Namespace, say: Any) -> tuple[Any, int]:

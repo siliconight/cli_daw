@@ -361,7 +361,7 @@ default pack and offered only through an optional account-based pack.
 | 5.5 | Minimal StudioProfile | Explicit requests always override the profile |
 | 5.6 | Guided setup, repair, offline mode, update and rollback | Clean Windows machine to first sound |
 | 5.7 | Full benchmark: 12 briefs, 3 seeds each | At least 29 of 36 pass, and at least 2 of 3 seeds for every brief |
-| 5.8 | Optional: Pressor export, cue families | Ships only if its own tests pass; never blocks release |
+| 5.8 | Optional: Pressor export (built, see [evidence](evidence/phase-5.md)), cue families | Ships only if its own tests pass; never blocks release |
 | 5.9 | Signed release and novice test | At least 4 of 5 novices finish unaided |
 
 The benchmark harness starts in Phase 3 with a few briefs, so 5.7 confirms quality

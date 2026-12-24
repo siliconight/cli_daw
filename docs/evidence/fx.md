@@ -88,7 +88,7 @@ repository. The first 16 characters of each file's SHA-256 are listed.
 
 ## Smaller files with Pressor
 
-[Pressor](https://github.com/siliconight/pressor) 3.13.5 was tried on 15 effects and one song, to OGG Vorbis. It is not connected to `daw` yet.
+[Pressor](https://github.com/siliconight/pressor) 3.13.5 was tried on 15 effects and one song, to OGG Vorbis. Since then, `daw fx export --optimize` does this.
 
 | Measured | Result |
 |---|---|
@@ -98,7 +98,8 @@ repository. The first 16 characters of each file's SHA-256 are listed.
 | Tone in five bands | Within 0.7 dB |
 | Peaks | Up to 0.4 dB higher in the song |
 
-Not checked: how it sounds, and its loops inside Godot. OGG files do not carry the loop points of our WAV files.
+Not checked: how it sounds. OGG files do not carry the loop points of our WAV files, so the folder for Godot has a setting beside each loop. In Godot 4.8 those
+loops kept playing past their end, with exact lengths.
 
 ## Known limits
 
