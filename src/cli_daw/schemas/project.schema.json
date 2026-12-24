@@ -921,6 +921,21 @@
       "instrument": {
        "$ref": "#/$defs/instrument"
       },
+      "frozen": {
+       "type": "object",
+       "description": "A recording of the instrument, played in its place while nothing that it depends on has changed",
+       "additionalProperties": false,
+       "required": ["asset", "key"],
+       "properties": {
+        "asset": {
+         "$ref": "#/$defs/id"
+        },
+        "key": {
+         "type": "string",
+         "pattern": "^[0-9a-f]{64}$"
+        }
+       }
+      },
       "clips": {
        "type": "array",
        "maxItems": 10000,

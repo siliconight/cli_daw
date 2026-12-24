@@ -21,7 +21,26 @@ daw bounce midnight --stems --midi
 | Mix | `track set`, `bus set`, `send`, `effect`, `automate` |
 | Arrange sections and loops | `arrange --spec FILE`, `loop define` |
 | Protect or go back | `lock`, `unlock`, `undo`, `redo`, `recover`, `backup` |
+| Fix clipping or a covered melody | `repair`, or `repair --dry-run` to look first |
+| Export faster while you work | `freeze`, `unfreeze` |
 | Edit the song as text | Copy `project.json`, edit the copy, then `apply` |
+
+An export of a song that has not changed is found and used again. Add `--fresh` to render it anyway.
+`freeze` records an instrument and plays the recording until its notes or its sound change. Faders and effects still work.
+
+## Finished files
+
+These work on any WAV or FLAC file. None of them changes the file.
+
+```powershell
+daw measure song.wav
+daw cut drums.wav loop.wav --bars 4
+daw reused song.wav --in my-samples
+```
+
+`measure` shows loudness, peaks, tone, width and tempo. Use it on a track you like to get broad targets: it keeps nothing of the music.
+`cut` makes an exact loop that repeats without a gap. It finds the tempo when the pulse is clear; otherwise give `--bpm`.
+`reused` looks for known recordings inside a finished file, even under other sounds. It cannot find copies at another speed or pitch.
 
 ## Sounds
 

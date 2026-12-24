@@ -9,7 +9,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from . import assemble, audition, bounce, brief, compose, edit, intent, listen, originality, players, production, pulse, recorded, render_test, scenes, sfizz, sounds, vcse
+from . import assemble, audition, bounce, brief, compose, edit, intent, listen, measure, originality, players, production, pulse, recorded, render_test, repair, reuse, scenes, sfizz, sounds, vcse
 from .catalog import Catalog
 from .errors import BLOCKED, DawError
 from .project import Project, edited_outside, read_json
@@ -514,10 +514,10 @@ def cmd_bounce(args: argparse.Namespace) -> Any:
         span, label = bounce.span_of(project.song, args.bars, args.loop)
         result = bounce.run(project, span=span, label=f"preview-{label}")
     else:
-        result = bounce.run(project, stems=args.stems, mix=args.mix, with_midi=args.midi, sample_format=args.format)
+        result = bounce.run(project, stems=args.stems, mix=args.mix, with_midi=args.midi, sample_format=args.format, fresh=args.fresh)
     master = result["files"][0]
     level = "silent" if master["silent"] else f"peak {master['peak_dbfs']:.1f} dBFS"
-    lines = [f"Saved {result['folder']}", f"{result['seconds']:g} seconds, {result['sample_rate']} Hz, {level}",
+    lines = [f"Nothing changed since this export, so it is used again: {result['folder']}" if result["reused"] else f"Saved {result['folder']}", f"{result['seconds']:g} seconds, {result['sample_rate']} Hz, {level}",
              *(f"  {f['file']}" for f in result["files"])]
     if result["tracks_left_out"]:
         lines.append(f"Muted or not soloed: {', '.join(result['tracks_left_out'])}")
@@ -535,6 +535,43 @@ def cmd_listen(args: argparse.Namespace) -> Any:
                       "Choose the one you prefer first. answer.json then says which is which."]
     report = listen.run(project)
     return report, listen.lines(report)
+
+
+def cmd_repair(args: argparse.Namespace) -> Any:
+    done = repair.run(Project.open(Path(args.project)), focus=args.focus, save=not args.dry_run)
+    return done, repair.lines(done)
+
+
+def cmd_freeze(args: argparse.Namespace) -> Any:
+    project = Project.open(Path(args.project))
+    if args.command == "unfreeze":
+        done = bounce.unfreeze(project, args.track)
+        return done, [f"'{args.track}' plays its instrument again. Saved as version {done['revision']}."]
+    done = bounce.freeze(project, args.track)
+    return done, [f"Recorded {done['seconds']:g} s of '{args.track}' ({done['megabytes']:g} MB). Saved as version {done['revision']}.",
+                  "Its notes and sound are kept. When they change, the instrument plays again.",
+                  *(["Recorded instruments can choose other takes of a note than before."] if done["recorded"] else [])]
+
+
+def cmd_measure(args: argparse.Namespace) -> Any:
+    audio = measure.load(Path(args.file))
+    report = measure.report(audio.samples.astype("float64"), audio.rate, audio.channels)
+    return report, measure.words(report)
+
+
+def cmd_cut(args: argparse.Namespace) -> Any:
+    done = measure.cut(Path(args.file), Path(args.out), bars=args.bars, bpm=args.bpm, beats=args.beats, start=args.start)
+    return done, [f"Saved {done['file']}: {args.bars:g} bars at {done['bpm']:g} BPM, {done['frames']} samples, from {done['start_seconds']:g} s.",
+                  "It repeats without a gap. The recording was not changed."]
+
+
+def cmd_reused(args: argparse.Namespace) -> Any:
+    done = reuse.check(Path(args.file), Path(args.folder))
+    lines = [f"{f['name']} is heard at {f['at_seconds']:g} s ({f['agreeing']} matching points)." for f in done["found"]]
+    lines = lines or [f"None of the {done['compared']} recordings was found."]
+    if done["too_short_to_tell"]:
+        lines.append(f"Too short or too plain to tell: {len(done['too_short_to_tell'])}.")
+    return done, [*lines, "Copies at another speed or pitch are not found."]
 
 
 def cmd_provenance(args: argparse.Namespace) -> Any:
@@ -778,10 +815,33 @@ def add_commands(commands: Any, common: argparse.ArgumentParser) -> None:
     which.add_argument("--loop")
     p = add("listen", cmd_listen, "measure the exported song against its plan")
     p.add_argument("--against", metavar="PROJECT", help="save this song and another as blind clips at the same loudness")
+    p = add("repair", cmd_repair, "find clipping and a covered melody, and fix them with small fader moves")
+    p.add_argument("--focus", metavar="PART", help="the part that must be heard; the melody if none is named")
+    p.add_argument("--dry-run", action="store_true", help="show what would change, and save nothing")
+    for name, text in (("freeze", "record an instrument track, so that exports take less time"), ("unfreeze", "play the instrument again")):
+        p = add(name, cmd_freeze, text)
+        p.set_defaults(command=name)
+        p.add_argument("track")
+    p = commands.add_parser("measure", parents=[common], help="loudness, peaks, tone, width and tempo of a WAV or FLAC file")
+    p.set_defaults(project_run=cmd_measure)
+    p.add_argument("file")
+    p = commands.add_parser("cut", parents=[common], help="cut an exact loop from a recording")
+    p.set_defaults(project_run=cmd_cut)
+    p.add_argument("file")
+    p.add_argument("out")
+    p.add_argument("--bars", type=number, default=4)
+    p.add_argument("--beats", type=int, default=4, help="beats in one bar")
+    p.add_argument("--bpm", type=number, help="found by itself when the pulse is clear")
+    p.add_argument("--start", type=number, metavar="SECONDS")
+    p = commands.add_parser("reused", parents=[common], help="look for known recordings inside a finished file")
+    p.set_defaults(project_run=cmd_reused)
+    p.add_argument("file")
+    p.add_argument("--in", dest="folder", required=True, help="folder with the recordings to look for")
     p = add("bounce", cmd_bounce, "export the finished song")
     p.add_argument("--stems", action="store_true", help="also one file per track and return, plus the mix")
     p.add_argument("--mix", action="store_true", help="also the mix before the master bus")
     p.add_argument("--midi", action="store_true")
+    p.add_argument("--fresh", action="store_true", help="render again even when nothing changed")
     p.add_argument("--format", default="pcm24", choices=["pcm24", "float32"], help="format of the master")
 
 

@@ -105,6 +105,8 @@ def validate(song: Song) -> None:
             if event["tick"] >= pattern["length_ticks"]:
                 raise invalid(f"The pattern '{pattern_id}' has an event after its end.")
     for track in tracks:
+        if "frozen" in track and track["frozen"]["asset"] not in song.get("assets", {}):
+            raise invalid(f"The recording of the frozen track '{track['id']}' is missing.")
         for clip in track["clips"]:
             if track["type"] == "audio":
                 asset = song.get("assets", {}).get(clip["asset"])

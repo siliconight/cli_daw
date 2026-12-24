@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 import math
@@ -22,7 +23,7 @@ from .files import app_home, promote, sha256
 from .paths import managed
 from .project import Project
 from .render_test import verify_wav
-from .song import MASTER, Song, find, track_events
+from .song import MASTER, Song, find, new_id, track_events
 from .sounds import HELD
 from .timeline import Timeline
 from .wavefile import decode
@@ -35,6 +36,14 @@ def audible(song: Song) -> tuple[list[Song], list[str]]:
     solo = any(t.get("solo") for t in song["tracks"])
     playing = [t for t in song["tracks"] if not t.get("mute") and (t.get("solo") or not solo)]
     return playing, [t["id"] for t in song["tracks"] if t not in playing]
+
+
+def freeze_key(song: Song, track: Song) -> str:
+    """Changes with everything that the sound of the bare instrument depends on. Effects and faders come after it."""
+    notes, controllers = track_events(song, track)
+    parts = [track["instrument"], notes, controllers, song["tempo_map"], song["meter_map"], song["timebase"], song["sample_rate"],
+             song["length_ticks"], song["tail"], __version__]
+    return hashlib.sha256(json.dumps(parts, sort_keys=True).encode()).hexdigest()
 
 
 class _Builder:
@@ -98,7 +107,14 @@ class _Builder:
                       for s in item.get("sends", [])]}
         if "output" in item:
             node["output"] = item["output"]
-        if item.get("type") == "instrument":
+        frozen = item.get("frozen")
+        if frozen and frozen["key"] != freeze_key(self.song, item):
+            self.warnings.append(f"'{item['id']}' changed after it was frozen, so its instrument plays again. Freeze it again to save time.")
+            frozen = None
+        if frozen:
+            node["clips"] = [{"path": self.audio(frozen["asset"]), "tick": 0, "offset": 0, "frames": self.song["assets"][frozen["asset"]]["frames"],
+                              "gain_db": 0, "fade_in": 0, "fade_out": 0}]
+        elif item.get("type") == "instrument":
             notes, controllers = track_events(self.song, item)
             node.update(instrument=self.plugin(item["instrument"]),
                         notes=[{**n, "channel": n["channel"] - 1} for n in notes],
@@ -273,8 +289,11 @@ def stem_residual(stems: list[Path], mix: Path) -> float | None:
 
 def run(project: Project, *, stems: bool = False, mix: bool = False, with_midi: bool = False,
         span: tuple[int, int] | None = None, label: str = "", sample_format: str = "pcm24",
-        block_size: int = 512) -> dict[str, Any]:
-    """Render to a new folder under renders/. With a span, only those ticks are kept."""
+        block_size: int = 512, fresh: bool = False) -> dict[str, Any]:
+    """Render to a new folder under renders/. With a span, only those ticks are kept.
+
+    An export of exactly the same song with the same plugins is found and used again, unless a fresh one is asked for.
+    """
     song = project.song
     clock = Timeline(song)
     rate = song["sample_rate"]
@@ -333,6 +352,9 @@ def run(project: Project, *, stems: bool = False, mix: bool = False, with_midi: 
                 for node in request["nodes"]:
                     _play_end_first(node, song["length_ticks"], lead)
             plugins = list(builder.plugins.values())
+            key = _cache_key(request, work, song, plugins, [sample_format, stems, mix, with_midi, label, block_size, blend])
+            if not fresh and (known := _again_whole(renders, key)):
+                return known
             report = engine.call("render", request, timeout=max(120.0, end / rate * 20), work=work,
                                  readable=[*(Path(p["folder"]) for p in plugins), *builder.shared],
                                  confined=all(p["confined"] for p in plugins))
@@ -390,7 +412,7 @@ def run(project: Project, *, stems: bool = False, mix: bool = False, with_midi: 
                      for name, reason in sorted(HELD.items()) if any(p["name"] == name for p in plugins)]
 
         manifest = {
-            "schema_version": 1, "kind": "preview" if span else "bounce", "project_id": song["project_id"],
+            "schema_version": 1, "cache_key": key, "kind": "preview" if span else "bounce", "project_id": song["project_id"],
             "name": song["name"], "revision": project.head["revision"], "snapshot": project.head["snapshot"],
             "seed": song.get("seed", 0), "sample_rate": rate, "channels": 2, "start_frame": start, "frames": frames,
             "seconds": frames / rate, "tail": tail, "files": files, "stem_residual_dbfs": residual, "listening": listening,
@@ -414,8 +436,74 @@ def run(project: Project, *, stems: bool = False, mix: bool = False, with_midi: 
     finally:
         if staged.exists():
             shutil.rmtree(staged)  # our own unfinished export
-    return {"folder": str(target), **{k: manifest[k] for k in ("frames", "sample_rate", "seconds", "files",
-            "stem_residual_dbfs", "tracks_left_out", "warnings", "credits", "midi_leaves_out") if k in manifest}}
+    return {"folder": str(target), "reused": False, **{k: manifest[k] for k in RESULT if k in manifest}}
+
+
+RESULT = ("frames", "sample_rate", "seconds", "files", "stem_residual_dbfs", "tracks_left_out", "warnings", "credits", "midi_leaves_out")
+
+
+def _cache_key(request: dict[str, Any], work: Path, song: Song, plugins: list[dict[str, Any]], options: list[Any]) -> str:
+    """Changes with anything that can change the result: the song, its files, the plugins, the engine and the options."""
+    place = json.dumps(str(work))[1:-1]
+    text = json.dumps([request, song, sorted((p["class_id"], p["fingerprint"]) for p in plugins), options, __version__,
+                       sha256(engine.engine_path())], sort_keys=True).replace(place, "")
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+def _again_whole(renders: Path, key: str) -> dict[str, Any] | None:
+    """An earlier export with this key, if every one of its files is still as it was written."""
+    for path in sorted(renders.glob("*/render_manifest.json"), reverse=True):
+        try:
+            made = json.loads(path.read_text(encoding="utf-8"))
+            if made.get("cache_key") == key and all(sha256(path.parent / f["file"]) == f["sha256"] for f in made["files"]):
+                return {"folder": str(path.parent), "reused": True, **{k: made[k] for k in RESULT if k in made}}
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+    return None
+
+
+def freeze(project: Project, name: str) -> dict[str, Any]:
+    """Record a track's instrument, and play the recording from now on. Its notes and its sound stay in the project."""
+    song = json.loads(json.dumps(project.song))
+    track = find(song, name, ("tracks",))
+    if track["type"] != "instrument":
+        raise DawError("invalid_input", f"'{name}' is a recording already.")
+    if song["tail"]["policy"] == "loop":
+        raise DawError("invalid_loop", "A song that loops without a gap cannot have frozen tracks yet.", "Freeze before you turn the loop on.")
+    track.pop("frozen", None)
+    clock, rate = Timeline(song), song["sample_rate"]
+    frames = clock.sample(song["length_ticks"]) + (round(song["tail"]["seconds"] * rate) if song["tail"]["policy"] == "append" else 0)
+    with engine.work_folder() as work:
+        builder = _Builder(project, work)
+        node = builder.node(track) | {"trim_db": 0, "gain_db": 0, "pan": 0, "mute": False, "gain_automation": [], "pan_automation": [], "inserts": [], "sends": [], "output": MASTER}
+        plugins = list(builder.plugins.values())
+        master = {"id": MASTER, "trim_db": 0, "gain_db": 0, "pan": 0, "mute": False, "gain_automation": [], "pan_automation": [], "inserts": [], "sends": []}
+        out = work / "frozen.wav"
+        engine.call("render", {"sample_rate": rate, "start_frame": 0, "frames": frames, "block_size": 512, "ppq": clock.ppq, "tempo": clock.tempo, "meter": clock.meter,
+                               "nodes": [node, master], "outputs": [{"node": MASTER, "path": str(out), "format": "float32"}]},
+                    timeout=max(120.0, frames / rate * 20), work=work, readable=[*(Path(p["folder"]) for p in plugins), *builder.shared],
+                    confined=all(p["confined"] for p in plugins))
+        verify_wav(out, frames, rate, "float32")
+        data = out.read_bytes()
+    file, digest = project.add_file("assets", data, ".wav")
+    asset = next((k for k, a in song["assets"].items() if a["sha256"] == digest), None) or new_id(song, f"{name}-frozen")
+    song["assets"][asset] = {"file": file, "sha256": digest, "name": f"{track['name']}, frozen"[:200], "frames": frames, "sample_rate": rate, "channels": 2,
+                             "origin": {"category": "user-authored", "source": f"Recorded from the track '{name}' of this project"}}
+    track["frozen"] = {"asset": asset, "key": freeze_key(song, track)}
+    revision = project.commit(song, f"Freeze {name}")
+    return {"track": name, "revision": revision, "seconds": round(frames / rate, 3), "megabytes": round(len(data) / 1e6, 1),
+            "recorded": "recorded" in track["instrument"]}
+
+
+def unfreeze(project: Project, name: str) -> dict[str, Any]:
+    song = json.loads(json.dumps(project.song))
+    track = find(song, name, ("tracks",))
+    if "frozen" not in track:
+        raise DawError("invalid_input", f"'{name}' is not frozen.")
+    asset = track.pop("frozen")["asset"]
+    if not any(asset in (t.get("frozen", {}).get("asset"), *(c.get("asset") for c in t["clips"])) for t in song["tracks"]):
+        del song["assets"][asset]
+    return {"track": name, "revision": project.commit(song, f"Unfreeze {name}")}
 
 
 def provenance(song: Song) -> list[dict[str, Any]]:

@@ -29,9 +29,9 @@ def _weighting(freq: np.ndarray) -> np.ndarray:
     return np.abs(shelf * w * w / (w * w + w1 / 0.5003 * w + w1 * w1)) ** 2
 
 
-def _blocks(audio: np.ndarray, rate: int) -> np.ndarray:
-    """Weighted power of each 400 ms, every 100 ms."""
-    block = int(0.4 * rate)
+def _blocks(audio: np.ndarray, rate: int, seconds: float = 0.4) -> np.ndarray:
+    """Weighted power of each stretch, every 100 ms."""
+    block = int(seconds * rate)
     if len(audio) < block:
         audio = np.vstack([audio, np.zeros((block - len(audio), 2))])
     size = 1 << len(audio).bit_length()  # lengths with large prime factors take minutes
@@ -39,7 +39,7 @@ def _blocks(audio: np.ndarray, rate: int) -> np.ndarray:
     weighted = np.fft.irfft(spectrum * np.sqrt(_weighting(np.fft.rfftfreq(size, 1 / rate)))[:, None],
                             size, axis=0)[:len(audio)]
     total = np.vstack([[0.0, 0.0], np.cumsum(weighted**2, 0)])
-    starts = np.arange(0, len(audio) - block + 1, block // 4)
+    starts = np.arange(0, len(audio) - block + 1, rate // 10)
     return ((total[starts + block] - total[starts]) / block).sum(1)
 
 
@@ -57,6 +57,23 @@ def loudness(audio: np.ndarray, rate: int = 48000) -> float:
         return SILENCE
     gate = -0.691 + 10 * np.log10(heard.mean()) - 10
     return float(-0.691 + 10 * np.log10(heard[-0.691 + 10 * np.log10(heard) > gate].mean()))
+
+
+def short_term(audio: np.ndarray, rate: int = 48000) -> np.ndarray:
+    """Loudness of each 3 seconds in LUFS, every 100 ms."""
+    return np.maximum(SILENCE, -0.691 + 10 * np.log10(_blocks(audio, rate, 3.0) + 1e-15))
+
+
+def loudness_range(audio: np.ndarray, rate: int = 48000) -> float:
+    """How far the quiet and the loud passages lie apart, in LU, by EBU Tech 3342."""
+    power = _blocks(audio, rate, 3.0)
+    power = power[-0.691 + 10 * np.log10(power + 1e-15) >= -70]
+    if not len(power):
+        return 0.0
+    levels = -0.691 + 10 * np.log10(power)
+    levels = levels[levels >= -0.691 + 10 * np.log10(power.mean()) - 20]
+    low, high = np.percentile(levels, [10, 95])
+    return float(high - low)
 
 
 def bands(audio: np.ndarray, rate: int = 48000) -> list[float]:
