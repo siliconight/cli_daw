@@ -46,3 +46,17 @@ def test_only_harsh_moments_are_turned_down():
     cuts = production.harsh_cuts(spiky, frame)
     assert cuts.argmax() == 4 and cuts[4] == production.MASTER_MOST and not cuts[[0, 1, 2, 6, 7, 8]].any()
     assert not production.harsh_cuts(spiky[:100], frame).any()
+
+
+def test_the_final_fader_makes_room_between_the_samples():
+    from cli_daw import assemble
+    t = np.arange(48000)
+    wave = np.sin(2 * np.pi * t / 4 + np.pi / 4)  # every sample is 3 dB below the real peak
+    heard = np.stack([wave, wave], 1) * 1.2
+    master = {"gain_db": -1}
+    assemble._stay_below(master, heard)
+    moved = 10 ** ((master["gain_db"] + 1) / 20)
+    assert -1.7 < meter.true_peak(heard[1000:-1000] * moved) < -1
+    quiet = {"gain_db": -1}
+    assemble._stay_below(quiet, heard * 0.1)
+    assert quiet == {"gain_db": -1}

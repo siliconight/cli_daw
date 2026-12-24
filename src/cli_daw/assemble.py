@@ -902,7 +902,9 @@ def _soften(project: Project, song: Song) -> None:
     whole.pop("composition", None)
     step = song["timebase"]["ppq"] // 2
     second = song["tempo_map"][0]["bpm"] / 60 * song["timebase"]["ppq"]
-    cuts = production.harsh_cuts(_listen(project, whole, stems=False)["master"], round(step / second * song["sample_rate"]))
+    heard = _listen(project, whole, stems=False)["master"]
+    _stay_below(master, heard)
+    cuts = production.harsh_cuts(heard, round(step / second * song["sample_rate"]))
     cuts = cuts[:song["length_ticks"] // step]
     if not cuts.any():
         return
@@ -938,6 +940,15 @@ def _spare_peaks(project: Project, short: Song, master: Song, most: float) -> No
     peak = meter.db(np.abs(_listen(project, short, stems=False)["master"]).max() ** 2)
     if (over := peak - CEILING - most) > 0:
         master["trim_db"] = round(max(-24.0, master["trim_db"] - over), 1)
+
+
+BETWEEN = -1.3  # dBTP, so that every player stays clean, with a little to spare for the tone changes that follow
+
+
+def _stay_below(master: dict[str, Any], heard: Any) -> None:
+    """Peaks can rise higher between the samples than the limiter sees. The final fader makes room for them."""
+    if (over := meter.true_peak(heard) - BETWEEN) > 0:
+        master["gain_db"] = round(master["gain_db"] - over - 0.05, 1)
 
 
 LEAD_MARGIN = -1.0  # dB, how far the melody stands above the sum of all other parts in its own range
