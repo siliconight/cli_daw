@@ -38,7 +38,7 @@ A test keeps the music chain out of the code for effects.
 Effects are built from recordings and from models of real things: struck bars and strings, stone dragged over wood, a throat, a mechanical siren.
 Only water drops are plain tones, because a real drop is one. A blade is dozens of high tones that do not belong together: a few that do would
 be a bell. Two recipes follow known film techniques: a creature is an everyday scrape slowed far
-down with voices and a huge real space around it, and a laser is a long spring that is struck, where high tones run ahead of low ones.
+down with voices, close and nearly dry unless a place is asked for (owner's note, 2026-12-24), and a laser is a long spring that is struck, where high tones run ahead of low ones.
 
 **Steps are grit and click, not a drum** (owner's notes, 2026-12-24). Gravel is the reference. Recordings that are hollow, with their energy between 120 and
 400 Hz, are passed over. The low part of a step is made at the foot, far from the ears, so only a step that is "close up" has weight.

@@ -626,9 +626,10 @@ def hit(b: Bench) -> Sound:
 
 
 def creature(b: Bench) -> Sound:
-    """An everyday texture slowed far down, voices bent until they are nobody's, and a huge real place around them.
+    """An everyday texture slowed far down, voices bent until they are nobody's, close in front of you.
 
     This is how film monsters are made. The scrape gives the size and the grit; animals, or a made throat, say that it is alive.
+    They stay nearly dry, as the owner asked on 2026-12-24. A cave is there for those who ask for one.
     """
     growl, slow = b.has("growl", "snarl", "purr"), b.u(0.4, 0.6)
     length = b.u(1.3, 2.0) if growl else b.u(1.8, 2.8)
@@ -648,8 +649,8 @@ def creature(b: Bench) -> Sound:
     for i, (name, db) in enumerate((("animal", 1), ("beast", -1), ("second", -6))):
         if voice := b.pick(animals, longer=0.4):
             layers.append(b.take(name, voice, db, speed=b.u(0.38, 0.7), at=round(0.05 + 0.12 * i, 3), length=round(length, 3), fade_in=0.05, fade_out=0.3, drive=b.u(0.3, 0.7)))
-    return {"seconds": round(length + 2.1, 3), "drive": b.u(0.25, 0.45), "low_db": b.u(1, 4), "layers": layers,
-            "room": {"place": "cave", "seconds": PLACES["cave"]["seconds"], "level_db": -7.0}}
+    return {"seconds": round(length + 0.4, 3), "drive": b.u(0.25, 0.45), "low_db": b.u(1, 4), "layers": layers,
+            "room": {"seconds": 0.45, "level_db": -21, "before": 0.01}}
 
 
 RECIPES: dict[str, tuple[Callable[[Bench], Sound], str]] = {
@@ -902,7 +903,7 @@ LOUD = {"gunshot", "explosion", "thunder", "impact", "door"}
 def put_in(sound: Sound, place: str, kind: str = "") -> Sound:
     """Move a sound to a real place. What the recipe assumed about its surroundings goes away."""
     about = PLACES[place]
-    loud = 3.0 if kind in LOUD else 0.0  # a very loud sound is overload for the ear too, so more of its echo is heard
+    loud = 3.0 if kind in LOUD else -9.0 if kind == "creature" else 0.0  # a very loud sound is overload for the ear too, so more of its echo is heard. A creature is close
     sound["room"] = {"place": place, "seconds": about["seconds"], "level_db": round(about["level"] + loud, 2)}
     if not sound.get("loop"):
         if "size" in about and kind == "gunshot":  # its recorded tail is of open land

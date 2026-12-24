@@ -243,9 +243,13 @@ def test_a_struck_spring_falls_as_physics_says():
         assert np.argmax(part) * RATE / 4096 == pytest.approx(1000 * (0.03 / at) ** 2, rel=0.2)
 
 
-def test_a_creature_stands_in_a_huge_place():
+def test_a_creature_is_close_and_nearly_dry_unless_a_place_is_asked_for():
+    """The owner found creatures "too reverbed" when all of them stood in a cave."""
+    cave = finished("creature", "creature roar in a cave")[0]["room"]
+    assert cave["place"] == "cave" and cave["level_db"] < -7
     sound, audio, facts = finished("creature", "creature roar")
-    assert sound["room"]["place"] == "cave" and next(x for x in sound["layers"] if x["id"] == "scrape")["speed"] <= 0.6
+    assert "place" not in sound["room"] and sound["room"]["level_db"] <= -18 and sound["room"]["seconds"] <= 0.6
+    assert next(x for x in sound["layers"] if x["id"] == "scrape")["speed"] <= 0.6
     assert meter.bands(audio)[0] > -9 and facts["channels"] == 2
 
 
