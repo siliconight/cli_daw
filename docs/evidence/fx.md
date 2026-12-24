@@ -86,6 +86,22 @@ repository. The first 16 characters of each file's SHA-256 are listed.
 | [RPG Sound Pack](https://opengameart.org/content/rpg-sound-pack) | artisticdude | 12.5 MB | `f80754a9c04854e3` |
 | [Sound Effects Pack](https://opengameart.org/content/sound-effects-pack) | OwlishMedia | 142.4 MB | `57d7059fe2c0ea5f` |
 
+## Does every kind give a full family?
+
+Every kind was asked for eight sounds, or for three when it loops. Sounds closer than 3.5 dB are thrown away, and new ones are tried.
+
+| Kind | Before | After |
+|---|---|---|
+| Alarm | 1 of 8 after 64 tries | 8 of 8 after 20: two notes, a wail, a pulsing horn or beeps |
+| Explosion | More than a minute for 6, because most were thrown away | 8 of 8 after 10 |
+| Thunder | 8 of 8 after 39 tries | 8 of 8 after 14: from a close crack to a distant roll |
+| All other kinds | | All gave a full family |
+
+Breaking glass, punches, stone, splashes and coins are now led by recordings too, when the library has them.
+
+Rain, fire, gravel and bubbles were made with dozens of long transforms. Adding their ticks one by one gives the same sound, within -130 dB, and takes 0.02 to 0.15 s
+instead of 1.1 to 1.9 s for 13 seconds of sound. Working on six fire loops at once instead of one by one saves only about a third of the time.
+
 ## Smaller files with Pressor
 
 [Pressor](https://github.com/siliconight/pressor) 3.13.5 was tried on 15 effects and one song, to OGG Vorbis. Since then, `daw fx export --optimize` does this.

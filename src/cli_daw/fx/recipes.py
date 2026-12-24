@@ -211,18 +211,27 @@ def bow(b: Bench) -> Sound:
 
 
 def explosion(b: Bench) -> Sound:
-    size, shot, metal = b.u(1.6, 2.6), b.pick("gunshot", "mid", 1.2), b.pick("gong|metal|brake|anvil", longer=1.0)
-    layers = [b.made("attack", "noise", -1, 0.3, color=b.u(-2, 1), envelope=fall(b.u(0.08, 0.16)), drive=0.6),
-              b.made("punch", "thump", -4, 1.6, hz=b.u(90, 140), hz_end=b.u(26, 38), glide=b.u(0.05, 0.12), decay=b.u(0.3, 0.55)),
-              b.made("body", "noise", 0, size + 0.6, color=b.u(-4, -2.5), filters=[low(b.u(9000, 15000), b.u(300, 600), size)], envelope=fall(size * 1.2, 0.08), drive=0.7),
-              b.made("texture", "drops", b.u(-17, -11), size, hz=b.u(900, 2200), density=b.u(60, 160), decay=0.012, rough=0.8, at=b.u(0.12, 0.25),
+    """No two blasts open alike: one cracks, one swells, one goes off twice. How long the fire burns and how dark it gets differ as well."""
+    size, shot, metal = b.u(1.1, 3.0), b.pick("gunshot", "mid", 1.2), b.pick("gong|metal|brake|anvil", longer=1.0)
+    swell, crack, dark = b.u(0, 0.045), b.u(-12, 1), b.u(-5, -1)
+    layers = [b.made("attack", "noise", crack, 0.3, color=b.u(-3, 2), envelope=fall(b.u(0.04, 0.2)), drive=0.6),
+              b.made("punch", "thump", b.u(-9, -1), 1.6, hz=b.u(75, 170), hz_end=b.u(26, 45), glide=b.u(0.03, 0.15), decay=b.u(0.15, 0.6)),
+              b.made("body", "noise", 0, size + 0.6, color=dark, filters=[low(b.u(5000, 16000), b.u(200, 900), size)], envelope=fall(size * b.u(0.7, 1.3), 0.08), drive=0.7,
+                     at=round(swell / 3, 4), fade_in=round(swell, 4)),
+              b.made("texture", "drops", b.u(-19, -8), size, hz=b.u(700, 3000), density=b.u(40, 220), decay=b.u(0.005, 0.018), rough=0.8, at=b.u(0.08, 0.3),
                      envelope=[[0, -14], [0.2, 0], [round(size, 3), -34]], pan=b.u(-0.4, 0.4)),
-              b.made("tail", "wind", b.u(-16, -11), size + 1.4, hz=b.u(70, 120), rough=0.5, at=0.1, fade_in=0.3, fade_out=size)]
+              b.made("tail", "wind", b.u(-18, -9), size + 1.4, hz=b.u(60, 160), rough=0.5, at=0.1, fade_in=0.3, fade_out=size)]
     if shot:
-        layers.append(b.take("crack", shot, -3, speed=b.u(0.4, 0.65), drive=0.5, length=1.2, fade_out=0.6, align=True))
+        layers.append(b.take("crack", shot, b.u(-9, 0), speed=b.u(0.35, 0.8), drive=0.5, length=1.2, fade_out=0.6, align=True))
+    if b.u(0, 1) < 0.35:  # something else goes up
+        again = b.u(0.09, 0.4)
+        layers += [b.made("second", "noise", b.u(-7, -2), 1.0, color=b.u(-4, 0), envelope=fall(b.u(0.15, 0.5)), drive=0.7, at=round(again, 4), pan=b.u(-0.5, 0.5)),
+                   b.made("second_punch", "thump", b.u(-9, -4), 1.0, hz=b.u(80, 150), hz_end=b.u(30, 45), decay=b.u(0.15, 0.35), at=round(again, 4))]
     if metal and b.has("metal", "ship", "car", "vehicle", "robot"):
         layers.append(b.take("debris", metal, -12, speed=b.u(0.4, 0.7), at=0.08, fade_out=1.0))
-    return {"seconds": round(size + 1.6, 3), "drive": 0.45, "low_db": b.u(0, 3), "room": {"seconds": 2.2, "level_db": -14, "before": 0.03}, "layers": layers}
+    for i in range(5 if b.pool("rubble debris") else 0):  # what flew up comes down again
+        layers.append(b.take(f"rubble_{i + 1}", b.pick("rubble debris") or "", b.u(-20, -11), speed=b.u(0.45, 1.0), at=round(b.u(0.35, 0.6) + b.u(0.15, 0.3) * i, 4), fade_out=0.08, pan=b.u(-0.7, 0.7)))
+    return {"seconds": round(size + 1.6, 3), "drive": 0.45, "low_db": b.u(-1, 4), "room": {"seconds": 2.2, "level_db": -14, "before": 0.03}, "layers": layers}
 
 
 def laser(b: Bench) -> Sound:
@@ -338,11 +347,15 @@ def impact(b: Bench) -> Sound:
               b.made("attack", "noise", b.u(-2, 1), 0.2, color=b.u(-2, 1), envelope=fall(b.u(0.07, 0.16)), drive=0.3),
               b.made("texture", "drops", b.u(-20, -13), 0.5, hz=b.u(1500, 4000), density=b.u(80, 200), decay=0.004, rough=0.8, at=0.02, envelope=[[0, 0], [0.5, -30]])]
     metal = b.pick("anvil|brake|metal", shorter=8) if material == "metal" or b.source else None
-    drum = b.pick("bass drum|bdrum|drum") if not material else None
-    if found := metal or drum:
-        layers.append(b.take("body", found, 0, speed=b.u(0.6, 1.2), drive=b.u(0.1, 0.4), length=1.8, fade_out=0.6))
+    struck = {"glass": "glass break", "wood": "wood hit", "stone": "rubble debris"}.get(material or "body", "body hit") if material != "metal" else None
+    if found := metal or (struck and b.pick(struck)):
+        layers.append(b.take("body", found, 0, speed=b.u(0.6, 1.1), drive=b.u(0.1, 0.4), length=1.8, fade_out=0.4))
+        second = b.pick("metal hit" if metal else struck or "body hit") or found
+        layers.append(b.take("detail", second, b.u(-8, -3), speed=b.u(0.8, 1.3), at=b.u(0.002, 0.02), filters=[high(500)], fade_out=0.2))
+    elif material in ("glass", "crystal", "metal", "plastic"):
+        layers.append(b.made("body", "ring", 0, 1.6, hz=b.u(180, 420), material=material, decay=b.u(0.5, 1.1), rough=b.u(0.5, 1)))
     else:
-        layers.append(b.made("body", "ring", 0, 1.6, hz=b.u(180, 420), material=material or "wood", decay=b.u(0.5, 1.1), rough=b.u(0.5, 1)))
+        layers.append(b.made("body", "knock", 0, 0.6, hz=b.u(130, 260), material=material or "wood", rough=b.u(0.5, 1)))
     return {"seconds": 2.0 if material in ("metal", "crystal") else 1.1, "channels": 1, "drive": b.u(0.1, 0.35),
             "room": {"seconds": 0.8, "level_db": -18}, "layers": layers}
 
@@ -350,6 +363,12 @@ def impact(b: Bench) -> Sound:
 def shatter(b: Bench) -> Sound:
     shards = [b.made(f"shard_{i + 1}", "ring", b.u(-13, -5), 0.7, hz=b.u(1200, 4200), material="glass", decay=b.u(0.2, 0.6), rough=0.8,
                      at=round(0.01 + 0.5 * b.u(0, 1) ** 2, 4), pan=b.u(-0.6, 0.6)) for i in range(7)]
+    if b.pool("glass break"):  # real glass breaks first, and its pieces fall one by one
+        falls = [b.take(f"piece_{i + 1}", b.pick("glass break") or "", b.u(-16, -7) if i else 0, speed=b.u(0.75, 1.0) if i < 2 else b.u(1.0, 1.7),
+                        at=0.0 if not i else round(0.02 + 0.6 * b.u(0, 1) ** 1.6, 4), fade_out=0.05) for i in range(6)]
+        return {"seconds": 1.7, "channels": 1, "drive": b.u(0.05, 0.2), "room": {"seconds": 0.6, "level_db": -19}, "layers": [
+            *falls, *shards[:4], b.made("punch", "thump", -13, 0.2, hz=260, hz_end=120, decay=0.03),
+            b.made("dust", "drops", -13, 1.2, hz=b.u(4500, 6500), density=b.u(150, 300), decay=0.008, rough=0.7, envelope=[[0, -6], [0.12, 0], [1.2, -40]], filters=[high(1500)])]}
     return {"seconds": 1.7, "channels": 1, "room": {"seconds": 0.6, "level_db": -20}, "layers": [
         b.made("attack", "noise", 0, 0.12, color=3, envelope=fall(0.06), filters=[high(1200)]), b.made("punch", "thump", -9, 0.2, hz=260, hz_end=120, decay=0.03),
         b.made("body", "drops", -2, 1.2, hz=b.u(4500, 6500), density=b.u(150, 300), decay=0.012, rough=0.7, envelope=[[0, 0], [0.12, -4], [1.2, -40]], filters=[high(1500)]), *shards]}
@@ -378,12 +397,21 @@ def wind(b: Bench) -> Sound:
 
 
 def thunder(b: Bench) -> Sound:
-    claps = [b.made(f"clap_{i + 1}", "noise", b.u(-8, 0), 1.6, color=b.u(-6, -4), at=round(i * b.u(0.12, 0.4), 4), filters=[low(b.u(1500, 6000), 150, 1.4)],
-                    envelope=fall(b.u(0.8, 1.6), 0.03), drive=0.6, pan=b.u(-0.6, 0.6)) for i in range(4)]
-    return {"seconds": 7, "low_db": 3, "room": {"seconds": 3.5, "level_db": -9, "before": 0.04}, "layers": [
-        *claps, b.made("body", "wind", -3, 7, hz=b.u(55, 90), rough=1, at=0.1, fade_in=0.2, fade_out=5),
-        b.made("attack", "drops", -7, 0.5, hz=2500, density=300, decay=0.003, rough=0.8, envelope=[[0, 0], [0.5, -40]]),
-        b.made("crackle", "noise", -3, 3, color=-2, filters=[low(9000, 500, 2)], envelope=[[0, -6], [0.1, 0], [0.35, -14], [0.5, -5], [1.1, -20], [3, -60]], drive=0.7)]}
+    """From a bolt that tears the air close by to a long roll behind the hills. The nearer it is, the sharper it opens and the sooner it ends."""
+    near, rolls = b.u(0, 1), int(b.u(3, 6.99))
+    if b.has("rolling", "rumble", "rumbling"):
+        near *= 0.3
+    gap, claps, at = b.u(0.12, 0.3) + 0.4 * (1 - near), [], 0.0
+    for i in range(rolls):
+        claps.append(b.made(f"clap_{i + 1}", "noise", b.u(-10, 0), 1.8, color=b.u(-7, -4), at=round(at, 4), filters=[low(b.u(700, 2500) + 4500 * near, b.u(120, 220), 1.4)],
+                            envelope=fall(b.u(0.6, 1.8), 0.03 + 0.2 * (1 - near)), drive=0.6, pan=b.u(-0.6, 0.6)))
+        at += gap * b.u(0.4, 1.7)
+    layers = [*claps, b.made("body", "wind", b.u(-8, 0), 7, hz=b.u(45, 110), rough=1, at=b.u(0.05, 0.6), fade_in=0.2, fade_out=5)]
+    if near > 0.3:
+        layers += [b.made("attack", "drops", -14 + 10 * near, 0.5, hz=b.u(1800, 3500), density=b.u(150, 450), decay=0.003, rough=0.8, envelope=[[0, 0], [b.u(0.2, 0.5), -40]]),
+                   b.made("crackle", "noise", -12 + 12 * near, 3, color=b.u(-3, -1), filters=[low(9000, 500, 2)], drive=0.7,
+                          envelope=[[0, -6], [0.1, 0], [b.u(0.2, 0.4), -14], [b.u(0.45, 0.8), b.u(-12, -3)], [b.u(1, 1.5), -20], [3, -60]])]
+    return {"seconds": 7, "low_db": b.u(0, 4), "room": {"seconds": 3.5, "level_db": b.u(-12, -7), "before": 0.04}, "layers": layers}
 
 
 def stream(b: Bench) -> Sound:
@@ -408,7 +436,10 @@ def drop(b: Bench) -> Sound:
     drops = [b.made(f"drop_{i + 1}", "tone", b.u(-14, -4) if splash else 0, 0.25, hz=(hz := b.u(500, 1500)), hz_end=hz * b.u(1.4, 2.2), glide=0.05, decay=b.u(0.02, 0.05), rough=0,
                      at=round(b.u(0, 0.4) ** 1.2 if splash else 0.012, 4)) for i in range(min(count, 12))]
     layers = [*drops, b.made("attack", "drops", -12, 0.05, hz=4000, density=400, decay=0.001, rough=0.3)]
-    if splash:
+    if splash and (water := b.pick("water splash")):
+        layers = [b.take("body", water, 0, speed=b.u(0.6, 1.0), fade_out=0.15), b.take("texture", b.pick("water splash") or water, b.u(-9, -4), speed=b.u(0.9, 1.4), at=b.u(0.02, 0.1), fade_out=0.15),
+                  *drops[:6], b.made("bubbles", "bubbles", -13, 1.1, hz=700, density=120, decay=0.08, rough=0.6, at=0.1, fade_out=0.6)]
+    elif splash:
         layers += [b.made("body", "noise", 0, 0.9, color=-3, envelope=fall(0.6, 0.03), filters=[low(7000, 1200, 0.5), high(200)]),
                    b.made("texture", "bubbles", -4, 1.1, hz=700, density=120, decay=0.08, rough=0.6, at=0.08, fade_out=0.6)]
     return {"seconds": 1.6 if splash else 0.9, "channels": 1, "room": {"seconds": 1.0, "level_db": -16}, "layers": layers}
@@ -528,6 +559,9 @@ def error(b: Bench) -> Sound:
 
 
 def pickup(b: Bench) -> Sound:
+    if b.has("coin", "gold", "money") and (coin := b.pick("coin")):
+        return {"seconds": 0.9, "room": {"seconds": 0.6, "level_db": -19}, "layers": [
+            b.take("body", coin, 0, speed=b.u(0.85, 1.15), fade_out=0.1), b.take("second", b.pick("coin") or coin, b.u(-10, -4), speed=b.u(0.9, 1.25), at=b.u(0.03, 0.11), fade_out=0.1)]}
     steps = [(0, 5), (0, 4, 7, 12), (0, 7, 12), (0, 2, 7), (0, 5, 9, 12)][b.rs.randint(5)]
     return {"seconds": 0.9, "room": {"seconds": 1.0, "level_db": -16}, "layers": [
         *({**x, "speed": 1.6} for x in _notes(b, steps, b.u(0.045, 0.08), 0.13)), b.made("texture", "drops", -17, 0.5, hz=8000, density=90, decay=0.02, rough=0.5, fade_out=0.4)]}
@@ -553,9 +587,27 @@ def shield(b: Bench) -> Sound:
 
 
 def alarm(b: Bench) -> Sound:
-    hz, every = b.u(520, 900), 0.5
-    notes = [b.made(f"horn_{i + 1}", "engine", 0, 0.42, hz=hz * (1 if i % 2 else 1.335), rough=0.12, fade_in=0.015, at=round(i * every, 3), fade_out=0.03) for i in range(4)]
-    return {"seconds": 2, "loop": True, "channels": 1, "drive": 0.3, "room": {"seconds": 1.2, "level_db": -14}, "layers": notes}
+    """Two notes, a wail that rises and falls, a pulsing horn, or quick beeps. "siren" and "klaxon" ask for one of them."""
+    way = "wail" if b.has("siren") else "horn" if b.has("klaxon") else ("two", "wail", "horn", "beeps")[int(b.u(0, 3.999))]
+    hz, rough = b.u(420, 950), b.u(0.05, 0.5)
+
+    def horn(i: int, at: float, long: float, begin: float, end: float | None = None, level: float = 0) -> dict[str, Any]:
+        return b.made(f"horn_{i + 1}", "engine", level, long, hz=begin, **({"hz_end": end} if end else {}), rough=rough, at=round(at, 3), fade_in=0.012, fade_out=0.025)
+    if way == "two":
+        every, step = b.u(0.28, 0.6), (1.122, 1.189, 1.26, 1.335, 1.414, 1.498)[int(b.u(0, 5.999))]
+        seconds, notes = 4 * every, [horn(i, i * every, every * b.u(0.7, 0.92), hz * (1 if i % 2 else step)) for i in range(4)]
+    elif way == "wail":
+        half, top = b.u(0.5, 1.4), b.u(1.35, 2.1)
+        seconds, notes = 2 * half, [horn(0, 0, half, hz * 0.8, hz * 0.8 * top), horn(1, half, half, hz * 0.8 * top, hz * 0.8)]
+    elif way == "horn":
+        every, count = b.u(0.45, 0.9), 2
+        low = hz * b.u(0.28, 0.5)
+        seconds = count * every
+        notes = [horn(2 * i + k, i * every, every * 0.68, low * (1 if not k else b.u(1.45, 1.52)), level=-5 * k) for i in range(count) for k in range(2)]
+    else:
+        every, count, rest = b.u(0.09, 0.16), int(b.u(2, 5.99)), b.u(0.25, 0.7)
+        seconds, notes = count * every + rest, [horn(i, i * every, every * 0.6, hz * 1.5) for i in range(count)]
+    return {"seconds": round(seconds, 3), "loop": True, "channels": 1, "drive": b.u(0.1, 0.5), "high_db": b.u(-4, 3), "room": {"seconds": b.u(0.6, 1.8), "level_db": b.u(-20, -11)}, "layers": notes}
 
 
 def hit(b: Bench) -> Sound:

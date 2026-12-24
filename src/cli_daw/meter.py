@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -29,6 +30,12 @@ def _weighting(freq: np.ndarray) -> np.ndarray:
     return np.abs(shelf * w * w / (w * w + w1 / 0.5003 * w + w1 * w1)) ** 2
 
 
+@lru_cache(maxsize=8)
+def _curve(size: int, rate: int) -> np.ndarray:
+    """The same curve for the lengths of the last few sounds, as level."""
+    return np.sqrt(_weighting(np.fft.rfftfreq(size, 1 / rate)))
+
+
 def _blocks(audio: np.ndarray, rate: int, seconds: float = 0.4) -> np.ndarray:
     """Weighted power of each stretch, every 100 ms."""
     block = int(seconds * rate)
@@ -36,8 +43,7 @@ def _blocks(audio: np.ndarray, rate: int, seconds: float = 0.4) -> np.ndarray:
         audio = np.vstack([audio, np.zeros((block - len(audio), 2))])
     size = 1 << len(audio).bit_length()  # lengths with large prime factors take minutes
     spectrum = np.fft.rfft(audio, size, axis=0)
-    weighted = np.fft.irfft(spectrum * np.sqrt(_weighting(np.fft.rfftfreq(size, 1 / rate)))[:, None],
-                            size, axis=0)[:len(audio)]
+    weighted = np.fft.irfft(spectrum * _curve(size, rate)[:, None], size, axis=0)[:len(audio)]
     total = np.vstack([[0.0, 0.0], np.cumsum(weighted**2, 0)])
     starts = np.arange(0, len(audio) - block + 1, rate // 10)
     return ((total[starts + block] - total[starts]) / block).sum(1)

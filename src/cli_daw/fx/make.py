@@ -58,17 +58,15 @@ def _moving(noise: np.ndarray, center: np.ndarray, octaves: float) -> np.ndarray
 
 def _grains(rs: np.random.RandomState, length: int, density: float, kernels: list[np.ndarray], spread: float) -> np.ndarray:
     """Many small events at random moments, places and strengths, each with one of a few shapes."""
-    longest = max(map(len, kernels))
-    size = fast(length + longest)
-    total = np.zeros((size // 2 + 1, 2), np.complex64)
+    result = np.zeros((2, length + max(map(len, kernels))))
     count = rs.poisson(density * length / RATE / len(kernels), len(kernels))
     for kernel, n in zip(kernels, np.maximum(count, 1 if density * length / RATE > len(kernels) else count)):
-        events = np.zeros((size, 2), np.float32)
         at, strength, place = rs.randint(0, length, n), 10 ** (-rs.exponential(spread, n) / 20), rs.uniform(0.15, 0.85, n) * np.pi / 2
-        np.add.at(events[:, 0], at, strength * np.cos(place))
-        np.add.at(events[:, 1], at, strength * np.sin(place))
-        total += np.fft.rfft(events, axis=0) * np.fft.rfft(kernel.astype(np.float32), size)[:, None]
-    return np.fft.irfft(total, size, axis=0)[:length]
+        for start, left, right in zip(at.tolist(), (strength * np.cos(place)).tolist(), (strength * np.sin(place)).tolist()):
+            stop = start + len(kernel)
+            result[0, start:stop] += kernel * left
+            result[1, start:stop] += kernel * right
+    return result[:, :length].T
 
 
 def _noise(rs: np.random.RandomState, s: Spec, n: int) -> np.ndarray:

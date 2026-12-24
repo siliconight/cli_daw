@@ -387,3 +387,20 @@ def test_effects_never_pass_through_the_music_master():
         assert {a or b for a, b in used} <= shared | {"delivery"}, file.name
     used = set(re.findall(r"^from \.(\w+) import|^from \. import (\w+)", (folder.parent / "delivery.py").read_text(encoding="utf-8"), re.M))
     assert {a or b for a, b in used} <= shared
+
+
+def test_explosions_do_not_run_out_of_differences():
+    """Blasts once differed so little that most were thrown away, and a family came out short."""
+    family = {"words": "explosion", "kind": "explosion", "seed": 7, "count": 6}
+    sounds, facts = vary.grow(family, {})
+    assert len(sounds) == 6 and facts["tried"] <= 24 and facts["closest_db"] >= vary.ALIKE
+
+
+def test_real_glass_water_and_coins_lead_when_there_are_recordings(tmp_path):
+    from cli_daw.fx.recipes import impact, pickup, shatter
+    origin = {"license": "CC0-1.0"}
+    library = {f"{tag}_{i}": {"tags": tag.split("_"), "seconds": 0.4, "loudness": -16.0, "bands": [-40, -30, -12, -2, -6], "origin": origin}
+               for tag in ("glass_break", "coin", "body_hit") for i in range(4)}
+    for recipe, words, start in ((shatter, ["glass"], "glass_break"), (pickup, ["coin"], "coin"), (impact, ["punch"], "body_hit")):
+        sound = recipe(Bench(library, np.random.RandomState(3), words))
+        assert any(str(layer.get("sample", "")).startswith(start) for layer in sound["layers"]), recipe.__name__
