@@ -739,6 +739,8 @@ def choose(library: dict[str, Any], role: str, count: int, seed: str, *, real: l
                 like = {**like, i: "electric-piano"}  # the nearest thing to one
             named = {**wanted, "exclude": set(), "avoid": [], "like": like[i]}
             best = (rank(library, role, **named, real=True) if real and real[i] else []) or rank(library, role, **named)  # not a synth of that name
+            if role in DRUMS:  # of a drum with many hits, one that gives no note
+                best = _dry(best, role) or best
         if not best and role in DRUMS:
             best = _drums(library, role, real[i] if real else None, wanted)
         best = best or (rank(library, role, **wanted, real=real[i]) if real else []) or rank(library, role, **wanted)

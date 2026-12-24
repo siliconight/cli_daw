@@ -5,7 +5,7 @@ from pathlib import Path
 
 import numpy as np
 
-from cli_daw import orchestra, sounds
+from cli_daw import orchestra, players, sounds
 
 LIBRARY = sounds.cc0(json.loads((Path(sounds.__file__).parent / "packs/measured.json").read_text(encoding="utf-8")))
 
@@ -77,3 +77,10 @@ def test_a_part_that_wants_a_recorded_drum_never_gets_one_that_rings_on_a_note()
 def test_the_orchestra_has_no_drum_that_rings_on_a_note():
     for name in {*orchestra.LOW_DRUMS}:
         assert sounds._dry(sounds.rank(LIBRARY, "kick", like=name, real=True), "kick"), name
+
+
+def test_a_named_drum_gives_a_dry_hit_and_the_electric_band_has_picked_kicks():
+    picked = {name: {sounds.choose(LIBRARY, role, 1, str(seed), real=[True], like={0: name})[0]["name"] for seed in range(12)}
+              for role in ("kick", "perc") for name in players.BANDS["electric"]["cast"][role]}
+    assert all(name in found for name, some in picked.items() for found in some), picked
+    assert not any("Conga 3" in some for some in picked.values()) and {"Low Punch"} == picked["Low Punch"]
