@@ -20,7 +20,7 @@ if TYPE_CHECKING:
     from .compose import Note, Score, Section
 
 KIT = {"kick": ["Bass Drum 1"], "snare": ["Snare Drum, Modern 1 2", "Snare Drum, Modern 1 4", "Snare Drum, Modern 2 2"],
-       "hat": ["Hi-Hat Cymbal 1", "Hi-Hat Cymbal 4"]}
+       "hat": ["Hi-Hat Cymbal 1"]}  # the closed one
 PLUCKED = ["Concert harp", "Folk harp", "Kalimba, Kenya", "Kalimba, Tanzania", "Vibraphone", "Marimba"]
 LIVE_SENDS = {"keys": -9, "lead": -8, "bass": -18, "kick": -13, "snare": -8, "hat": -11, "perc": -10, "pad": -8, "texture": -6, "counter": -6}
 # What a lineup changes in the style's own settings. `cast` names the instruments that suit a part; one is
@@ -314,6 +314,26 @@ def _drums(score: Score) -> None:
     for drum in made:
         score.parts.pop(drum, None)
     score.parts.update({d: v for d, v in made.items() if v})
+
+
+OPEN_HAT = 63  # the written key of a hi-hat that is struck open and then shut with the foot. 60 is closed
+
+
+def open_hats(score: Score) -> None:
+    """A drummer keeps time on closed hats. Now and then one opens just before a new phrase, and the foot shuts it again.
+    Which bars get one is a choice, so it is drawn, and it never happens twice in a row."""
+    steps = score.meter.steps
+    for section in score.sections:
+        notes = score.parts.get("hat", {}).get(section.id)
+        if not notes or section.energy < 0.5:
+            continue
+        rng, last = _random(score, "drums", "open hats", section.id), -steps
+        for bar in range(3, section.bars, 4):
+            at = bar * steps + steps - 2  # the last eighth of the phrase
+            here = next((n for n in notes if n.step == at), None)
+            if here and at - last > 4 * steps and rng.random() < 0.6:
+                here.pitch, here.accent, last = OPEN_HAT, max(here.accent, 0.6), at
+                notes[:] = [n for n in notes if n is here or not at <= n.step < at + 2]  # it rings alone
 
 
 # ---------------------------------------------------------------- how they play it

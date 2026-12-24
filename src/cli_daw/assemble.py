@@ -251,10 +251,11 @@ def patterns(score: compose.Score, parts: list[str] | None = None, ahead: dict[s
 def arrangement(score: compose.Score, tracks: dict[str, list[str]], singing: set[str],
                 shifts: dict[str, int] | None = None, struck: set[str] = frozenset(),  # type: ignore[assignment]
                 dry: set[str] = frozenset(),  # type: ignore[assignment]
-                seated: dict[str, dict[str, Any]] | None = None, single: set[str] = frozenset()) -> dict[str, Any]:  # type: ignore[assignment]
+                seated: dict[str, dict[str, Any]] | None = None, single: set[str] = frozenset(),  # type: ignore[assignment]
+                opens: set[str] = frozenset()) -> dict[str, Any]:  # type: ignore[assignment]
     """The Pulse spec: which layers play in each section, and when they enter.
 
-    `shifts` move a track's notes to where its recorded instrument has them.
+    `shifts` move a track's notes to where its recorded instrument has them. `opens` are hi-hats that can open.
     """
     sections = []
     for section in score.sections:
@@ -272,7 +273,8 @@ def arrangement(score: compose.Score, tracks: dict[str, list[str]], singing: set
                 ending = "-line" if track in single else orchestra.tag(seat)
                 if ending.startswith("-v") and not orchestra.heard(score.parts[part][section.id], ending):
                     continue
-                suffix = "-sung" if track in singing else "-hits" if part == "perc" and track in (shifts or {}) else \
+                suffix = "-sung" if track in singing else "-hits" if part == "perc" and track in (shifts or {}) or \
+                    part == "hat" and track not in opens and any(n.pitch == players.OPEN_HAT for n in score.parts[part][section.id]) else \
                     "-struck" if track in struck else "-dry" if track in dry else ""
                 layer: dict[str, Any] = {"track": track, "pattern": f"{section.id}-{part}{ending}{suffix}"}
                 if section.enters.get(part):
@@ -427,6 +429,7 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
     ahead = {p: players.early(layers[0]["m"]["attack_ms"], room) for p, layers in chosen.items()}
     seated: dict[str, dict[str, Any]] = {}
     single: set[str] = set()
+    opens: set[str] = set()
     played, shape = patterns(score, ahead=ahead), bass_shape(score, _real(score))
     sub = _sub_layer(score, shape)
     for part, layers in chosen.items():
@@ -462,6 +465,8 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
             tracks[part].append(track["id"])
             if "note" in sound:
                 shifts[track["id"]] = sound["note"] - sounds.WRITTEN[part]
+                if part == "hat" and sounds.can_open(sound):
+                    opens.add(track["id"])
             elif "keys" in sound:
                 shifts[track["id"]] = sound["shift"]
             if part in base.get("pedal", ()) and not sounds.piano_of(sound):
@@ -500,7 +505,7 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
         buses.insert(next((i for i, b in enumerate(buses) if b["id"] == "space"), len(buses)), back)
     song["buses"] = [*buses, master]
 
-    form = arrangement(score, tracks, singing, shifts, struck, dry, seated, single)
+    form = arrangement(score, tracks, singing, shifts, struck, dry, seated, single, opens)
     song["patterns"] = _variants(played, form, score)
     song, _ = pulse.arrange(song, form, project.head["revision"])
     _movement(project, song, score)

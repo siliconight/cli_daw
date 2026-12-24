@@ -82,6 +82,9 @@ wheel do, does the pedal work? Of 1,325 sounds, 292 have a wheel that adds vibra
 38 whose makers say so were used. The wheel is turned less on sounds that sway too far. Steps inside a melody's phrase are slurred,
 while leaps, repeated notes and strong landings begin anew. A synth that joins notes plays the slur in one breath.
 
+**Hi-hats** keep time closed. In fuller sections one may open on the last eighth before a new phrase, and the foot shuts it. That is a choice, not
+a rule of music, so the seed decides which phrases get one. Synth hats stay closed throughout.
+
 **Your ear decides.** Measurements find faults. They cannot say whether a sound is good.
 
 ```powershell

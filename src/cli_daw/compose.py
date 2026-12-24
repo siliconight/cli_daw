@@ -18,7 +18,7 @@ from .errors import DawError
 from .song import check_shape
 from .theory import Chord, Key, chord_at, chord_scale, nearest, parse_chord, parse_key, step_from
 
-VERSION = 9  # songs from another version cannot be rewritten one layer at a time
+VERSION = 10  # songs from another version cannot be rewritten one layer at a time
 STEP = 240  # ticks in a sixteenth note
 TEMPLATES = Path(__file__).parent / "templates"
 LAYERS = ("form", "harmony", "melody", "bass", "groove", "drums", "keys", "texture", "sounds")
@@ -977,6 +977,7 @@ def write(spec: Spec) -> Score:
                 sections[section.id] = [n for n in sections[section.id] if n.step >= first]
     intent.take_the_turn(score)
     _rest_before_peak(score)
+    players.open_hats(score)
     if base.get("seated"):
         orchestra.roll(score)
     for section in (s for s in score.sections if s.shift):

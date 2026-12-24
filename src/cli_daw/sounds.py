@@ -554,6 +554,18 @@ def _suits(role: str, m: dict[str, Any]) -> float:
     return 0.8
 
 
+def can_open(sound: Sound) -> bool:
+    """The recorded hi-hat, struck closed: three keys higher it is struck open and then shut."""
+    return sound.get("recorded", "").endswith("/Hi-Hat Cymbal.sfz") and sound.get("note") == 42
+
+
+def _rings(sound: Sound) -> bool:
+    """A hi-hat that is open. Struck in quick time it blurs, or opens and shuts on every note, as no drummer would."""
+    if sound.get("recorded", "").endswith("/Hi-Hat Cymbal.sfz"):
+        return sound["note"] != 42
+    return bool(re.search(r"\b(open|loose)\b", sound["name"], re.I))
+
+
 def rank(library: dict[str, Any], role: str, *, mood: list[str] | None = None, style: list[str] | None = None,
          avoid: list[str] | None = None, beside: list[Sound] | None = None, exclude: set[str] | None = None,
          synths: list[str] | None = None, used: dict[str, int] | None = None,
@@ -574,6 +586,8 @@ def rank(library: dict[str, Any], role: str, *, mood: list[str] | None = None, s
     for sound in usable(library, role):
         rating = heard.get(f"{sound['sha256']}:{role}", {}).get("score")
         held = sound["synth"] in HELD or sound["synth"] in UNHEARD and not unheard and (rating or 0) < APPROVED or (rating or 5) <= REFUSED
+        if role == "hat" and _rings(sound) and not like:
+            continue
         if plays_itself(sound["name"]) or held and sound["synth"] not in (synths or ()):
             continue
         tags = tags_of(sound)

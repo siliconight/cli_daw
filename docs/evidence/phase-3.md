@@ -1,6 +1,7 @@
 # Phase 3 evidence
 
-**Gate: open.** The three pieces are written and measured. Nobody has judged them yet, and software cannot.
+**Gate: open.** The three pieces are written and measured. The owner heard them on 2026-12-23: "sounds fine",
+with one note on the hi-hat (below). One listener, no scores.
 
 Recorded 2026-12-23. All three were written by `daw compose` from one line of words, with no note changed by hand.
 
@@ -30,3 +31,6 @@ Recorded 2026-12-23. All three were written by `daw compose` from one line of wo
 - An instrument asked for by name, such as a tambourine, could be replaced by a synth preset with the same name. The recording now comes first.
 - That second one rose above -1 dBTP between its samples. The composer now measures this on the whole song and lowers the final fader.
 - Words such as "triumphant", "restless" and "mysterious" were not understood. About 90 more now are.
+- The owner heard that the odd-meter piece played an open hi-hat far too fast. The chosen recording opens and shuts on every stroke. The composer
+  now keeps time on closed hats, opens one now and then before a new phrase, and no longer picks open hats to keep time. In the piece only
+  the hat was changed, at the same loudness.

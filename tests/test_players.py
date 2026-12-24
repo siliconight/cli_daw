@@ -174,3 +174,32 @@ def test_a_named_recording_is_not_replaced_by_a_synth_of_that_name():
     library = {"sounds": {"a" * 64: sound("OB-Xf"), "b" * 64: sound("Recorded percussion", recorded="t", note=54, depth={"layers": 1, "takes": 1, "apart": 1})}}
     for seed in "abcdefgh":
         assert "recorded" in sounds.choose(library, "perc", 1, seed, real=[True], like={0: "Tambourine"})[0]
+
+
+@pytest.mark.parametrize("meter", ["4/4", "7/8", "3/4"])
+@pytest.mark.parametrize("band", ["trio", "electric", "machines"])
+def test_hats_keep_time_closed_and_open_only_as_an_accent(band, meter):
+    opened = 0
+    for seed in range(6):
+        score = write(complete({"template": "trip-hop", "band": band, "meter": meter, "seed": seed, "minutes": 2}))
+        for section in score.sections:
+            hats = score.parts.get("hat", {}).get(section.id, [])
+            rings = [n for n in hats if n.pitch == players.OPEN_HAT]
+            opened += len(rings)
+            assert all(n.pitch in (60, players.OPEN_HAT) for n in hats) and len(rings) <= section.bars / 4
+            for n in rings:  # the last eighth of a phrase, and nothing else until the foot has shut it
+                assert n.step % (4 * score.meter.steps) == 4 * score.meter.steps - 2
+                assert not [o for o in hats if o is not n and n.step <= o.step < n.step + 2]
+    assert opened
+
+
+def test_an_open_hat_is_never_chosen_to_keep_time():
+    m = {"lufs": -20, "peak": -5, "attack_ms": 5, "bands": [-60, -20, -8, -3, -3], "width": -20, "sustain": -40, "release": -30, "velocity": 8}
+    def sound(name, **more):
+        return {"synth": "x", "name": name, "roles": ["hat"], "tags": [], "file": "x", "measured": {"hat": m}, "problems": {}, **more}
+    real = {"recorded": "VCSL/Idiophones/Struck Idiophones/Hi-Hat Cymbal.sfz", "depth": {"layers": 4, "takes": 2, "apart": 1}}
+    found = [sound("Hat Open"), sound("Open Hihat"), sound("Hi-Hat Loose"), sound("Closed Hat"),
+             sound("Hi-Hat Cymbal 1", note=42, **real), sound("Hi-Hat Cymbal 4", note=45, **real)]
+    ranked = sounds.rank({"sounds": {str(i) * 64: s for i, s in enumerate(found)}}, "hat")
+    assert {s["name"] for s in ranked} == {"Closed Hat", "Hi-Hat Cymbal 1"}
+    assert [s["name"] for s in ranked if sounds.can_open(s)] == ["Hi-Hat Cymbal 1"]
