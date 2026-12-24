@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from . import character, drummer, intent, orchestra, players, tune, voices
+from . import bass, character, drummer, intent, orchestra, players, tune, voices
 from .errors import DawError
 from .song import check_shape
 from .theory import Chord, Key, chord_at, chord_scale, nearest, parse_chord, parse_key, step_from
@@ -960,6 +960,7 @@ def write(spec: Spec) -> Score:
         players.write(score)
     if spec.get("band", players.LAYERED) != players.LAYERED:
         players.arrange(score)
+    bass.refine(score)
     intent.start_from_the_core(score)
     opening = score.sections[0]
     waits = [opening.enters.get(p, 0) for p, v in score.parts.items() if v.get(opening.id)]

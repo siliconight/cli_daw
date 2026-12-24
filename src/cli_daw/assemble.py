@@ -135,13 +135,15 @@ def choose_sounds(score: compose.Score, library: dict[str, Any]) -> dict[str, li
         count = len(real[part])
         cast = players.cast(base, spec, part)
         like = {int(part == "bass" and count > 1): cast} if cast else {0: piano} if part == "keys" and piano else {1: warm} if part == "pad" and warm and count > 1 else None
+        if part == "bass" and not cast:  # a real bass is bowed under held notes, and plucked in a groove
+            like = {i: f"Double bass, {'bowed' if base['bass'] == 'sustain' else 'plucked'}" for i, r in enumerate(real[part]) if r}
         role = "keys" if cast and part == "lead" else ROLE_OF.get(part, part)
         pitches = {n.pitch for notes in score.parts[part].values() for n in notes}
         result[part] = sounds.choose(library, role, count, f"{seed}/{part}", real=real[part],
                                      like=like, deep=_sub_layer(score, shape) if part == "bass" else None,
                                      pitches=pitches if part not in compose.DRUMS else None,
                                      mood=spec["mood"] or base["mood"], style=[*base["style"], *spec.get("style", [])],
-                                     avoid=sorted({*avoid, "electric-piano"}), beside=family[-4:], used=used, synths=wanted.get("synths"),
+                                     avoid=sorted({*avoid, "electric-piano"}), beside=family[-4:], used=used, slow=part == "bass" and base["bass"] == "sustain", synths=wanted.get("synths"),
                                      exclude={*wanted.get("exclude", []), *(s["id"] for s in family)})
         if cast and "shift" in result[part][0] and sounds.piano_of(result[part][0]):
             result[part][0]["shift"] = 0  # the band's notes are already written where the instrument is played
@@ -580,7 +582,7 @@ def _bows(song: Song, score: compose.Score, depth: float, swell: float) -> list[
 
 # How many dB the highs move for each dB that players swell. Brass opens up the most, and a clarinet the least.
 SHELF_LIFT = 0.8  # dB. At its middle setting, Baxandall2 still lifts 2 to 4 kHz by about this much
-BRIGHTENS = {"horns": 1.2, "lead": 0.8, "pad": 0.8, "counter": 0.8, "winds": 0.5}
+BRIGHTENS = {"horns": 1.2, "lead": 0.8, "pad": 0.8, "counter": 0.8, "winds": 0.5, "bass": 0.6}
 
 
 def _effort(project: Project, bus: Song, amount: float) -> None:
@@ -623,7 +625,7 @@ def _movement(project: Project, song: Song, score: compose.Score) -> None:
     if score.base.get("seated"):
         for bus in song["buses"]:
             part = bus["id"].removesuffix("-bus")
-            if bend := {"lead": (4, 2.5), "pad": (5, 3), "horns": (5, 3), "winds": (4, 2.5), "counter": (4, 2.5)}.get(part):
+            if bend := {"lead": (4, 2.5), "pad": (5, 3), "horns": (5, 3), "winds": (4, 2.5), "counter": (4, 2.5), "bass": (4, 2)}.get(part):
                 bus["gain_automation"] = _bows(song, score, *bend)
                 if bus.get("inserts"):  # empty when Airwindows is not installed
                     _effort(project, bus, BRIGHTENS[part])
@@ -636,6 +638,10 @@ def _movement(project: Project, song: Song, score: compose.Score) -> None:
             {"tick": end + round(4.5 * song["tempo_map"][0]["bpm"] / 60 * song["timebase"]["ppq"]), "value": -60.0}]
     if "bass" in parts and score.base["pump"]:
         production.pump(song, "bass-bus", follow="kick-1" if "kick" in parts and song["tempo_map"][0]["bpm"] >= production.SLOW_BPM else None)
+    if "bass" in parts and score.base["bass"] == "sustain" and not score.base.get("seated"):  # a held note lives by what changes inside it
+        layers = [t["id"] for t in song["tracks"] if t["id"].startswith("bass-")]
+        for i, track in enumerate(layers[1:] or layers):  # the deepest layer stays firm where another one can move
+            production.lfo(song, track, "sine" if score.seamless else "random", bars=4 + 4 * (i % 2), depth=4 if layers[1:] else 2, seed=seed + i)
     if any(b["id"] == "echo" for b in song["buses"]):
         production.lfo(song, "echo", "sine", control="pan", bars=2, depth=0.5)  # the repeats wander from side to side
     if "texture" in parts:

@@ -3,7 +3,7 @@
  "id": "F04",
  "name": "Environmental Texture",
  "family": "fx",
- "roles": [],
+ "roles": ["texture"],
  "tags": ["dark", "natural", "moving"],
  "range": [24, 72],
  "card": {

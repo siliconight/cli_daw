@@ -1,0 +1,42 @@
+{
+ "format": "vcse-1",
+ "id": "R09",
+ "name": "Dirt Scuff",
+ "family": "percussion",
+ "roles": ["perc"],
+ "tags": ["natural", "dark", "dirty"],
+ "range": [48, 79],
+ "card": {
+  "hear": "A shoe dragged through loose soil: it starts, it scrapes, it settles.",
+  "reject": "Hiss that only gets quieter."
+ },
+ "intent": ["earthy", "natural", "tactile", "rustic", "ritualistic", "organic", "warm", "mysterious", "handmade", "adventurous"],
+ "scenes": ["roads", "western", "stealth"],
+ "avoid": ["clean technology"],
+ "sound": {
+  "cutTrack": 0,
+  "sustain": 0,
+  "aLevel": 0,
+  "attack": 0.001,
+  "decay": 0.02,
+  "release": 0.02,
+  "contact": 0.25,
+  "contactTone": 4000,
+  "contactWide": 1.1,
+  "contactAttack": 0.012,
+  "contactDecay": 0.09,
+  "contactGrain": 0.7,
+  "contactGrainHz": 170,
+  "residue": 0.9,
+  "residueTone": 1500,
+  "residueWide": 1.9,
+  "residuePink": 1,
+  "residueAttack": 0.018,
+  "residueDecay": 0.26,
+  "residueDark": 1.4,
+  "residueGrain": 0.5,
+  "residueGrainHz": 65,
+  "softness": 13,
+  "level": -6
+ }
+}

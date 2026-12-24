@@ -17,7 +17,7 @@
   },
   "https://opengameart.org/content/100-cc0-sfx-2": {
    "kind": "license only",
-   "says": "The page states CC0. It is by the maker of the first pack, who says that they recorded that one themselves."
+   "says": "The page states CC0, and does not say who recorded it. The maker says that they recorded their first pack themselves, has published work there for years, and we found no dispute about it when we looked on 2026-12-24."
   },
   "https://opengameart.org/content/15-vocal-male-strainhurtpainjump-sounds": {
    "kind": "own work",
@@ -35,17 +35,9 @@
    "kind": "own work",
    "says": "The uploader says that they made this as an extension of their first pack."
   },
-  "https://opengameart.org/content/animal-or-beast-sounds": {
-   "kind": "license only",
-   "says": "The page states CC0, and does not say how the sounds were made."
-  },
   "https://opengameart.org/content/bear-growls": {
    "kind": "government",
    "says": "Recorded by the U.S. Fish & Wildlife Service, a government agency, and passed on as CC0."
-  },
-  "https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud": {
-   "kind": "license only",
-   "says": "The page states CC0, and does not say how the sounds were made."
   },
   "https://opengameart.org/content/donkey-bray": {
    "kind": "own work",
@@ -66,18 +58,6 @@
   "https://opengameart.org/content/metal-footsteps-on-concrete": {
    "kind": "own work",
    "says": "The uploader describes how they recorded it."
-  },
-  "https://opengameart.org/content/monster-or-beast-sounds": {
-   "kind": "license only",
-   "says": "The page states CC0, and does not say how the sounds were made."
-  },
-  "https://opengameart.org/content/monster-sound-effects-2": {
-   "kind": "license only",
-   "says": "The page states CC0, and does not say how the sounds were made."
-  },
-  "https://opengameart.org/content/monster-sound-effects-pack": {
-   "kind": "license only",
-   "says": "The page states CC0, and does not say how the sounds were made."
   },
   "https://opengameart.org/content/monster-sound-pack-volume-1": {
    "kind": "own work",

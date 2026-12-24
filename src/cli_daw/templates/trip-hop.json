@@ -110,7 +110,7 @@
   "perc": 0.62
  },
  "use_drums": true,
- "recorded": {"pad": [0, 0.5, 0.6], "texture": [0.3, 0.4], "keys": [0.8, 0.4], "lead": [0.3, 0.6, 0.3], "counter": [0.8], "bass": [0.15, 0.2, 0.2], "kick": [0.1, 0.5], "snare": [0.1, 0.6], "hat": [0.5], "perc": [0.9]},
+ "recorded": {"pad": [0, 0.5, 0.6], "texture": [0.3, 0.4], "keys": [0.8, 0.4], "lead": [0.3, 0.6, 0.3], "counter": [0.8], "bass": [0.15, 0.6, 0.2], "kick": [0.1, 0.5], "snare": [0.1, 0.6], "hat": [0.5], "perc": [0.9]},
  "pianos": {"earthy-piano": 0.65},
  "warm_chords": 0.5,
  "layers": {

@@ -1,0 +1,42 @@
+{
+ "format": "vcse-1",
+ "id": "R07",
+ "name": "Dry Seed Shaker",
+ "family": "percussion",
+ "roles": ["perc"],
+ "tags": ["natural", "soft"],
+ "range": [48, 79],
+ "card": {
+  "hear": "Seeds in a dry shell: many small grains, never the same twice.",
+  "reject": "Smooth hiss, a whistle, or a motor."
+ },
+ "intent": ["earthy", "natural", "tactile", "rustic", "ritualistic", "organic", "warm", "mysterious", "handmade", "adventurous"],
+ "scenes": ["travel", "desert", "light grooves"],
+ "avoid": ["heavy battles"],
+ "sound": {
+  "cutTrack": 0,
+  "sustain": 0,
+  "aLevel": 0,
+  "attack": 0.001,
+  "decay": 0.02,
+  "release": 0.02,
+  "contact": 0.8,
+  "contactTone": 4200,
+  "contactWide": 1.2,
+  "contactAttack": 0.006,
+  "contactDecay": 0.085,
+  "contactGrain": 0.6,
+  "contactGrainHz": 230,
+  "contactDark": 0.4,
+  "residue": 0.4,
+  "residueTone": 1900,
+  "residueWide": 1.2,
+  "residuePink": 1,
+  "residueAttack": 0.015,
+  "residueDecay": 0.07,
+  "residueGrain": 0.5,
+  "residueGrainHz": 140,
+  "softness": 13,
+  "level": -7
+ }
+}

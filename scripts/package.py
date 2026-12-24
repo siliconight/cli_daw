@@ -23,7 +23,7 @@ from dev import BUILD, ROOT, WORK
 from packaging.requirements import Requirement
 
 sys.path.insert(0, str(ROOT / "src"))
-from cli_daw import __version__  # noqa: E402
+from cli_daw import __version__, rights  # noqa: E402
 from cli_daw.fx.samples import FREE  # noqa: E402
 from cli_daw.music_setup import CARRIED  # noqa: E402
 
@@ -102,7 +102,7 @@ def recordings(app: Path, source: Path | None) -> int:
     if not source:
         return 0
     index = json.loads((source / "index.json").read_text(encoding="utf-8"))["samples"]
-    kept = {n: i for n, i in index.items() if i["origin"]["license"] in FREE and i["origin"]["license"] != "Yours" and i["origin"].get("page", "").startswith("https://")}
+    kept = {n: i for n, i in index.items() if i["origin"]["license"] in FREE and i["origin"]["license"] != "Yours" and i["origin"].get("page", "") in rights.proof()["pages"]}
     (app / "recordings").mkdir()
     for item in kept.values():
         name = f"{item['sha256'][:32]}.wav"

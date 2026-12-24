@@ -44,7 +44,7 @@ at most. When two scenes in one breath weigh the same and pull apart, such as "a
 | Chords | two-chord vamp, held bass note, 12-bar blues, descending bass, eight-chord progression |
 | Drum feel | boom-bap, half-time, one-drop, funk, two-step, backbeat, four on the floor (4/4 only) |
 | Instruments | `with real instruments`, acoustic, orchestral, electronic |
-| Keys | piano, `earthy piano`, electric piano, rhodes (wurly gives the Rhodes too) |
+| Keys | piano, `earthy piano`, electric piano, rhodes, wurly (all three give the nearest electric piano that is CC0) |
 | Bass | `sub bass`, `deep bass`, 808 |
 | Leave out | `no drums`, `without bass`, `not aggressive` |
 
@@ -122,9 +122,8 @@ sounds. If it is interrupted, run it again and it continues. Most recordings are
 [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) and the
 [Versilian Community Sample Library](https://github.com/sgossner/VCSL) by Versilian Studios. Both
 are CC0, so you may use them in anything, without credit. The living room piano is from
-[FreePats](https://github.com/freepats/upright-piano-KW) (CC0), and the Rhodes from
-[Jeff Learman](https://github.com/sfzinstruments/jlearman.jRhodes3d) (no conditions when used in
-music). Smaller libraries add a zither, an organ, voices, a steel drum and more; [rights.md](rights.md) lists them. So no song needs a credit. [sfizz](https://sfz.tools/sfizz/) plays
+[FreePats](https://github.com/freepats/upright-piano-KW) (CC0).
+Smaller libraries, all CC0, add a zither, an organ, voices and more; [rights.md](rights.md) lists them. So no song needs a credit. [sfizz](https://sfz.tools/sfizz/) plays
 them. Install and approve it like any other plugin.
 
 Every composed song then mixes recordings with synths, with at least three recorded layers besides
@@ -325,6 +324,21 @@ Every song must pass these checks before it is saved:
 
 Chords that you give with `progression` are played as written, without these checks. A chord such as
 `C/E` puts another note in the bass.
+
+## Bass lines
+
+- **Room for the kick.** A held note ends a moment before the next kick. Every second bar, the first note stays, for weight.
+- **Quiet sections sing higher.** The bass moves up an octave there, so the low end is something to arrive at. A sub that you asked for stays low.
+- **Held notes live.** In drones the layers above the deepest one rise and fall slowly. In the orchestra the basses swell with each phrase.
+- **Real basses fit the notes.** A double bass is bowed under held notes and plucked in a groove. Calm orchestras can have both.
+- **Slow basses wait for slow music.** A bass that needs more than 150 ms to speak plays only where its notes are held.
+
+## Drums give a hit, not a note
+
+A kick that settles on one low tone, or a knock that rings like a marimba bar, plays a note of its own against the bass and
+the chords. So every drum in the library is measured: after the first 20 ms, how much of it lies within one semitone of its
+strongest tone. Drums that sing are taken only when nothing drier is left, or when you ask for one by name. The drums of our own synth
+use a falling pitch, short clashing resonances and low noise for their body.
 
 ## Sub bass
 

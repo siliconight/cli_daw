@@ -1,3 +1,196 @@
 {
-  "ratings": {}
+  "ratings": {
+    "76df9611ceff51a88da467af09dcf79d03f788db34b8e3a5707562bebf79724f:lead": {
+      "name": "Lyrical Lead",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to all 35 on 2026-12-24 and picked this one to use"
+    },
+    "2da9a316c2b16681cb9ee66ea20b14edc2a297b8590ac8797d95edb79b6603c0:keys": {
+      "name": "Hammered Keys",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to all 35 on 2026-12-24 and picked this one to use"
+    },
+    "5211d77f9fbef7a4e9c32ab426bf6dbb4b420cd7bd2fcac574df6e9e61195bdc:keys": {
+      "name": "Soft Electric Keys",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to all 35 on 2026-12-24 and picked this one to use"
+    },
+    "cfddbd760faf8be3f64a37eb3726f9e9892e326f403f5ef497c7f094383492e5:keys": {
+      "name": "Spatial Pluck",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to all 35 on 2026-12-24 and picked this one to use"
+    },
+    "ef8c8317762d07ebcb773e8674e8187bc024835887b03963b0007a3e19ea7f4a:pad": {
+      "name": "Airy Pad",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to all 35 on 2026-12-24 and picked this one to use"
+    },
+    "ef8c8317762d07ebcb773e8674e8187bc024835887b03963b0007a3e19ea7f4a:texture": {
+      "name": "Airy Pad",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to all 35 on 2026-12-24 and picked this one to use"
+    },
+    "a8efd2d02d7ecb829c18a2819658013f79fd0bdf3456e500fa670c68c2045036:pad": {
+      "name": "Warm Ensemble",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to all 35 on 2026-12-24 and picked this one to use"
+    },
+    "b6e5c8b1dc59a126f9375cb620ae57f169e0975ab2f7c2f80bdda71ea48513e5:pad": {
+      "name": "Dark Drone",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to all 35 on 2026-12-24 and picked this one to use"
+    },
+    "b6e5c8b1dc59a126f9375cb620ae57f169e0975ab2f7c2f80bdda71ea48513e5:texture": {
+      "name": "Dark Drone",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to all 35 on 2026-12-24 and picked this one to use"
+    },
+    "92e66c4ba0b1050632d8c04ff13cabe0b42f45178df3a43266a1e0fa545029ce:pad": {
+      "name": "Evolving Texture",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to all 35 on 2026-12-24 and picked this one to use"
+    },
+    "92e66c4ba0b1050632d8c04ff13cabe0b42f45178df3a43266a1e0fa545029ce:texture": {
+      "name": "Evolving Texture",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to all 35 on 2026-12-24 and picked this one to use"
+    },
+    "61e73cf5bc7beb8845ad8908098c28965ca07f008faf762515d1296b91747534:snare": {
+      "name": "Snap",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to all 35 on 2026-12-24 and picked this one to use"
+    },
+    "0cc6a0a20ce5f248759f47b1140229bcebb2b59919e43120d640637b1f126409:hat": {
+      "name": "Air Grain",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to all 35 on 2026-12-24 and picked this one to use"
+    },
+    "e6e9afacc42e6fc1faf25b3e24389ccac4d82b9f318beae5b19c4404844729c3:texture": {
+      "name": "Environmental Texture",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to all 35 on 2026-12-24 and picked this one to use"
+    },
+    "b93c2ceb0f581bd37dd1e1e2992ff6a9bd6b284e86c11a12318b7afbe6274780:bass": {
+      "name": "Warm Trip Hop Bass",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to ten new ones on 2026-12-24 and picked this one to use"
+    },
+    "b775a449e12a2979b61d9974e4e01b7bf6e039977c26ec5640c11832dcedf3e3:bass": {
+      "name": "Cinematic Pulse Bass",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to ten new ones on 2026-12-24 and picked this one to use"
+    },
+    "7e0bc83778d28f204de0107c9b62f5f2f7af83e658c398470f119d3bc0b8949d:bass": {
+      "name": "Clean Foundation Bass",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to ten new ones on 2026-12-24 and picked this one to use"
+    },
+    "53a12ce424e56ce0e52ce6cf3ca6e7b6abe332ba96be33afd4569c6dc4d1f7dd:lead": {
+      "name": "Weathered Memory Lead",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to ten new ones on 2026-12-24 and picked this one to use"
+    },
+    "c8bd6e15703468162f30590707b93a543dedabae953b6f151354a29c8b1d390e:lead": {
+      "name": "Fractured Acid Lead",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to ten new ones on 2026-12-24 and picked this one to use"
+    },
+    "93452e567e4b976d733b541930afc251a23f9714a7955abed6ded7730a515dc5:lead": {
+      "name": "Floating Unease Lead",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to ten new ones on 2026-12-24 and picked this one to use"
+    },
+    "c6fdb6f296167e91bb634fa1f0de8c42ed980e66c4b27e91eede4661bae33e97:perc": {
+      "name": "Hollow Log Knock",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to thirteen drums on 2026-12-24 and picked this one to use"
+    },
+    "3b04ff644f45ad38be5ee3240210d3e69a95a0c624d26bfc7b794afefb4ff02a:perc": {
+      "name": "Dry Seed Shaker",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to thirteen drums on 2026-12-24 and picked this one to use"
+    },
+    "f96867dc03547b143e725a1d2ffd82cd04b9b654fd6f701ff83eec49de89cb46:perc": {
+      "name": "Clay Pot Tap",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to thirteen drums on 2026-12-24 and picked this one to use"
+    },
+    "2b2c594480ca21cab8b53ae85102e60d4954b607da75e03436024dc8d7f0e812:perc": {
+      "name": "Dirt Scuff",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to thirteen drums on 2026-12-24 and picked this one to use"
+    },
+    "a10ea6512c99b29c331b9aa04b27bda6344c2f654bc3fbb91f1b68e7a8972f4e:perc": {
+      "name": "Loose Skin Thump",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to thirteen drums on 2026-12-24 and picked this one to use"
+    },
+    "f8800ac0f2e2c277ae98677de429ca4911dace8c21d6d839855b4c50e55f77ea:perc": {
+      "name": "Pebble Tick",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to thirteen drums on 2026-12-24 and picked this one to use"
+    },
+    "6ee7cda097e828e8444bbd1825aaeb871bee05525f0b4c5691025604eb1db48c:perc": {
+      "name": "Bark Crack",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to thirteen drums on 2026-12-24 and picked this one to use"
+    },
+    "9e143d84e4138ff137c113123dfdd81298d99eaa39eff50d7a7fe4d2f4d0dc69:perc": {
+      "name": "Grain Rattle",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to thirteen drums on 2026-12-24 and picked this one to use"
+    },
+    "f5748da11d8e10dc5a501d97ca06a91f1a1354742a9cfcbaafbce7455f988c94:perc": {
+      "name": "Buried Root Groan",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to thirteen drums on 2026-12-24 and picked this one to use"
+    },
+    "35f9064d06faddc164b767be6c5cb6dc5d101f7c3f77102d8e0ee7c704ecdea2:snare": {
+      "name": "Smeared Glass Snare",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to thirteen drums on 2026-12-24 and picked this one to use"
+    },
+    "94a5fef00ac2ccfe0dfb9bd75a66215f0b9a2ff238d8eb5915ab33ed3782bf8f:kick": {
+      "name": "Warm Rounded Thump",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to thirteen drums on 2026-12-24 and picked this one to use"
+    },
+    "922db31a837c52ee3010167f76ef6dfaeba16f2d03cee90ebf21d3db2e52fc54:kick": {
+      "name": "Low Punch",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to thirteen drums on 2026-12-24 and picked this one to use"
+    }
+  }
 }

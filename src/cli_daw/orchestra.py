@@ -168,19 +168,30 @@ def tellers(score: Score) -> dict[str, tuple[str, ...]]:
     return result
 
 
+# Who plays the broken chords, the shimmer and the low drum. The same players in every song would give them all one color.
+CHORDS = ("Concert harp", "Concert harp", "Folk harp", "Hungarian zither", "Cellos, plucked", "Marimba")
+SHIMMER = ("Violins, tremolo", "Cellos, tremolo", "Vibraphone, bowed")
+LOW_DRUMS = ("Bass Drum 1", "Bass Drum 1", "Frame Drum", "Bass Drum 2")
+
+
 def seats(score: Score) -> dict[str, list[Seat]]:
+    from .compose import chance
     synths = score.spec.get("sounds", {}).get("recorded") != "all"
     glow = [_seat("", floor=0, drop=6)] if synths else []  # a synth behind the strings, felt more than heard
+    haze = [_seat("", floor=0, drop=3)] if synths else []
+    # In calm music some of the basses pluck where the others begin to bow, which makes the line clear without making it loud.
+    plucked = [_seat("Double bass, plucked", floor=0.5, pan=0.1, drop=3)] if not fights(score) and chance(score.spec, "sounds", "seat", "bass").random() < 0.6 else []
+    chords, shimmer, low_drum = (chance(score.spec, "sounds", "seat", part).choice(names) for part, names in (("keys", CHORDS), ("texture", SHIMMER), ("kick", LOW_DRUMS)))
     result = {
         "pad": [_seat("Cellos", (0,), pan=0.3), _seat("Violas", (1,), pan=0.12), _seat("Violins", (2, 3), pan=-0.35), *glow],
         "horns": [_seat("French horn", (1, 2), pan=-0.2), _seat("Trombone", (0,), floor=0.85, pan=0.25, drop=2)],
         "winds": [_seat("Clarinet", (2,), pan=0.1), _seat("Flute", (3,), floor=0.7, pan=-0.12), _seat("Bassoon", (0,), floor=0.8, pan=0.18, drop=3)],
         "keys": [_seat("Cellos, short", (0,), pan=0.25), _seat("Violins, short", (2,), floor=0.8, pan=-0.3, drop=3)] if fights(score)
-        else [_seat("Concert harp", pan=-0.25)],
-        "bass": [_seat("Double bass, bowed", pan=0.1), _seat("Tuba", floor=0.9, drop=4)],
-        "texture": [_seat("Violins, tremolo", pan=-0.2)], "timpani": [_seat("Timpani", pan=0.08)],
+        else [_seat(chords, pan=-0.25)],
+        "bass": [_seat("Double bass, bowed", pan=0.1), *plucked, _seat("Tuba", floor=0.9, drop=4)],
+        "texture": [_seat(shimmer, pan=-0.2), *haze], "timpani": [_seat("Timpani", pan=0.08)],
         "counter": [_seat("French horn" if fights(score) else "Cellos", pan=0.2)],
-        "kick": [_seat("Bass Drum 1")], "snare": [_seat("Snare Drum, Rope Tension", pan=0.15)]}
+        "kick": [_seat(low_drum)], "snare": [_seat("Snare Drum, Rope Tension", pan=0.15)]}
     told = tellers(score)
     names = sorted({n for some in told.values() for n in some}, key=lambda n: (n not in SECTION, n != "Violins", n))
     where = {"Cellos": (-12, 0.2), "French horn": (-12, -0.15), "French horn, muted": (-12, -0.1), "Bassoon": (-12, 0.1), "Flute above": (12, 0), "Violins": (0, -0.2), "Trumpet, muted": (0, 0.2)}

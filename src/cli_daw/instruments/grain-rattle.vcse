@@ -1,0 +1,43 @@
+{
+ "format": "vcse-1",
+ "id": "R13",
+ "name": "Grain Rattle",
+ "family": "percussion",
+ "roles": ["perc"],
+ "tags": ["natural"],
+ "range": [48, 79],
+ "card": {
+  "hear": "A handful of dry grain, scattered and gone.",
+  "reject": "A motor, or a steady buzz."
+ },
+ "intent": ["earthy", "natural", "tactile", "rustic", "ritualistic", "organic", "warm", "mysterious", "handmade", "adventurous"],
+ "scenes": ["harvest", "desert", "odd grooves"],
+ "avoid": ["heavy battles"],
+ "sound": {
+  "cutTrack": 0,
+  "sustain": 0,
+  "aLevel": 0,
+  "attack": 0.001,
+  "decay": 0.02,
+  "release": 0.02,
+  "contact": 0.35,
+  "contactTone": 5200,
+  "contactWide": 1,
+  "contactAttack": 0.003,
+  "contactDecay": 0.2,
+  "contactGrain": 1,
+  "contactGrainHz": 110,
+  "residue": 0.85,
+  "residueTone": 2700,
+  "residueWide": 1.1,
+  "residuePink": 1,
+  "residueAttack": 0.003,
+  "residueDecay": 0.36,
+  "residueSpread": 0.7,
+  "residueGrain": 1,
+  "residueGrainHz": 62,
+  "residueDark": 0.4,
+  "softness": 13,
+  "level": -6
+ }
+}

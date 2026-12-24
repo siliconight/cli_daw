@@ -24,6 +24,16 @@ const Field kFields[] = {
 #undef F
 const int kFieldCount = int(sizeof kFields / sizeof kFields[0]);
 
+#define G(layer) \
+    {#layer, &Patch::layer, &Grit::level, 0, 4}, {#layer "Tone", &Patch::layer, &Grit::tone, 60, 14000}, \
+        {#layer "Wide", &Patch::layer, &Grit::wide, 0.1, 4}, {#layer "Pink", &Patch::layer, &Grit::pink, 0, 1}, \
+        {#layer "Attack", &Patch::layer, &Grit::attack, 0.0002, 1}, {#layer "Decay", &Patch::layer, &Grit::decay, 0.002, 4}, \
+        {#layer "Dark", &Patch::layer, &Grit::dark, 0, 5}, {#layer "Spread", &Patch::layer, &Grit::spread, 0, 3}, \
+        {#layer "Grain", &Patch::layer, &Grit::grain, 0, 1}, {#layer "GrainHz", &Patch::layer, &Grit::grainHz, 5, 1000}
+const GritField kGrits[] = {G(contact), G(residue)};
+#undef G
+const int kGritCount = int(sizeof kGrits / sizeof kGrits[0]);
+
 #define L(name, count, low, high) {#name, offsetof(Patch, name), count, low, high}
 const ListField kLists[] = {
     L(modeRatio, kModes, 0.25, 24), L(modeLevel, kModes, 0, 2), L(modeDecay, kModes, 0.01, 12),
@@ -40,6 +50,10 @@ Patch bounded(const Patch& patch) {
     };
     for (int i = 0; i < kFieldCount; ++i)
         out.*kFields[i].value = fix(patch.*kFields[i].value, kFields[i].low, kFields[i].high, usual.*kFields[i].value);
+    for (int i = 0; i < kGritCount; ++i) {
+        const auto& f = kGrits[i];
+        out.*f.layer.*f.value = fix(patch.*f.layer.*f.value, f.low, f.high, usual.*f.layer.*f.value);
+    }
     for (int i = 0; i < kListCount; ++i) {
         auto* to = reinterpret_cast<double*>(reinterpret_cast<char*>(&out) + kLists[i].offset);
         auto* from = reinterpret_cast<const double*>(reinterpret_cast<const char*>(&usual) + kLists[i].offset);

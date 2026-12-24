@@ -79,6 +79,12 @@ private:
         double push = 0, pushStep = 0, noiseEnv = 0;
         double modeRe[kModes]{}, modeIm[kModes]{}, modeCos[kModes]{}, modeSin[kModes]{};
         double cutState = 0, dcX = 0, dcY = 0, lows = 0;
+        struct Grit {
+            double env = 0, up = 0, fall = 0, vary = 1, clock = 0, clockStep = 0;
+            double loose[3]{1, 1, 1}, aim[3]{1, 1, 1}, gain[3]{}, pink[6]{};
+            Filter band[3];
+            bool on = false, rising = false;
+        } grit[kGrit];
         Filter breath, strike, first, second, peak[kPeaks];
         double left = 0.7071, right = 0.7071;
         double driveA = 1, driveB = 1, volume = 0, anchor = 0;
@@ -91,6 +97,7 @@ private:
     void tick(Voice& v);
     double step(Voice& v);
     double noise(Voice& v);
+    double grit(Voice& v);
     void letGo(Voice& v);
 
     const Sound* sound_ = nullptr;
@@ -101,6 +108,7 @@ private:
     uint64_t count_ = 0;
     double sampleRate_ = 48000, rate_ = 192000;
     double lowPace_ = 0;
+    std::array<double, 6> pinkPace_{};
     int factor_ = 4;
     std::vector<double> taps_;
     std::vector<double> pastL_, pastR_;

@@ -1,0 +1,41 @@
+{
+ "format": "vcse-1",
+ "id": "B10",
+ "name": "Clean Foundation Bass",
+ "family": "bass",
+ "roles": ["bass"],
+ "tags": ["clean", "soft", "warm", "mono"],
+ "range": [24, 55],
+ "card": {
+  "hear": "Simple, even and dependable. It holds the others up and asks for no attention.",
+  "reject": "A click at the start, a note louder than its neighbors, or a tail over the rests."
+ },
+ "intent": ["solid", "grounded", "dependable", "calm", "stable", "supportive", "restrained", "warm", "gentle", "minimal"],
+ "scenes": ["under melodies", "menus", "long pieces"],
+ "avoid": ["when the bass should lead"],
+ "sound": {
+  "mono": 1,
+  "aLevel": 1,
+  "aSlope": 2,
+  "aEven": 0,
+  "aSoft": 30,
+  "aHard": 60,
+  "driveA": 0,
+  "driveEffort": 3,
+  "biasA": 0.12,
+  "cutoff": 1800,
+  "cutTrack": 0.75,
+  "cutEffort": 0.6,
+  "resonance": 0,
+  "steep": 0,
+  "driveB": 0,
+  "biasB": 0.25,
+  "attack": 0.008,
+  "decay": 0.15,
+  "sustain": 0.9,
+  "release": 0.08,
+  "softness": 10.5,
+  "lowCut": 15,
+  "level": 0
+ }
+}

@@ -9,11 +9,11 @@ from tkinter import ttk
 
 import pytest
 
-from cli_daw import connect, install, library, music_setup, setup_window
+from cli_daw import connect, install, library, music_setup, recorded, rights, setup_window
 from cli_daw.errors import DawError
 
-PLAN = {"download_bytes": 4_400_000_000, "plugins": {"items": [{"name": "Synth", "version": "1", "publisher": "Someone", "license": "GPL-3.0", "license_summary": "Free.", "license_url": "https://example.org/l"}]},
-        "recorded": {"sources": [{"title": "Strings", "maker": "Someone", "license": "CC0-1.0", "bytes": 5e8}]}}
+PLAN = {"download_bytes": 4_400_000_000, "plugins": {"items": [{"id": "synth", "name": "Synth", "version": "1", "publisher": "Someone", "license": "GPL-3.0", "license_summary": "Free.", "license_url": "https://example.org/l"}]},
+        "recorded": {"sources": [{"title": "Strings", "maker": "Someone", "license": "CC0-1.0", "bytes": 5e8, "from": "github.com/someone/strings", "commit": "abc"}]}}
 
 
 @pytest.fixture
@@ -74,10 +74,13 @@ def test_nothing_happens_before_the_license_and_the_choices(window, seen):
     press(window, "I accept the license")
     press(window, "Next")
     assert not window.music.get(), "the large download must be the user's own choice"
-    press(window, "Add music now: free instruments, 4.4 GB")
-    with pytest.raises(AssertionError, match="cannot be pressed"):
-        press(window, "Install")
-    assert "Strings by Someone: CC0-1.0, 500 MB" in parts(window, tk.Text)[0].get("1.0", "end")
+    press(window, "Add music now (4.4 GB")
+    assert "Every sound is CC0" in shown(window) and "accept their license, the GPL" in shown(window)
+    press(window, "See the proof")
+    proof = parts(window, tk.Text)[0].get("1.0", "end")
+    assert "What CC0 means" in proof and "Strings, by Someone" in proof and "Synth 1, by Someone: GPL-3.0" in proof
+    press(window, "Back")
+    assert window.music.get(), "looking at the proof must not change a choice"
     press(window, "Add music now")
     assert not seen
     press(window, "Other")
@@ -157,3 +160,28 @@ def test_the_two_downloads_count_as_one(tmp_path, monkeypatch):
     monkeypatch.setattr(bootstrap, "apply", lambda items, accepted, progress: [])
     music_setup.install(progress=lambda done, total: at.append((done, total)))
     assert at == [(31, 100), (100, 100)]
+
+
+def test_every_sound_that_a_new_user_gets_is_cc0_or_ours():
+    """What the "Add music" page promises. A source with any other license must not come back unnoticed."""
+    shipped = json.loads((Path(music_setup.__file__).parent / "packs/measured.json").read_text(encoding="utf-8"))["sounds"].values()
+    assert {s["license"][:3] for s in shipped} == {"CC0", "Our"} and {s["license"] for s in recorded.pack()["sources"]} == {"CC0-1.0"}
+    assert music_setup.presets()[0] > 400
+    pages = rights.proof()["pages"].values()
+    assert all("does not say how" not in p["says"] for p in pages)
+
+
+def test_add_music_shows_the_promise_first_and_the_proof_on_request(seen):
+    try:
+        window = setup_window.Music()
+    except tk.TclError as e:
+        pytest.skip(f"no desktop here: {e}")
+    window.withdraw()
+    try:
+        assert "Every sound is CC0" in shown(window) and "4.4 GB" in shown(window) and not parts(window, tk.Text)
+        press(window, "See the proof")
+        assert "https" not in shown(window) and "fingerprint" in parts(window, tk.Text)[0].get("1.0", "end")
+        press(window, "Back")
+        assert "Every sound is CC0" in shown(window)
+    finally:
+        window.destroy()

@@ -33,13 +33,20 @@ def ready() -> bool:
 def need() -> None:
     if not ready():
         raise DawError("music_not_installed", "Songs need free instruments that are not installed yet.",
-                       "The user can add them once, from the Start menu: CLI DAW, then 'Add music' (about 4.5 GB). In a terminal: daw music.", BLOCKED)
+                       "The user can add them once, from the Start menu: CLI DAW, then 'Add music' (about 4.3 GB). In a terminal: daw music.", BLOCKED)
 
 
 def plan() -> dict[str, Any]:
     items, played = bootstrap.make_plan(PACK), recorded.plan()
     missing = [i for i in items["items"] if not i["installed"]]
     return {"plugins": items, "recorded": played, "download_bytes": sum(i["download_bytes"] for i in missing) + sum(j[2] for j in recorded.missing(Path(played["folder"])))}
+
+
+def presets() -> tuple[int, int]:
+    """How many synth sounds come with the music, and by how many makers. Each is marked CC0 in its own file."""
+    shipped = json.loads(resources.files("cli_daw").joinpath("packs/measured.json").read_text(encoding="utf-8"))["sounds"].values()
+    found = [s["license"] for s in shipped if s["file"].startswith("ob-xf-patches:") and s["license"].startswith("CC0")]
+    return len(found), len(set(found))
 
 
 def install(say: Callable[[str], None] = lambda _: None, progress: Callable[[int, int], None] = lambda done, total: None) -> dict[str, Any]:
@@ -107,12 +114,11 @@ def restore(folders: dict[str, Path]) -> int:
     """Fill the sound library with what was measured before the program was published. The user's own measurements stay."""
     shipped = json.loads(resources.files("cli_daw").joinpath("packs/measured.json").read_text(encoding="utf-8"))
     places = {**folders, "recorded": recorded.root(), "instruments": vcse.FOLDER}
-    index = {p.relative_to(surge_folder).as_posix(): p for surge_folder in [folders["surge-xt"]] for p in surge_folder.rglob("*.fxp")} if "surge-xt" in folders else {}
     result = {}
     for digest, sound in shipped["sounds"].items():
         place, _, name = sound["file"].partition(":")
         folder = places.get(place)
-        path = index.get(f"Surge Synth Team/{name}") if place == "surge-xt" else folder / name if folder else None
+        path = folder / name if folder else None
         if path and path.is_file():
             result[digest] = {**sound, "file": str(path)}
     mine = sounds.load(required=False)

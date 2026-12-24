@@ -119,11 +119,25 @@ double Filter::low(double x) {
     return v2;
 }
 
+namespace {
+Grit Patch::* const kLayers[kGrit] = {&Patch::contact, &Patch::residue};
+// White noise through six slow followers, each two octaves above the last and half as strong, falls by 3 dB per octave.
+double pinkCorner(int i) { return 20.0 * std::pow(4.0, i); }
+double pinkSize(double hz) {
+    std::complex<double> sum = 0;
+    for (int i = 0; i < 6; ++i)
+        sum += std::pow(0.5, i) / std::complex<double>(1, hz / pinkCorner(i));
+    return std::abs(sum);
+}
+} // namespace
+
 void Synth::prepare(double sampleRate) {
     sampleRate_ = sampleRate;
     factor_ = sampleRate <= 50000 ? 4 : sampleRate <= 100000 ? 2 : 1;
     rate_ = sampleRate * factor_;
     lowPace_ = 1 - std::exp(-2 * kPi * 250 / rate_);
+    for (int i = 0; i < 6; ++i)
+        pinkPace_[size_t(i)] = 1 - std::exp(-2 * kPi * pinkCorner(i) / rate_);
     // The low-pass that brings the fast inner rate back down: flat to 20 kHz at 48 kHz, then a steep fall.
     const int half = factor_ == 1 ? 0 : 24 * factor_;
     taps_.assign(size_t(2 * half + 1), 1.0);
@@ -210,6 +224,12 @@ void Synth::start(Voice& v, const Held& note, bool legato) {
     v.push = p.strike > 0 || p.modes > 0 ? 1e-9 : 0;
     v.pushStep = tone / rate_;
     v.noiseEnv = p.strikeNoise;
+    for (int i = 0; i < kGrit; ++i) {
+        auto& g = v.grit[i];
+        g.on = g.rising = (p.*kLayers[i]).level > 0;
+        if (g.on) // no two strikes meet the surface in the same way
+            g.vary = std::pow(2.0, 0.12 * noise(v));
+    }
     v.strike.set(tone, 1.0, rate_);
     v.breath.set(p.breathTone, 0.9, rate_);
 }
@@ -360,6 +380,25 @@ void Synth::tick(Voice& v) {
     v.toneUp = pace(p.toneAttack * 4.3, rate_);
     v.toneFall = pace(p.toneDecay, rate_);
     v.noiseFall = pace(p.strikeDecay, rate_);
+    for (int i = 0; i < kGrit; ++i) {
+        const auto& q = p.*kLayers[i];
+        auto& g = v.grit[i];
+        if (!g.on)
+            continue;
+        g.up = pace(q.attack * 4.3, rate_);
+        g.fall = pace(q.decay * g.vary, rate_);
+        g.clockStep = q.grainHz / rate_;
+        const int bands = q.spread > 0 ? 3 : 1;
+        const double open = std::pow(2.0, q.wide / 2) - std::pow(2.0, -q.wide / 2);
+        const double fallen = g.rising ? 0 : q.dark * (1 - std::sqrt(g.env));
+        for (int b = 0; b < bands; ++b) {
+            const double at = std::clamp(q.tone * g.vary * std::pow(2.0, 1.2 * (v.effort - 0.7) - fallen + (bands > 1 ? (b - 1) * q.spread : 0)), 40.0, 18000.0);
+            g.band[b].set(at, open, rate_);
+            // As loud in a narrow band as in a wide one, and in pink as in white
+            const double width = kPi / 2 * open * at / (rate_ / 2) / 3;
+            g.gain[b] = q.level * open / std::sqrt(width) / (1 - q.pink + q.pink * pinkSize(at)) * (bands > 1 ? (b == 1 ? 0.7 : 0.5) : 1);
+        }
+    }
     v.cut = 1 - std::exp(-2 * kPi * p.lowCut / rate_);
     for (int i = 0; i < kPeaks; ++i)
         v.peakGain[i] = (gain(p.peakDb[i]) - 1) / p.peakQ[i];
@@ -380,6 +419,49 @@ void Synth::tick(Voice& v) {
             v.modeSin[i] = radius * std::sin(2 * kPi * f / rate_);
         }
     }
+}
+
+/// What touches the body and what is left over, each in its own band and with its own end. A note that is let go does not stop them.
+double Synth::grit(Voice& v) {
+    double sum = 0;
+    for (int i = 0; i < kGrit; ++i) {
+        auto& g = v.grit[i];
+        if (!g.on)
+            continue;
+        const auto& q = sound_->patch.*kLayers[i];
+        if (g.rising) {
+            g.env += (1.25 - g.env) * g.up;
+            if (g.env >= 1)
+                g.env = 1, g.rising = false;
+        } else {
+            g.env -= g.env * g.fall;
+            g.on = g.env > kEnd;
+        }
+        double x = noise(v);
+        if (q.pink > 0) {
+            double pink = 0;
+            for (int k = 0; k < 6; ++k) {
+                g.pink[k] += (x - g.pink[k]) * pinkPace_[size_t(k)];
+                pink += g.pink[k] * std::ldexp(1.0, -k);
+            }
+            x += (pink - x) * q.pink;
+        }
+        const int bands = q.spread > 0 ? 3 : 1;
+        g.clock += g.clockStep;
+        const bool turn = q.grain > 0 && g.clock >= 1;
+        if (turn)
+            g.clock -= 1;
+        for (int b = 0; b < bands; ++b) {
+            if (turn) {
+                const double r = 0.5 + 0.5 * noise(v);
+                g.aim[b] = 1 - q.grain + q.grain * 2.2 * r * r; // mostly a little, sometimes a lot
+            }
+            g.loose[b] += (g.aim[b] - g.loose[b]) * std::min(1.0, 4 * g.clockStep);
+            g.band[b].low(x);
+            sum += g.band[b].band * g.gain[b] * g.loose[b] * g.env;
+        }
+    }
+    return sum;
 }
 
 double Synth::step(Voice& v) {
@@ -415,7 +497,8 @@ double Synth::step(Voice& v) {
     }
     if (v.killed)
         v.kill -= 1 / (0.004 * rate_);
-    if (v.kill <= 0 || (!v.rising && v.amp < kEnd)) {
+    const bool gritty = v.grit[0].on || v.grit[1].on;
+    if (v.kill <= 0 || (!v.rising && v.amp < kEnd && !gritty)) {
         v = {};
         return 0;
     }
@@ -493,7 +576,8 @@ double Synth::step(Voice& v) {
     // Uneven bending leaves a constant offset, which this removes.
     v.dcY += body - v.dcX - v.dcY * (2 * kPi * 8 / rate_);
     v.dcX = body;
-    return (v.dcY + sine) * v.amp * v.volume * std::max(0.0, v.kill);
+    const double beside = gritty ? grit(v) : 0;
+    return ((v.dcY + sine) * v.amp + beside) * v.volume * std::max(0.0, v.kill);
 }
 
 void Synth::render(float* left, float* right, int frames) {

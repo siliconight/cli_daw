@@ -97,6 +97,8 @@ like every other plugin. A recipe is also the plugin's saved state, so a new sou
 
 - **Voice:** two band-limited sources that go from a soft to a hard form with effort, a sine that anchors the low end, breath
   noise, and a strike that rings up to six modes. Phase modulation, a late layer and pitch sweeps are described under [the bank](#the-bank-35-presets). Then low cut, gain, filter, gain, up to three body peaks, and level.
+  Two noise layers, `contact` (the touch) and `residue` (dust, splinters, seeds), go around all of that. Each has a filter and a
+  shape of its own, white or pink noise, and loose grains, and plays to its own end even when the note is let go.
 - **Playing:** mono with legato and glide, or up to 32 notes; pitch bend, vibrato wheel, expression as *effort*, brightness (CC 74),
   sustain and pressure. Seven knobs work on every recipe: Tone, Drive, Weight, Attack, Release, Motion, Level. On Air Grain,
   Weight and Release can hardly be heard, because a tick has no lows and ends before its note does.

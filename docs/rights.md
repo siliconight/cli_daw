@@ -6,7 +6,6 @@ default source allows that. It is our reading of the licenses, not legal advice.
 | Source | Songs | Effects inside a game or film | Sold as a sound pack | Evidence |
 |---|---|---|---|---|
 | VSCO 2 CE, VCSL, Upright Piano KW | Yes | Yes | Yes | CC0-1.0 |
-| jRhodes3d | Yes | Yes, by our reading | Not without credit | Its license: CC0 for musicians making music. Sharing the samples themselves needs credit |
 | Surge XT | Yes | Yes | Yes, by our reading | [Its FAQ](https://surge-synthesizer.github.io/faq): what you make may be sold and licensed. The license of the factory wavetables is not stated separately |
 | OB-Xf | Yes | Yes | Yes | Open source synth. Each patch names its own license; only those marked CC0 are used (620 of the 621 it comes with) |
 | TyrellN6 | Yes | Likely, to be confirmed | **No** | Its license allows profit from "the music you create with it", and forbids "any sort of sample libraries or the likes" made from its sounds |
@@ -24,14 +23,19 @@ then, the FX route uses none of the u-he synths.
 ## Songs from the package are CC0 only
 
 `daw song` and the AI tools choose only sounds with a CC0 license, and our own instruments once they are approved. That leaves out Surge XT's
-presets, whose makers allow commercial music but do not call them CC0, the jRhodes3d and the steel drum. `daw compose` can still use everything.
+presets, whose makers allow commercial music but do not call them CC0. The download and its list of sounds hold nothing else, and a test keeps it so.
+`daw compose` can also use other synths and presets that a user has added.
+
+On 2026-12-24 we dropped what was not plainly CC0: the jRhodes3d (CC-BY for its samples), the steel drum (Unlicense), and 57 recordings for effects from
+five pages that say CC0 but not who made the recordings.
 
 ## Proof
 
-[proof.json](../src/cli_daw/packs/proof.json) says, for each source of the effects, who made it and what its page says about that. Of the 927
-recordings, 826 have the maker's own statement or permission behind them. For the other 101, only the CC0 license itself is stated. The rights
+[proof.json](../src/cli_daw/packs/proof.json) says, for each source of the effects, who made it and what its page says about that. Of the 870
+recordings, 826 have the maker's own statement or permission behind them. For the other 44, the page states CC0, and the same maker says of an earlier pack
+that they recorded it themselves. We looked at that maker's public record on 2026-12-24: years of published work, thousands of downloads, and we found no dispute. The rights
 sheets repeat this. `python scripts/license_proof.py FOLDER` keeps dated copies of every license page and reports any that changed. Run it
-before each release. On 2026-12-24, all 43 pages said what we rely on.
+before each release. On 2026-12-24, every page said what we rely on.
 
 ## Considered, not used yet
 
@@ -52,7 +56,7 @@ originality check answers only part of it.
 
 ## Added flavors
 
-All are CC0 (the steel drum: Unlicense, public domain), checked in each project's own license file. `daw recorded install`
+All are CC0, checked in each project's own license file. `daw recorded install`
 fetches them without an account. Each one was played through sfizz and measured.
 
 | Wanted | What was added |
@@ -64,7 +68,7 @@ fetches them without an account. Each one was played through sfizz and measured.
 | Dark drums | sfzinstruments/karoryfer.gogodze-phu-vol-i, bobobo drums from Ghana |
 | Voices | sfzinstruments/legato_vocal_tutorial (one sung vowel), karoryfer.272-merry-orks (growls), freepats/synth-pad-choir |
 | Vintage drum machine | freepats/synthesizer-percussion, an imitation |
-| Warm small colors | freepats/hang-D-minor, freepats/button-accordion-HN, sfzinstruments/jlearman.SteelDrum |
+| Warm small colors | freepats/hang-D-minor, freepats/button-accordion-HN |
 
 Left out: the psaltery (its files are in the wrong place in that version of VCSL) and the small gong (partly MP3).
 Not found with terms that allow sharing: real church bells, a marxophone, a tape piano, TR-606/808/909 recordings.

@@ -93,7 +93,7 @@
   "snare": 2
  },
  "use_drums": false,
- "recorded": {"pad": [0, 0.6, 0.5], "texture": [0.3, 0.5], "keys": [0.8, 0.3], "lead": [0.35, 0.6], "counter": [0.8], "bass": [0, 0.4]},
+ "recorded": {"pad": [0, 0.6, 0.5], "texture": [0.3, 0.5], "keys": [0.8, 0.3], "lead": [0.35, 0.6], "counter": [0.8], "bass": [0, 0.6]},
  "pianos": {"earthy-piano": 0.6},
  "warm_chords": 0.35,
  "layers": {

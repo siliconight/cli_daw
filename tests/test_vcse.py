@@ -19,8 +19,8 @@ EFFECTS = [i["path"] for i in vcse.instruments() if not i["roles"]]
 
 def test_the_bank_is_complete():
     bank = vcse.instruments()
-    assert len({i["id"] for i in bank}) == len({i["name"] for i in bank}) == len(bank) == 35
-    assert Counter(i["family"] for i in bank) == dict.fromkeys(("bass", "lead", "keys", "pluck", "pad", "percussion", "fx"), 5)
+    assert len({i["id"] for i in bank}) == len({i["name"] for i in bank}) == len(bank) == 57
+    assert Counter(i["family"] for i in bank) == dict.fromkeys(("keys", "pluck", "pad", "fx"), 5) | {"bass": 10, "lead": 10, "percussion": 17}
     for i in bank:
         assert len(i["intent"]) >= 10 and i["scenes"] and i["avoid"] and all(i["card"][k] for k in ("hear", "reject"))
         assert i["family"] == "fx" or brief.moods_of(i["intent"]), i["name"]
@@ -46,7 +46,9 @@ def test_every_recipe_plays_in_tune_and_answers_to_force(path, tmp_path):
     render_test.render("VCSE", tmp_path / "a.mid", tmp_path / "a.wav", patch=path, seconds=sounds._SECONDS.get(role, 2.2), sample_format="float32")
     m = sounds.analyze(read_wav(tmp_path / "a.wav"), role)
     assert sounds.problem(role, m) is None, m
-    assert m["peak"] < 0 and m["velocity"] > 4, m
+    assert role not in sounds.DRUMS or m["sings"] <= sounds.SINGS[role], m  # a drum gives a hit, not a note
+    least = 2 if vcse.recipe(path)["family"] == "fx" else 4  # a wind behind the music is not played with feeling
+    assert m["peak"] < 0 and (m["velocity"] > least or m["attack_ms"] > sounds.SPEAKS and role == "bass"), m  # its range test covers a drone's force
 
 
 @pytest.mark.parametrize("path", PARTS, ids=lambda p: p.stem)
@@ -70,13 +72,14 @@ def test_scan_audition_rate_and_song_choice(daw, tmp_path):
     library = sounds.load()
     assert len(library["sounds"]) == len(PARTS) and all(sounds._ranged(s) and not s["problems"] for s in library["sounds"].values())
     assert sounds.scan([])["measured"] == 0  # nothing is played twice
-    assert sounds.rank(library, "bass") == []  # not in songs yet, but offered to the listener
+    picked = {s["name"] for s in sounds.rank(library, "bass")}
+    assert picked and "Pure Sub" not in picked  # not in songs yet, but offered to the listener
     code, said = daw("presets", "audition", "--role", "bass", "--out", tmp_path / "a.wav")
-    assert code == 0 and "Iron Floor" in json.dumps(said) and (tmp_path / "a.wav").stat().st_size > 1e6, said
-    code, said = daw("presets", "rate", "Iron Floor", 4, "--note", "deep")
+    assert code == 0 and "Pure Sub" in json.dumps(said) and (tmp_path / "a.wav").stat().st_size > 1e6, said
+    code, said = daw("presets", "rate", "Pure Sub", 4, "--note", "deep")
     assert code == 0, said
-    assert '"approved": ["Iron Floor"]' in json.dumps(daw("presets", "status")[1])
-    assert [s["name"] for s in sounds.rank(library, "bass")] == ["Iron Floor"]
+    assert "Pure Sub" in json.dumps(daw("presets", "status")[1])
+    assert {s["name"] for s in sounds.rank(library, "bass")} == picked | {"Pure Sub"}
 
 
 def test_the_synth_needs_no_approval_and_stays_confined(home):

@@ -58,6 +58,16 @@ bool parse(const std::string& text, Recipe& out, json* knobs = nullptr) {
     out.patch = {};
     for (const auto& [key, value] : root["sound"].items()) {
         bool known = false;
+        for (int i = 0; i < vcse::kGritCount && !known; ++i) {
+            const auto& f = vcse::kGrits[i];
+            if (key == f.name && value.is_number()) {
+                const double v = value;
+                if (!(v >= f.low && v <= f.high))
+                    return false;
+                out.patch.*f.layer.*f.value = v;
+                known = true;
+            }
+        }
         for (int i = 0; i < vcse::kFieldCount && !known; ++i)
             if (key == vcse::kFields[i].name && value.is_number()) {
                 const double v = value.get<double>();

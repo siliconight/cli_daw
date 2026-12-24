@@ -2,7 +2,7 @@
 
     python scripts/measured.py SOUNDS.json
 
-Only sounds that the music setup installs are kept. Their files are written from the folder they are in, without the computer they were measured on.
+Only sounds that the music setup installs are kept, and of those only CC0 sounds and our own instruments. Their files are written from the folder they are in, without the computer they were measured on.
 """
 
 import json
@@ -11,14 +11,17 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 # where a file lies, as found in its path, and the name of that place
-PLACES = {"Surge XT": ("SurgeXTData/", "surge-xt"), "OB-Xf": ("Surge Synth Team/OB-Xf/Patches/", "ob-xf-patches"), "VCSE": ("cli_daw/instruments/", "instruments")}
+PLACES = {"OB-Xf": ("Surge Synth Team/OB-Xf/Patches/", "ob-xf-patches"), "VCSE": ("cli_daw/instruments/", "instruments")}
 
-found = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
-kept = {}
+sys.path.insert(0, str(ROOT / "src"))
+from cli_daw import recorded, sounds  # noqa: E402
+
+found = sounds.cc0(json.loads(Path(sys.argv[1]).read_text(encoding="utf-8")))
+kept, reviewed = {}, {s["id"] for s in recorded.pack()["sources"]}
 for digest, sound in found["sounds"].items():
     file = sound["file"].replace("\\", "/")
     if "recorded" in sound:
-        if not sound["recorded"].startswith("own/"):
+        if sound["recorded"].partition("/")[0] in reviewed:
             kept[digest] = {**sound, "file": f"recorded:{sound['recorded']}"}
     elif sound["synth"] in PLACES:
         mark, place = PLACES[sound["synth"]]

@@ -3,6 +3,7 @@
 import hashlib
 import json
 import wave
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -76,7 +77,8 @@ def test_ratings_decide_what_new_songs_use(library):
     assert "Beta" not in names(library)
     sounds.rate(library, "ours", 3)
     assert "Ours" not in names(library)
-    assert audition.status(library)["lead"] == {"usable": 5, "rated": 2, "approved": [], "needed": 3, "done": False}
+    shipped = sum(k.endswith(":lead") for k in json.loads((Path(sounds.__file__).parent / "ratings.json").read_text(encoding="utf-8"))["ratings"])
+    assert audition.status(library)["lead"] == {"usable": 5, "rated": shipped + 2, "approved": [], "needed": 3, "done": False}
 
 
 @pytest.mark.parametrize("name,score,role,code", [("Alpha", 6, None, "rating_invalid"), ("Alph", 4, None, "not_found"),

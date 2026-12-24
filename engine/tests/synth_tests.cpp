@@ -109,6 +109,7 @@ Patch busy() { // uses everything
     p.modeLevel[0] = 1, p.modeLevel[1] = 0.5, p.modeRatio[1] = 2.76;
     p.driveA = 12, p.biasA = 0.3, p.driveB = 6, p.driveEffort = 6, p.cutEnv = 2, p.resonance = 0.4, p.steep = 1;
     p.fm = 1.5, p.fmRatio = 2, p.fmSustain = 0.3, p.fmMotion = 0.5, p.bAttack = 0.1, p.bSustain = 0.5, p.pitchFrom = 12;
+    p.contact = {.level = 0.3, .pink = 0.5}, p.residue = {.level = 0.2, .decay = 0.2, .dark = 1, .spread = 0.8, .grain = 0.6};
     p.peakDb[0] = 6, p.motionOctaves = 0.4, p.vibratoCents = 12, p.spread = 0.6;
     return p;
 }
@@ -246,6 +247,23 @@ int main() {
         const double fall = level(a.data() + 4800, 4800, 440) - level(a.data() + 28800, 4800, 440);
         check(std::abs(fall - 30) < 1, "a mode falls 60 dB in its time", fall);
     }
+    { // The noise beside the body: white is even per Hz, pink falls by 3 dB per octave, and neither waits for the body.
+        for (double pink : {0.0, 1.0}) {
+            Patch p = plain();
+            p.aLevel = 0, p.decay = 0.01, p.sustain = 0;
+            p.residue = {.level = 0.5, .tone = 1000, .wide = 4, .pink = pink, .decay = 4};
+            const Audio a = play(Sound(p), {{0, 60, 1}, {2000, 60, 0}}, 48000);
+            auto band = [&](double hz) { // the mean power around a frequency
+                double sum = 0;
+                for (int i = 0; i < 40; ++i)
+                    sum += std::pow(10, level(a.data() + 2400, 24000, hz * (0.94 + 0.003 * i)) / 10);
+                return 10 * std::log10(sum / 40);
+            };
+            const double tilt = band(1414) - band(707); // the filter is even on both sides of 1 kHz
+            check(std::abs(tilt + 3 * pink) < 1.6, "the color of noise", tilt);
+            check(peakOf(Audio(a.begin() + 24000, a.begin() + 30000)) > 0.01, "what is left over outlives the body");
+        }
+    }
     { // Random settings and random playing: always finite, always within bounds, always silent in the end.
         std::mt19937 dice(7);
         auto any = [&](double low, double high) { return low + (high - low) * std::uniform_real_distribution<>(0, 1)(dice); };
@@ -256,6 +274,10 @@ int main() {
             for (int i = 0; i < kListCount; ++i)
                 for (int n = 0; n < kLists[i].count; ++n)
                     reinterpret_cast<double*>(reinterpret_cast<char*>(&p) + kLists[i].offset)[n] = any(kLists[i].low, kLists[i].high);
+            for (int i = 0; i < kGritCount; ++i)
+                p.*kGrits[i].layer.*kGrits[i].value = any(kGrits[i].low, kGrits[i].high);
+            p.contact.decay = std::min(p.contact.decay, 0.2), p.residue.decay = std::min(p.residue.decay, 0.2);
+            p.contact.attack = std::min(p.contact.attack, 0.1), p.residue.attack = std::min(p.residue.attack, 0.1);
             p.release = std::min(p.release, 0.2), p.level = 0;
             const Sound sound(p);
             Synth synth;

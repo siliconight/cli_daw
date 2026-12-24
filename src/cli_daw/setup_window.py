@@ -23,7 +23,7 @@ from .errors import DawError
 
 
 WIDTH, HEIGHT = 720, 560
-INK, SOFT, PAPER, ACCENT = "#1c1c1c", "#5c5c5c", "#ffffff", "#b4491f"
+INK, SOFT, PAPER, ACCENT, GOOD = "#1c1c1c", "#5c5c5c", "#ffffff", "#b4491f", "#2e7d32"
 TRY = "Use CLI DAW to make sword clashes and bow shots for a fight in a cave."
 
 
@@ -31,10 +31,33 @@ class Cancelled(Exception):
     pass
 
 
-def music_lines(plan: dict[str, Any]) -> list[tuple[str, str]]:
-    """What the music download holds: a line for each source, and where its license can be read."""
-    return [(f"{i['name']} {i['version']} by {i['publisher']}: {i['license']}. {i['license_summary']}", i["license_url"]) for i in plan["plugins"]["items"]] + \
-        [(f"{s['title']} by {s['maker']}: {s['license']}, {s['bytes'] / 1e6:.0f} MB", "") for s in plan["recorded"]["sources"]]
+CC0 = "https://creativecommons.org/publicdomain/zero/1.0/"
+FREE = "Every sound is CC0: its maker gave up all rights to it. Use it in anything you make or sell. No fees, no credit, no permission to ask."
+
+
+def programs(plan: dict[str, Any]) -> list[dict[str, Any]]:
+    """The programs that play the sounds. Their own license is not CC0, and a user should know that it does not reach the music."""
+    return [i for i in plan["plugins"]["items"] if i["id"] != "ob-xf-patches"]
+
+
+def proof_lines(plan: dict[str, Any]) -> list[tuple[str, str]]:
+    """Text, and the address that it opens, if any. A line that starts with "# " is a heading."""
+    count, makers = music_setup.presets()
+    return [
+        ("# What CC0 means", ""),
+        ("CC0 is a public statement by the maker of a sound: “I give up all my rights to this.” You may use the sound, change it, and sell what you make with it. "
+         "You owe nobody money, credit or a message.", ""), ("Read CC0 at Creative Commons", CC0),
+        ("# What we checked", ""),
+        ("Each maker below states CC0 for these sounds. We read every statement, and left out every sound whose license was different or unclear. "
+         "Each file has a fingerprint, and a download that does not match the file we checked is refused.", ""),
+        ("# Real instruments", ""), *((f"{s['title']}, by {s['maker']}", f"https://{s['from']}/tree/{s['commit']}") for s in plan["recorded"]["sources"]),
+        ("# Synth sounds", ""), (f"{count} sounds for OB-Xf, by {makers} makers. Each sound's own file names its maker and says CC0", "https://github.com/surge-synthesizer/OB-Xf"),
+        ("The sounds of our own synth were made for CLI DAW, and are free to use in the same way.", ""),
+        ("# The programs that play them", ""),
+        ("These are free and open source under the GPL. That license is about copying the programs. It does not reach the music you make with them.", ""),
+        *((f"{i['name']} {i['version']}, by {i['publisher']}: {i['license']}", i["license_url"]) for i in programs(plan)),
+        ("# What this cannot promise", ""),
+        ("Nobody can prove for certain that a maker told the truth. If a sound ever has to go, the rights sheet of each song shows whether that song uses it.", "")]
 
 
 def music_worker() -> int:
@@ -67,6 +90,7 @@ class Window(tk.Tk):
             style.configure(name, background=PAPER, foreground=INK, font=("Segoe UI", 10))
         style.configure("Big.TLabel", font=("Segoe UI Semibold", 18))
         style.configure("Soft.TLabel", foreground=SOFT, font=("Segoe UI", 9))
+        style.configure("Tick.TLabel", foreground=GOOD, font=("Segoe UI Semibold", 14))
         style.configure("Mark.TLabel", foreground=ACCENT, font=("Segoe UI Semibold", 9))
         style.configure("TButton", font=("Segoe UI", 10), padding=(self.px(14), self.px(5)))
         self.body = ttk.Frame(self, padding=tuple(map(self.px, (36, 28, 36, 8))))
@@ -193,7 +217,35 @@ class Window(tk.Tk):
 
     def music_choice(self, plan: dict[str, Any]) -> str:
         size = plan["download_bytes"] / 1e9
-        return f"Add music now: free instruments, {size:.1f} GB to download"
+        return f"Add music now ({size:.1f} GB to download)"
+
+    def terms(self, plan: dict[str, Any]) -> str:
+        names = " and ".join(i["name"] for i in programs(plan))
+        return f"Two free, open source programs play the sounds: {names}. Adding music means that you accept their license, the GPL. It does not reach the music you make."
+
+    def promise(self, heading: str, text: str) -> None:
+        row = ttk.Frame(self.body)
+        row.pack(fill="x", pady=(0, 12))
+        ttk.Label(row, text="✓", style="Tick.TLabel").pack(side="left", anchor="n", padx=(0, 12))
+        words = ttk.Frame(row)
+        words.pack(side="left", fill="x", expand=True)
+        ttk.Label(words, text=heading, font=("Segoe UI Semibold", 11)).pack(anchor="w")
+        ttk.Label(words, text=text, wraplength=self.px(WIDTH - 130), justify="left").pack(anchor="w")
+
+    def proof(self, plan: dict[str, Any], back: Callable[[], None]) -> None:
+        self.page("The proof", "Every source, with a link to the maker's own page.")
+        box = self.reader("", 16)
+        box.configure(state="normal", borderwidth=0, font=("Segoe UI", 10), bg=PAPER, padx=0, cursor="arrow")
+        box.tag_configure("head", font=("Segoe UI Semibold", 11), spacing1=self.px(10), spacing3=self.px(3))
+        box.tag_configure("link", foreground=ACCENT, underline=True, spacing3=self.px(2))
+        for n, (text, url) in enumerate(proof_lines(plan)):
+            box.insert("end", text.removeprefix("# ") + "\n", ("head",) if text.startswith("# ") else ("link", f"link{n}") if url else ())
+            if url:
+                box.tag_bind(f"link{n}", "<Button-1>", lambda _, url=url: webbrowser.open(url))
+        box.tag_bind("link", "<Enter>", lambda _: box.configure(cursor="hand2"))
+        box.tag_bind("link", "<Leave>", lambda _: box.configure(cursor="arrow"))
+        box.configure(state="disabled")
+        self.buttons(("Back", back))
 
     def download_music(self, python: Path, step: Callable[[int, int], None], say: Callable[[str], None]) -> None:
         self.child = subprocess.Popen([str(python), "-m", "cli_daw.setup_window", "--music-worker"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL,
@@ -232,7 +284,7 @@ class Setup(Window):
         self.update_of = install.is_app(dest)
         connect.entry = lambda: install._entry(dest)
         self.apps = connect.apps()
-        self.accepted, self.music, self.music_ok = (tk.BooleanVar(self) for _ in range(3))
+        self.accepted, self.music = tk.BooleanVar(self), tk.BooleanVar(self)
         self.wanted = {key: tk.BooleanVar(self, True) for key in self.apps}
         self.music_ready = music_setup.ready()
         self.plan = None if self.music_ready else music_setup.plan()
@@ -270,20 +322,16 @@ class Setup(Window):
         else:
             self.text("No AI app was found. You can connect one later with “daw connect”. CLI DAW also works without one.")
         ttk.Frame(self.body, height=self.px(12)).pack()
-        go = None
-
-        def check() -> None:
-            if go:
-                go.configure(state="normal" if self.music_ok.get() or not self.music.get() else "disabled")
-        if self.plan:
-            self.text("Sound effects work right away. Songs need more instruments, which come straight from their makers. You can also add them later from the Start menu.")
-            self.tick(self.music_choice(self.plan), self.music, check)
-            self.reader("\n".join(line + (f"\n    {url}" if url else "") for line, url in music_lines(self.plan)), 6)
-            self.tick("I accept these licenses for the instruments", self.music_ok, check)
+        if plan := self.plan:
+            self.text("Sound effects work right away. Songs need more instruments. You can also add them later from the Start menu.")
+            self.tick(self.music_choice(plan), self.music)
+            ttk.Frame(self.body, height=self.px(6)).pack()
+            self.text(FREE)
+            ttk.Button(self.body, text="See the proof", command=lambda: self.proof(plan, self.choices)).pack(anchor="w", pady=(0, 10))
+            self.text(self.terms(plan), "Soft.TLabel")
         else:
             self.text("The instruments for songs are already installed.")
-        go = self.buttons(("Install", self.run), ("Back", self.license), ("Cancel", self.leave))[0]
-        check()
+        self.buttons(("Install", self.run), ("Back", self.license), ("Cancel", self.leave))
 
     def run(self) -> None:
         apps, music = [k for k, v in self.wanted.items() if v.get()], self.music.get()
@@ -363,7 +411,6 @@ class Music(Window):
 
     def __init__(self) -> None:
         super().__init__("CLI DAW: Add music")
-        self.accepted = tk.BooleanVar(self)
         if music_setup.ready() and not music_setup.plan()["download_bytes"]:
             self.page("Songs are ready", 'All instruments are installed. Ask your AI app for a song, or write:\n\n    daw song "tense battle music in a snowy fortress"')
             self.buttons(("Close", self.destroy))
@@ -372,12 +419,16 @@ class Music(Window):
 
     def offer(self) -> None:
         plan = music_setup.plan()
-        self.page("Add music", f"To make songs, CLI DAW needs these free instruments, {plan['download_bytes'] / 1e9:.1f} GB in all. They are downloaded from their makers, and each file is checked. "
-                               "You can stop at any time, and go on later.")
-        self.reader("\n".join(line + (f"\n    {url}" if url else "") for line, url in music_lines(plan)), 13)
-        self.tick("I accept these licenses", self.accepted, lambda: go.configure(state="normal" if self.accepted.get() else "disabled"))
-        go = self.buttons(("Download", self.run), ("Cancel", self.leave), ("Read about the licenses", lambda: webbrowser.open("https://github.com/siliconight/cli_daw/blob/main/docs/rights.md")))[0]
-        go.configure(state="normal" if self.accepted.get() else "disabled")
+        count, _ = music_setup.presets()
+        self.page("Add music", f"Real instruments and synth sounds for your songs. One free download of {plan['download_bytes'] / 1e9:.1f} GB. You can stop it at any time, and go on later.")
+        ttk.Frame(self.body, height=self.px(8)).pack()
+        head, _, rest = FREE.partition(": ")
+        self.promise(head, rest[0].upper() + rest[1:])
+        self.promise("Every source was checked", f"{len(plan['recorded']['sources'])} collections of real instruments and {count} synth sounds, each marked CC0 by its maker. "
+                                                 "Anything unclear was left out, and a file that differs from the one we checked is refused.")
+        self.promise("Your songs carry the proof", "Each finished song comes with a rights sheet: which sounds are in it, who made them, and what you may do.")
+        self.text(self.terms(plan), "Soft.TLabel")
+        self.buttons(("Download", self.run), ("Not now", self.leave), ("See the proof", lambda: self.proof(plan, self.offer)))
 
     def run(self) -> None:
         self.page("Adding music", "You can go on using your computer. Closing this window stops the download, and “Add music” goes on from there.")

@@ -100,7 +100,7 @@ PHRASES: dict[str, list[tuple[float, float, int, float]]] = {
        for drum, key in (("kick", 36), ("snare", 60), ("perc", 60))},
     # Effects: the length of the note is the length of the event
     "impact": [(0, 1, 36, 1), (6, .4, 43, .6)], "riser": [(0, 8, 48, .95)], "transition": [(0, 2.5, 60, .9), (5, 2.5, 67, .6)],
-    "environmental texture": [(0, 12, 40, .8), (0, 12, 47, .6)],
+    "texture": [(0, 12, 40, .8), (0, 12, 47, .6)],
     "signal": [(0, .3, 76, .8), (.3, .6, 83, .9), (3, .3, 79, .9), (3.4, .3, 79, .9), (3.8, .6, 72, 1)],
     "hat": [(i * .5, .25, 60 + 4 * (i % 4 == 2), .45 + .5 * (i % 2 == 0)) for i in range(16)],
 }

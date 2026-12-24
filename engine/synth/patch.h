@@ -6,6 +6,15 @@ namespace vcse {
 
 constexpr int kModes = 6;
 constexpr int kPeaks = 3;
+constexpr int kGrit = 2; // noise beside the body: what touches it, and what is left over
+
+// Noise with a filter and a shape of its own. It does not pass through the body's stages.
+struct Grit {
+    double level = 0, tone = 3000, wide = 1, pink = 0; // wide is the width of its band, in octaves
+    double attack = 0.001, decay = 0.05, dark = 0;     // octaves that its tone falls while it fades
+    double spread = 0;                                 // octaves between three bands that move apart
+    double grain = 0, grainHz = 90;                    // how loose its particles are, and how many come in a second
+};
 
 struct Patch {
     // Two sources. Each has a soft and a hard form, and effort moves between them.
@@ -22,6 +31,7 @@ struct Patch {
     double breath = 0, breathTone = 2000;
     // What strikes: a short push whose length sets how bright it is, with some noise in it.
     double strike = 0, strikeTone = 2000, strikeNoise = 0, strikeDecay = 0.004;
+    Grit contact, residue;
     double modes = 0, modeTrack = 0.5;
     double modeRatio[kModes] = {1, 2, 3, 4, 5, 6};
     double modeLevel[kModes] = {};
@@ -47,6 +57,12 @@ struct Field {
     double Patch::* value;
     double low, high;
 };
+struct GritField {
+    const char* name;
+    Grit Patch::* layer;
+    double Grit::* value;
+    double low, high;
+};
 struct ListField {
     const char* name;
     size_t offset;
@@ -55,6 +71,8 @@ struct ListField {
 };
 extern const Field kFields[];
 extern const int kFieldCount;
+extern const GritField kGrits[];
+extern const int kGritCount;
 extern const ListField kLists[];
 extern const int kListCount;
 

@@ -14,12 +14,12 @@
  "scenes": ["dance", "march", "chase"],
  "avoid": ["quiet dialogue"],
  "sound": {
-  "aLevel": 1,
+  "aLevel": 0.9,
   "aSlope": 2.2,
   "aSoft": 1,
   "aHard": 3,
-  "pitchFrom": 34,
-  "pitchTime": 0.085,
+  "pitchFrom": 26,
+  "pitchTime": 0.5,
   "strike": 1.1,
   "strikeTone": 3000,
   "strikeNoise": 0.35,
@@ -36,10 +36,19 @@
   "peakDb": [2, -3, 3],
   "peakQ": [1, 1, 1],
   "attack": 0.0008,
-  "decay": 0.42,
+  "decay": 0.27,
   "sustain": 0,
   "release": 0.12,
   "softness": 10,
-  "level": 4.1
+  "level": 2,
+  "residue": 0.35,
+  "residueTone": 110,
+  "residueWide": 2.2,
+  "residuePink": 1,
+  "residueAttack": 0.003,
+  "residueDecay": 0.2,
+  "residueDark": 0.6,
+  "residueGrain": 0,
+  "residueSpread": 0
  }
 }

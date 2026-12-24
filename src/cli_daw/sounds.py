@@ -177,6 +177,10 @@ PITCH = {"bass": (38,), "lead": (74,), "keys": (69,), "pad": (53, 57, 60, 64), "
 _PPQ, _SECONDS = 1000, {"pad": 4.0, "texture": 4.0, "kick": 1.2, "snare": 1.2, "hat": 1.2, "perc": 1.2}
 
 
+# How much of a drum may sit on one tone (holds_a_note) before it plays a note of its own against the music.
+SINGS = {"kick": 0.25, "snare": 0.35, "hat": 0.5, "perc": 0.35}
+
+
 def _fixture(role: str, path: Path, notes: tuple[int, ...] = ()) -> None:
     """A loud note or chord, then a quiet one. Drums get two hits. 1 tick is 1 ms at 60 BPM."""
     drum, slow = role in DRUMS, role in ("pad", "texture")
@@ -210,10 +214,27 @@ def analyze(audio: np.ndarray, role: str, rate: int = 48000, notes: tuple[int, .
               "sustain": round(20 * math.log10((envelope[-max(3, len(envelope) // 8):].mean() + 1e-9) / top), 1),
               "release": round(20 * math.log10((np.sqrt((after**2).mean()) + 1e-9) / top), 1),
               "velocity": round(meter.db((hard**2).mean()) - meter.db((soft**2).mean()), 1)}
-    if not drum:
+    if drum:
+        result["sings"] = holds_a_note(body, rate)
+    else:
         result["moves"] = _moves(body, rate)
         result["tuned"] = in_tune(body, notes or PITCH[role], rate)
     return result
+
+
+def holds_a_note(hit: np.ndarray, rate: int = 48000) -> float:
+    """0 to 1: how much of a hit lies within a semitone of its strongest tone. A short, falling or rough sound spreads
+    out and gives the ear no note to name. A steady tone sings, and argues with the bass and the chords."""
+    size, start = 1 << 17, int(np.abs(hit).max(1).argmax()) + rate // 50  # the front of a hit is noise; what follows can sing
+    if (hit[start:]**2).sum() < 0.03 * (hit**2).sum():  # nothing worth hearing follows
+        start = 0
+    hit = hit[start:]
+    power, freq = (np.abs(np.fft.rfft(hit, size, axis=0)) ** 2).sum(1), np.fft.rfftfreq(size, 1 / rate)
+    power = power * (freq > 25) * freq**2 / (freq**2 + 200**2)  # the ear hears a low tone less than a high one
+    total = np.concatenate([[0], np.cumsum(power)])
+    middle = np.arange(np.searchsorted(freq, 35), np.searchsorted(freq, 8000))
+    low, high = np.searchsorted(freq, freq[middle] / 2 ** (1 / 12)), np.searchsorted(freq, freq[middle] * 2 ** (1 / 12))
+    return round(float((total[high] - total[low]).max() / (total[-1] + 1e-15)), 2)
 
 
 def in_tune(body: np.ndarray, pitches: tuple[int, ...], rate: int = 48000, *, below: bool = False) -> float:
@@ -263,6 +284,25 @@ def quality(sound: Sound) -> float:
     return round(0.6 * min(1, sound["m"]["moves"] / 2.5) + 0.4 * min(1, max(0, sound["m"]["velocity"]) / 10), 3)
 
 
+# A synth that poses as a real instrument is what makes a song sound like a cheap keyboard. Real instruments are played by
+# recordings, and synths only play what is a synth's own. Synth brass, string machines and electronic drums are such sounds.
+POSING = re.compile(
+    r"\b(?:e\.? ?pianos?|pianos?|ep|cp seventy|honky tonk|guitars?|guitary|banjo|mandolin|sitar|koto|marimba|xylophone|vibraphone|glockenspiel|celesta|kalimba"
+    r"|harps?|harpsi|harpkies|harpsichord|arpsichord|clavinet|clav|accordion|harmonica|steel drums|pizzi(?:cato)?|(?:(?:alto|tenor|soprano|baritone) )?sax(?:ophone)?"
+    r"|oboe|clarinet|english horn|piccolo|flutes?|recorders?|bassoon|trumpets?|trombones?|tuba|euphonium|french horns?|horn section|reed horns|vuvuzela"
+    r"|violins?|violas?|violord|cellos?|(?:double|acoustic|electric|slap|picked|fretless) bass|(?:marcato|attack|fast|high|low|tremolo) strings|string section"
+    r"|choir|(?:church|percussive|rotary) organ|organ flutes|tonewheels|congas?|bongos?|tambourine|shaker|cowbell|(?:brush|marching) snare|snare roll)\b", re.I)
+
+
+def poses(sound: Sound) -> bool:
+    return "recorded" not in sound and sound["synth"] != vcse.PLUGIN_NAME and bool(POSING.search(sound["name"].replace("_", " ")))
+
+
+def mellow(m: dict[str, Any]) -> float:
+    """0 to 1: how little a sound holds above 2 kHz. Every melody and keyboard sound of our synth that its owner picked is mellow, and most others are not."""
+    return min(1.0, max(0.0, (-10 - max(m["bands"][3], m["bands"][4])) / 18))
+
+
 OUT_OF_TUNE = "not in tune with the notes played"
 
 
@@ -271,15 +311,18 @@ def lower(sound: Sound, role: str) -> int:
     return sound.get("lower", {}).get(role, 0)
 
 
+SPEAKS = 150  # ms. A bass that needs longer than this can only play held notes
+
+
 def problem(role: str, m: dict[str, Any]) -> str | None:
     """Why a sound cannot be used for this role, or None if it can."""
     if m["lufs"] < -46:
         return "almost silent"
-    if m.get("tuned", 1) < {"texture": 0.35, "pad": 0.7, "bass": 0.7}.get(role, 0.75):
+    if m.get("tuned", 1) < {"texture": 0.29, "pad": 0.7, "bass": 0.7}.get(role, 0.75):
         return OUT_OF_TUNE
     if role == "pad" and m["sustain"] < -20 or role == "bass" and m["sustain"] < -30:
         return "fades out while the note is held"
-    if role in ("keys", "bass", "lead") and m["attack_ms"] > {"keys": 120, "bass": 150, "lead": 260}[role]:
+    if role in ("keys", "bass", "lead") and m["attack_ms"] > {"keys": 120, "bass": 1500, "lead": 260}[role]:
         return "starts too slowly"
     if role == "bass" and max(m["bands"][0], m["bands"][1]) < -6:
         return "too thin for a bass"
@@ -348,6 +391,7 @@ def _pitched(measured: dict[str, Any], problems: dict[str, str]) -> list[str]:
 def _ranged(known: Sound) -> bool:
     """Whether every part this sound suits was also tried across its range, and its abilities too."""
     return all("range" in m or role in known["problems"] for role, m in known["measured"].items()) \
+        and all("sings" in m for role, m in known["measured"].items() if role in DRUMS) \
         and ("plays" in known or not _pitched(known["measured"], known["problems"]))
 
 
@@ -602,7 +646,7 @@ def rank(library: dict[str, Any], role: str, *, mood: list[str] | None = None, s
          avoid: list[str] | None = None, beside: list[Sound] | None = None, exclude: set[str] | None = None,
          synths: list[str] | None = None, used: dict[str, int] | None = None,
          pitches: set[int] | None = None, real: bool | None = None, like: str | None = None,
-         unheard: bool = False) -> list[Sound]:
+         unheard: bool = False, slow: bool = False) -> list[Sound]:
     """Usable sounds for a role, best first, each with its score and the reasons.
 
     `avoid` words are strict: a sound with that tag is left out. `beside` are sounds already chosen,
@@ -610,7 +654,8 @@ def rank(library: dict[str, Any], role: str, *, mood: list[str] | None = None, s
     plays. Every synth has a flavor of its own, so a song that leans on one sounds like one.
     `pitches` are the notes to be played, because a real instrument has a range. `real` asks for
     only recordings (True) or only synths (False), and `like` for a tag or a name. `unheard` lets in
-    our own instruments before anyone has approved them, so that they can be judged.
+    our own instruments before anyone has approved them, so that they can be judged. `slow` allows a bass that
+    fades in, for music whose bass notes are held.
     """
     if role not in ROLES:
         raise DawError("role_unknown", f"There is no role '{role}'.", f"Choose from: {', '.join(ROLES)}.")
@@ -619,6 +664,10 @@ def rank(library: dict[str, Any], role: str, *, mood: list[str] | None = None, s
         rating = heard.get(f"{sound['sha256']}:{role}", {}).get("score")
         held = sound["synth"] in HELD or sound["synth"] in UNHEARD and not unheard and (rating or 0) < APPROVED or (rating or 5) <= REFUSED
         if role == "hat" and _rings(sound) and not like:
+            continue
+        if poses(sound) and not like:
+            continue
+        if role == "bass" and sound["m"]["attack_ms"] > SPEAKS and not slow:
             continue
         if plays_itself(sound["name"]) or held and sound["synth"] not in (synths or ()):
             continue
@@ -646,6 +695,10 @@ def rank(library: dict[str, Any], role: str, *, mood: list[str] | None = None, s
         repeats = 0.05 * (used or {}).get(sound["synth"], 0)
         # An ear counts for more than any measurement, but not so much that every song uses the same few sounds.
         liked = 0.03 * (rating - 3) if rating else 0
+        if "recorded" not in sound and role in ("lead", "keys", "bass"):  # a loud mood may still want an edge
+            liked += (0.04 if {"aggressive", "energetic", "gritty", "bright"} & set(mood or ()) else 0.1) * (mellow(sound["m"]) - 0.5)
+        if role in DRUMS and not like and sound["m"].get("sings", 0) > SINGS[role]:  # only when nothing drier is left
+            liked -= 0.5 + sound["m"]["sings"]
         result.append({**sound, **({"rating": rating} if rating else {}), "tags": sorted(tags),
                        "score": round(sum(weights[k] * parts[k] for k in weights) - repeats + liked, 4), "why": {k: round(v, 2) for k, v in parts.items()}})
     result.sort(key=lambda s: (-s["score"], s["id"]))
@@ -670,6 +723,8 @@ def choose(library: dict[str, Any], role: str, count: int, seed: str, *, real: l
                   "exclude": {*(wishes.get("exclude") or ()), *(s["id"] for s in picked)}}
         best = []
         if like and i in like:
+            if like[i] == "Rhodes" and not rank(library, role, **{**wanted, "exclude": set(), "avoid": [], "like": "Rhodes"}):
+                like = {**like, i: "electric-piano"}  # the nearest thing to one
             named = {**wanted, "exclude": set(), "avoid": [], "like": like[i]}
             best = (rank(library, role, **named, real=True) if real and real[i] else []) or rank(library, role, **named)  # not a synth of that name
         best = best or (rank(library, role, **wanted, real=real[i]) if real else []) or rank(library, role, **wanted)

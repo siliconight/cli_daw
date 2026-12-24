@@ -130,7 +130,7 @@ def echoed(audio: np.ndarray, level: float = -9) -> np.ndarray:
 def candidates(library: dict[str, Any], role: str, count: int) -> list[dict[str, Any]]:
     """Good sounds for a role that nobody has rated yet, each unlike the others."""
     known = {key.split(":")[0][:12] for key in sounds.ratings() if key.endswith(":" + role)}
-    return sounds.choose(library, role, count, f"audition/{role}/{len(known)}", exclude=known, unheard=True)
+    return sounds.choose(library, role, count, f"audition/{role}/{len(known)}", exclude=known, unheard=True, slow=True)
 
 
 def reel(library: dict[str, Any], role: str, out: Path, count: int = 5) -> list[dict[str, Any]]:
