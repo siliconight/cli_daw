@@ -75,7 +75,11 @@ def test_what_is_said_about_godot(tmp_path, monkeypatch, versions, state, says):
 def test_what_is_here_already_is_not_fetched_again(tmp_path, monkeypatch):
     monkeypatch.setattr(computer, "godots", lambda: [])
     assert "3.0 of 4.0 GB are here already. 1.0 GB are missing" in line("Instruments for songs", tmp_path)["text"]
-    monkeypatch.setattr(music_setup, "ready", lambda: True)
+    monkeypatch.setattr(music_setup, "ready", lambda: True)  # as after an update that brings one more instrument
+    assert "1.0 GB are missing" in line("Instruments for songs", tmp_path)["text"]
+    monkeypatch.setattr(music_setup, "plan", lambda: {"download_bytes": 40_000_000, "plugins": {"items": []}, "recorded": {"sources": [{"bytes": 4_000_000_000}]}})
+    assert "almost all here. 40 MB are missing" in line("Instruments for songs", tmp_path)["text"]
+    monkeypatch.setattr(music_setup, "plan", lambda: {"download_bytes": 0})
     assert line("Instruments for songs", tmp_path) == {"state": "ok", "name": "Instruments for songs", "text": "all here", "url": ""}
     app = tmp_path / "app"
     unpack(app, "python/python.exe", "python/Lib/site-packages/cli_daw/__init__.py")

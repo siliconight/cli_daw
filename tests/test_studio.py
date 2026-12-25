@@ -266,3 +266,38 @@ def test_a_feeling_is_not_taken_for_a_name():
     from cli_daw import scenes
     assert scenes.read("a quiet village theme that feels like home, with piano")[1] == []
     assert "names are not imitated" in scenes.read("sad music in the style of John Smith")[1][0]
+
+
+def test_an_update_brings_the_new_presets_to_songs(tmp_path, monkeypatch):
+    """0.2.0 kept the list of an older version for ever, so its songs never used the presets that came with it."""
+    from cli_daw import music_setup, sounds, vcse
+    from cli_daw.files import save_own_json
+    music_setup.restore({})
+    fresh = sounds.load()
+    ours = [k for k, s in fresh["sounds"].items() if s["synth"] == vcse.PLUGIN_NAME]
+    app = tmp_path / "app"
+    app.mkdir()
+    monkeypatch.setattr(music_setup, "app_folder", lambda: app)
+    monkeypatch.setattr(music_setup, "started", lambda: True)
+    monkeypatch.setattr(music_setup, "ready", lambda: True)
+    monkeypatch.setattr(vcse, "ready", lambda: True)
+    # As an older version left it: some presets unknown, one known by the recipe it had then, and a sound of the user's own.
+    older = {k: s for k, s in fresh["sounds"].items() if k not in ours[:7]}
+    older["0" * 64] = fresh["sounds"][ours[0]]
+    mine = tmp_path / "mine.fxp"
+    mine.write_bytes(b"my own")
+    older["1" * 64] = {**fresh["sounds"][ours[0]], "name": "Mine", "synth": "Surge XT", "file": str(mine)}
+    save_own_json(sounds.index_path(), {"version": fresh["version"], "sounds": older})
+    music_setup.need()
+    now = sounds.load()["sounds"]
+    assert set(now) == {*fresh["sounds"], "1" * 64} and now["1" * 64]["name"] == "Mine"
+    monkeypatch.setattr(music_setup, "restore", lambda _: pytest.fail("once is enough"))
+    music_setup.need()
+
+
+def test_a_copy_that_runs_from_its_source_keeps_its_own_measurements(monkeypatch):
+    from cli_daw import music_setup
+    monkeypatch.setattr(music_setup, "app_folder", lambda: None)
+    monkeypatch.setattr(music_setup, "ready", lambda: True)
+    monkeypatch.setattr(music_setup, "renew", lambda: pytest.fail("a developer measures"))
+    music_setup.need()

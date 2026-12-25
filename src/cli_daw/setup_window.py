@@ -289,7 +289,7 @@ class Setup(Window):
         self.apps = connect.apps()
         self.accepted, self.music = tk.BooleanVar(self), tk.BooleanVar(self)
         self.wanted = {key: tk.BooleanVar(self, True) for key in self.apps}
-        self.music_ready = music_setup.ready()
+        self.music_ready = music_setup.complete()
         self.plan = None if self.music_ready else music_setup.plan()
         self.notes: list[str] = []
         self.found: list[dict[str, str]] | None = None

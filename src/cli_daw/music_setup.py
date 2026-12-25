@@ -6,6 +6,7 @@ is compared with a fingerprint from our review. An AI app cannot start it.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import shutil
 from collections.abc import Callable
@@ -16,7 +17,7 @@ from typing import Any
 from . import bootstrap, recorded, sfizz, sounds, surge, vcse
 from .catalog import Catalog
 from .errors import BLOCKED, IO, DawError
-from .files import app_folder, app_home, save_own_json
+from .files import app_folder, app_home, save_own_json, sha256
 
 PACK = "music"
 CARRIED = ("sfizz.vst3", "Airwindows Consolidated.vst3")  # small free plugins that come inside the package
@@ -30,7 +31,28 @@ def ready() -> bool:
     return {surge.PLUGIN_NAME, sfizz.PLUGIN_NAME} <= have and bool(sounds.load(required=False)["sounds"])
 
 
+def complete() -> bool:
+    """Whether nothing is left to download. After an update, songs can be ready while newer instruments are still missing."""
+    return ready() and not plan()["download_bytes"]
+
+
+def _shipped() -> tuple[str, dict[str, Any]]:
+    data = resources.files("cli_daw").joinpath("packs/measured.json").read_bytes()
+    return hashlib.sha256(data).hexdigest()[:16], json.loads(data)
+
+
+def renew() -> bool:
+    """After an update of the program, bring what is known about its sounds up to date. Without this, songs would pass over new presets."""
+    if sounds.load(required=False).get("shipped") == _shipped()[0]:
+        return False
+    vcse.ready()
+    restore({i["id"]: Path(i["folder"]) for i in bootstrap.make_plan(PACK)["items"]})
+    return True
+
+
 def need() -> None:
+    if app_folder() and started():  # a copy that runs from its source code measures for itself
+        renew()
     if not ready():
         raise DawError("music_not_installed", "Songs need free instruments that are not installed yet.",
                        "The user can add them once, from the Start menu: CLI DAW, then 'Add music' (about 4.3 GB). In a terminal: daw music.", BLOCKED)
@@ -116,8 +138,9 @@ def _carried() -> None:
 
 
 def restore(folders: dict[str, Path]) -> int:
-    """Fill the sound library with what was measured before the program was published. The user's own measurements stay."""
-    shipped = json.loads(resources.files("cli_daw").joinpath("packs/measured.json").read_text(encoding="utf-8"))
+    """Fill the sound library with what was measured before the program was published. The user's own sounds stay, and our own
+    presets that were changed since are known by their new version only."""
+    stamp, shipped = _shipped()
     places = {**folders, "recorded": recorded.root(), "instruments": vcse.FOLDER}
     result = {}
     for digest, sound in shipped["sounds"].items():
@@ -126,8 +149,9 @@ def restore(folders: dict[str, Path]) -> int:
         path = folder / name if folder else None
         if path and path.is_file():
             result[digest] = {**sound, "file": str(path)}
-    mine = sounds.load(required=False)
-    save_own_json(sounds.index_path(), {"version": shipped["version"], "sounds": {**result, **mine["sounds"]}})
+    mine = {k: s for k, s in sounds.load(required=False)["sounds"].items()
+            if k in result or s.get("synth") != vcse.PLUGIN_NAME or Path(s["file"]).is_file() and sha256(Path(s["file"])) == k}
+    save_own_json(sounds.index_path(), {"version": shipped["version"], "shipped": stamp, "sounds": {**mine, **result}})
     return len(result)
 
 

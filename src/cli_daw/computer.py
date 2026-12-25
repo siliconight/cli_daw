@@ -153,13 +153,18 @@ def look(dest: Path | None = None) -> list[dict[str, str]]:
     else:
         say("add", "CLI DAW", f"version {__version__}, with its own Python and audio engine. Nothing else has to be installed for it")
     try:
-        if music_setup.ready():
+        if music_setup.complete():
             say("ok", "Instruments for songs", "all here")
         else:
             plan = music_setup.plan()
             left, whole = plan["download_bytes"], music_setup.whole_size(plan)
             room, where = _free(app_home())
-            part = f"{(whole - left) / 1e9:.1f} of {whole / 1e9:.1f} GB are here already. {left / 1e9:.1f} GB are missing" if whole - left > 50_000_000 else f"not here yet ({left / 1e9:.1f} GB)"
+            if whole - left < 50_000_000:
+                part = f"not here yet ({left / 1e9:.1f} GB)"
+            elif left < 100_000_000:
+                part = f"almost all here. {max(1, round(left / 1e6))} MB are missing"
+            else:
+                part = f"{(whole - left) / 1e9:.1f} of {whole / 1e9:.1f} GB are here already. {left / 1e9:.1f} GB are missing"
             say("optional", "Instruments for songs", f"{part}. You choose on a later page" if room > left + 1_500_000_000 else f"{part}, and {where} has too little space for them now")
     except (DawError, OSError, KeyError):
         say("optional", "Instruments for songs", "not here yet. You choose on a later page")
