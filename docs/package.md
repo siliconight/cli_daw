@@ -38,7 +38,7 @@ not prove who built the package. The ZIP is not signed yet, so compare its SHA-2
 
 ## What an AI app can do with it
 
-Make, change, undo and stop sounds and songs, list projects, and read what words are understood. That is all. A request is only ever read as the
+Make, change, export, undo and stop sounds and songs, see how far they are, list projects, and read what words are understood. That is all. A request is only ever read as the
 description of a sound, so text that is hidden in a web page or file cannot make it do anything else. The tests try this: with
 hostile requests, no program is started, no connection is opened, and nothing is written outside the library and the settings folder.
 

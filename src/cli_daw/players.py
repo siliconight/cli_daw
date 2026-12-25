@@ -77,6 +77,15 @@ DRUMS = ("kick", "snare", "hat", "perc")
 LAYERED = "layered"  # the earlier way of building: recordings and synths stacked on every part
 
 
+BANDS["cyberpunk"] = {  # a motor, a current and a figure of a few notes. machine.py says how they move
+    "synthetic": True, "exact": True, "pump": True, "warm_chords": 0, "pianos": {}, "recorded": {}, "bass": "engine", "keys": "machine",
+    "parts": {"pad": 0, "bass": 0.3, "lead": 0.55, "texture": 0.64, "keys": 0.64}, "drums": {"kick": 0.4},
+    "layers": {"pad": 2, "texture": 1, "keys": 1, "lead": 1, "bass": 2, "kick": 1},
+    "cast": {"pad": ["Trapped Current"], "bass": ["Engine Pulse Bass"], "keys": ["Hollow Machine Pluck"], "texture": ["Evolving Texture"], "kick": ["Low Punch", "Warm Rounded Thump"],
+             "lead": ["Twin Saw Pluck", "Octave Shadow Pluck", "Threat Pluck"]},
+    "echoes": {"lead": -6}, "lead_margin": -3.0, "chord_styles": {"drone": 1}, "shapes": {"journey": 3, "build": 2}, "grooves": {"four": 1}}
+
+
 def lineup(base: dict[str, Any], spec: dict[str, Any], rng: random.Random) -> str:
     """The lineup for a song: one that can play what was asked for, picked by the seed."""
     wanted, options = spec.get("sounds", {}), dict(base.get("bands", {}))
@@ -139,8 +148,8 @@ def write(score: Score) -> None:
 
 def arrange(score: Score) -> None:
     """Decide who rests, once it is known what everybody would play."""
-    if score.base.get("seated"):
-        return  # an orchestra has its own plan for who plays when
+    if score.base.get("seated") or score.base["keys"] == "machine":
+        return  # these have their own plan for who plays when
     _breathe(score)
     _contrast(score)
 

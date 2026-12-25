@@ -5,28 +5,30 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
-from . import connect, fix, game, jobs, library, mcp, music_setup, power, problems, settings, studio
+from . import connect, exports, fix, game, jobs, library, mcp, music_setup, power, problems, progress, settings, studio
 from .errors import DawError
 
 
 def _files(result: dict[str, Any]) -> list[str]:
     lines = [f"  {name}: {len(found)} file{'s' if len(found) != 1 else ''}{', loops' if found[0]['loops'] else ''}" for name, found in result["sounds"].items()]
     clear = result["rights"]["clear_for_commercial_games"]
-    return [f"{result['project']}:", *lines, *(f"  {n}" for n in result.get("notes", [])),
+    return [f"{result['project']}:", *lines, *(f"  {n}" for n in [*result.get("notes", []), *result.get("export_notes", [])]),
+            *([f"Also as {', '.join(sorted({f.split('/')[0] for f in result['other_types']}))}, in folders beside the WAV files."] if result.get("other_types") else []),
             f"Rights: {'free to use in commercial games, no credit needed' if clear else 'NOT CLEAR, read the sheet'}. See RIGHTS.txt.", f"Saved in {result['folder']}"]
 
 
 def cmd_song(args: argparse.Namespace) -> Any:
     jobs.tidy()
-    result = studio.make_song(args.text, args.project or "", args.minutes, settings.read(args.set, settings.SONG))
+    result = studio.make_song(args.text, args.project or "", args.minutes, settings.read(args.set, settings.SONG), args.export)
     return result, [line for s in result["songs"] for line in _song(s)]
 
 
 def _song(s: dict[str, Any]) -> list[str]:
-    return [f"{s['project']}: {s['seconds']:.0f} seconds", *(f"  Warning: {w}" for w in s["warnings"]),
+    return [f"{s['project']}: {progress.clock(s['seconds'])} long. Files: {', '.join(s['files'])}", *(f"  {n}" for n in s["export_notes"]), *(f"  Warning: {w}" for w in s["warnings"]),
             f"Rights: {'free to use in commercial games, no credit needed' if s['rights']['clear_for_commercial_games'] else 'NOT FULLY CLEAR, read the sheet'}. See RIGHTS.txt.", f"Saved in {s['folder']}"]
 
 
@@ -49,7 +51,7 @@ def cmd_music(args: argparse.Namespace) -> Any:
 
 def cmd_make(args: argparse.Namespace) -> Any:
     jobs.tidy()
-    result = studio.make_effects(args.text, args.project or "", args.count, args.seconds, settings.read(args.set, settings.effect_schema()))
+    result = studio.make_effects(args.text, args.project or "", args.count, args.seconds, settings.read(args.set, settings.effect_schema()), args.export)
     missed = [f"Not understood, and left out: {', '.join(result['not_understood'])}."] if result["not_understood"] else []
     return result, missed + _files(result)
 
@@ -59,9 +61,9 @@ def cmd_remake(args: argparse.Namespace) -> Any:
     if args.text is None:
         result = studio.undo(args.project)
     elif args.sound is None:
-        result = studio.change_song(args.project, args.text)
+        result = studio.change_song(args.project, args.text, args.export)
     else:
-        result = studio.change_effects(args.project, args.sound, args.text, args.count)
+        result = studio.change_effects(args.project, args.sound, args.text, args.count, args.export)
     return result, _files(result) if "sounds" in result else [*result.get("understood", []), *(f"Not understood: {w}." for w in result.get("not_understood", [])), *_song(result)]
 
 
@@ -82,13 +84,35 @@ def cmd_game(args: argparse.Namespace) -> Any:
         found = game.show(args.text)
     shown = [f"{found['game']}: {len(found['pieces'])} pieces", *(f"  [{'x' if p['done'] else ' '}] {p['id']:<24} {p['request']}" for p in found["pieces"])]
     if not args.make and not args.go_on:
-        return found, [*shown, f"Making them takes about {found['minutes_left']} minutes. Start with: daw game \"{found['game']}\" --go-on"]
+        return found, [*shown, f"Making them takes about {found['minutes_left']} minute{'s' if found['minutes_left'] != 1 else ''}. Start with: daw game \"{found['game']}\" --go-on"]
     if not args.json:
         print("\n".join(shown), flush=True)
     done = game.make(found["game"], args.most)
     return done, [f"  Not made: {f['piece']}. {f['reason']}" for f in done["failed"]] + \
         ([f"Saved in {done['folder']}", f"{done['songs']} songs and {done['sounds']} sounds, {done['megabytes']:g} MB.", *done["notes"]] if "folder" in done else []) + \
         ([f"{done['left']} pieces are still missing. Go on with: daw game \"{done['game']}\" --go-on"] if done["left"] else [])
+
+
+def cmd_export(args: argparse.Namespace) -> Any:
+    if args.usual:
+        exports.remember(kinds := exports.read(args.usual))
+        return {"usual": kinds}, [f"From now on, new songs and sounds are saved as: {', '.join(kinds)}."]
+    if args.project and args.types:
+        result = studio.export(args.project, args.types)
+        return result, [*(f"  {f}" for f in result["files"]), *(f"  {n}" for n in result["notes"]), f"Saved in {result['folder']}" if result["files"] else "Everything you asked for was there already."]
+    now = exports.usual()
+    return {"types": exports.KINDS, "usual": now}, [*(f"{'* ' if k in now else '  '}{k:<6} {about}" for k, about in exports.KINDS.items()), "", "* is what you get when you say nothing.",
+        "For one song:     daw song \"a tavern dance\" --export mp3,midi", "For what you have: daw export \"A Tavern Dance\" mp3", "For all new ones:  daw export --usual wav,mp3"]
+
+
+def cmd_progress(args: argparse.Namespace) -> Any:
+    found = progress.running()
+    while args.watch and found and not args.json:
+        for f in found:
+            print(f"{f['making']}: {progress.bar(f)}", flush=True)
+        time.sleep(args.every)
+        found = progress.running()
+    return {"running": found}, [f"{f['making']}: {progress.bar(f)}" for f in found] or ["Nothing is being made right now."]
 
 
 def cmd_power(args: argparse.Namespace) -> Any:
@@ -155,11 +179,13 @@ def add_commands(commands: Any, common: argparse.ArgumentParser) -> None:
     p.add_argument("--project", help="its name; an existing project gets the sounds added")
     p.add_argument("--count", type=int, help="how many different ones of each")
     p.add_argument("--seconds", type=float)
+    p.add_argument("--export", metavar="TYPES", help="file types besides WAV, such as mp3 or mp3,midi; see 'daw export'")
     p = add("song", cmd_song, "make a song from a sentence, in your CLI DAW folder")
     p.add_argument("text", nargs="?", default="", help="such as \"tense battle music in a snowy fortress\"")
     p.add_argument("--set", action="append", default=[], metavar="NAME=CHOICE", help="a choice instead of words; see 'daw settings'")
     p.add_argument("--project", help="its name")
     p.add_argument("--minutes", type=float)
+    p.add_argument("--export", metavar="TYPES", help="file types besides WAV, such as mp3 or mp3,midi; see 'daw export'")
     p = add("game", cmd_game, "plan and make all the music and sounds of a whole game, sorted for Godot")
     p.add_argument("text", help="a sentence about the game, or its name together with --go-on")
     p.add_argument("--name", help="what the game is called")
@@ -172,14 +198,22 @@ def add_commands(commands: Any, common: argparse.ArgumentParser) -> None:
     p.add_argument("project")
     p.add_argument("text", help="such as \"heavier and further away\", or \"softer drums\"")
     p.add_argument("--sound", help="which sound of an effects project")
+    p.add_argument("--export", metavar="TYPES", help="file types besides WAV, such as mp3 or mp3,midi; see 'daw export'")
     p.add_argument("--count", type=int)
     p = add("take-back", cmd_remake, "undo the last change of a project")
     p.add_argument("project")
-    p.set_defaults(text=None)
+    p.set_defaults(text=None, export=None)
     add("library", cmd_library, "list your projects, or show one").add_argument("project", nargs="?")
     add("fix", cmd_repair, "check this installation and your projects, and mend what is broken")
     add("report", cmd_report, "write a problem report that you can read and share")
     add("trust", cmd_trust, "say that you trust whoever made a project on another computer").add_argument("project", help="its name or its folder")
+    p = add("export", cmd_export, "save a project as MP3, FLAC, OGG, MIDI or stems, or choose what you usually get")
+    p.add_argument("project", nargs="?")
+    p.add_argument("types", nargs="?", help="such as mp3, or mp3,midi")
+    p.add_argument("--usual", metavar="TYPES", help="what every new song and sound is saved as from now on")
+    p = add("progress", cmd_progress, "how far the songs and sounds are that are being made right now, also in another window")
+    p.add_argument("--watch", action="store_true", help="keep showing it until everything is done")
+    p.add_argument("--every", type=float, default=5, metavar="SECONDS", help=argparse.SUPPRESS)
     p = add("power", cmd_power, "how much of the computer CLI DAW may take")
     p.add_argument("choice", nargs="?", choices=list(power.MODES))
     add("settings", cmd_settings, "every choice for songs and sound effects, for those who would rather pick than write")

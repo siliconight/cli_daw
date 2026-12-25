@@ -1550,7 +1550,7 @@
      "type": "boolean"
     },
     "band": {
-     "enum": ["trio", "electric", "machines", "chamber", "drift", "folk", "orchestra", "layered"],
+     "enum": ["trio", "electric", "machines", "chamber", "drift", "folk", "cyberpunk", "orchestra", "layered"],
      "description": "Who plays the song. layered stacks recordings and synths on every part"
     },
     "guitar": {

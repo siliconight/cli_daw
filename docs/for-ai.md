@@ -5,7 +5,7 @@ mixes and exports finished WAV files, ready for Godot, with a rights sheet. It c
 
 ## If you can use MCP tools
 
-Look for the `cli-daw` server. Its tools are `make_sound_effects`, `change_sound_effects`, `make_song`, `change_song`, `plan_game`, `make_game`, `show_game`,
+Look for the `cli-daw` server. Its tools are `make_sound_effects`, `change_sound_effects`, `make_song`, `change_song`, `export_project`, `plan_game`, `make_game`, `show_game`,
 `undo_change`, `check_progress`, `stop_work`, `list_projects`, `show_project` and `sound_help`. If they are missing, the user can run `daw connect claude`, or add the entry that `daw connect`
 prints to your app's settings, and restart the app.
 
@@ -21,6 +21,8 @@ An installed copy is at `%LOCALAPPDATA%\Programs\CLI DAW\daw.cmd`. Add `--json` 
 | Make a song | `daw song "tense battle music in a snowy fortress" --project "Fortress"`; takes several minutes |
 | Change a song | `daw change "Fortress" "softer drums, brighter melody"` |
 | Plan a whole game's audio | `daw game "a war game in medieval, modern and futuristic worlds" --name "My Game"`, then `daw game "My Game" --go-on` |
+| Add a file type | `daw export "Fortress" mp3,midi`, or `--export mp3` with `song`, `make` and `change`; `daw export` lists the types |
+| See how far it is | `daw progress --json`, while another command is running |
 | Undo the last change | `daw take-back "Goblin Cave"` |
 | See what there is | `daw library`, or `daw library "Goblin Cave"` |
 | See what it understands | `daw words` |
@@ -39,6 +41,11 @@ An installed copy is at `%LOCALAPPDATA%\Programs\CLI DAW\daw.cmd`. Add `--json` 
 - One sentence about the scene and the mood is enough: "a quiet village theme that feels like home, with piano".
 - To change one, name a part and a direction: softer drums, brighter melody, less reverb, faster, new melody.
 - Songs need free instruments that the user adds once: Start menu, CLI DAW, "Add more sounds" (about 4.8 GB). You cannot do that for them.
+
+## Progress and file types
+
+- While something is made, `check_progress` gives `percent`, `now`, `seconds_left`, and for a game the `piece`. Pass on the percent and the time left in a few words.
+- Finished files are WAV, and songs also get stems. When the user wants to send a song to someone, add `mp3`. For another music program, add `midi`. An MP3 is wrong for a loop.
 
 ## A whole game
 

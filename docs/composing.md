@@ -36,7 +36,7 @@ at most. When two scenes in one breath weigh the same and pull apart, such as "a
 
 | | Examples |
 |---|---|
-| Style | trip-hop, synthwave, ambient, folk |
+| Style | trip-hop, synthwave, ambient, folk, cyberpunk (also futuristic, dystopian, neon city) |
 | Guitar | `acoustic guitar`, campfire, fingerpicked, strummed, a jig, western |
 | Old rites | pagan, slavic, viking, tribal, a ritual, lyre, bagpipes |
 | Mood | melancholic, nostalgic, hopeful, serene, unsettling, tense, dark, warm, dreamy, energetic |
@@ -177,6 +177,7 @@ ask in words or with `--band`.
 | `electric` | Rhodes, synth bass, drummer, with synths and strings behind them | Trip-hop |
 | `machines` | Layered synths and a drum machine | Synthwave, trip-hop |
 | `folk` | A guitarist who strums, picks or plays wide open chords, a second plucked instrument, upright bass and hand drums. For old rites: a lyre, bagpipes, a drone, bass and frame drum | Folk |
+| `cyberpunk` | One kick, a low pulse, a drone that never leaves, and a short dark figure with its echoes. No cymbals | Cyberpunk |
 | `chamber` | Piano, with string sections and synths around it | Ambient |
 | `drift` | Slow synth pads around one plucked instrument | Ambient |
 | `orchestra` | String sections, winds, horns, low brass and drums, with a quiet synth behind them | When you ask: "orchestral", "symphonic" |

@@ -16,7 +16,7 @@ from typing import Any
 import mido
 import numpy as np
 
-from . import __version__, engine, meter, midi, recorded, sfizz
+from . import __version__, engine, meter, midi, progress, recorded, sfizz
 from .catalog import Catalog
 from .errors import BLOCKED, IO, DawError
 from .files import app_home, promote, save_own_json, sha256
@@ -367,9 +367,10 @@ def run(project: Project, *, stems: bool = False, mix: bool = False, with_midi: 
             key = _cache_key(request, work, song, plugins, [sample_format, stems, mix, with_midi, label, block_size, blend])
             if not fresh and (known := _again_whole(renders, key)):
                 return known
-            report = engine.call("render", request, timeout=max(120.0, end / rate * 20), work=work,
-                                 readable=[*(Path(p["folder"]) for p in plugins), *builder.shared],
-                                 confined=confined(project, plugins))
+            with progress.rendering(Path(request["outputs"][0]["path"]), request["frames"] * (8 if sample_format == "float32" else 6)):
+                report = engine.call("render", request, timeout=max(120.0, end / rate * 20), work=work,
+                                     readable=[*(Path(p["folder"]) for p in plugins), *builder.shared],
+                                     confined=confined(project, plugins))
             staged.mkdir()
             files = []
             for output, measured in zip(outputs, report["outputs"]):

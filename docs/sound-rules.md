@@ -142,3 +142,26 @@ everything is connected.
 
 The numbers come from measuring about 30 of our own mixes, where most parts sit 1 to 5 dB below the sum of the others. Whether a mix truly
 reads as one living thing is still a question for ears.
+
+## Strings from a distance
+
+The beginning of every sampled note is what gives recorded strings away. Far back in a hall, nobody hears a bow touch a string. So held
+strings, bowed or trembling, reach the mix as 75 % room and 25 % player (`distant` in `production.py`). Measured on a cello section, each new
+chord then rises half as steeply. Plucked and short strings, and a solo violin with the tune, stay close.
+
+A steel-string guitar that carries the tune gets a tube microphone a few feet away and off to the side (`mic_back`): the pick is 3 to 4 dB
+softer against the note, the highs are 5 dB lower, and the room is heard. The guitar that strums the chords stays close.
+
+## Cyberpunk: the rhythm moves, the harmony is trapped
+
+From a listener's guide to driving, ominous electronic music. `machine.py` writes it, and `tests/test_machine.py` holds it to these rules.
+
+| Rule | How |
+| --- | --- |
+| Pressure without cymbals | One kick, no snare, no hats. The motor is a low root note in eighths, accented 3 + 3 + 2 |
+| One chord that never leaves | A drone holds the root and the fifth from the first bar to the last. Phrygian, unless another key is asked for |
+| Few pitches | The figure has three or four attacks in two bars, on the root and one color. Tension stays above the bass |
+| Two oscillators in the figure | Detuned saws, a saw with its octave below, or a quiet second pitch a semitone up. That last one only stands on the key note. The pulse in the middle is a square with a thin edge |
+| The echo completes the rhythm | A dotted eighth, dark, on the figure only. Every figure ends in a rest that belongs to it |
+| The floor leans with the kick | 4.5 dB on the bass, 2 dB on the drone. It goes on where the kick is gone |
+| One change at a time | The filters open and close, the kick leaves, the figure rests, the echo reaches further before a change. Only the peak lifts the figure an octave |

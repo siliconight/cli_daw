@@ -19,8 +19,8 @@ EFFECTS = [i["path"] for i in vcse.instruments() if not i["roles"]]
 
 def test_the_bank_is_complete():
     bank = vcse.instruments()
-    assert len({i["id"] for i in bank}) == len({i["name"] for i in bank}) == len(bank) == 77
-    assert Counter(i["family"] for i in bank) == {"bass": 15, "lead": 15, "keys": 9, "pluck": 10, "pad": 6, "fx": 5, "percussion": 17}
+    assert len({i["id"] for i in bank}) == len({i["name"] for i in bank}) == len(bank) == 83
+    assert Counter(i["family"] for i in bank) == {"bass": 16, "lead": 15, "keys": 9, "pluck": 14, "pad": 7, "fx": 5, "percussion": 17}
     for i in bank:
         assert len(i["intent"]) >= 10 and i["scenes"] and i["avoid"] and all(i["card"][k] for k in ("hear", "reject"))
         assert i["family"] == "fx" or brief.moods_of(i["intent"]), i["name"]

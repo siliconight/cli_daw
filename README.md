@@ -18,11 +18,102 @@ It is not a model that generates audio. It works the way a studio does, and ever
   things out. The [rules](docs/sound-rules.md) are in this repository, most of them with a test beside them.
 - **Real instruments play them.** Recorded pianos, strings, drums and more, and real VST3 plugins: OB-Xf, sfizz, and our own synth, VCSE.
 - **It mixes them.** Levels, EQ, compression, reverb and echo on real tracks and buses, with Surge XT and Airwindows among the effects.
-- **You get a project, not only a file.** A song comes as a master, a mix, separate stems and MIDI. "Softer drums, brighter melody"
+- **You get a project, not only a file.** A song comes as a finished master with separate stems, and as MP3, FLAC or MIDI if you like. "Softer drums, brighter melody"
   changes that and leaves the rest alone. Every change can be undone.
 
 Sound effects have a route of their own: footsteps, weapons, explosions, creatures, water, weather, engines, magic and menu sounds, in families of
 variations, so that a game does not repeat the same step a hundred times. They are layered from recordings and placed in a room.
+
+## A studio without a window
+
+A digital audio workstation (DAW) is the program that music is made in. Most are built around a window: you draw notes, turn knobs, and
+someone has to sit in front of it. CLI DAW is *headless*. It has the same things inside (tracks, instruments, buses, effects, automation,
+undo), but everything is done with commands. That opens up work that is slow or awkward by hand:
+
+- **Ask for a result, not a hundred clicks.** One sentence writes, plays, mixes and exports a song. "Softer drums" is one command.
+- **Make many things at once.** A game's whole soundtrack and its effects are one job. It can be stopped, and goes on where it was.
+- **Let an AI do the work.** An AI app cannot easily use a window full of knobs, but it can use commands with plain words and clear answers.
+- **Put it in a script.** Make ten versions overnight, or build a game's audio together with the game. `--json` gives any answer in a form that programs can read.
+- **Nothing gets lost.** Every change is saved as a version, and you can compare and go back.
+
+What it does not replace: playing an instrument live, recording a singer, or shaping one detail by ear with your hand on a fader. For that, export the
+stems and MIDI, and open them in the DAW you like.
+
+### Three ways to use it
+
+**1. With an AI app.** The installer connects it to Claude Desktop, or run `daw connect`. Then talk: *"Make a sad piano theme for the
+ending. Now slower, with less reverb. Send me an MP3."* The AI picks the commands and tells you how far they are. It cannot hear, so you
+stay the judge.
+
+**2. In a terminal, without any AI.** Open **CLI DAW** in the Start menu and type. No AI model is involved: the words are read by rules on your own computer.
+
+```powershell
+daw song "a tavern dance" --project "Tavern"
+daw change "Tavern" "softer drums, brighter melody"
+daw take-back "Tavern"
+```
+
+**3. Without writing a sentence.** `daw settings` lists every choice, for people who would rather pick:
+
+```powershell
+daw song --set mood=sad --set speed=slow --set tone=dark
+daw make --set kind=footsteps --set material=gravel --set weight=heavy
+```
+
+### Which command for which job
+
+| You want | Command |
+|---|---|
+| A song | `daw song "tense battle music in a snowy fortress"` |
+| Sound effects | `daw make "8 heavy footsteps on gravel"` |
+| All audio of a game | `daw game "a war game in medieval, modern and futuristic worlds" --name "My Game"` shows the plan, then `daw game "My Game" --go-on` makes it |
+| Something different about it | `daw change "Tavern" "faster, less reverb"` |
+| The last change undone | `daw take-back "Tavern"` |
+| Another file type | `daw export "Tavern" mp3` |
+| To know how far it is | `daw progress --watch` |
+| To see what you have | `daw library` |
+| To build a song by hand | `daw init`, `daw track`, `daw note`, `daw effect` and more: [Projects](docs/projects.md) |
+
+Many at once, as a script:
+
+```powershell
+foreach ($place in "forest", "cave", "harbor") { daw song "calm music in a $place" --project "Calm $place" --export mp3 }
+```
+
+### See how far it is
+
+A song takes minutes, so the terminal shows a bar that moves with the real work, and the time that is left:
+
+```
+[##############----------]  58%  Balancing the levels. 1:02 so far, about 1 minute left
+```
+
+For a game it also says which piece it is at. `daw progress` shows the same in a second window, also for what an AI app is making. The time is an
+estimate that learns from earlier runs on your computer.
+
+### Choose the file type
+
+Everything is saved as a 24-bit WAV. Add `--export` for more, and join several with commas:
+
+| Type | Good for |
+|---|---|
+| `wav` | Games and everything else. Always made |
+| `mp3` | Sending a song to someone. Not for loops: MP3 adds a short silence |
+| `flac` | Keeping or selling it: the same sound as the WAV, in a smaller file |
+| `wav16` | CDs and older programs |
+| `ogg` | Small files for games that loop cleanly. Needs [Pressor](https://github.com/siliconight/pressor) and FFmpeg |
+| `stems` | Mixing it yourself: each group of instruments as its own WAV |
+| `midi` | Opening the notes in another music program |
+
+```powershell
+daw song "a tavern dance" --export mp3,midi
+daw export "Tavern" flac
+daw export --usual wav,mp3
+```
+
+The last one sets what you get from then on. A whole game has its own fixed set of files, sorted for Godot.
+
+*Progress and export types are newer than version 0.4.0, and come with the next download.*
 
 ## Why we think it is worth having
 

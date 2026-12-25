@@ -9,7 +9,7 @@ and status.
 machine. Phase 2 is done. The owner closed Phase 3 on 2026-12-23: [`daw compose`](composing.md) writes, builds and
 mixes whole songs. Listening scores and a blind comparison were [skipped](evidence/phase-3.md). Under way is the
 [FX route](fx-plan.md) for games: F1 to F8 are built and wait for a listener. Phase 4 comes after it. A third workstream has begun:
-[our own synth](synth-plan.md), a VST3 plugin with 77 presets. The owner has heard all of them and picked 36 for songs. Its notes can now behave like living ones ([sound rules](sound-rules.md)), and the owner compared and chose the new versions of 21 of them.
+[our own synth](synth-plan.md), a VST3 plugin with 83 presets. The owner has heard 77 of them and picked 36 for songs. The six newest play only in the cyberpunk style until the owner has judged them. Its notes can now behave like living ones ([sound rules](sound-rules.md)), and the owner compared and chose the new versions of 21 of them.
 
 ## The hypothesis
 

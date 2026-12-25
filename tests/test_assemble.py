@@ -434,3 +434,21 @@ def test_when_one_part_steps_back_the_next_is_measured_again(monkeypatch):
     gain = {b["id"]: b.get("gain_automation", [{"value": 0}])[0]["value"] for b in song["buses"]}
     after = meter.apart({p: x * 10 ** (gain[p] / 20) for p, x in heard.items()}, rate)
     assert max(s["most"] for s in after.values()) <= assemble.APART + 0.6, (gain, after)
+
+
+def test_held_strings_sit_far_back_and_others_stay_close():
+    """A listener: more of the room and less of the player makes sampled strings sound natural, because their attack is gone."""
+    def named(name, synth="Recorded strings"):
+        return sounds.bowed({"name": name, "synth": synth})
+    assert all(named(n) for n in ("Cellos", "Violas", "Violins", "Violins, tremolo", "Double bass, bowed"))
+    assert not any(named(n) for n in ("Cellos, plucked", "Violins, short")) and not named("Warm Ensemble", "OB-Xf")
+    assert production.DISTANT["mix"] > 0.6
+
+
+def test_a_guitar_with_the_tune_has_its_microphone_further_away(monkeypatch):
+    """A listener: the steel strings with the tune were too close and dry. The guitar that strums the chords stays where it was."""
+    monkeypatch.setattr(edit, "airwindows_spec", lambda project, effect, settings: {"effect": effect, **settings})
+    chain = production.mic_back(None, "lead-1")
+    assert [i["id"] for i in chain] == ["lead-1-mic-tube", "lead-1-mic-ease", "lead-1-mic-angle", "lead-1-mic-air"]
+    assert production.eq_db(chain[2]["treble"]) < -6 and 0.4 < chain[3]["mix"] < production.DISTANT["mix"]  # closer than the strings behind it
+    assert sounds.steel({"name": "Archtop guitar", "recorded": "x"}) and not sounds.steel({"name": "Guitar banjo", "recorded": "x"})

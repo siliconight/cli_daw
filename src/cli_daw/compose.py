@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from . import bass, character, drummer, guitar, intent, orchestra, players, restraint, tune, voices
+from . import bass, character, drummer, guitar, intent, machine, orchestra, players, restraint, tune, voices
 from .errors import DawError
 from .song import check_shape
 from .theory import Chord, Key, chord_at, chord_scale, nearest, parse_chord, parse_key, step_from
@@ -67,6 +67,8 @@ def base_of(spec: Spec) -> dict[str, Any]:
         base.update(players.BANDS[spec["band"]])
         if spec["band"] == "folk":
             base.update(guitar.STYLES[spec.get("guitar", "pick")])
+        if spec["band"] == "cyberpunk":
+            base.update(machine.settings(spec))
         base["bpm"] = [round(b * base.get("bpm_scale", 1)) for b in base["bpm"]]
     return base
 
@@ -144,7 +146,7 @@ def complete(wishes: Spec) -> Spec:
     if "progression" not in spec:
         styles = {k: w for k, w in base["chord_styles"].items() if (k != "blues" or parse_key(spec["key"]).mode in BLUES)
                   and (k != "romantic" or parse_key(spec["key"]).mode in ROMANTIC)
-                  and (k != "drone" or spec.get("shape") in ("build", "journey"))}
+                  and (k != "drone" or spec.get("shape") in ("build", "journey") or base["keys"] == "machine")}
         spec.setdefault("chords", _lean(styles, CHORD_MOODS, spec["mood"], chance(spec, "harmony", "style")))
     if spec.get("shape") in ("verse-chorus", "aaba", "journey"):
         lifted = 0.3 if {"hopeful", "energetic", "bright"} & set(spec["mood"]) else 0.04
@@ -998,6 +1000,7 @@ def write(spec: Spec) -> Score:
     numerator, denominator = map(int, spec["meter"].split("/"))
     meter = Meter(numerator, denominator, spec.get("grouping"))
     score = Score(spec, base, key, meter, plan_form(spec, base, meter), tune.write_motif(spec, meter, spec["density"]))
+    planned = {s.id: (dict(s.enters), s.theme) for s in score.sections}
     if sum(s.bars for s in score.sections) > 1000:
         raise DawError("too_large", "The piece is too long.", "The composer writes up to 1,000 bars.")
     score.pace = pace_of(spec, base, score.sections)
@@ -1044,6 +1047,8 @@ def write(spec: Spec) -> Score:
         orchestra.roll(score)
     if spec.get("guitar") == "lyre":
         guitar.within_reach(score)
+    if base["keys"] == "machine":
+        machine.write(score, planned)
     for section in (s for s in score.sections if s.shift):
         section.chords = [(b, n, _shifted(key, c, section.shift, section.shift)) for b, n, c in section.chords]
         for part in set(score.parts) - set(DRUMS):

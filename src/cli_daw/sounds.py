@@ -150,6 +150,16 @@ def wheel(sound: Sound) -> float | None:
     return round(min(1.0, OPENING / turned["db"]), 2) if turned.get("does") == "brighter" else None
 
 
+def bowed(sound: Sound) -> bool:
+    """Whether these are recorded strings that hold their notes."""
+    return sound["synth"] == "Recorded strings" and not sound["name"].endswith((", plucked", ", short"))
+
+
+def steel(sound: Sound) -> bool:
+    """Whether this is a recorded guitar whose pick can be heard."""
+    return "recorded" in sound and sound["name"] in ("Archtop guitar", "Steel guitar")
+
+
 def mono(sound: Sound) -> bool:
     """Whether a synth sound plays one note at a time. What it did when it was tried comes first.
     Without that, and unless its maker is clear about it, it is treated as if it does."""
@@ -678,7 +688,8 @@ def rank(library: dict[str, Any], role: str, *, mood: list[str] | None = None, s
     result, heard = [], ratings()
     for sound in usable(library, role, like):
         rating = heard.get(f"{sound['sha256']}:{role}", {}).get("score")
-        held = sound["synth"] in HELD or sound["synth"] in UNHEARD and not unheard and (rating or 0) < APPROVED or (rating or 5) <= REFUSED
+        waits = sound["synth"] in UNHEARD and not unheard and (rating or 0) < APPROVED and sound["name"] != like
+        held = sound["synth"] in HELD or waits or (rating or 5) <= REFUSED
         if role == "hat" and _rings(sound) and not like:
             continue
         if poses(sound) and not like:

@@ -9,7 +9,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from . import assemble, audition, bounce, brief, compose, delivery, edit, intent, listen, measure, originality, playback, players, production, pulse, recorded, render_test, repair, reuse, revise, scenes, sfizz, sounds, vcse
+from . import assemble, audition, bounce, brief, compose, delivery, edit, intent, listen, measure, originality, playback, players, production, progress, pulse, recorded, render_test, repair, reuse, revise, scenes, sfizz, sounds, vcse
 from .catalog import Catalog
 from .errors import BLOCKED, DawError
 from .files import sha256
@@ -302,8 +302,9 @@ def cmd_compose(args: argparse.Namespace) -> Any:
         score, report = assemble.original_score(spec)
         plan = assemble.plan_of(score, {})
         return {"spec": score.spec, "plan": plan, "originality": report}, show_plan(score.spec, plan) + notes + ["Nothing was saved."]
-    project, result = assemble.build(Path(args.project), wishes, balance=not args.no_balance,
-                                     say=lambda text: None if args.json else print(text, flush=True))
+    size = progress.size_of(wishes.get("minutes") or 3)
+    with progress.job(Path(args.project).name, [(s, progress.usual(s, size)) for s in progress.SONG[:4]], size):
+        project, result = assemble.build(Path(args.project), wishes, balance=not args.no_balance, say=progress.step)
     made = project.song["composition"]
     brief.remember_sounds([s["id"] for part in made["plan"]["sounds"].values() for s in part])
     lines = show_plan(made["spec"], made["plan"])
@@ -337,7 +338,9 @@ def cmd_soundtrack(args: argparse.Namespace) -> Any:
             plan, spec = assemble.plan_of(score, {}), score.spec
         else:
             wishes["sounds"] = {**wishes.get("sounds", {}), "exclude": sorted(brief.recent_sounds())}
-            project, result = assemble.build(folder / name, wishes, say=lambda text: None if args.json else print(text, flush=True))
+            size = progress.size_of(wishes.get("minutes") or args.minutes or 3)
+            with progress.job(name.capitalize(), [(s, progress.usual(s, size)) for s in progress.SONG[:4]], size):
+                project, result = assemble.build(folder / name, wishes, say=progress.step)
             spec, plan = project.song["composition"]["spec"], project.song["composition"]["plan"]
             brief.remember_sounds([s["id"] for part in plan["sounds"].values() for s in part])
             lines += [f"Warning: {w}" for w in result["warnings"]]
@@ -524,7 +527,8 @@ def cmd_bounce(args: argparse.Namespace) -> Any:
         span, label = bounce.span_of(project.song, args.bars, args.loop)
         result = bounce.run(project, span=span, label=f"preview-{label}")
     else:
-        result = bounce.run(project, stems=args.stems, mix=args.mix, with_midi=args.midi, sample_format=args.format, fresh=args.fresh)
+        with progress.job(project.root.name, [(progress.EXPORT, progress.usual(progress.EXPORT))]):
+            result = bounce.run(project, stems=args.stems, mix=args.mix, with_midi=args.midi, sample_format=args.format, fresh=args.fresh)
     master = result["files"][0]
     level = "silent" if master["silent"] else f"peak {master['peak_dbfs']:.1f} dBFS"
     lines = [f"Nothing changed since this export, so it is used again: {result['folder']}" if result["reused"] else f"Saved {result['folder']}", f"{result['seconds']:g} seconds, {result['sample_rate']} Hz, {level}",

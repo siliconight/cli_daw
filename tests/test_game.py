@@ -31,7 +31,7 @@ def songs(monkeypatch):
     """Songs without the instruments, which a test machine does not have: real projects, and noise for audio."""
     asked = []
 
-    def make(request, name, minutes, choices, *, stems, look):
+    def make(request, name, minutes, choices, export, *, look):
         from cli_daw import edit
         from cli_daw.project import Project
         folder = library.new("music", name)

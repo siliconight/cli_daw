@@ -15,7 +15,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from . import delivery, library, meter, music_setup, rights, sandbox, studio
+from . import delivery, library, meter, music_setup, progress, rights, sandbox, studio
 from .errors import BLOCKED, DawError
 from .files import save_own_json, sha256
 from .fx import godot
@@ -39,7 +39,7 @@ LOOKS: dict[str, dict[str, dict[str, Any]]] = {
     "modern": {"battle": {"template": "trip-hop", "band": "electric", "bpm": 100, "groove": "boom-bap", "chords": "pedal", "density": 0.7},
                "explore": {"template": "trip-hop", "band": "trio", "bpm": 72, "groove": "half-time", "chords": "vamp", "density": 0.3},
                "faction": {"template": "trip-hop", "band": "electric", "bpm": 86, "groove": "half-time", "chords": "descent"}},
-    "futuristic": {"battle": {"bpm": 134}, "explore": {"band": "drift", "bpm": 60, "chords": "drone"},
+    "futuristic": {"battle": {"template": "cyberpunk", "band": "cyberpunk", "bpm": 128, "chords": "drone"}, "explore": {"band": "drift", "bpm": 60, "chords": "drone"},
                    "faction": {"template": "synthwave", "band": "layered", "bpm": 110, "chords": "loop"}},
     "horror": {"battle": {"bpm": 116, "chords": "pedal", "groove": "half-time"}}}
 MENU_SOUNDS = "2 clicks, 2 confirms, 2 errors, 2 pickups"
@@ -141,7 +141,7 @@ def _facts(folder: Path, plan: dict[str, Any]) -> dict[str, Any]:
     items = [{k: i[k] for k in ("id", "kind", "request", "loops")} | {"done": bool(_made(i)), "project": i.get("project", "")} for i in plan["items"]]
     left = [i for i in items if not i["done"]]
     return {"game": folder.name, "request": plan["request"], "pieces": items, "left": len(left),
-            "minutes_left": round(sum(3 if i["kind"] == "music" else 0.5 for i in left)), "needs_music_setup": any(i["kind"] == "music" for i in left) and not music_setup.ready()}
+            "minutes_left": round(sum(_seconds(i) for i in plan["items"] if not _made(i)) / 60 + 0.5), "needs_music_setup": any(i["kind"] == "music" for i in left) and not music_setup.ready()}
 
 
 def plan(request: str, name: str = "", leave_out: list[str] | None = None) -> dict[str, Any]:
@@ -172,14 +172,33 @@ def make(name: str, most: int | None = None) -> dict[str, Any]:
     if any(i["kind"] == "music" for i in left):
         music_setup.need()
     failed = []
-    for number, item in enumerate(left[:most], 1):
-        studio._say(f"Piece {number} of {len(left)}: {item['id'].replace('_', ' ')}.")
+    steps = [(_called(i), _seconds(i)) for i in left[:most]] + [(progress.SORT, progress.usual(progress.SORT))]
+    with progress.job(folder.name, steps, pieces=True):
+        _make(folder, now, left[:most], failed)
+        result = collect(name) if any(map(_made, now["items"])) else {"game": folder.name}
+    return {**result, "left": sum(not _made(i) for i in now["items"]), "failed": failed}
+
+
+def _called(item: dict[str, Any]) -> str:
+    return item["id"].replace("_", " ")
+
+
+def _seconds(item: dict[str, Any]) -> float:
+    """How long a piece usually takes to make on this computer."""
+    if item["kind"] == "music":
+        return sum(progress.usual(s, progress.size_of(item["minutes"] or studio.USUAL)) for s in progress.SONG)
+    return progress.usual(progress.EFFECTS) + progress.usual(progress.SAVE)
+
+
+def _make(folder: Path, now: dict[str, Any], left: list[dict[str, Any]], failed: list[dict[str, str]]) -> None:
+    for item in left:
+        studio._say(_called(item))
         title = f"{folder.name[:16].strip()} {item['id'].replace('_', ' ').title()}"
         try:
             if item["kind"] == "music":
-                done = studio.make_song(item["request"], title, item["minutes"], {"loop": True} if item["loops"] else None, stems=False, look=_look(item, now["items"]))["songs"][0]
+                done = studio.make_song(item["request"], title, item["minutes"], {"loop": True} if item["loops"] else None, export=["wav"], look=_look(item, now["items"]))["songs"][0]
             else:
-                done = studio.make_effects(item["request"], library.new("effects", title).name, seconds=item["seconds"])
+                done = studio.make_effects(item["request"], library.new("effects", title).name, seconds=item["seconds"], export=["wav"])
         except DawError as e:
             if e.exit_code == BLOCKED or e.code in ("disk_full", "write_failed"):
                 raise  # the next piece would meet the same trouble
@@ -187,8 +206,6 @@ def make(name: str, most: int | None = None) -> dict[str, Any]:
             continue
         item["project"] = done["project"]
         _save(folder, now)
-    result = collect(name) if any(map(_made, now["items"])) else {"game": folder.name}
-    return {**result, "left": sum(not _made(i) for i in now["items"]), "failed": failed}
 
 
 def _gather(items: list[dict[str, Any]], work: Path) -> tuple[list[dict[str, Any]], dict[str, dict[str, list[str]]]]:
@@ -252,7 +269,7 @@ def collect(name: str) -> dict[str, Any]:
     folder, now = _open(name)
     if not any(map(_made, now["items"])):
         raise DawError("not_found", "Nothing of this game is finished yet.", "Make it first.")
-    studio._say("Sorting everything for the game.")
+    studio._say(progress.SORT)
     with tempfile.TemporaryDirectory(prefix="cli-daw-game-", ignore_cleanup_errors=True) as temporary:
         work, staged = Path(temporary) / "work", Path(temporary) / "done"
         work.mkdir()

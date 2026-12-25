@@ -55,10 +55,12 @@ TALK = r"talk(?:s|ing)?(?: to| with)?|dialog(?:ue)?s?|conversations?|speak(?:s|i
 # Where it happens. The place colors every piece, and never starts one of its own.
 PLACES: dict[str, tuple[str, Wishes]] = {
     "space": (r"(?:outer )?space ?ships?|(?:outer |deep )?space|galactic|galax(?:y|ies)|stars?|starships?|planets?|sci-?fi|cosmic", {"mood": ["cold"]}),
-    "city": (r"cit(?:y|ies)|streets?|neon|cyberpunk", {"mood": ["gritty"], "template": "synthwave"}),
+    "city": (r"cit(?:y|ies)|streets?", {"mood": ["gritty"], "template": "synthwave"}),
+    "neon": (r"neon(?: cit(?:y|ies)| streets?)?|cyber ?punk|dystopian?|dystopia|megacit(?:y|ies)|hackers?|androids?|futuristic", {"mood": ["cold"], "template": "cyberpunk"}),
     "past": (r"medieval|castles?|kingdoms?|ancient|fantasy|dragons?|knights?|swords?|taverns?|vikings?", {"mood": ["nostalgic"], "real": True}),
     "sea": (r"seas?|oceans?|underwater|pirates?|sail(?:s|ing)?|rain(?:y|ing)?", {"mood": ["dreamy"]})}
 COLORS_ONLY = ("spy", "horror")  # kinds of story: next to something that happens, they give it their color
+DRIVEN = ("battle", "chase", "storm", "stealth", "spy", "horror")  # scenes that a machine can drive
 CALM = ("menu", "exploring")  # scenes whose style may follow the place
 FRAME = {"give", "great", "soundtrack", "soundtracks", "score", "video", "game", "games", "film", "movie", "my", "our", "while", "when", "on", "where",
          "other", "pilots", "pilot", "theme", "themes", "want", "need", "please", "good", "amazing", "epic", "cool", "awesome", "during", "you", "your",
@@ -125,6 +127,9 @@ def read(text: str) -> tuple[list[Wishes], list[str]]:
             for more in places:
                 if "template" in more and (scene in CALM or not names):
                     wanted = {"mood": wanted.get("mood", []), "purpose": wanted.get("purpose", "listen"), "template": more["template"]}
+            if any(m.get("template") == "cyberpunk" for m in places) and (scene in DRIVEN or not names) and not {"band", "template"} & set(said):
+                wanted = {k: v for k, v in wanted.items() if k not in ("groove", "chords", "shape", "key")}
+                wanted |= {"template": "cyberpunk", "band": "cyberpunk", "mood": [m for m in wanted.get("mood", []) if m != "gritty"] or ["dark", "tense"]}
             real = said.get("sounds", {}).get("recorded") == "all" or any(m.get("real") for m in places) and "sounds" not in said
             # Three moods at most: the scene's own, unless the words name others.
             cue: Wishes = {**wanted, **said, "mood": list(dict.fromkeys([*said.get("mood", [])[:2], *wanted.get("mood", [])[:2 if colors else 3], *colors, *mood]))[:3]}

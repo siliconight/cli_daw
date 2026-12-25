@@ -11,7 +11,7 @@ from typing import Any
 
 import numpy as np
 
-from . import airwindows, bounce, character, compose, drummer, edit, engine, guitar, intent, meter, orchestra, originality, perform, players, production, pulse, restraint, sounds, tune
+from . import airwindows, bounce, character, compose, drummer, edit, engine, guitar, intent, machine, meter, orchestra, originality, perform, players, production, progress, pulse, restraint, sounds, tune
 from .errors import BLOCKED, DawError
 from .files import sha256
 from .project import Project
@@ -470,7 +470,7 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
                 warnings.append(without)
             return []
 
-    say("Loading sounds.")
+    say(progress.LOAD)
     room = base.get("headroom", players.HEADROOM)
     ahead = {p: players.early(layers[0]["m"]["attack_ms"], room) for p, layers in chosen.items()}
     seated: dict[str, dict[str, Any]] = {}
@@ -499,6 +499,10 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
                     project, "Tremolo", production.TREMOLO)}], NO_STRIP)
                 if part == "pad":
                     struck.add(track["id"])
+            if part in ("pad", "texture") and sounds.bowed(sound):
+                track["inserts"] = optional(lambda: production.distant(project, track["id"]), NO_STRIP)
+            if part in ("lead", "counter") and sounds.steel(sound):
+                track["inserts"], track["pan"] = optional(lambda: production.mic_back(project, track["id"]), NO_STRIP), 0.2
             if part == "bass" and sub is not None:
                 track["inserts"] = optional(lambda: _bass_filters(project, score, i, sub), NO_STRIP)
             if "seat" in sound:
@@ -550,7 +554,8 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
             if (p := bus["id"].removesuffix("-bus")) in bare | {"keys"}:
                 bus["sends"] = [*bus.get("sends", []), {"bus": "far", "level_db": FAR[p]}]
         buses.append({"id": "far", "name": "Longer space for the tune", "output": "master", "gain_db": 0, "inserts": far})
-    echoes = {b["id"]: ECHOES[p] - (0 if p in bare else base.get("echo_less", 0)) for b in buses if (p := b["id"].removesuffix("-bus")) in ECHOES}
+    repeated = base.get("echoes", ECHOES)
+    echoes = {b["id"]: repeated[p] - (0 if p in bare else base.get("echo_less", 0)) for b in buses if (p := b["id"].removesuffix("-bus")) in repeated}
     if echoes and (repeats := optional(lambda: production.echo(project, spec["bpm"]), NO_STRIP)):
         for bus in buses:
             if bus["id"] in echoes:
@@ -575,7 +580,7 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
         {"id": "limiter", **edit.airwindows_spec(project, "ADClip8", {"boost": 0.2})}],
         NO_STRIP)
     # Layered synths rise further between the samples than recordings do. Both must stay under -1 dBTP.
-    layered = spec.get("band", players.LAYERED) in (players.LAYERED, "machines")
+    layered = spec.get("band", players.LAYERED) in (players.LAYERED, "machines", "cyberpunk")
     master["gain_db"] = (-1.7 if layered else -1) if master["inserts"] else -6
     song["tail"] = {"policy": "loop"} if score.seamless else {"policy": "append", "seconds": 4 if spec.get("shape") == "sting" else 6}
     song["composition"] = {"schema_version": 1, "spec": spec, "plan": {**plan_of(score, chosen), "ahead_ms": ahead}, "originality": originality.private(report)}
@@ -583,13 +588,13 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
     warnings += [f"This may sound programmed: {fault}." for fault in players.stiffness(score, played)]
     warnings += [f"This may sound lifeless: {fault}." for fault in (dry_parts(song) if space and master["inserts"] else [])]
     if balance:
-        say("Balancing the levels.")
+        say(progress.BALANCE)
         _even(project, song, score, chosen, sub)
         _drive(project, song, score, chosen)
         _balance(project, song, score)
         _weave(project, song, score)
         if not score.seamless:
-            say("Opening the song up.")
+            say(progress.OPEN)
             _open_up(project, song, score)
         _soften(project, song)
     project.commit(song, f"Compose {spec['title']}")
@@ -686,7 +691,9 @@ def _movement(project: Project, song: Song, score: compose.Score) -> None:
         song["buses"][-1]["gain_automation"] = [  # the last sounds die away inside the added tail
             {"tick": 0, "value": 0.0}, {"tick": end, "value": 0.0},
             {"tick": end + round(4.5 * song["tempo_map"][0]["bpm"] / 60 * song["timebase"]["ppq"]), "value": -60.0}]
-    if "bass" in parts and score.base["pump"]:
+    if score.base["keys"] == "machine":
+        machine.move(project, song, score)
+    elif "bass" in parts and score.base["pump"]:
         production.pump(song, "bass-bus", follow="kick-1" if "kick" in parts and song["tempo_map"][0]["bpm"] >= production.SLOW_BPM else None)
     if "bass" in parts and score.base["bass"] == "sustain" and not score.base.get("seated"):  # a held note lives by what changes inside it
         layers = [t["id"] for t in song["tracks"] if t["id"].startswith("bass-")]
@@ -853,7 +860,7 @@ def _balance(project: Project, song: Song, score: compose.Score) -> None:
         if not todo:
             break
     if score.spec.get("band", players.LAYERED) != players.LAYERED:
-        mix = _bring_out_melody(faders, levelled, mix, GUEST_MARGIN if players.guest(score.base, score.spec) else LEAD_MARGIN)
+        mix = _bring_out_melody(faders, levelled, mix, GUEST_MARGIN if players.guest(score.base, score.spec) else score.base.get("lead_margin", LEAD_MARGIN))
     answers = [s for s in score.sections if s.theme in ("sparse", "fragment") and s.id in score.parts.get("counter", {})]
     if answers and "counter-bus" in faders and fullest.id in score.parts["counter"]:
         # Answers use other notes than the peak does, and many sounds are louder in another range.
@@ -898,7 +905,7 @@ def _balance(project: Project, song: Song, score: compose.Score) -> None:
         trim += missing
     if chain:
         _spare_peaks(project, excerpt(fullest, set(fullest.enters) & set(score.parts)), master,
-                     CUT_LAYERED if score.spec.get("band", players.LAYERED) in (players.LAYERED, "machines") else CUT_PLAYED)
+                     CUT_LAYERED if score.spec.get("band", players.LAYERED) in (players.LAYERED, "machines", "cyberpunk") else CUT_PLAYED)
 
 
 APART, EASED = 2.0, 4.0  # dB: how far a part may stand above all others together, and the most it is eased back

@@ -14,6 +14,7 @@ from typing import Any
 from .files import app_home, save_own_json
 
 TEMPLATES = {"trip-hop": "trip-hop|trip hop|triphop|downtempo|lo-?fi", "synthwave": "synthwave|retrowave|outrun|80s",
+             "cyberpunk": "cyber ?punk|dystopian?|dystopia|futuristic|megacit(?:y|ies)|hackers?|androids?|driving drones?",
              "folk": "folk|bluegrass|country|western|americana|campfire song|(?:acoustic )?guitars?",
              "ambient": "ambient|drone|meditation|soundscape"}
 MOODS = {

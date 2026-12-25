@@ -9,7 +9,7 @@ import unicodedata
 from pathlib import Path
 from typing import Any
 
-from . import __version__, bootstrap, cli_project, doctor, power, problems, render_test, studio_commands
+from . import __version__, bootstrap, cli_project, doctor, power, problems, progress, render_test, studio_commands
 from .catalog import Catalog, standard_folders
 from .errors import DawError
 from .files import app_folder
@@ -130,14 +130,14 @@ def show_plan(plan: dict[str, Any]) -> None:
             f"    SHA-256: {i['sha256_origin']}")
 
 
-def progress(done: int, total: int) -> None:
+def downloading(done: int, total: int) -> None:
     if sys.stderr.isatty():
         print(f"\rDownloading: {done * 100 // total}%", end="" if done < total else "\n", file=sys.stderr)
 
 
 def cmd_bootstrap(args: argparse.Namespace) -> tuple[Any, int]:
     if args.action == "apply":
-        installed = bootstrap.apply(bootstrap.read_plan(Path(args.plan)), args.accept_license, progress)
+        installed = bootstrap.apply(bootstrap.read_plan(Path(args.plan)), args.accept_license, downloading)
         if not args.json:
             show_installed(installed)
         return installed, 0 if all(i["ready"] for i in installed) else 5
@@ -171,7 +171,7 @@ def cmd_setup(args: argparse.Namespace) -> tuple[Any, int]:
                 raise DawError("license_not_accepted", "Nothing was installed.",
                                "Run 'daw setup' again when you are ready.", 4)
             accepted.append(item["id"])
-    installed = bootstrap.apply(plan, accepted, progress)
+    installed = bootstrap.apply(plan, accepted, downloading)
     if not args.json:
         show_installed(installed)
         say("")
@@ -252,6 +252,7 @@ def main(argv: list[str] | None = None) -> int:
             stream.reconfigure(encoding="utf-8", errors="replace")
     args = build_parser().parse_args(argv)
     power.apply(listening=args.command == "play")
+    progress.quiet = getattr(args, "json", False)  # someone may read both outputs as one
     try:
         result, code = cli_project.run(args, say) if "project_run" in args else args.run(args)
         output: dict[str, Any] = {"status": "success" if code == 0 else "blocked", "result": result}

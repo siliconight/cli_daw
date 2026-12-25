@@ -182,6 +182,26 @@ def room(project: Project) -> list[dict[str, Any]]:
             {"id": "room-low-cut", **edit.airwindows_spec(project, effect, settings)}]
 
 
+DISTANT = {"length": 0.8, "position": 0.75, "early": 0.3, "mix": 0.75}
+
+
+def distant(project: Project, track: str) -> list[dict[str, Any]]:
+    """Far back in a hall, for held strings: mostly room and little of the player. The beginning of every sampled note is what
+    gives such strings away. From here it rises half as steeply, and the notes grow out of each other."""
+    return [{"id": f"{track}-distance", **edit.airwindows_spec(project, "kWoodRoom", DISTANT)}]
+
+
+MIC_BACK = {"length": 0.55, "position": 0.6, "early": 0.5, "mix": 0.55}
+
+
+def mic_back(project: Project, track: str) -> list[dict[str, Any]]:
+    """A tube microphone a few feet from a guitar, and off to the side. Next to the strings, every stroke of the pick is brighter and
+    closer than the rest of the band. From here the pick is softer, the wood is warmer, and the room answers."""
+    chain = [("tube", "Tube2", {"input": 0.45, "tube": 0.2}), ("ease", "VariMu", {"intensity": 0.2}),  # before the EQ, because a tube adds highs
+             ("angle", *eq((260, 1.5), (3200, -7), (6500, -11))), ("air", "kWoodRoom", MIC_BACK)]
+    return [{"id": f"{track}-mic-{name}", **edit.airwindows_spec(project, effect, settings)} for name, effect, settings in chain]
+
+
 def plate(project: Project) -> list[dict[str, Any]]:
     """A plate for the whole mix, for a return that every bus feeds alike. That puts all players in the same place.
 
@@ -311,12 +331,12 @@ SLOW_BPM = 100  # below this, pumping is one rise across each bar
 
 
 def pump(song: Song, target: str, *, style: str = "auto", depth_db: float | None = None,
-         recover_beats: float = 0.75, follow: str | None = None, start: int = 0, end: int | None = None,
+         recover_beats: float = 0.75, follow: str | None = None, hits: list[int] | None = None, start: int = 0, end: int | None = None,
          mix: float = 1) -> int:
     """Gentle pumping that suits the song, as plain volume automation.
 
     `swell` starts each bar low and rises in a straight line, which suits slow songs. `duck` dips
-    on every beat, or on every note of the `follow` track, which suits faster ones. `auto` picks
+    on every beat, on every note of the `follow` track or at the ticks in `hits`, which suits faster ones. `auto` picks
     by tempo. Returns the number of movements.
     """
     if style == "auto":
@@ -331,7 +351,9 @@ def pump(song: Song, target: str, *, style: str = "auto", depth_db: float | None
                        "Use the style swell or duck, a depth up to 24 dB, a recovery of 0.05 to 16 beats and a mix up to 1.")
     node, ppq = _free(song, target, "gain"), song["timebase"]["ppq"]
     end = song["length_ticks"] if end is None else min(end, song["length_ticks"])
-    if follow:
+    if hits is not None:
+        pass
+    elif follow:
         source = find(song, follow, ("tracks",))
         if source["type"] != "instrument":
             raise DawError("invalid_input", f"'{follow}' holds audio, not notes.", "Follow a track that plays notes.")

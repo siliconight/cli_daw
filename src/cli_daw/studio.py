@@ -7,11 +7,12 @@ so the worst that a bad request can do is make a sound that nobody wanted.
 from __future__ import annotations
 
 import secrets
+import shutil
 from argparse import Namespace
 from pathlib import Path
 from typing import Any
 
-from . import assemble, bounce, brief, jobs, library, music_setup, repair, revise, rights, sandbox, scenes, settings
+from . import assemble, bounce, brief, exports, jobs, library, music_setup, progress, repair, revise, rights, sandbox, scenes, settings
 from .errors import DawError
 from .fx import commands
 from .fx import project as fx
@@ -20,14 +21,15 @@ from .project import Project
 
 WORDS, MOST = 1000, 60
 USUAL = 1.5  # minutes, for a song when nobody says how long
-doing = ""  # what a long request is busy with, for check_progress
 
 
 def _say(text: str) -> None:
-    global doing
     sandbox.check_stop()
-    doing = text
-    print(text, flush=True)
+    progress.step(text)
+
+
+def _steps(*names: str, size: float = 1) -> list[tuple[str, float]]:
+    return [(n, progress.usual(n, size)) for n in names]
 
 
 def _undo(project: Project, folder: Path) -> str:
@@ -57,14 +59,25 @@ def _text(request: str) -> str:
     return text
 
 
-def _deliver(project: fx.FxProject, folder: Path) -> dict[str, Any]:
+def _deliver(project: fx.FxProject, folder: Path, kinds: list[str] | None = None) -> dict[str, Any]:
+    _say(progress.SAVE)
     done = fx.export(project, [], "godot")
+    more, notes = _types(Path(done["folder"]), [(s["file"], s["loop"]) for s in done["sounds"]], kinds or [])
     where = library.deliver(Path(done["folder"]), folder)
     _heard(project, folder)
     sources = {k: o for s in done["sounds"] for k, o in s["sources"].items()}
-    return {"project": folder.name, "folder": str(where), "sounds": _families(project, done["sounds"]),
+    return {"project": folder.name, "folder": str(where), "sounds": _families(project, done["sounds"]), "other_types": more, "export_notes": notes,
             "rights": {"clear_for_commercial_games": all(rights.clear(o) for o in sources.values()), "credit_needed": False,
                        "recordings_used": len(sources), "sheet": str(where / "RIGHTS.txt")}}
+
+
+def _types(where: Path, files: list[tuple[str, bool]], kinds: list[str]) -> tuple[list[str], list[str]]:
+    """The other file types of a finished version. Gives their names, and notes for the user."""
+    wished = [k for k in kinds if k not in ("wav", *exports.SONGS_ONLY)]
+    if not wished:
+        return [], []
+    made, notes = exports.convert([where / f for f, _ in files], [loop for _, loop in files], wished)
+    return [p.relative_to(where).as_posix() for p in made], notes
 
 
 def _families(project: fx.FxProject, sounds: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
@@ -75,22 +88,25 @@ def _families(project: fx.FxProject, sounds: list[dict[str, Any]]) -> dict[str, 
     return result
 
 
-def make_effects(request: str = "", project: str = "", count: int | None = None, seconds: float | None = None, choices: dict[str, Any] | None = None) -> dict[str, Any]:
+def make_effects(request: str = "", project: str = "", count: int | None = None, seconds: float | None = None, choices: dict[str, Any] | None = None,
+                 export: str | list[str] | None = None) -> dict[str, Any]:
     """Make the sounds that a sentence or choices ask for. A project that exists gets them added."""
     text = _text(settings.effect(choices, request) if choices else request)
     known = [p["name"].lower() for p in library.listing("effects")]
     folder = library.find("effects", project) if project and library.title(project).lower() in known else library.new("effects", project or text)
     if (seconds is not None and not 0.05 <= seconds <= 120) or (count is not None and not 1 <= count <= MOST):
         raise DawError("invalid_input", f"Ask for 1 to {MOST} sounds of 0.05 to 120 seconds.")
-    with jobs.whole("effects", folder):
+    exports.check(kinds := exports.read(export))
+    with progress.job(folder.name, _steps(progress.EFFECTS, progress.SAVE)), jobs.whole("effects", folder):
+        _say(progress.EFFECTS)
         made, facts, lines = commands.make(Namespace(project=str(folder / library.WORKING), text=text, count=count, seconds=seconds, name=None, title=folder.name,
                                                      seed=secrets.randbelow(10**6) + 1), MOST)  # so that two people never get the same sounds
-        result = _deliver(made, folder)
+        result = _deliver(made, folder, kinds)
     new = [f["family"] for f in facts["families"]]
     return {**result, "new": new, "not_understood": facts["unknown"], "notes": [n.strip() for n in lines if "different enough" in n or "Not made" in n]}
 
 
-def change_effects(project: str, sound: str, request: str, count: int | None = None) -> dict[str, Any]:
+def change_effects(project: str, sound: str, request: str, count: int | None = None, export: str | list[str] | None = None) -> dict[str, Any]:
     folder = library.find("effects", project)
     if count is not None and not 1 <= count <= MOST:
         raise DawError("invalid_input", f"Ask for 1 to {MOST} sounds.")
@@ -101,9 +117,11 @@ def change_effects(project: str, sound: str, request: str, count: int | None = N
         name = close[0]  # "creature" is clear enough when only one sound has that word
     if name not in known:
         raise DawError("not_found", f"'{sound[:60]}' is not in this project.", f"Its sounds: {', '.join(known)}.")
-    with jobs.whole("effects", folder):
+    exports.check(kinds := exports.read(export))
+    with progress.job(folder.name, _steps(progress.EFFECTS, progress.SAVE)), jobs.whole("effects", folder):
+        _say(progress.EFFECTS)
         changed, _, lines = commands.change(Namespace(project=str(folder / library.WORKING), name=name, text=_text(request), count=count))
-        result = _deliver(changed, folder)
+        result = _deliver(changed, folder, kinds)
     return {**result, "changed": name, "notes": [n for n in lines if "different enough" in n]}
 
 
@@ -111,20 +129,27 @@ def undo_effects(project: str) -> dict[str, Any]:
     """Take back the last change. The version it made stays on disk, and a new one is written without it."""
     folder = library.find("effects", project)
     opened = fx.FxProject.open(folder / library.WORKING)
-    with jobs.whole("effects", folder):
+    with progress.job(folder.name, _steps(progress.SAVE)), jobs.whole("effects", folder):
         action = _undo(opened, folder)
         if not opened.song["sounds"]:
             raise DawError("nothing_to_undo", "That was the first request of this project, so nothing would be left.", "Make a new project instead.")
         return {**_deliver(opened, folder), "undone": action}
 
 
-def _song(project: Project, folder: Path, stems: bool = True) -> dict[str, Any]:
-    done = bounce.run(project, stems=stems)
+def _song(project: Project, folder: Path, kinds: list[str]) -> dict[str, Any]:
+    done = bounce.run(project, stems=True)  # the check of the mix has just made one with stems, and that one is used again
     where = Path(done["folder"])
     (where / "master.wav").rename(where / f"{folder.name}.wav")
     (where / "mix.wav").unlink(missing_ok=True)
-    if stems:
+    if "stems" in kinds:
         (where / "stems").rename(where / "Stems")
+    else:
+        shutil.rmtree(where / "stems")
+    if len(kinds) > 1 + ("stems" in kinds):
+        _say(progress.TYPES)
+    if "midi" in kinds:
+        bounce.write_midi(project.song, where / f"{folder.name}.mid")
+    more, notes = _types(where, [(f"{folder.name}.wav", project.song["tail"]["policy"] == "loop")], kinds)
     (where / "render_manifest.json").rename(where / "sources.json")
     used = bounce.provenance(project.song)
     (where / "RIGHTS.txt").write_text(rights.song(folder.name, used, project.ours()), encoding="utf-8")
@@ -132,12 +157,14 @@ def _song(project: Project, folder: Path, stems: bool = True) -> dict[str, Any]:
     _heard(project, folder)
     made = project.song.get("composition", {})
     return {"project": folder.name, "folder": str(where), "file": f"{folder.name}.wav", "seconds": round(done["seconds"], 1),
+            "files": [f"{folder.name}.wav", *more, *([f"{folder.name}.mid"] if "midi" in kinds else []), *(["Stems"] if "stems" in kinds else [])], "export_notes": notes,
             "about": {k: made["spec"][k] for k in ("mood", "bpm", "key", "meter") if k in made.get("spec", {})},
             "rights": {"clear_for_commercial_games": rights.song_clear(used, project.ours()), "credit_needed": bool(bounce.credits(project.song)), "sheet": str(where / "RIGHTS.txt")},
             "warnings": done.get("warnings", [])}
 
 
-def make_song(request: str = "", project: str = "", minutes: float | None = None, choices: dict[str, Any] | None = None, *, stems: bool = True, look: dict[str, Any] | None = None) -> dict[str, Any]:
+def make_song(request: str = "", project: str = "", minutes: float | None = None, choices: dict[str, Any] | None = None, 
+              export: str | list[str] | None = None, *, look: dict[str, Any] | None = None) -> dict[str, Any]:
     """Write, play and mix the music that a sentence or choices ask for. A sentence with several scenes gives a piece for each.
     `look` holds values of the composer's own, for music that belongs to other music."""
     wanted = {**(look or {}), **settings.song(choices or {})}
@@ -152,31 +179,40 @@ def make_song(request: str = "", project: str = "", minutes: float | None = None
     pieces = scenes.one_world(cues, secrets.randbelow(10**6) + 1, minutes or USUAL)
     if look and "key" in look:
         pieces = [{**p, "key": look["key"]} for p in pieces]
-    songs = []
-    for cue, wishes in zip(cues, pieces):
-        name = library.title(project or text) if len(cues) == 1 else f"{library.title(project or text)[:library.LONGEST - 12].strip()} {cue['scene'].title()}"
-        folder = library.new("music", name)
-        wishes = {**wishes, "title": folder.name}
-        wishes["sounds"] = {**wishes.get("sounds", {}), "exclude": sorted(brief.recent_sounds()), "only": "cc0"}
-        with jobs.whole("music", folder):
-            made, about = assemble.build(folder / library.WORKING, wishes, say=_say)
-            brief.remember_sounds([s["id"] for part in made.song["composition"]["plan"]["sounds"].values() for s in part])
-            _say("Checking the mix.")
-            repair.run(made)
-            _say("Exporting the song.")
-            done = _song(made, folder, stems)
-            songs.append({**done, "warnings": [*about["stand_ins"], *done["warnings"]]})
+    exports.check(kinds := exports.read(export))
+    size = progress.size_of(sum(p.get("minutes") or minutes or USUAL for p in pieces) / len(pieces))
+    types = (progress.TYPES,) if set(kinds) - {"wav", "stems"} else ()
+    with progress.job(library.title(project or text), _steps(*(progress.SONG + types) * len(pieces), size=size), size):
+        songs = [_piece(cue, wishes, library.title(project or text), len(cues), kinds) for cue, wishes in zip(cues, pieces)]
     return {"songs": songs, "not_understood": unknown}
 
 
-def change_song(project: str, request: str) -> dict[str, Any]:
+def _piece(cue: dict[str, Any], wishes: dict[str, Any], title: str, many: int, kinds: list[str]) -> dict[str, Any]:
+    folder = library.new("music", title if many == 1 else f"{title[:library.LONGEST - 12].strip()} {cue['scene'].title()}")
+    wishes = {**wishes, "title": folder.name}
+    wishes["sounds"] = {**wishes.get("sounds", {}), "exclude": sorted(brief.recent_sounds()), "only": "cc0"}
+    with jobs.whole("music", folder):
+        _say(progress.WRITE)
+        made, about = assemble.build(folder / library.WORKING, wishes, say=_say)
+        brief.remember_sounds([s["id"] for part in made.song["composition"]["plan"]["sounds"].values() for s in part])
+        _say(progress.CHECK)
+        repair.run(made)
+        _say(progress.EXPORT)
+        done = _song(made, folder, kinds)
+    return {**done, "warnings": [*about["stand_ins"], *done["warnings"]]}
+
+
+def change_song(project: str, request: str, export: str | list[str] | None = None) -> dict[str, Any]:
     folder = library.find("music", project)
     music_setup.need()
     opened = Project.open(folder / library.WORKING)
-    with jobs.whole("music", folder):
-        _say("Changing the song.")
+    exports.check(kinds := exports.read(export))
+    size = progress.size_of(opened.song["length_ticks"] / opened.song["timebase"]["ppq"] / opened.song["tempo_map"][0]["bpm"])
+    with progress.job(folder.name, _steps(progress.CHANGE, progress.EXPORT, progress.TYPES, size=size), size), jobs.whole("music", folder):
+        _say(progress.CHANGE)
         done = revise.run(opened, _text(request))
-        result = _song(opened, folder)
+        _say(progress.EXPORT)
+        result = _song(opened, folder, kinds)
     return {**result, "understood": done["understood"], "not_understood": done["not_understood"]}
 
 
@@ -186,9 +222,44 @@ def undo(project: str) -> dict[str, Any]:
     folder = library.find("music", project)
     music_setup.need()
     opened = Project.open(folder / library.WORKING)
-    with jobs.whole("music", folder):
+    with progress.job(folder.name, _steps(progress.EXPORT, progress.TYPES)), jobs.whole("music", folder):
         action = _undo(opened, folder)
-        return {**_song(opened, folder), "undone": action}
+        return {**_song(opened, folder, exports.usual()), "undone": action}
+
+
+def export(project: str, types: str | list[str]) -> dict[str, Any]:
+    """Add other file types to the newest version of a project. Nothing is made again, and no file is replaced."""
+    kind, kinds = library.kind_of(project), exports.read(types)
+    folder = library.find(kind, project)
+    if not (done := library.versions(folder)):
+        raise DawError("not_found", "This project has no finished version yet.", "Make it first.")
+    where = done[-1][1]
+    exports.check(kinds)
+    if kind == "effects":
+        sounds = fx.FxProject.open(folder / library.WORKING).song["sounds"]
+        if set(kinds) <= {"wav", *exports.SONGS_ONLY} and len(kinds) > 1:
+            raise DawError("invalid_input", "Stems and MIDI are for songs.", f"For sound effects, choose from: {', '.join(k for k in exports.KINDS if k not in exports.SONGS_ONLY)}.")
+        files = [(p.name, bool(sounds.get(p.stem, {}).get("loop"))) for p in sorted(where.glob("*.wav"))]
+        made, notes = _types(where, files, kinds)
+        return {"project": folder.name, "folder": str(where), "files": made, "notes": notes}
+    opened = Project.open(folder / library.WORKING)
+    main = next((p for p in sorted(where.glob("*.wav"), key=lambda p: len(p.name))), None)
+    if not main:
+        raise DawError("not_found", "The WAV file of the newest version is gone.", "Change or undo something, which writes a new version.")
+    with progress.job(folder.name, _steps(*([progress.EXPORT] if "stems" in kinds else []), progress.TYPES)):
+        made = []
+        if "stems" in kinds and not (where / "Stems").exists():
+            music_setup.need()
+            again = Path(bounce.run(opened, stems=True)["folder"])
+            (again / "stems").rename(where / "Stems")
+            shutil.rmtree(again)
+            made.append("Stems")
+        _say(progress.TYPES)
+        if "midi" in kinds and not (where / f"{main.stem}.mid").exists():
+            bounce.write_midi(opened.song, where / f"{main.stem}.mid")
+            made.append(f"{main.stem}.mid")
+        more, notes = _types(where, [(main.name, opened.song["tail"]["policy"] == "loop")], kinds)
+    return {"project": folder.name, "folder": str(where), "files": [*made, *more], "notes": notes}
 
 
 def owned(kind: str, project: str) -> bool:

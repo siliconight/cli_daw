@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from cli_daw import files, jobs, library, mcp, problems, recorded, sandbox, studio
+from cli_daw import files, jobs, library, mcp, problems, progress, recorded, sandbox, studio
 from cli_daw.errors import DawError
 from cli_daw.fx import project as fx
 
@@ -91,9 +91,10 @@ def test_a_killed_program_leaves_nothing_half_done(place, name):
 
 def test_work_can_be_stopped(monkeypatch):
     def slow(request, project="", minutes=None):
-        for i in range(500):
-            studio._say(f"Step {i}")
-            time.sleep(0.02)
+        with progress.job("Song", [("Step 0", 1)]):
+            for i in range(500):
+                studio._say(f"Step {i}")
+                time.sleep(0.02)
     monkeypatch.setitem(mcp.TOOLS["make_song"], "run", slow)
     monkeypatch.setattr(mcp, "PATIENCE", 0.2)
     first = mcp._call({"name": "make_song", "arguments": {"request": "calm"}})["structuredContent"]
