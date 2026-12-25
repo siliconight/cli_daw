@@ -65,9 +65,14 @@ def measure(audio: np.ndarray, role: str, notes: list[int]) -> dict[str, Any]:
     start = len(notes) * (long + gap)
     hits = [part(start + i * (short + rest), short + (rest / 2 if role in sounds.DRUMS else 0)) for i in range(len(FORCES))]
     top = max(float((np.lib.stride_tricks.sliding_window_view(np.abs(audio).max(1), 4800)[::2400]).mean(1).max()), 1e-9)
+    off = [sounds.off_pitch(h, p) for h, p in zip(held, notes)]
     return {"levels": [round(meter.loudness(h), 1) for h in held], "forces": [round(meter.loudness(h), 1) for h in hits],
             "after": round(20 * np.log10(float(np.abs(audio[-RATE // 2:]).max(1).mean()) / top + 1e-9), 1),
-            **({} if role in sounds.DRUMS else {"tuned": [sounds.in_tune(h, (p,), below=True) for h, p in zip(held, notes)]})}
+            **({} if role in sounds.DRUMS else {"tuned": [sounds.in_tune(h, (p,), below=True) for h, p in zip(held, notes)],
+                                                "cents": [c for c, _ in off], "octaves": [o for _, o in off]})}
+
+
+FLAT = 22  # cents. Struck bars are tuned up to 17 sharp, and our ears take that for brightness
 
 
 def problem(role: str, m: dict[str, Any], *, real: bool = False) -> str | None:
@@ -77,6 +82,10 @@ def problem(role: str, m: dict[str, Any], *, real: bool = False) -> str | None:
         return "does not stop after the last note"
     if min(m["levels"]) < -55:
         return "silent in part of its range"
+    if real and abs(float(np.median(m.get("cents", [0])))) > FLAT:  # one string may stray, but not the whole instrument
+        return "flat or sharp against other instruments"
+    if real and float(np.median(m.get("octaves", [0]))) >= 2:
+        return "sounds octaves away from its keys"
     if role in sounds.DRUMS or real:
         return None
     if min(m["tuned"]) < (0.2 if role == "texture" else 0.6):

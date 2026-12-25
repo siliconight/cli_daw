@@ -2,7 +2,7 @@
 
     python scripts/instrument_maps.py FOLDER
 
-FOLDER holds the sources as their makers publish them: shiny, martin, nylon and ganjo, or lyre and bagpipe. Only what is there is written. Only text comes out of this. The recordings
+FOLDER holds the sources as their makers publish them: shiny, martin, nylon and ganjo, or lyre and bagpipe, or zither. Only what is there is written. Only text comes out of this. The recordings
 are measured and never changed, and setup still downloads them from their makers.
 """
 
@@ -137,9 +137,11 @@ def layered(root: Path, layers: list[tuple[int, dict[int, list[Path]]]], low: in
         where, heard = zones(list(files), low, high), {n: [load(f) for f in fs] for n, fs in files.items()}
         gain = evened({n: float(np.mean([loud(*h) for h in hs])) for n, hs in heard.items()}, -27 - 2 * (len(layers) - 1 - step))
         for n in sorted(files):
+            off = [cents(*h, n) for h in heard[n]]
+            off = [c if abs(c - np.median(off)) < 25 else float(np.median(off)) for c in off]  # a take of the same string cannot be that far away: it was misread
             for i, (f, h) in enumerate(zip(files[n], heard[n])):
                 text += region(f.relative_to(root).as_posix(), lovel=begin, hivel=end, seq_length=len(files[n]), seq_position=i + 1, lokey=where[n][0], hikey=where[n][1],
-                               pitch_keycenter=n, tune=round(-cents(*h, n)), volume=gain[n], offset=begins(*h) or "")
+                               pitch_keycenter=n, tune=round(-off[i]), volume=gain[n], offset=begins(*h) or "")
         begin = end + 1
     return text
 
@@ -172,6 +174,17 @@ def folk(folder: Path) -> dict[str, str]:
         "bagpipe-drone.sfz": pipes("Bagpipe in G, the two drones", True)}
 
 
+def zither(folder: Path) -> dict[str, str]:
+    """The makers' map plays the strings two octaves below where they sound, and as flat as they were on the day: 9 to 38 cents."""
+    root = next((folder / "zither").iterdir())
+    files: dict[int, list[Path]] = defaultdict(list)
+    for f in sorted((root / "Samples/mel").glob("*.flac")):
+        files[midi(re.search(r"zither_([a-g]b?\d)_", f.name)[1])].append(f)  # type: ignore[index]
+    del files[96]  # its first take is mostly noise
+    return {"hungarian-zither.sfz": layered(root, [(127, dict(files))], 62, 95, "Hungarian zither, the melody strings", "D. Smolken",
+                                            "https://github.com/sfzinstruments/hungarian_zither", "ampeg_release=0.4 amp_veltrack=85")}
+
+
 def guitars(folder: Path) -> dict[str, str]:
     root = folder / "martin"
     martin = {int(f.stem.split("_")[1]): [f] for f in root.rglob("MartinGM2_*.wav")}
@@ -188,7 +201,7 @@ def guitars(folder: Path) -> dict[str, str]:
 
 
 def main(folder: Path) -> None:
-    maps = {**(guitars(folder) if (folder / "shiny").is_dir() else {}), **(folk(folder) if (folder / "lyre").is_dir() else {})}
+    maps = {**(guitars(folder) if (folder / "shiny").is_dir() else {}), **(folk(folder) if (folder / "lyre").is_dir() else {}), **(zither(folder) if (folder / "zither").is_dir() else {})}
     OUT.mkdir(exist_ok=True)
     for name, text in maps.items():
         (OUT / name).write_text(text, encoding="utf-8", newline="\n")

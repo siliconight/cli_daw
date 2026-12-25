@@ -26,7 +26,7 @@ Downloaded only when the user asks, with `daw recorded install`:
 | Cithara Barbarica, D. Smolken, Karoryfer Samples | commit a47c10d | CC0-1.0 | Medieval lyre | No |
 | Bagpipe in G, Gilles Sadowski, FreePats | commit 496f2f6 | CC0-1.0 | Bagpipe and its drones | No |
 
-The other recorded instruments, all CC0-1.0, are listed with their makers and commits in `src/cli_daw/recorded/pack.json`. The four guitars, the lyre and the bagpipe play from
+The other recorded instruments, all CC0-1.0, are listed with their makers and commits in `src/cli_daw/recorded/pack.json`. The four guitars, the lyre, the bagpipe and the zither play from
 SFZ maps of our own (`src/cli_daw/recorded/maps`), which hold tuning and volume but no recordings.
 
 VST is a trademark of Steinberg Media Technologies GmbH.

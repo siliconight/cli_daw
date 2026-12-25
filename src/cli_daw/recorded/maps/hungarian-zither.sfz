@@ -1,0 +1,91 @@
+// Hungarian zither, the melody strings
+// Recorded by D. Smolken: https://github.com/sfzinstruments/hungarian_zither (CC0-1.0)
+// This map is ours: tuning and volume of each note were measured, and are evened out here. The recordings are as published.
+<global> ampeg_attack=0.0005 pitch_random=3 amp_random=1.5 ampeg_release=0.4 amp_veltrack=85
+<region> lovel=1 hivel=127 seq_length=3 seq_position=1 lokey=62 hikey=67 pitch_keycenter=67 tune=15 volume=8.9 offset=198 sample=Samples/mel/prime_zither_g4_mel_rr1.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=2 lokey=62 hikey=67 pitch_keycenter=67 tune=15 volume=8.9 offset=144 sample=Samples/mel/prime_zither_g4_mel_rr2.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=3 lokey=62 hikey=67 pitch_keycenter=67 tune=13 volume=8.9 offset=158 sample=Samples/mel/prime_zither_g4_mel_rr3.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=1 lokey=68 hikey=68 pitch_keycenter=68 tune=22 volume=11.6 offset=173 sample=Samples/mel/prime_zither_ab4_mel_rr1.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=2 lokey=68 hikey=68 pitch_keycenter=68 tune=22 volume=11.6 offset=89 sample=Samples/mel/prime_zither_ab4_mel_rr2.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=3 lokey=68 hikey=68 pitch_keycenter=68 tune=22 volume=11.6 offset=152 sample=Samples/mel/prime_zither_ab4_mel_rr3.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=1 lokey=69 hikey=69 pitch_keycenter=69 tune=22 volume=16.4 offset=125 sample=Samples/mel/prime_zither_a4_mel_rr1.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=2 lokey=69 hikey=69 pitch_keycenter=69 tune=17 volume=16.4 offset=116 sample=Samples/mel/prime_zither_a4_mel_rr2.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=3 lokey=69 hikey=69 pitch_keycenter=69 tune=19 volume=16.4 offset=146 sample=Samples/mel/prime_zither_a4_mel_rr3.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=1 lokey=70 hikey=70 pitch_keycenter=70 tune=24 volume=10.9 offset=135 sample=Samples/mel/prime_zither_bb4_mel_rr1.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=2 lokey=70 hikey=70 pitch_keycenter=70 tune=29 volume=10.9 offset=127 sample=Samples/mel/prime_zither_bb4_mel_rr2.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=3 lokey=70 hikey=70 pitch_keycenter=70 tune=23 volume=10.9 offset=133 sample=Samples/mel/prime_zither_bb4_mel_rr3.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=1 lokey=71 hikey=71 pitch_keycenter=71 tune=19 volume=8.1 offset=131 sample=Samples/mel/prime_zither_b4_mel_rr1.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=2 lokey=71 hikey=71 pitch_keycenter=71 tune=19 volume=8.1 offset=145 sample=Samples/mel/prime_zither_b4_mel_rr2.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=3 lokey=71 hikey=71 pitch_keycenter=71 tune=19 volume=8.1 offset=135 sample=Samples/mel/prime_zither_b4_mel_rr3.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=1 lokey=72 hikey=72 pitch_keycenter=72 tune=25 volume=12.1 offset=107 sample=Samples/mel/prime_zither_c5_mel_rr1.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=2 lokey=72 hikey=72 pitch_keycenter=72 tune=22 volume=12.1 offset=169 sample=Samples/mel/prime_zither_c5_mel_rr2.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=3 lokey=72 hikey=72 pitch_keycenter=72 tune=22 volume=12.1 offset=108 sample=Samples/mel/prime_zither_c5_mel_rr3.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=1 lokey=73 hikey=73 pitch_keycenter=73 tune=27 volume=6.4 offset=162 sample=Samples/mel/prime_zither_db5_mel_rr1.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=2 lokey=73 hikey=73 pitch_keycenter=73 tune=23 volume=6.4 offset=129 sample=Samples/mel/prime_zither_db5_mel_rr2.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=3 lokey=73 hikey=73 pitch_keycenter=73 tune=23 volume=6.4 offset=185 sample=Samples/mel/prime_zither_db5_mel_rr3.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=1 lokey=74 hikey=74 pitch_keycenter=74 tune=17 volume=10.3 offset=153 sample=Samples/mel/prime_zither_d5_mel_rr1.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=2 lokey=74 hikey=74 pitch_keycenter=74 tune=23 volume=10.3 offset=156 sample=Samples/mel/prime_zither_d5_mel_rr2.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=3 lokey=74 hikey=74 pitch_keycenter=74 tune=22 volume=10.3 offset=181 sample=Samples/mel/prime_zither_d5_mel_rr3.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=1 lokey=75 hikey=75 pitch_keycenter=75 tune=28 volume=7.3 offset=198 sample=Samples/mel/prime_zither_eb5_mel_rr1.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=2 lokey=75 hikey=75 pitch_keycenter=75 tune=26 volume=7.3 offset=182 sample=Samples/mel/prime_zither_eb5_mel_rr2.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=3 lokey=75 hikey=75 pitch_keycenter=75 tune=27 volume=7.3 offset=73 sample=Samples/mel/prime_zither_eb5_mel_rr3.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=1 lokey=76 hikey=76 pitch_keycenter=76 tune=25 volume=5.0 offset=115 sample=Samples/mel/prime_zither_e5_mel_rr1.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=2 lokey=76 hikey=76 pitch_keycenter=76 tune=26 volume=5.0 offset=128 sample=Samples/mel/prime_zither_e5_mel_rr2.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=3 lokey=76 hikey=76 pitch_keycenter=76 tune=20 volume=5.0 offset=82 sample=Samples/mel/prime_zither_e5_mel_rr3.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=1 lokey=77 hikey=77 pitch_keycenter=77 tune=26 volume=7.3 offset=70 sample=Samples/mel/prime_zither_f5_mel_rr1.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=2 lokey=77 hikey=77 pitch_keycenter=77 tune=26 volume=7.3 offset=107 sample=Samples/mel/prime_zither_f5_mel_rr2.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=3 lokey=77 hikey=77 pitch_keycenter=77 tune=25 volume=7.3 offset=119 sample=Samples/mel/prime_zither_f5_mel_rr3.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=1 lokey=78 hikey=78 pitch_keycenter=78 tune=25 volume=3.2 offset=101 sample=Samples/mel/prime_zither_gb5_mel_rr1.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=2 lokey=78 hikey=78 pitch_keycenter=78 tune=27 volume=3.2 offset=97 sample=Samples/mel/prime_zither_gb5_mel_rr2.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=3 lokey=78 hikey=78 pitch_keycenter=78 tune=24 volume=3.2 offset=189 sample=Samples/mel/prime_zither_gb5_mel_rr3.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=1 lokey=79 hikey=79 pitch_keycenter=79 tune=21 volume=7.3 offset=122 sample=Samples/mel/prime_zither_g5_mel_rr1.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=2 lokey=79 hikey=79 pitch_keycenter=79 tune=20 volume=7.3 offset=147 sample=Samples/mel/prime_zither_g5_mel_rr2.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=3 lokey=79 hikey=79 pitch_keycenter=79 tune=20 volume=7.3 offset=102 sample=Samples/mel/prime_zither_g5_mel_rr3.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=1 lokey=80 hikey=80 pitch_keycenter=80 tune=29 volume=5.9 offset=156 sample=Samples/mel/prime_zither_ab5_mel_rr1.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=2 lokey=80 hikey=80 pitch_keycenter=80 tune=29 volume=5.9 offset=154 sample=Samples/mel/prime_zither_ab5_mel_rr2.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=3 lokey=80 hikey=80 pitch_keycenter=80 tune=28 volume=5.9 offset=124 sample=Samples/mel/prime_zither_ab5_mel_rr3.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=1 lokey=81 hikey=81 pitch_keycenter=81 tune=26 volume=11.2 offset=80 sample=Samples/mel/prime_zither_a5_mel_rr1.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=2 lokey=81 hikey=81 pitch_keycenter=81 tune=25 volume=11.2 offset=117 sample=Samples/mel/prime_zither_a5_mel_rr2.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=3 lokey=81 hikey=81 pitch_keycenter=81 tune=30 volume=11.2 offset=28 sample=Samples/mel/prime_zither_a5_mel_rr3.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=1 lokey=82 hikey=82 pitch_keycenter=82 tune=32 volume=3.9 offset=142 sample=Samples/mel/prime_zither_bb5_mel_rr1.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=2 lokey=82 hikey=82 pitch_keycenter=82 tune=32 volume=3.9 offset=161 sample=Samples/mel/prime_zither_bb5_mel_rr2.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=3 lokey=82 hikey=82 pitch_keycenter=82 tune=33 volume=3.9 offset=78 sample=Samples/mel/prime_zither_bb5_mel_rr3.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=1 lokey=83 hikey=83 pitch_keycenter=83 tune=29 volume=4.9 offset=90 sample=Samples/mel/prime_zither_b5_mel_rr1.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=2 lokey=83 hikey=83 pitch_keycenter=83 tune=28 volume=4.9 offset=82 sample=Samples/mel/prime_zither_b5_mel_rr2.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=3 lokey=83 hikey=83 pitch_keycenter=83 tune=28 volume=4.9 offset=62 sample=Samples/mel/prime_zither_b5_mel_rr3.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=1 lokey=84 hikey=84 pitch_keycenter=84 tune=29 volume=10.3 sample=Samples/mel/prime_zither_c6_mel_rr1.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=2 lokey=84 hikey=84 pitch_keycenter=84 tune=29 volume=10.3 offset=98 sample=Samples/mel/prime_zither_c6_mel_rr2.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=3 lokey=84 hikey=84 pitch_keycenter=84 tune=28 volume=10.3 offset=105 sample=Samples/mel/prime_zither_c6_mel_rr3.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=1 lokey=85 hikey=85 pitch_keycenter=85 tune=35 volume=6.6 offset=133 sample=Samples/mel/prime_zither_db6_mel_rr1.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=2 lokey=85 hikey=85 pitch_keycenter=85 tune=34 volume=6.6 offset=141 sample=Samples/mel/prime_zither_db6_mel_rr2.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=3 lokey=85 hikey=85 pitch_keycenter=85 tune=36 volume=6.6 offset=138 sample=Samples/mel/prime_zither_db6_mel_rr3.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=1 lokey=86 hikey=86 pitch_keycenter=86 tune=29 volume=9.8 offset=123 sample=Samples/mel/prime_zither_d6_mel_rr1.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=2 lokey=86 hikey=86 pitch_keycenter=86 tune=28 volume=9.8 offset=128 sample=Samples/mel/prime_zither_d6_mel_rr2.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=3 lokey=86 hikey=86 pitch_keycenter=86 tune=27 volume=9.8 offset=130 sample=Samples/mel/prime_zither_d6_mel_rr3.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=1 lokey=87 hikey=87 pitch_keycenter=87 tune=34 volume=9.2 offset=90 sample=Samples/mel/prime_zither_eb6_mel_rr1.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=2 lokey=87 hikey=87 pitch_keycenter=87 tune=33 volume=9.2 offset=124 sample=Samples/mel/prime_zither_eb6_mel_rr2.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=3 lokey=87 hikey=87 pitch_keycenter=87 tune=38 volume=9.2 offset=110 sample=Samples/mel/prime_zither_eb6_mel_rr3.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=1 lokey=88 hikey=88 pitch_keycenter=88 tune=26 volume=8.5 offset=69 sample=Samples/mel/prime_zither_e6_mel_rr1.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=2 lokey=88 hikey=88 pitch_keycenter=88 tune=27 volume=8.5 offset=76 sample=Samples/mel/prime_zither_e6_mel_rr2.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=3 lokey=88 hikey=88 pitch_keycenter=88 tune=25 volume=8.5 offset=28 sample=Samples/mel/prime_zither_e6_mel_rr3.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=1 lokey=89 hikey=89 pitch_keycenter=89 tune=31 volume=8.9 offset=55 sample=Samples/mel/prime_zither_f6_mel_rr1.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=2 lokey=89 hikey=89 pitch_keycenter=89 tune=31 volume=8.9 offset=102 sample=Samples/mel/prime_zither_f6_mel_rr2.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=3 lokey=89 hikey=89 pitch_keycenter=89 tune=31 volume=8.9 offset=68 sample=Samples/mel/prime_zither_f6_mel_rr3.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=1 lokey=90 hikey=90 pitch_keycenter=90 tune=35 volume=5.7 offset=96 sample=Samples/mel/prime_zither_gb6_mel_rr1.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=2 lokey=90 hikey=90 pitch_keycenter=90 tune=36 volume=5.7 offset=88 sample=Samples/mel/prime_zither_gb6_mel_rr2.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=3 lokey=90 hikey=90 pitch_keycenter=90 tune=36 volume=5.7 offset=101 sample=Samples/mel/prime_zither_gb6_mel_rr3.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=1 lokey=91 hikey=91 pitch_keycenter=91 tune=25 volume=12.6 sample=Samples/mel/prime_zither_g6_mel_rr1.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=2 lokey=91 hikey=91 pitch_keycenter=91 tune=30 volume=12.6 offset=62 sample=Samples/mel/prime_zither_g6_mel_rr2.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=3 lokey=91 hikey=91 pitch_keycenter=91 tune=28 volume=12.6 offset=35 sample=Samples/mel/prime_zither_g6_mel_rr3.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=1 lokey=92 hikey=92 pitch_keycenter=92 tune=27 volume=13.3 offset=42 sample=Samples/mel/prime_zither_ab6_mel_rr1.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=2 lokey=92 hikey=92 pitch_keycenter=92 tune=30 volume=13.3 sample=Samples/mel/prime_zither_ab6_mel_rr2.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=3 lokey=92 hikey=92 pitch_keycenter=92 tune=36 volume=13.3 offset=46 sample=Samples/mel/prime_zither_ab6_mel_rr3.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=1 lokey=93 hikey=93 pitch_keycenter=93 tune=25 volume=12.2 sample=Samples/mel/prime_zither_a6_mel_rr1.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=2 lokey=93 hikey=93 pitch_keycenter=93 tune=21 volume=12.2 sample=Samples/mel/prime_zither_a6_mel_rr2.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=3 lokey=93 hikey=93 pitch_keycenter=93 tune=26 volume=12.2 sample=Samples/mel/prime_zither_a6_mel_rr3.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=1 lokey=94 hikey=94 pitch_keycenter=94 tune=26 volume=8.9 offset=41 sample=Samples/mel/prime_zither_bb6_mel_rr1.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=2 lokey=94 hikey=94 pitch_keycenter=94 tune=25 volume=8.9 offset=60 sample=Samples/mel/prime_zither_bb6_mel_rr2.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=3 lokey=94 hikey=94 pitch_keycenter=94 tune=26 volume=8.9 offset=65 sample=Samples/mel/prime_zither_bb6_mel_rr3.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=1 lokey=95 hikey=95 pitch_keycenter=95 tune=18 volume=9.2 offset=8 sample=Samples/mel/prime_zither_b6_mel_rr1.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=2 lokey=95 hikey=95 pitch_keycenter=95 tune=16 volume=9.2 offset=51 sample=Samples/mel/prime_zither_b6_mel_rr2.flac
+<region> lovel=1 hivel=127 seq_length=3 seq_position=3 lokey=95 hikey=95 pitch_keycenter=95 tune=18 volume=9.2 offset=25 sample=Samples/mel/prime_zither_b6_mel_rr3.flac

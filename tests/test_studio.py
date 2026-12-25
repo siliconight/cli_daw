@@ -301,3 +301,18 @@ def test_a_copy_that_runs_from_its_source_keeps_its_own_measurements(monkeypatch
     monkeypatch.setattr(music_setup, "ready", lambda: True)
     monkeypatch.setattr(music_setup, "renew", lambda: pytest.fail("a developer measures"))
     music_setup.need()
+
+
+def test_an_update_replaces_the_map_of_an_instrument(tmp_path, home, monkeypatch):
+    """The zither was out of tune. Whoever has it already gets the new map, and the old one leaves the library."""
+    from cli_daw import music_setup, recorded, sounds
+    from cli_daw.files import save_own_json
+    place = tmp_path / "recorded"
+    (place / "hungarian_zither").mkdir(parents=True)
+    monkeypatch.setattr(recorded, "root", lambda: place)
+    old = {"name": "Hungarian zither", "synth": "Recorded plucked", "recorded": "hungarian_zither/Programs/old.sfz", "file": str(place / "old.sfz")}
+    save_own_json(sounds.index_path(), {"version": sounds.VERSION, "sounds": {"old": old}})
+    music_setup.restore({})
+    now = [s["recorded"] for s in sounds.load()["sounds"].values() if "recorded" in s]
+    assert now == ["hungarian_zither/hungarian-zither.sfz"] and (place / now[0]).is_file()
+    assert [p.name for p in place.iterdir()] == ["hungarian_zither"]  # nothing for instruments that are not here

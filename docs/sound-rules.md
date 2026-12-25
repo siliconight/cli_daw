@@ -124,6 +124,7 @@ listener's head. Filling every bar with it leaves nobody any room.
 | The drone holds one note through the whole piece, whatever the chords do | Pads that follow every change |
 | The bass repeats the root like a heartbeat, and moves only where a phrase ends | A bass line from another style |
 | An instrument that cannot hold its pitch within a note stays out, even when its sound is lovely | A song that sounds like a mistake |
+| Every recorded instrument is measured against its keys. One that is more than 22 cents flat or sharp as a whole, or sounds octaves away, gets a corrected map or stays out | A zither that was a quarter of a semitone flat, and a listener who heard it at once |
 
 ## The mix is a forest floor
 

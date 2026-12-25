@@ -95,9 +95,11 @@ def missing(folder: Path) -> list[tuple[str, Path, int, str]]:
             if not ((target := _target(folder, source["id"], path)).is_file() and target.stat().st_size == size)]
 
 
-def place_maps(folder: Path) -> None:
-    """Put our own maps next to the recordings they play."""
+def place_maps(folder: Path, *, only_present: bool = False) -> None:
+    """Put our own maps next to the recordings they play. `only_present` leaves out instruments that were not downloaded yet."""
     for source in pack()["sources"]:
+        if only_present and not _target(folder, source["id"], "x").parent.is_dir():
+            continue
         for name in (i["map"] for i in source["instruments"] if "map" in i):
             target, data = _target(folder, source["id"], name), (Path(__file__).parent / "maps" / name).read_bytes()
             if target.is_file() and target.read_bytes() == data:

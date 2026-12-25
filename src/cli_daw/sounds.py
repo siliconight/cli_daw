@@ -256,6 +256,22 @@ def in_tune(body: np.ndarray, pitches: tuple[int, ...], rate: int = 48000, *, be
     return round(float(power[near & heard].sum() / (power[heard].sum() + 1e-15)), 2)
 
 
+def off_pitch(body: np.ndarray, pitch: int, rate: int = 48000) -> tuple[int, int]:
+    """How many cents a note is above or below its key, and how many octaves above it the sound begins (9: no octave of it is heard)."""
+    size = 1 << 18
+    power, freq, votes = np.abs(np.fft.rfft(body.sum(1) * np.hanning(len(body)), size)) ** 2, np.fft.rfftfreq(size, 1 / rate), []
+    for octave in range(4):
+        wanted = 440 * 2 ** ((pitch - 69) / 12 + octave)
+        near = np.flatnonzero(np.abs(np.log2(np.maximum(freq, 1) / wanted)) < 0.75 / 12)
+        if wanted < 9000 and len(near):
+            peak = near[np.argmax(power[near])]
+            votes.append((float(power[peak]), 1200 * np.log2(freq[peak] / wanted)))
+    most, total = float(power[freq > 25].max()), sum(p for p, _ in votes)
+    if total <= 0:
+        return 0, 0
+    return round(sum(p * c for p, c in votes) / total), next((i for i, (p, _) in enumerate(votes) if p > most * 10 ** -3.5), 9)
+
+
 def _moves(body: np.ndarray, rate: int) -> float:
     """How much the tone changes while a note is held, in dB. A plain, unmoving wave is near 0."""
     size = rate // 10

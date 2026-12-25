@@ -4,9 +4,10 @@ import itertools
 import json
 import statistics
 
+import numpy as np
 import pytest
 
-from cli_daw import assemble, brief, guitar, perform, players, recorded, scenes, sounds
+from cli_daw import assemble, audition, brief, guitar, perform, players, recorded, scenes, sounds
 from cli_daw.compose import STEP, base_of, complete, write
 from cli_daw.recorded.sfz import regions
 from cli_daw.theory import QUALITIES, Chord, chord_at, parse_key
@@ -151,10 +152,10 @@ def test_plain_words_find_the_guitar():
 
 def test_our_maps_play_what_was_reviewed():
     maps = [(s, i) for s in recorded.pack()["sources"] for i in s["instruments"] if "map" in i]
-    assert len(maps) == 7
+    assert len(maps) == 8
     for source, instrument in maps:
-        found = [r for i in source["instruments"] for r in regions(recorded.Path(recorded.__file__).parent / "maps" / i["map"])]
-        assert {r["sample"] for r in found} == {f[0] for f in source["files"] if f[0].endswith((".wav", ".flac"))}, instrument["name"]
+        found = [r for i in source["instruments"] if "map" in i for r in regions(recorded.Path(recorded.__file__).parent / "maps" / i["map"])]
+        assert {r["sample"] for r in found} == {f[0] for f in source["files"] if f[0].endswith((".wav", ".flac")) and f[0].split("/")[1] not in ("up", "down") and "zither_c7" not in f[0]}, instrument["name"]
 
 
 def test_the_lyre_rings_on_open_strings_over_one_drone():
@@ -190,3 +191,19 @@ def test_every_style_is_played_by_its_own_people():
 def test_a_stand_in_is_reported():
     score = song("strum", 3)
     assert any("Archtop guitar" in w and "Piano" in w for w in assemble._strangers(score, {"keys": [{"name": "Piano"}]}))
+
+
+def test_a_flat_or_misplaced_instrument_is_found():
+    """A zither that was 27 cents flat and two octaves too high passed every check, and a listener heard it at once."""
+    t = np.arange(48000) / 48000
+
+    def plucked(key, cents):
+        hz = 440 * 2 ** ((key - 69 + cents / 100) / 12)
+        return np.stack([sum(np.sin(2 * np.pi * hz * k * t) / k for k in (1, 2, 3)) * np.exp(-2 * t)] * 2, 1)
+    assert sounds.off_pitch(plucked(67, 0), 67) == (0, 0)
+    assert abs(sounds.off_pitch(plucked(67, -27), 67)[0] + 27) <= 1
+    assert sounds.off_pitch(plucked(84, 0), 60)[1] == 2
+    fine = {"after": -90, "levels": [-20] * 3, "forces": [-30, -25, -20]}
+    assert audition.problem("keys", {**fine, "cents": [2, -40, 1], "octaves": [0, 1, 0]}, real=True) is None  # one string may stray
+    assert "flat" in audition.problem("keys", {**fine, "cents": [-24, -29, -26], "octaves": [0, 0, 0]}, real=True)
+    assert "octaves" in audition.problem("keys", {**fine, "cents": [0, 0, 0], "octaves": [2, 2, 2]}, real=True)

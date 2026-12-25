@@ -3658,7 +3658,8 @@
    "license": "CC0-1.0",
    "instruments": [
     {
-     "file": "Programs/hungarian_zither_mel_strings_poly.sfz",
+     "file": "hungarian-zither.sfz",
+     "map": "hungarian-zither.sfz",
      "name": "Hungarian zither",
      "family": "Plucked",
      "roles": ["keys"],

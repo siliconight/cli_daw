@@ -139,7 +139,9 @@ def _carried() -> None:
 
 def restore(folders: dict[str, Path]) -> int:
     """Fill the sound library with what was measured before the program was published. The user's own sounds stay, and our own
-    presets that were changed since are known by their new version only."""
+    presets and maps that were changed since are known by their new version only."""
+    if recorded.root():
+        recorded.place_maps(recorded.root(), only_present=True)
     stamp, shipped = _shipped()
     places = {**folders, "recorded": recorded.root(), "instruments": vcse.FOLDER}
     result = {}
@@ -150,7 +152,7 @@ def restore(folders: dict[str, Path]) -> int:
         if path and path.is_file():
             result[digest] = {**sound, "file": str(path)}
     mine = {k: s for k, s in sounds.load(required=False)["sounds"].items()
-            if k in result or s.get("synth") != vcse.PLUGIN_NAME or Path(s["file"]).is_file() and sha256(Path(s["file"])) == k}
+            if k in result or "recorded" not in s and (s.get("synth") != vcse.PLUGIN_NAME or Path(s["file"]).is_file() and sha256(Path(s["file"])) == k)}
     save_own_json(sounds.index_path(), {"version": shipped["version"], "shipped": stamp, "sounds": {**mine, **result}})
     return len(result)
 
