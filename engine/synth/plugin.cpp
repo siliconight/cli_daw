@@ -9,6 +9,7 @@
 #include "pluginterfaces/base/ustring.h"
 #include "pluginterfaces/vst/ivstevents.h"
 #include "pluginterfaces/vst/ivstmidicontrollers.h"
+#include "pluginterfaces/vst/ivstnoteexpression.h"
 #include "pluginterfaces/vst/ivstparameterchanges.h"
 #include <algorithm>
 #include <atomic>
@@ -42,6 +43,26 @@ const Knob kKnobs[] = {{kTone, STR16("Tone"), "tone"},          {kDrive, STR16("
                        {kWeight, STR16("Weight"), "weight"},    {kAttack, STR16("Attack"), "attack"},
                        {kRelease, STR16("Release"), "release"}, {kMotion, STR16("Motion"), "motion"},
                        {kLevel, STR16("Level"), "level"}};
+
+/// What a host may shape for each note by itself, with the standard meaning.
+struct Shape {
+    NoteExpressionTypeID id;
+    const char* name;
+    const char* brief;
+    const char* units;
+    double rest; // where it stands before anybody moves it
+    int32 flags;
+};
+const Shape kShapes[] = {{kExpressionTypeID, "Expression", "Expr", "%", 1, 0},
+                         {kVibratoTypeID, "Vibrato", "Vib", "%", 0, 0},
+                         {kBrightnessTypeID, "Brightness", "Bright", "%", 0.5, NoteExpressionTypeInfo::kIsBipolar},
+                         {kTuningTypeID, "Tuning", "Tune", "semitones", 0.5, NoteExpressionTypeInfo::kIsBipolar}};
+const Shape* shapeOf(NoteExpressionTypeID id) {
+    for (const auto& s : kShapes)
+        if (s.id == id)
+            return &s;
+    return nullptr;
+}
 
 struct Recipe {
     std::string name;
@@ -95,7 +116,7 @@ bool parse(const std::string& text, Recipe& out, json* knobs = nullptr) {
     return true;
 }
 
-class Plugin : public SingleComponentEffect, public IMidiMapping {
+class Plugin : public SingleComponentEffect, public IMidiMapping, public INoteExpressionController {
 public:
     static FUnknown* create(void*) { return static_cast<IAudioProcessor*>(new Plugin); }
 
@@ -297,9 +318,42 @@ public:
         return kResultTrue;
     }
 
+    int32 PLUGIN_API getNoteExpressionCount(int32 bus, int16) override { return bus == 0 ? int32(std::size(kShapes)) : 0; }
+    tresult PLUGIN_API getNoteExpressionInfo(int32 bus, int16, int32 index, NoteExpressionTypeInfo& info) override {
+        if (bus != 0 || index < 0 || index >= int32(std::size(kShapes)))
+            return kResultFalse;
+        const Shape& s = kShapes[index];
+        info = {};
+        info.typeId = s.id;
+        UString(info.title, 128).fromAscii(s.name);
+        UString(info.shortTitle, 128).fromAscii(s.brief);
+        UString(info.units, 128).fromAscii(s.units);
+        info.unitId = -1;
+        info.valueDesc = {s.rest, 0, 1, 0};
+        info.associatedParameterId = kNoParamId;
+        info.flags = s.flags;
+        return kResultOk;
+    }
+    tresult PLUGIN_API getNoteExpressionStringByValue(int32 bus, int16, NoteExpressionTypeID id, NoteExpressionValue value,
+                                                      String128 text) override {
+        if (bus != 0 || !shapeOf(id))
+            return kResultFalse;
+        UString(text, 128).printFloat(id == kTuningTypeID ? 240 * (value - 0.5) : 100 * value, 2);
+        return kResultOk;
+    }
+    tresult PLUGIN_API getNoteExpressionValueByString(int32 bus, int16, NoteExpressionTypeID id, const TChar* text,
+                                                      NoteExpressionValue& value) override {
+        double number = 0;
+        if (bus != 0 || !shapeOf(id) || !text || !UString(const_cast<TChar*>(text), 128).scanFloat(number))
+            return kResultFalse;
+        value = std::clamp(id == kTuningTypeID ? number / 240 + 0.5 : number / 100, 0.0, 1.0);
+        return kResultOk;
+    }
+
     OBJ_METHODS(Plugin, SingleComponentEffect)
     tresult PLUGIN_API queryInterface(const TUID _iid, void** obj) override {
         DEF_INTERFACE(IMidiMapping)
+        DEF_INTERFACE(INoteExpressionController)
         return SingleComponentEffect::queryInterface(_iid, obj);
     }
     REFCOUNT_METHODS(SingleComponentEffect)
@@ -313,6 +367,22 @@ private:
                 synth_.noteOff(e.noteOn.noteId, e.noteOn.channel, e.noteOn.pitch);
         } else if (e.type == Event::kNoteOffEvent) {
             synth_.noteOff(e.noteOff.noteId, e.noteOff.channel, e.noteOff.pitch);
+        } else if (e.type == Event::kPolyPressureEvent) {
+            const auto& p = e.polyPressure;
+            if (std::isfinite(p.pressure))
+                synth_.shape(p.noteId, p.channel, p.pitch, &vcse::Own::pressure, std::clamp(double(p.pressure), 0.0, 1.0));
+        } else if (e.type == Event::kNoteExpressionValueEvent) {
+            const auto& n = e.noteExpressionValue;
+            if (n.noteId == -1 || !std::isfinite(n.value)) // only an ID says which note is meant
+                return;
+            const double value = std::clamp(n.value, 0.0, 1.0);
+            switch (n.typeId) {
+            case kExpressionTypeID: synth_.shape(n.noteId, 0, 0, &vcse::Own::expression, value); break;
+            case kVibratoTypeID: synth_.shape(n.noteId, 0, 0, &vcse::Own::vibrato, value); break;
+            case kBrightnessTypeID: synth_.shape(n.noteId, 0, 0, &vcse::Own::tone, 4 * value - 2); break;
+            case kTuningTypeID: synth_.shape(n.noteId, 0, 0, &vcse::Own::bend, 240 * (value - 0.5)); break;
+            default: break;
+            }
         }
     }
 

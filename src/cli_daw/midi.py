@@ -94,7 +94,10 @@ def load(path: Path) -> dict[str, Any]:
             elif kind == "aftertouch":
                 controllers.append({"tick": tick, "channel": message.channel,
                                     "number": AFTERTOUCH, "value": message.value / 127})
-            elif kind in ("program_change", "polytouch", "sysex"):
+            elif kind == "polytouch":
+                controllers.append({"tick": tick, "channel": message.channel, "pitch": message.note,
+                                    "number": AFTERTOUCH, "value": message.value / 127})
+            elif kind in ("program_change", "sysex"):
                 ignored.add(kind)
         for (channel, pitch), pending in open_notes.items():
             while pending:

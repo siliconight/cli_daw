@@ -188,6 +188,9 @@ def change_notes(song: Song, clip_id: str, action: str, *, bars: str | None = No
               if begin <= clip["start_tick"] + n["tick"] < end and pitch in (None, n["pitch"])]
     if not chosen:
         raise DawError("nothing_selected", "No notes match that selection.", "Check the bars and pitch.")
+    own = {id(n): [c for c in pattern.get("controllers", []) if c.get("pitch") == n["pitch"] and c.get("channel", 1) == n.get("channel", 1)
+                   and n["tick"] <= c["tick"] < n["tick"] + n["duration"]] for n in chosen}  # what shapes only this note goes where it goes
+    before = {id(n): n["tick"] for n in chosen}
     for note in chosen:
         if action == "transpose":
             note["pitch"] += semitones
@@ -200,8 +203,15 @@ def change_notes(song: Song, clip_id: str, action: str, *, bars: str | None = No
         elif action == "set":
             note["velocity"] = velocity if velocity is not None else note["velocity"]
             note["duration"] = length if length is not None else note["duration"]
+        for c in own[id(note)]:
+            c.update(pitch=note["pitch"], tick=min(pattern["length_ticks"] - 1, c["tick"] + note["tick"] - before[id(note)]))
     if action == "delete":
-        pattern["notes"] = [n for n in pattern["notes"] if not any(n is c for c in chosen)]
+        gone = {id(n) for n in chosen} | {id(c) for shapes in own.values() for c in shapes}
+        pattern["notes"] = [n for n in pattern["notes"] if id(n) not in gone]
+        if "controllers" in pattern:
+            pattern["controllers"] = [c for c in pattern["controllers"] if id(c) not in gone]
+    elif any(own.values()):
+        pattern["controllers"].sort(key=lambda c: c["tick"])
     pattern["notes"].sort(key=lambda n: (n["tick"], n["pitch"]))
     return len(chosen)
 

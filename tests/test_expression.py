@@ -58,7 +58,7 @@ def test_a_hand_goes_on_shaping_held_notes(template, band):
     for seed in SEEDS:
         s = score(template, band, seed)
         for name, p in assemble.patterns(s).items():
-            points = [(c["tick"], c["value"]) for c in p.get("controllers", []) if c["number"] == 11]
+            points = [(c["tick"], c["value"]) for c in p.get("controllers", []) if c["number"] == 11 and "pitch" not in c]
             if not points:
                 assert name.partition("-")[2] not in players.STREAM, name
                 continue
@@ -103,6 +103,33 @@ def test_our_synth_answers_expression_with_level_and_tone(tmp_path):
     assert found[125][0] > found[45][0] + 3 and found[125][1] > found[45][1] + 2, json.dumps(found)
 
 
+@pytest.mark.parametrize("template,band", [("trip-hop", "electric"), ("synthwave", "machines"), ("synthwave", "layered")])
+def test_the_voices_of_a_held_chord_take_turns(template, band):
+    crests, chords = [], 0
+    for seed in SEEDS:
+        for name, p in assemble.patterns(score(template, band, seed)).items():
+            own = [c for c in p.get("controllers", []) if "pitch" in c]
+            assert not own or name.rpartition("-")[2] in ("pad", "texture"), name  # one line, or struck strings, have nobody to give way to
+            if not name.endswith("-pad"):
+                continue
+            begun, together = {}, {}
+            for n in p["notes"]:
+                line = [c["value"] for c in own if c["pitch"] == n["pitch"] and n["tick"] <= c["tick"] < n["tick"] + n["duration"]]
+                company = [m for m in p["notes"] if m is not n and m["tick"] < n["tick"] + STEP and m["tick"] + m["duration"] > n["tick"] + 3 * STEP]
+                if n["duration"] < 6 * STEP or not company:
+                    continue
+                assert line and max(abs(a - b) for a, b in zip(line, line[1:] or line)) < 0.1, (name, n)  # no steps
+                assert 1 - players.ASIDE <= min(line) and max(line) > 0.97, (name, n)  # everyone gets a turn
+                if not any(m["pitch"] > n["pitch"] and m["tick"] < n["tick"] + n["duration"] and m["tick"] + m["duration"] > n["tick"] for m in p["notes"]):
+                    assert min(line) > 1 - players.ASIDE / 2, (name, n)  # the top note never steps far back
+                begun[id(n)] = line.index(max(line)) / len(line)
+                together.setdefault(round((n["tick"] - 60) / (2 * STEP)), []).append((n["pitch"], begun[id(n)], min(line)))
+            for chord in (sorted(c) for c in together.values() if len(c) > 2):
+                chords += 1
+                crests.append(len({round(c[1], 1) for c in chord}))
+    assert chords > 20 and np.mean(crests) > 2
+
+
 @pytest.mark.parametrize("template,band", BANDS)
 def test_the_note_that_carries_the_message_trembles_and_grows(template, band):
     seen = 0
@@ -113,7 +140,7 @@ def test_the_note_that_carries_the_message_trembles_and_grows(template, band):
             weights = players.bearers(s, "lead", section)
             greatest += sum(w == 1 for w in weights.values())
             notes = patterns.get(f"{section.id}-lead", {"notes": []})["notes"]
-            points = [(c["tick"], c["value"]) for c in patterns.get(f"{section.id}-lead", {}).get("controllers", []) if c["number"] == 11]
+            points = [(c["tick"], c["value"]) for c in patterns.get(f"{section.id}-lead", {}).get("controllers", []) if c["number"] == 11 and "pitch" not in c]
             bearing = players.played(weights, notes)
             wheel = [(c["tick"], c["value"]) for c in perform.vibrato(notes, section.bars * s.meter.steps * STEP, bearing=bearing)]
             for n in notes:

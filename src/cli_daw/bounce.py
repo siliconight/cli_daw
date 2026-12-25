@@ -155,7 +155,11 @@ def write_midi(song: Song, path: Path) -> None:
             events.append((n["tick"] + n["duration"], 0, mido.Message("note_off", velocity=0, **common)))
         for c in controllers:
             channel, value = c["channel"] - 1, c["value"]
-            if c["number"] == midi.PITCH_BEND:
+            if "pitch" in c:
+                if c["number"] != midi.AFTERTOUCH:  # MIDI 1.0 knows no other value for a single note
+                    continue
+                message = mido.Message("polytouch", channel=channel, note=c["pitch"], value=round(value * 127))
+            elif c["number"] == midi.PITCH_BEND:
                 message = mido.Message("pitchwheel", channel=channel, pitch=round(value * 16383) - 8192)
             elif c["number"] == midi.AFTERTOUCH:
                 message = mido.Message("aftertouch", channel=channel, value=round(value * 127))
@@ -194,6 +198,8 @@ def midi_leaves_out(song: Song) -> list[str]:
              ("Volume and panning, fixed or moving", [n["name"] for n in nodes if any(n.get(k) for k in ("gain_db", "pan", "gain_automation", "pan_automation"))]),
              ("Effects", [n["name"] for n in nodes if n.get("inserts")]),
              ("Moving settings inside a plugin", [n["name"] for n, p in plugins if p.get("automation")]),
+             ("Expression of single notes in a chord", [t["name"] for t in song["tracks"] if t["type"] == "instrument"
+                                                        and any("pitch" in c and c["number"] != midi.AFTERTOUCH for c in track_events(song, t)[1])]),
              ("Mute and solo", [t["name"] for t in song["tracks"] if t.get("mute") or t.get("solo")])]
     return [f"{what}: {names(found)}" for what, found in parts if found]
 
@@ -204,7 +210,7 @@ LOOP_BLEND = 0.03  # seconds at the very end that fade into what is heard before
 
 def _state(controllers: list[dict[str, Any]], tick: int) -> dict[tuple[int, int], float]:
     """Where every pedal and wheel stands just before a moment, by channel and number."""
-    return {(c["channel"], c["number"]): c["value"] for c in controllers if c["tick"] < tick}
+    return {(c["channel"], c["number"]): c["value"] for c in controllers if c["tick"] < tick and "pitch" not in c}
 
 
 REST = {7: 100 / 127, 10: 64 / 127, 11: 1.0, midi.PITCH_BEND: 8192 / 16383}  # where a controller stands before anybody moves it; the others at 0

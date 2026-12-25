@@ -406,6 +406,49 @@ int main() {
                 worst = std::max(worst, bins[i] - base);
         check(worst < -75, "a pushed filter stays clean", worst);
     }
+    { // One note of a chord can be shaped by itself. The others stay exactly as they are.
+        Patch p = plain();
+        p.softness = 12;
+        const Sound sound(p);
+        auto chord = [&](auto&& change) {
+            Synth synth;
+            synth.prepare(48000);
+            synth.play(&sound);
+            synth.noteOn(1, 0, 57, 0.8), synth.noteOn(2, 0, 64, 0.8);
+            change(synth);
+            Audio l(48000), r(48000);
+            synth.render(l.data(), r.data(), 48000);
+            return l;
+        };
+        const double low = 220, high = 440 * std::pow(2.0, -5 / 12.0);
+        const Audio as = chord([](Synth&) {});
+        check(as == chord([](Synth& s) { s.shape(2, 0, 0, &Own::expression, 1), s.shape(9, 0, 0, &Own::expression, 0); }), "a note that rests, or is not there, changes nothing");
+        const Audio less = chord([](Synth& s) { s.shape(2, 0, 0, &Own::expression, 0.3); });
+        auto at = [](const Audio& a, double hz) { return level(a.data() + 14000, 32768, hz); };
+        check(at(as, high) - at(less, high) > 2, "one note steps back", at(as, high) - at(less, high));
+        check(std::abs(at(as, low) - at(less, low)) < 0.05, "the other note stays", at(as, low) - at(less, low));
+        const Audio bent = chord([](Synth& s) { s.shape(-1, 0, 64, &Own::bend, 2); });
+        check(at(bent, high * std::pow(2.0, 2 / 12.0)) - at(bent, high) > 40 && std::abs(at(as, low) - at(bent, low)) < 0.05, "one note bends");
+    }
+    { // A key that is held below another keeps its own shape until it sounds again.
+        Patch p = plain();
+        p.mono = 1, p.softness = 12;
+        const Sound sound(p);
+        auto back = [&](double own) {
+            Synth synth;
+            synth.prepare(48000);
+            synth.play(&sound);
+            synth.noteOn(1, 0, 57, 0.8);
+            synth.shape(1, 0, 0, &Own::expression, own);
+            synth.noteOn(2, 0, 64, 0.8);
+            Audio l(48000), r(48000);
+            synth.render(l.data(), r.data(), 9600);
+            synth.noteOff(2, 0, 64);
+            synth.render(l.data(), r.data(), 48000);
+            return level(l.data() + 14000, 32768, 220);
+        };
+        check(back(1) - back(0.3) > 2, "a held key keeps its shape", back(1) - back(0.3));
+    }
     { // Random settings and random playing: always finite, always within bounds, always silent in the end.
         std::mt19937 dice(7);
         auto any = [&](double low, double high) { return low + (high - low) * std::uniform_real_distribution<>(0, 1)(dice); };
@@ -431,6 +474,8 @@ int main() {
                 for (int n = 0; n < 2; ++n)
                     synth.noteOn(b * 2 + n, 0, int(any(0, 128)), any(0, 1)), synth.noteOff(int(any(0, b * 2.0)), 0, 0);
                 synth.controls.bend = any(-12, 12), synth.controls.expression = any(0, 1), synth.controls.pressure = any(0, 1);
+                synth.shape(int(any(0, b * 2.0)), 0, 0, &Own::expression, any(0, 1)), synth.shape(b * 2, 0, 0, &Own::bend, any(-120, 120));
+                synth.shape(b * 2 + 1, 0, 0, &Own::tone, any(-2, 2)), synth.shape(b * 2, 0, 0, &Own::vibrato, any(0, 1));
                 synth.controls.wheel = any(0, 1), synth.controls.tone = any(-2, 2), synth.controls.drive = any(-12, 12);
                 if (b % 7 == 0)
                     synth.pedal(b % 2 == 0);

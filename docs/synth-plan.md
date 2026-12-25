@@ -100,7 +100,8 @@ like every other plugin. A recipe is also the plugin's saved state, so a new sou
   Two noise layers, `contact` (the touch) and `residue` (dust, splinters, seeds), go around all of that. Each has a filter and a
   shape of its own, white or pink noise, and loose grains, and plays to its own end even when the note is let go.
 - **Playing:** mono with legato and glide, or up to 32 notes; pitch bend, vibrato wheel, expression as *effort*, brightness (CC 74),
-  sustain and pressure. Seven knobs work on every recipe: Tone, Drive, Weight, Attack, Release, Motion, Level. On Air Grain,
+  sustain and pressure. Any single note can also have its own expression, vibrato, brightness, tuning and pressure, sent as VST3 note expression
+  and polyphonic pressure. Seven knobs work on every recipe: Tone, Drive, Weight, Attack, Release, Motion, Level. On Air Grain,
   Weight and Release can hardly be heard, because a tick has no lows and ends before its note does.
 - **Everything runs at four times the sample rate** and comes down once, through one steep filter. The plugin reports the delay
   of 24 samples, and the renderer makes up for it.

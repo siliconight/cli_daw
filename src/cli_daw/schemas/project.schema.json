@@ -735,6 +735,10 @@
        },
        "channel": {
         "$ref": "#/$defs/channel"
+       },
+       "pitch": {
+        "$ref": "#/$defs/midi",
+        "description": "Only for the note that sounds at this pitch, on top of what the whole channel does. Without it, for all notes"
        }
       }
      }

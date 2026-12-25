@@ -91,6 +91,20 @@ int main() {
               "retrigger order");
         e = schedule(map, {{0, 10, 0, 60, 1}, {0, 99, 0, 60, 2}}, {});
         check(e.size() == 2, "duplicate notes collapse to one");
+        // A value for one note finds the note that sounds then, comes after its start, and is dropped where nothing sounds.
+        e = schedule(map, {{0, 480, 0, 60, 100}, {480, 480, 0, 60, 100}, {0, 960, 0, 64, 100}},
+                     {{0, 0, 11, 0.5, 60}, {480, 0, 11, 0.6, 60}, {480, 0, 11, 0.7, 64}, {960, 0, 11, 0.8, 60}, {10, 1, 11, 0.9, 60}});
+        std::vector<std::pair<int32_t, double>> own;
+        for (size_t i = 0; i < e.size(); ++i)
+            if (e[i].kind == Kind::NoteValue) {
+                own.push_back({e[i].noteId, e[i].value});
+                check(std::any_of(e.begin(), e.begin() + long(i), [&](const auto& x) { return x.kind == Kind::NoteOn && x.noteId == e[i].noteId; }),
+                      "a note begins before it is shaped");
+            }
+        check(own.size() == 3 && own[0].second == 0.5 && own[1].second == 0.6 && own[2].second == 0.7 && own[0].first != own[1].first &&
+                  own[2].first != own[0].first && own[2].first != own[1].first,
+              "each value reaches its own note");
+        check(throwsCode("invalid_event", [&] { schedule(map, {}, {{0, 0, 11, 0.5, 128}}); }), "value for a pitch out of range");
         check(throwsCode("invalid_event", [&] { schedule(map, {{0, 1, 0, 128, 1}}, {}); }),
               "pitch out of range");
     }

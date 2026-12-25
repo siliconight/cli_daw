@@ -237,6 +237,8 @@ def patterns(score: compose.Score, parts: list[str] | None = None, ahead: dict[s
             notes = perform.play(score, part, section, (ahead or {}).get(part, 0))
             pedals = players.pedal(score, section, size) if part in score.base.get("pedal", ()) else []
             pedals += players.current(score, part, section, notes, size)
+            if pedals and score.spec["performance"]["style"] != "rigid":
+                pedals = sorted([*pedals, *players.voices_apart(part, notes, size)], key=lambda c: c["tick"])
             origin = {"category": "generated", "license": "Yours",
                       "source": f"cli-daw composer {compose.VERSION}, {score.spec['template']}, seed {score.spec['seed']}"
                                 + (f", changed {', '.join(f'{k} {v}' for k, v in sorted(seeds.items()))}" if seeds else "")}

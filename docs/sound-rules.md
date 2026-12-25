@@ -48,6 +48,7 @@ How hard a note is struck says more than any other part of a performance. In our
 | Parts that strike together land together, but not exactly | Everyone late in a different way, or everyone on the grid | `test_expression.py`: 95 of 100 shared strokes within 25 ms |
 | A hand goes on shaping a held note | A pad that is struck and then left alone | `test_expression.py`: expression moves within every long note |
 | A stream of expression has no steps | Zipper noise, or a tone that leaps as a section begins | `test_expression.py`: small steps, and the same value at both ends of a section |
+| The voices of a held chord take turns: one opens while another steps back, and a voice that has just moved speaks first | One fader for the whole chord | `test_expression.py`: every voice has its own moment, and the top one never steps far back. Only on our synth, whose notes can be shaped one by one |
 | Expression goes only to instruments that are known to answer | Notes that vanish on an instrument that reads it as volume | `expression` in a track's `playing` |
 | A light touch is softer and darker, and still clearly there | A quiet note without any tone | `velocity` in `sounds.py`, and `force` in `living.py` |
 

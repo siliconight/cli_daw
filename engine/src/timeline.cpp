@@ -107,19 +107,30 @@ std::vector<ScheduledEvent> schedule(const TempoMap& tempo, const std::vector<No
     std::vector<ScheduledEvent> events;
     events.reserve(spans.size() * 2 + controllers.size());
     int32_t id = 0;
+    std::map<std::pair<int, int>, std::vector<std::pair<int32_t, const Span*>>> played; // by channel and pitch, in time order
     for (size_t i = 0; i < spans.size(); ++i) {
         if (dropped[i])
             continue;
         const auto& s = spans[i];
+        played[{s.note.channel, s.note.pitch}].push_back({id, &s});
         events.push_back({s.start, ScheduledEvent::Kind::NoteOn, id, s.note.channel, s.note.pitch,
                           s.note.velocity / 127.0});
         events.push_back({s.end, ScheduledEvent::Kind::NoteOff, id, s.note.channel, s.note.pitch, 0.0});
         ++id;
     }
     for (const auto& c : controllers) {
-        if (c.channel < 0 || c.channel > 15 || c.number < 0 || c.number > 129 ||
+        if (c.channel < 0 || c.channel > 15 || c.number < 0 || c.number > 129 || c.pitch < -1 || c.pitch > 127 ||
             !(c.value >= 0.0 && c.value <= 1.0))
             throw Error("invalid_event", "A controller event is out of range.");
+        if (c.pitch >= 0) {
+            const int64_t at = tempo.toSample(c.tick);
+            const auto& notesHere = played[{c.channel, c.pitch}];
+            auto next = std::upper_bound(notesHere.begin(), notesHere.end(), at,
+                                         [](int64_t t, const auto& n) { return t < n.second->start; });
+            if (next != notesHere.begin() && at < std::prev(next)->second->end)
+                events.push_back({at, ScheduledEvent::Kind::NoteValue, std::prev(next)->first, c.channel, c.number, c.value, c.pitch});
+            continue;
+        }
         events.push_back({tempo.toSample(c.tick), ScheduledEvent::Kind::Controller, -1, c.channel,
                           c.number, c.value});
     }

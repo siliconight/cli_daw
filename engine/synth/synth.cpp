@@ -378,6 +378,18 @@ void Synth::noteOff(int32_t id, int channel, int pitch) {
         letGo(*oldest);
 }
 
+void Synth::shape(int32_t id, int channel, int pitch, double Own::*what, double value) {
+    auto turn = [&](Held& n) {
+        if (id != -1 ? n.id == id : n.channel == channel && n.pitch == pitch)
+            n.own.*what = value;
+    };
+    for (int i = 0; i < stacked_; ++i)
+        turn(stack_[size_t(i)]);
+    for (auto& v : voices_)
+        if (v.on && (id != -1 || v.down))
+            turn(v.note);
+}
+
 void Synth::pedal(bool down) {
     pedal_ = down;
     if (!down)
@@ -406,8 +418,9 @@ double Synth::wander(Voice& v, Wander& w, double hz, double dt) {
 void Synth::tick(Voice& v) {
     const auto& p = sound_->patch;
     const auto& c = controls;
+    const auto& alone = v.note.own;
     const double seconds = v.age / rate_, dt = kTick / rate_;
-    const double wanted = std::clamp(v.force * (0.35 + 0.65 * c.expression) + 0.5 * c.pressure, 0.0, 1.0);
+    const double wanted = std::clamp(v.force * (0.35 + 0.65 * c.expression * alone.expression) + 0.5 * std::max(c.pressure, alone.pressure), 0.0, 1.0);
     v.effort += (wanted - v.effort) * (v.age ? pace(0.05, 1 / dt) : 1);
     if (p.glide > 0.0005)
         v.pitch += (v.aim - v.pitch) * pace(p.glide, 1 / dt);
@@ -416,8 +429,8 @@ void Synth::tick(Voice& v) {
 
     // Vibrato grows in after a moment; the wheel adds more.
     const double grown = std::clamp((seconds - p.vibratoDelay) / 0.4, 0.0, 1.0);
-    const double depth = p.vibratoCents * grown * c.motion + 35 * c.wheel;
-    const double pitch = v.pitch + c.bend + depth / 100 * std::sin(2 * kPi * p.vibratoHz * seconds) +
+    const double depth = p.vibratoCents * grown * c.motion + 35 * std::max(c.wheel, alone.vibrato);
+    const double pitch = v.pitch + c.bend + alone.bend + depth / 100 * std::sin(2 * kPi * p.vibratoHz * seconds) +
                          p.pitchFrom * std::exp(-6.9078 * seconds / p.pitchTime) +
                          (p.loose > 0 ? v.ownPitch + v.snap * std::exp(-seconds / 0.03) : 0);
     double off[4]{}; // cents that each source is away from its place
@@ -457,7 +470,7 @@ void Synth::tick(Voice& v) {
     v.layerUp = pace(std::max(0.001, p.bAttack) * 4.3, rate_);
     v.layerFall = pace(p.bDecay, rate_);
     v.mixEffort = p.settle > 0 ? v.effort * (1 - p.settle + p.settle * std::min(1.0, v.tone)) : v.effort;
-    const double octaves = p.cutTrack * (pitch - 60) / 12 + p.cutEffort * (v.effort - 0.7) + p.cutEnv * v.tone + moved + c.tone;
+    const double octaves = p.cutTrack * (pitch - 60) / 12 + p.cutEffort * (v.effort - 0.7) + p.cutEnv * v.tone + moved + c.tone + alone.tone;
     const double cut = std::clamp(p.cutoff * std::pow(2.0, octaves), 30.0, 20000.0);
     const double damping = 2 * (1 - p.resonance) * (p.steep > 0.5 ? 0.92 : 0.7071);
     const int sides = p.wide > 0 ? 2 : 1;

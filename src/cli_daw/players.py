@@ -510,6 +510,46 @@ def current(score: Score, part: str, section: Section, notes: list[dict[str, Any
     return points
 
 
+ASIDE = 0.4  # how far a voice of a held chord steps back while another one speaks
+
+
+def voices_apart(part: str, notes: list[dict[str, Any]], size: int) -> list[dict[str, Any]]:
+    """A held chord as several players: each voice opens and gives way in its own time, below the line that they all share.
+
+    A voice that has just moved speaks first, because that is what changed. The top one never steps far back. For one voice alone
+    there is nobody to give way to. Only instruments that can shape single notes hear any of this.
+    """
+    from .compose import STEP
+    if part not in ("pad", "texture"):
+        return []
+    chords: list[list[dict[str, Any]]] = []
+    for n in sorted(notes, key=lambda n: (n["tick"], n["pitch"])):
+        if chords and n["tick"] - chords[-1][0]["tick"] < STEP:
+            chords[-1].append(n)
+        else:
+            chords.append([n])
+    points: list[dict[str, Any]] = []
+    for turn, chord in enumerate(chords):
+        begin = chord[0]["tick"]
+        before = {n["pitch"] for c in chords[max(0, turn - 6):turn] for n in c if n["tick"] + n["duration"] > begin - 2 * STEP}
+        along = {n["pitch"] for c in chords[max(0, turn - 6):turn + 1] for n in c if n["tick"] + n["duration"] > begin + 2 * STEP}
+        waiting = 0
+        for n in sorted(chord, key=lambda n: n["pitch"]):
+            moved = bool(before) and n["pitch"] not in before
+            crest = 0.3 if moved else (0.5, 0.78, 0.64)[(waiting + turn) % 3]
+            waiting += not moved
+            if len(along) < 2 or n["duration"] < 6 * STEP:
+                continue
+            deep, last = ASIDE * (0.45 if n["pitch"] == max(along) else 1), None
+            for tick in range(n["tick"], min(size, n["tick"] + n["duration"]), STEP // 2):
+                gone = (tick - n["tick"]) / n["duration"]
+                value = round(1 - deep * (1 - math.exp(-(((gone - crest) / 0.27) ** 2))), 3)
+                if last is None or abs(last - value) >= 0.012:
+                    points.append({"tick": tick, "number": 11, "pitch": n["pitch"], "value": value})
+                    last = value
+    return sorted(points, key=lambda p: p["tick"])
+
+
 def voicing(pitch: int, chord: list[int]) -> float:
     """Two hands do not strike a chord as one block: the top note sings, the lowest carries, and the ones between step back."""
     if len(chord) < 3:

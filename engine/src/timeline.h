@@ -43,20 +43,23 @@ struct Controller {
     int channel = 0;
     int number = 0;     // 0-127, or VST3's 128 (aftertouch) and 129 (pitch bend)
     double value = 0.0; // normalized
+    int pitch = -1;     // only the note that sounds at this pitch, or -1 for the whole channel
 };
 
 struct ScheduledEvent {
-    enum class Kind { NoteOff = 0, Controller = 1, NoteOn = 2 }; // order at the same sample
+    enum class Kind { NoteOff = 0, Controller = 1, NoteOn = 2, NoteValue = 3 }; // order at the same sample
     int64_t sample = 0;
     Kind kind = Kind::NoteOn;
     int32_t noteId = -1;
     int channel = 0;
     int number = 0; // pitch or controller number
     double value = 0.0;
+    int pitch = -1; // of the note that a NoteValue shapes
 };
 
 /// Sorted events. Every note lasts at least one sample, and a retriggered pitch
-/// ends the previous note first, so nothing can stick.
+/// ends the previous note first, so nothing can stick. A value for one note goes to
+/// the note that sounds at that moment, and is dropped when there is none.
 std::vector<ScheduledEvent> schedule(const TempoMap& tempo, const std::vector<Note>& notes,
                                      const std::vector<Controller>& controllers);
 

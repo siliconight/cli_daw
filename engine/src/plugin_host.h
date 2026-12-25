@@ -40,6 +40,9 @@ public:
     /// Parameter controlled by a MIDI controller, if the plugin maps one.
     bool controllerParameter(int channel, int number, uint32_t& id) const;
 
+    /// The kind of note expression that stands for a controller, if the plugin lets single notes be shaped that way.
+    bool noteExpression(int channel, int number, uint32_t& type) const;
+
     uint32_t latency() const { return processor_->getLatencySamples(); }
     const std::string& name() const { return name_; }
     Steinberg::Vst::IComponent& component() { return *component_; }

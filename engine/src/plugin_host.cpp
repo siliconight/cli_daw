@@ -6,6 +6,7 @@
 
 #include "pluginterfaces/base/funknownimpl.h"
 #include "pluginterfaces/vst/ivstmidicontrollers.h"
+#include "pluginterfaces/vst/ivstnoteexpression.h"
 #include "pluginterfaces/vst/ivstunits.h"
 #include "public.sdk/source/common/memorystream.h"
 #include "public.sdk/source/vst/hosting/hostclasses.h"
@@ -273,6 +274,24 @@ bool PluginInstance::controllerParameter(int channel, int number, uint32_t& id) 
         return false;
     id = mapped;
     return true;
+}
+
+bool PluginInstance::noteExpression(int channel, int number, uint32_t& type) const {
+    switch (number) {
+    case kCtrlModWheel: type = kVibratoTypeID; break;
+    case kCtrlExpression: type = kExpressionTypeID; break;
+    case 74: type = kBrightnessTypeID; break;
+    case kPitchBend: type = kTuningTypeID; break;
+    default: return false;
+    }
+    auto shapes = U::cast<INoteExpressionController>(controller_);
+    const int32 count = shapes ? std::min(shapes->getNoteExpressionCount(0, int16(channel)), 1000) : 0;
+    for (int32 i = 0; i < count; ++i) {
+        NoteExpressionTypeInfo info{};
+        if (shapes->getNoteExpressionInfo(0, int16(channel), i, info) == kResultOk && info.typeId == type)
+            return true;
+    }
+    return false;
 }
 
 json PluginInstance::describe() {

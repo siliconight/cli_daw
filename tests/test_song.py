@@ -124,6 +124,25 @@ def test_note_edits(song):
     failing("nothing_selected", edit.change_notes, content, "a-clip", "delete", pitch=1)
 
 
+def test_what_shapes_one_note_goes_where_the_note_goes(song):
+    def content():
+        made = song({"a": [(0, 900, 60, 90), (0, 900, 64, 90), (970, 900, 60, 90)]})
+        made["patterns"]["a-notes"]["controllers"] = [{"tick": t, "number": 11, "pitch": p, "value": 0.5} for t, p in ((0, 60), (0, 64), (400, 64), (970, 60))]
+        return made
+    def shapes(made):
+        songs.validate(made)
+        return [(c["tick"], c["pitch"]) for c in songs.track_events(made, made["tracks"][0])[1]]
+    a, b, c, d = (content() for _ in range(4))
+    for made in (a, b, c, d):
+        made["patterns"]["a-notes"]["origin"] = {**ORIGIN, "category": "user-authored"}
+    edit.change_notes(a, "a-clip", "transpose", semitones=12)  # the whole clip
+    edit.change_notes(b, "a-clip", "transpose", semitones=5, pitch=64)
+    edit.change_notes(c, "a-clip", "quantize", grid=960)
+    edit.change_notes(d, "a-clip", "delete", pitch=60)
+    assert shapes(a) == [(0, 72), (0, 76), (400, 76), (970, 72)] and shapes(b) == [(0, 60), (0, 69), (400, 69), (970, 60)]
+    assert shapes(c) == [(0, 60), (0, 64), (400, 64), (960, 60)] and shapes(d) == [(0, 64), (400, 64)]
+
+
 def test_locks(song, project, daw):
     made = project(song({"a": [(0, 960, 60, 100)], "b": [(0, 960, 60, 100)]}))
     daw("lock", made.root, "a")
@@ -187,7 +206,8 @@ def test_midi_export(song, tmp_path):
     content = song({"a": [(0, 960, 60, 100), (960, 960, 60, 80)], "b": [(480, 7200, 40, 90)]}, bpm=64)
     content["meter_map"] = [{"tick": 0, "numerator": 3, "denominator": 4}]
     content["patterns"]["a-notes"]["controllers"] = [
-        {"tick": 0, "number": 129, "value": 1.0}, {"tick": 5, "number": 1, "value": 0.5}, {"tick": 6, "number": 128, "value": 1}]
+        {"tick": 0, "number": 129, "value": 1.0}, {"tick": 5, "number": 1, "value": 0.5}, {"tick": 6, "number": 128, "value": 1},
+        {"tick": 7, "number": 128, "pitch": 60, "value": 1}, {"tick": 8, "number": 11, "pitch": 60, "value": 1}]  # MIDI has no word for the last one
     content["sections"] = [{"id": "s", "name": "Übergang 音", "start_bar": 2, "bars": 1}]
     bounce.write_midi(content, tmp_path / "x.mid")
     loaded = midi.load(tmp_path / "x.mid")
@@ -195,7 +215,8 @@ def test_midi_export(song, tmp_path):
     assert loaded["meter"] == [{"tick": 0, "numerator": 3, "denominator": 4}]
     assert [(n["tick"], n["duration"], n["pitch"], n["velocity"]) for n in loaded["notes"]] == [
         (0, 960, 60, 100), (480, 7200, 40, 90), (960, 960, 60, 80)]
-    assert [(c["number"], round(c["value"], 1)) for c in loaded["controllers"]] == [(129, 1), (1, 0.5), (128, 1)]
+    assert [(c["number"], round(c["value"], 1)) for c in loaded["controllers"]] == [(129, 1), (1, 0.5), (128, 1), (128, 1)]
+    assert [c.get("pitch") for c in loaded["controllers"]] == [None, None, None, 60]
     file = mido.MidiFile(tmp_path / "x.mid", charset="utf-8")
     assert file.type == 1 and [t.name for t in file.tracks] == ["test", "a", "b"]
     assert [m.text for m in file.tracks[0] if m.type == "marker"] == ["Übergang 音"]

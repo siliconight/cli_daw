@@ -185,7 +185,8 @@ def clip_events(song: Song, clip: Song) -> tuple[list[Song], list[Song]]:
                               "channel": note.get("channel", 1), **({"slur": True} if note.get("slur") else {})})
         for c in pattern.get("controllers", []):
             if begin <= start + c["tick"] < end:
-                controllers.append({**c, "tick": start + c["tick"], "channel": c.get("channel", 1)})
+                own = {"pitch": min(127, max(0, c["pitch"] + transpose))} if "pitch" in c else {}
+                controllers.append({**c, **own, "tick": start + c["tick"], "channel": c.get("channel", 1)})
     return notes, controllers
 
 

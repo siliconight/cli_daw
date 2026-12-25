@@ -133,6 +133,23 @@ def test_controllers_change_the_sound(tmp_path, midi_file):
     assert bright(play("open", control(74, 127))) > 1.5 * bright(plain)
 
 
+def test_one_note_of_a_chord_is_shaped_alone(tmp_path, midi_file, monkeypatch):
+    """Through the whole program: engine, plugin and sound. A value that the plugin has no use for is reported."""
+    vcse.ready()
+    file, load = midi_file([*note(0, 3840, 57), *note(0, 3840, 64)]), render_test.midi.load
+    def play(name, *own):
+        shaped = [{"tick": 0, "channel": 0, "number": n, "pitch": p, "value": v} for n, p, v in own]
+        monkeypatch.setattr(render_test.midi, "load", lambda path: (song := load(path)) | {"controllers": [*song["controllers"], *shaped]})
+        found = render_test.render("VCSE", file, tmp_path / f"{name}.wav", patch=vcse.find("hearth")["path"], seconds=1.9, sample_format="float32")
+        x = read_wav(tmp_path / f"{name}.wav")[36000:84000].sum(1)
+        power = np.abs(np.fft.rfft(x * np.hanning(len(x)))) ** 2  # bins of 1 Hz
+        near = lambda midi: 10 * np.log10(sum(power[round(f * 0.985):round(f * 1.015) + 1].sum() for f in [440 * 2 ** ((midi - 69) / 12)]))  # noqa: E731
+        return near, found["unmapped_controllers"]
+    (plain, _), (less, none), (bent, _), (_, unknown) = play("plain"), play("less", (11, 64, 0.2)), play("bent", (129, 64, 1.0)), play("odd", (20, 64, 1.0))
+    assert plain(64) - less(64) > 2 and abs(plain(57) - less(57)) < 1 and none == []
+    assert bent(66) > plain(66) + 15 and unknown == [20]
+
+
 def test_songs_keep_the_recipe_and_its_license(tmp_path, daw):
     daw("init", tmp_path / "song")
     spec = edit.plugin_spec(Project.open(tmp_path / "song"), "VCSE", patch=vcse.find("iron-floor")["path"])

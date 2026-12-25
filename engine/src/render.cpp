@@ -16,6 +16,7 @@
 #include <windows.h>
 #include <xmmintrin.h>
 
+#include "pluginterfaces/vst/ivstmidicontrollers.h"
 #include "public.sdk/source/vst/hosting/eventlist.h"
 #include "public.sdk/source/vst/hosting/parameterchanges.h"
 #include "public.sdk/source/vst/hosting/processdata.h"
@@ -180,7 +181,7 @@ public:
 
     PluginInstance plugin;
     HostProcessData data;
-    EventList events;
+    EventList events{4096};
     ParameterChanges changes;
     json settings = json::array();
 
@@ -268,7 +269,7 @@ struct Node {
     Stereo input, pre, post;
     Meter preMeter, postMeter;
     std::chrono::steady_clock::duration busy{}; // how long its plugins took
-    std::map<std::pair<int, int>, std::pair<bool, uint32_t>> mapping;
+    std::map<std::pair<int, int>, std::pair<bool, uint32_t>> mapping, shaping; // of the channel, and of single notes
     std::set<int> unmapped;
 };
 
@@ -390,14 +391,17 @@ void Graph::addNode(const json& spec) {
         notes.push_back({n.at("tick"), n.at("duration"), n.at("channel"), n.at("pitch"), n.at("velocity")});
     std::vector<Controller> controllers;
     for (const auto& c : controllerList)
-        controllers.push_back({c.at("tick"), c.at("channel"), c.at("number"), c.at("value")});
+        controllers.push_back({c.at("tick"), c.at("channel"), c.at("number"), c.at("value"), c.value("pitch", -1)});
     node.events = schedule(tempo_, notes, controllers);
     // Plugins expect this question on the main thread, so it is asked before rendering starts.
     for (const auto& c : controllers) {
         uint32_t id = 0;
-        if (node.instrument && !node.mapping.contains({c.channel, c.number})) {
-            const bool ok = node.instrument->plugin.controllerParameter(c.channel, c.number, id);
-            node.mapping[{c.channel, c.number}] = {ok, id};
+        auto& known = c.pitch < 0 ? node.mapping : node.shaping;
+        if (node.instrument && !known.contains({c.channel, c.number})) {
+            const auto& plugin = node.instrument->plugin;
+            const bool ok = c.pitch < 0 ? plugin.controllerParameter(c.channel, c.number, id)
+                                        : c.number == kAfterTouch || plugin.noteExpression(c.channel, c.number, id);
+            known[{c.channel, c.number}] = {ok, id};
         }
     }
     for (const auto& c : spec.value("clips", json::array())) {
@@ -581,7 +585,21 @@ void Graph::play(Node& node, int64_t position, int32_t count) {
         Event event{};
         event.sampleOffset = offset;
         event.ppqPosition = tempo_.quartersAtSample(e.sample);
-        if (e.kind == ScheduledEvent::Kind::NoteOn) {
+        if (e.kind == ScheduledEvent::Kind::NoteValue) {
+            const auto [known, type] = node.shaping.at({e.channel, e.number});
+            if (!known) {
+                node.unmapped.insert(e.number);
+                continue;
+            }
+            if (e.number == kAfterTouch) {
+                event.type = Event::kPolyPressureEvent;
+                event.polyPressure = {int16(e.channel), int16(e.pitch), float(e.value), e.noteId};
+            } else {
+                event.type = Event::kNoteExpressionValueEvent;
+                // A wheel bends by two semitones. Tuning reaches 120 to each side.
+                event.noteExpressionValue = {type, e.noteId, e.number == kPitchBend ? 0.5 + (2 * e.value - 1) * 2 / 240 : e.value};
+            }
+        } else if (e.kind == ScheduledEvent::Kind::NoteOn) {
             event.type = Event::kNoteOnEvent;
             event.noteOn = {int16(e.channel), int16(e.number), 0.0f, float(e.value), 0, e.noteId};
             ++node.notesPlayed;

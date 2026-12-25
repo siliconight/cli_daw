@@ -35,6 +35,13 @@ struct Controls {
     double wheel = 0, expression = 1, pressure = 0;
 };
 
+/// What one note does by itself, on top of what the controls do to all of them.
+struct Own {
+    double expression = 1, pressure = 0, vibrato = 0;
+    double tone = 0; // octaves of brightness
+    double bend = 0; // semitones
+};
+
 /// A second-order filter that stays stable while it moves.
 struct Filter {
     double g = 0, k = 1, a1 = 0, a2 = 0, a3 = 0, s1 = 0, s2 = 0, band = 0;
@@ -49,6 +56,8 @@ public:
     void play(const Sound* sound); // stops all notes
     void noteOn(int32_t id, int channel, int pitch, double velocity);
     void noteOff(int32_t id, int channel, int pitch);
+    /// Changes one setting of a note that sounds, or of a key that is still held below it. An ID of -1 goes by the pitch.
+    void shape(int32_t id, int channel, int pitch, double Own::*what, double value);
     void pedal(bool down);
     void release();  // all notes, as if the keys were let go
     void silence();  // all notes, now
@@ -63,6 +72,7 @@ private:
         int32_t id;
         int channel, pitch;
         double velocity;
+        Own own{};
     };
     /// The stages a sound passes. A wide note has one set for each side.
     struct Chain {
