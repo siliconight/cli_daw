@@ -23,6 +23,7 @@ const Field kFields[] = {
     F(bForce, 0, 30), F(split, 0, 8000), F(give, 0, 0.8), F(giveTone, -2, 2), F(giveRise, 0.005, 5), F(giveFall, 0.02, 30),
     F(vary, 0, 1), F(moveTime, 0.01, 5), F(peakTrack, 0, 1), F(dry, 0, 1), F(cross, -0.9, 0.9),
     F(bodyFirst, 0, 1), F(restrike, 0, 1),
+    F(drift, 0, 15), F(loose, 0, 1), F(settle, 0, 1), F(growl, 0, 1), F(wide, 0, 1), F(wideCents, 0, 30), F(room, 0, 1), F(roomSize, 0.1, 1.5),
 };
 #undef F
 const int kFieldCount = int(sizeof kFields / sizeof kFields[0]);

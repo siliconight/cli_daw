@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 from conftest import note, read_wav
 
-from cli_daw import abilities, audition, bounce, brief, catalog, edit, render_test, sounds, uhe, vcse
+from cli_daw import abilities, audition, bounce, brief, catalog, edit, living, render_test, sounds, uhe, vcse
 from cli_daw.errors import DawError
 from cli_daw.project import Project
 
@@ -182,3 +182,44 @@ def test_a_song_plays_ours_beside_other_synths(song, project, daw):
     assert np.array_equal(ours, stem(after[1], "part"))
     first = np.flatnonzero(np.abs(ours).max(1) > 1e-4)[0]
     assert 24000 - 30 <= first < 24000 + 100 and np.abs(ours).max() > 0.1
+
+
+# Alive or read out: docs/sound-rules.md
+
+# These were made before the rules, and each still waits for a new version that a person has compared with it. Never add a name.
+STIFF = 55
+
+
+def _probe(path, tmp_path, pitch):
+    vcse.write_phrase("x", tmp_path / "p.mid", [(at / .6, length / .6, pitch, force) for at, length, force in living.PROBE])
+    return living.measure(audition.play({"file": str(path), "synth": "VCSE"}, tmp_path / "p.mid", tmp_path / "p.wav", living.LENGTH))
+
+
+def test_the_check_tells_a_living_note_from_one_that_is_read_out(tmp_path):
+    vcse.ready()
+    found = vcse.recipe(vcse.FOLDER / "hearth.vcse")
+    assert "every note is a copy of the last" in living.faults(_probe(vcse.FOLDER / "hearth.vcse", tmp_path, 57), "pad")
+    found["sound"] |= {"drift": 5, "loose": .6, "settle": .5, "growl": .5, "wide": .8, "wideCents": 8, "room": .35, "roomSize": .7}
+    (tmp_path / "new.vcse").write_text(json.dumps(found), encoding="utf-8")
+    m = _probe(tmp_path / "new.vcse", tmp_path, 57)
+    assert not living.faults(m, "pad"), m
+
+
+@pytest.mark.parametrize("path", [p for p in PARTS if vcse.recipe(p)["sound"].get("loose")], ids=lambda p: p.stem)
+def test_recipes_with_living_notes_keep_the_rules(path, tmp_path):
+    vcse.ready()
+    role = vcse.role(vcse.recipe(path))
+    m = _probe(path, tmp_path, {"bass": 33, "lead": 64, "pad": 57, "texture": 45}.get(role, 60))
+    assert not living.faults(m, role), m
+
+
+def test_no_new_recipe_reads_its_notes_from_a_table():
+    old = [i["name"] for i in vcse.instruments() if i["family"] in ("bass", "lead", "keys", "pluck", "pad") and not i["sound"].get("loose")]
+    assert len(old) <= STIFF, "a new melodic recipe needs 'loose', and has to pass living.faults"
+
+
+def test_faults_are_named():
+    good = {"alike": .9, "moves": 1.0, "force": .3, "sides": .9}
+    assert living.faults(good, "lead") == []
+    assert living.faults(good | {"sides": 1.0}, "lead") and not living.faults(good | {"sides": 1.0}, "bass")
+    assert living.faults(good | {"alike": 1.0}, "bass") and living.faults(good | {"force": 0.0}, "keys")

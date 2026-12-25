@@ -116,6 +116,13 @@ Patch busy() { // uses everything
     return p;
 }
 
+Patch living() { // a note that behaves like a thing
+    Patch p;
+    p.bLevel = 0.5, p.bCents = 4, p.driveA = 4, p.driveEffort = 8, p.cutoff = 1800, p.cutEnv = 1.5, p.resonance = 0.3, p.sustain = 0.9;
+    p.release = 0.05, p.drift = 4, p.loose = 0.6, p.settle = 0.7, p.growl = 0.6, p.wide = 0.7, p.room = 0.3;
+    return p;
+}
+
 double peakOf(const Audio& a) {
     double peak = 0;
     for (float x : a)
@@ -328,6 +335,57 @@ int main() {
         }
         check(synth.active() == 1 && peak < 20, "one bell, struck again", peak);
     }
+    { // Living notes
+        const Sound sound(living());
+        const std::vector<Event> twice{{0, 57, 0.7}, {24000, 57, 0}, {96000, 57, 0.7}, {120000, 57, 0}};
+        const Audio a = play(sound, twice, 192000);
+        check(a == play(sound, twice, 192000, 997), "a living note is the same at any block size");
+        check(std::all_of(a.begin() + 170000, a.begin() + 192000, [](float x) { return x == 0; }), "the room ends");
+        double same = 0, one = 0, two = 0, across = 0, l2 = 0, r2 = 0;
+        for (int i = 0; i < 24000; ++i) {
+            const double x = a[size_t(i)], y = a[size_t(96000 + i)], r = a[size_t(192000 + i)];
+            same += x * y, one += x * x, two += y * y, across += x * r, l2 += x * x, r2 += r * r;
+        }
+        check(same / std::sqrt(one * two) < 0.98, "two equal notes are not copies", same / std::sqrt(one * two));
+        check(across / std::sqrt(l2 * r2) < 0.95 && across / std::sqrt(l2 * r2) > 0, "a living note has two sides that belong together", across / std::sqrt(l2 * r2));
+        check(std::abs(10 * std::log10(one / two)) < 3, "but they are the same instrument", 10 * std::log10(one / two));
+    }
+    { // Low sound stays in the middle, however wide the note is.
+        Patch p = living();
+        p.room = 0, p.wide = 1, p.wideCents = 12;
+        const Audio a = play(Sound(p), {{0, 33, 0.8}}, 96000);
+        std::vector<float> apart(48000), middle(48000);
+        for (size_t i = 0; i < 48000; ++i)
+            apart[i] = (a[48000 + i] - a[96000 + 48000 + i]) / 2, middle[i] = (a[48000 + i] + a[96000 + 48000 + i]) / 2;
+        const double gap = level(middle.data(), 48000, 55) - level(apart.data(), 48000, 55);
+        check(gap > 9, "the lowest tone stays in the middle", gap);
+    }
+    { // A note that settles is brightest at its start; a filter that is pushed resonates less.
+        auto brightness = [](const Audio& a, int from) { return level(a.data() + from, 8192, 220 * 9) - level(a.data() + from, 8192, 220); };
+        Patch p = plain();
+        p.aSoft = 2, p.toneDecay = 0.5, p.toneSustain = 0, p.settle = 1;
+        const Audio a = play(Sound(p), {{0, 57, 1}}, 96000);
+        check(brightness(a, 1000) - brightness(a, 80000) > 12, "a note settles", brightness(a, 1000) - brightness(a, 80000));
+        Patch q = plain();
+        q.cutoff = 1980, q.resonance = 0.9;
+        const double free = brightness(play(Sound(q), {{0, 57, 1}}, 60000), 40000);
+        q.growl = 1;
+        const double pushed = brightness(play(Sound(q), {{0, 57, 1}}, 60000), 40000);
+        check(free - pushed > 3, "a pushed filter gives way", free - pushed);
+    }
+    { // The new stages add no stray tones to a high note that stands still.
+        Patch p = plain();
+        p.growl = 1, p.settle = 1, p.cutoff = 6000, p.resonance = 0.5;
+        const double hz = 440 * std::pow(2.0, 20 / 12.0);
+        const Audio a = play(Sound(p), {{0, 89, 1}}, 48000 + 32768);
+        const double base = level(a.data() + 48000, 32768, hz);
+        double worst = -200;
+        const auto bins = spectrum(a.data() + 48000);
+        for (size_t i = 20; i * 48000.0 / 32768 < 18000; ++i)
+            if (std::abs(std::remainder(double(i) * 48000 / 32768, hz)) > 16)
+                worst = std::max(worst, bins[i] - base);
+        check(worst < -75, "a pushed filter stays clean", worst);
+    }
     { // Random settings and random playing: always finite, always within bounds, always silent in the end.
         std::mt19937 dice(7);
         auto any = [&](double low, double high) { return low + (high - low) * std::uniform_real_distribution<>(0, 1)(dice); };
@@ -362,7 +420,7 @@ int main() {
             }
             check(peak < 1000, "stable with random settings", peak);
             synth.release();
-            for (int b = 0; b < 400 && !synth.quiet(); ++b)
+            for (int b = 0; b < 1000 && !synth.quiet(); ++b) // the room may ring for three seconds
                 synth.render(l, r, 256);
             check(synth.quiet(), "no stuck notes", synth.active());
         }
@@ -373,8 +431,8 @@ int main() {
         const Patch b = bounded(p);
         check(b.cutoff == Patch{}.cutoff && b.attack == 0.0005 && b.modeRatio[2] == 24, "settings are brought into range");
     }
-    {
-        const Sound sound(busy());
+    for (const Patch& heavy : {busy(), living()}) {
+        const Sound sound(heavy);
         Synth synth;
         synth.prepare(48000);
         synth.play(&sound);

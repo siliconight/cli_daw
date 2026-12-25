@@ -40,6 +40,7 @@ struct Filter {
     double g = 0, k = 1, a1 = 0, a2 = 0, a3 = 0, s1 = 0, s2 = 0, band = 0;
     void set(double hz, double damping, double rate);
     double low(double x);
+    double pushed(double x, double growl); // the same filter, whose resonance is squeezed by loud sound
 };
 
 class Synth {
@@ -63,6 +64,15 @@ private:
         int channel, pitch;
         double velocity;
     };
+    /// The stages a sound passes. A wide note has one set for each side.
+    struct Chain {
+        double cutState = 0, below = 0, lows = 0, dcX = 0, dcY = 0, crossed[2]{};
+        Filter first, second, peak[kPeaks];
+    };
+    /// A smooth path between random places.
+    struct Wander {
+        double phase = 0, from = 0, to = 0;
+    };
     struct Voice {
         Held note{};
         bool on = false, held = false, down = false, killed = false;
@@ -78,17 +88,20 @@ private:
         double motionPhase = 0, wander = 0, wanderAim = 0;
         double push = 0, pushStep = 0, noiseEnv = 0;
         double modeRe[kModes]{}, modeIm[kModes]{}, modeCos[kModes]{}, modeSin[kModes]{};
-        double cutState = 0, dcX = 0, dcY = 0, lows = 0;
+        Chain chain[2];
         struct Grit {
             double env = 0, up = 0, fall = 0, vary = 1, clock = 0, clockStep = 0;
             double loose[3]{1, 1, 1}, aim[3]{1, 1, 1}, gain[3]{}, pink[6]{};
             Filter band[3];
             bool on = false, rising = false;
         } grit[kGrit];
-        Filter breath, strike, first, second, peak[kPeaks];
+        Filter breath, strike;
         double left = 0.7071, right = 0.7071;
         double ownGain = 1, ownCut = 0, ownDrive = 0; // what makes this note a little different
-        double press = 0, below = 0, crossed[2]{};
+        double press = 0;
+        Wander path[4][2]; // sources A and B and the two sides, each slowly and a little faster
+        double side[2]{}, sideStep[2]{}, sideLow = 0; // phases of the two copies
+        double ownPitch = 0, ownTime = 1, ownUp = 1, snap = 0;
         double driveA = 1, driveB = 1, volume = 0, anchor = 0;
         int octaveA = 0, octaveB = 0;
         // Worked out once per tick, because they need slow functions
@@ -97,7 +110,10 @@ private:
     };
     void start(Voice& v, const Held& note, bool legato);
     void tick(Voice& v);
-    double step(Voice& v);
+    void step(Voice& v, double& left, double& right);
+    double stages(Voice& v, Chain& c, double x);
+    double wander(Voice& v, Wander& w, double hz, double dt);
+    void space(double& left, double& right);
     double headroom(const Voice& v, double x);
     double noise(Voice& v);
     double grit(Voice& v);
@@ -119,6 +135,11 @@ private:
     std::vector<double> pastL_, pastR_;
     size_t at_ = 0;
     int resting_ = 1 << 20;
+    std::array<std::vector<double>, 4> hall_; // the lines of the small room
+    double hallDark_[4]{}, hallLow_ = 0, hallTurn_ = 0;
+    double hallHigh_ = 0, hallSoft_ = 0, hallBack_[4]{}, hallKeep_[4]{};
+    size_t hallAt_ = 0;
+    int hallRest_ = 1 << 30;
     double smoothLevel_ = 1;
 };
 

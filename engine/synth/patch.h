@@ -60,6 +60,14 @@ struct Patch {
     double peakMove[kPeaks] = {}, moveTime = 0.22, peakTrack = 0, dry = 1, cross = 0;
     double bodyFirst = 0; // the peaks come before the second gain stage, not after it
     double restrike = 0;  // a repeated key strikes the note that still rings, not a new one
+    // What makes a note behave like a thing instead of a table that is read out.
+    double drift = 0;    // cents that each source wanders by itself, slowly
+    double loose = 0;    // how much one hidden touch per note changes attack, brightness, drive and length together
+    double settle = 0;   // how far the wave relaxes from its hard form to its soft one as the note goes on
+    double growl = 0;    // how much the tone filter gives way when it is pushed
+    double wide = 0;     // two copies of the main source, one per side, that share the stages with the middle
+    double wideCents = 7;
+    double room = 0, roomSize = 0.35; // a small space around the instrument, and its decay in seconds
     double level = 0; // dB
 };
 
