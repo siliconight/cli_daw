@@ -8,7 +8,7 @@ real instruments, mixes it and hands you finished files, ready for Godot.
 
 There is no account, key or fee. It costs nothing, and once it is set up, it works without the internet. Only your AI app may need that.
 
-**[Download the newest version](https://github.com/siliconight/cli_daw/releases/latest)** for Windows 10 or 11: `CLI-DAW-0.3.0-windows.zip`, about 338 MB.
+**[Download the newest version](https://github.com/siliconight/cli_daw/releases/latest)** for Windows 10 or 11: `CLI-DAW-0.4.0-windows.zip`, about 338 MB.
 
 ## What it is
 
