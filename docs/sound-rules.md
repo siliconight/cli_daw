@@ -97,3 +97,20 @@ listener's head. Filling every bar with it leaves nobody any room.
 - More voices, more detuning and longer reverb do not repair a sound that stands still.
 - Compare at the same loudness, alone and in the music, also in mono.
 - Not every sound has to be wide, dirty and moving. Contrast is what makes those words mean something.
+
+## A guitarist, not a guitar patch
+
+`guitar.py` writes what a person with six strings and four fingers would play. `test_guitar.py` holds each rule.
+
+| Rule | What it prevents |
+|---|---|
+| Every chord is a shape that a hand can hold: at most four fingers, within four frets | Piano chords with a guitar sound |
+| A capo goes where the most open strings ring in the whole song | Stiff shapes in keys that no folk player would choose |
+| A strum crosses the strings one after another: low to high going down, high to low coming up, and fewer strings on the way up | Block chords |
+| A string sounds until it is plucked again, or until the finger on it moves | Six strings that hold ten notes |
+| Open strings ring on into the next chord if they belong to it | Holes between chords |
+| The right hand keeps one pattern and changes it where a phrase ends | A loop, or a new idea in every bar |
+| The thumb moves between two bass strings while the fingers answer | Arpeggios up and down like a synth |
+| Muted strokes are recordings of a hand on the strings, and they stop what was ringing | Rhythm without air |
+| Songs stand on plain major and minor chords | Jazz ninths by the campfire |
+| A dance, a campfire and open country each have a player, a pulse and company of their own | One acoustic style for every scene |

@@ -44,7 +44,7 @@ def test_the_shipped_list_is_sound():
             recorded._target(Path("x"), s["id"], path)
             assert path.lower().endswith((".sfz", ".wav", ".flac", ".md", ".txt")) or path == "LICENSE", path
         for i in s["instruments"]:
-            assert i["file"] in paths and set(i["roles"]) <= set(sounds.ROLES)
+            assert i.get("map", i["file"]) == i["file"] and (i["file"] in paths) != ("map" in i) and set(i["roles"]) <= set(sounds.ROLES)
     names = [i["name"] for s in pack["sources"] for i in s["instruments"]]
     assert len(set(names)) == len(names)
 

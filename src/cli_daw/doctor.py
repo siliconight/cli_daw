@@ -48,7 +48,7 @@ def run() -> list[dict[str, Any]]:
         ready = sum(p["status"] == "ready" for p in plugins)
         waiting = sum(p["status"] in ("needs_approval", "changed") for p in plugins)
         add("Plugins", "ok" if ready else "warning", f"{ready} ready, {waiting} waiting for approval",
-            "" if ready else "Sound effects work without any. For songs, use 'Add music' in the Start menu, or 'daw music'.")
+            "" if ready else "Sound effects work without any. For songs, use 'Add more sounds' in the Start menu, or 'daw music'.")
     except DawError as e:
         add("Plugins", "problem", e.message, e.hint)
     folders = [str(f) for f in standard_folders() if f.is_dir()]

@@ -72,6 +72,9 @@ fetches them without an account. Each one was played through sfizz and measured.
 | Voices | sfzinstruments/legato_vocal_tutorial (one sung vowel), karoryfer.272-merry-orks (growls), freepats/synth-pad-choir |
 | Vintage drum machine | freepats/synthesizer-percussion, an imitation |
 | Warm small colors | freepats/hang-D-minor, freepats/button-accordion-HN |
+| Acoustic guitars | sfzinstruments/karoryfer.shinyguitar (an archtop, its microphone recordings only), the steel guitar of sfzinstruments/Discord-SFZ-GM-Bank, freepats/spanish-classical-guitar, sfzinstruments/ganjo (a guitar banjo) |
+
+The Discord bank mixes licenses, so only this one instrument is taken from it. Its file names the maker, Jeff Learman, and CC0.
 
 Left out: the psaltery (its files are in the wrong place in that version of VCSL) and the small gong (partly MP3).
 Not found with terms that allow sharing: real church bells, a marxophone, a tape piano, TR-606/808/909 recordings.

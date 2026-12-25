@@ -1,7 +1,8 @@
 """Recorded instruments: free sample libraries that sfizz plays, downloaded only when asked.
 
 The pack lists every file with its size and Git fingerprint, taken at a fixed commit, so what is
-installed is exactly what was reviewed.
+installed is exactly what was reviewed. Some instruments play from a map of ours instead of their maker's: a text file in `maps`,
+which is put next to the recordings.
 """
 
 from __future__ import annotations
@@ -94,6 +95,22 @@ def missing(folder: Path) -> list[tuple[str, Path, int, str]]:
             if not ((target := _target(folder, source["id"], path)).is_file() and target.stat().st_size == size)]
 
 
+def place_maps(folder: Path) -> None:
+    """Put our own maps next to the recordings they play."""
+    for source in pack()["sources"]:
+        for name in (i["map"] for i in source["instruments"] if "map" in i):
+            target, data = _target(folder, source["id"], name), (Path(__file__).parent / "maps" / name).read_bytes()
+            if target.is_file() and target.read_bytes() == data:
+                continue
+            target.parent.mkdir(parents=True, exist_ok=True)
+            staged = staging_name(target)
+            try:
+                staged.write_bytes(data)
+                staged.replace(target)
+            finally:
+                staged.unlink(missing_ok=True)
+
+
 def drop_damaged() -> int:
     """Remove our downloads whose content has changed, so that the next setup fetches them again. Returns how many."""
     folder = root()
@@ -150,6 +167,7 @@ def install(dest: Path | None = None, *, say: Callable[[str], None] = lambda _: 
                 say(f"Downloaded {done / 1e6:.0f} of {needed / 1e6:.0f} MB.")
     finally:
         pool.shutdown(cancel_futures=True)
+    place_maps(folder)
     save_own_json(_setting(), {"folder": str(folder)})
     return {"folder": str(folder), "downloaded_files": len(jobs), "downloaded_bytes": needed}
 

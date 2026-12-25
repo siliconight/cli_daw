@@ -1,0 +1,411 @@
+// Archtop guitar, by its microphone
+// Recorded by D. Smolken, Karoryfer Samples: https://github.com/sfzinstruments/karoryfer.shinyguitar (CC0-1.0)
+// This map is ours: tuning and volume of each note were measured, and are evened out here. The recordings are as published.
+<global> ampeg_attack=0.0005 ampeg_release=0.18 amp_veltrack=62 pitch_random=2 amp_random=1
+<group> lovel=1 hivel=44 seq_length=4
+<region> seq_position=1 lokey=36 hikey=38 pitch_keycenter=37 tune=12 volume=8.7 sample=Samples/acoustic/db2_vl1_rr1_1.wav
+<region> seq_position=2 lokey=36 hikey=38 pitch_keycenter=37 tune=12 volume=8.7 sample=Samples/acoustic/db2_vl1_rr2_1.wav
+<region> seq_position=3 lokey=36 hikey=38 pitch_keycenter=37 tune=12 volume=8.7 sample=Samples/acoustic/db2_vl1_rr3_1.wav
+<region> seq_position=4 lokey=36 hikey=38 pitch_keycenter=37 tune=12 volume=8.7 sample=Samples/acoustic/db2_vl1_rr4_1.wav
+<region> seq_position=1 lokey=39 hikey=41 pitch_keycenter=40 tune=7 volume=2.4 sample=Samples/acoustic/e2_vl1_rr1_1.wav
+<region> seq_position=2 lokey=39 hikey=41 pitch_keycenter=40 tune=7 volume=2.4 sample=Samples/acoustic/e2_vl1_rr2_1.wav
+<region> seq_position=3 lokey=39 hikey=41 pitch_keycenter=40 tune=8 volume=2.4 sample=Samples/acoustic/e2_vl1_rr3_1.wav
+<region> seq_position=4 lokey=39 hikey=41 pitch_keycenter=40 tune=7 volume=2.4 sample=Samples/acoustic/e2_vl1_rr4_1.wav
+<region> seq_position=1 lokey=42 hikey=43 pitch_keycenter=42 tune=15 volume=5.0 sample=Samples/acoustic/gb2_vl1_rr1_1.wav
+<region> seq_position=2 lokey=42 hikey=43 pitch_keycenter=42 tune=15 volume=5.0 sample=Samples/acoustic/gb2_vl1_rr2_1.wav
+<region> seq_position=3 lokey=42 hikey=43 pitch_keycenter=42 tune=14 volume=5.0 sample=Samples/acoustic/gb2_vl1_rr3_1.wav
+<region> seq_position=4 lokey=42 hikey=43 pitch_keycenter=42 tune=14 volume=5.0 sample=Samples/acoustic/gb2_vl1_rr4_1.wav
+<region> seq_position=1 lokey=44 hikey=46 pitch_keycenter=45 tune=7 volume=8.6 sample=Samples/acoustic/a2_vl1_rr1_1.wav
+<region> seq_position=2 lokey=44 hikey=46 pitch_keycenter=45 tune=6 volume=8.6 sample=Samples/acoustic/a2_vl1_rr2_1.wav
+<region> seq_position=3 lokey=44 hikey=46 pitch_keycenter=45 tune=7 volume=8.6 sample=Samples/acoustic/a2_vl1_rr3_1.wav
+<region> seq_position=4 lokey=44 hikey=46 pitch_keycenter=45 tune=6 volume=8.6 sample=Samples/acoustic/a2_vl1_rr4_1.wav
+<region> seq_position=1 lokey=47 hikey=49 pitch_keycenter=48 tune=11 volume=2.4 sample=Samples/acoustic/c3_vl1_rr1_1.wav
+<region> seq_position=2 lokey=47 hikey=49 pitch_keycenter=48 tune=11 volume=2.4 sample=Samples/acoustic/c3_vl1_rr2_1.wav
+<region> seq_position=3 lokey=47 hikey=49 pitch_keycenter=48 tune=11 volume=2.4 sample=Samples/acoustic/c3_vl1_rr3_1.wav
+<region> seq_position=4 lokey=47 hikey=49 pitch_keycenter=48 tune=11 volume=2.4 sample=Samples/acoustic/c3_vl1_rr4_1.wav
+<region> seq_position=1 lokey=50 hikey=52 pitch_keycenter=51 tune=5 volume=4.4 sample=Samples/acoustic/eb3_vl1_rr1_1.wav
+<region> seq_position=2 lokey=50 hikey=52 pitch_keycenter=51 tune=6 volume=4.4 sample=Samples/acoustic/eb3_vl1_rr2_1.wav
+<region> seq_position=3 lokey=50 hikey=52 pitch_keycenter=51 tune=6 volume=4.4 sample=Samples/acoustic/eb3_vl1_rr3_1.wav
+<region> seq_position=4 lokey=50 hikey=52 pitch_keycenter=51 tune=6 volume=4.4 sample=Samples/acoustic/eb3_vl1_rr4_1.wav
+<region> seq_position=1 lokey=53 hikey=55 pitch_keycenter=54 tune=-1 volume=4.4 sample=Samples/acoustic/gb3_vl1_rr1_1.wav
+<region> seq_position=2 lokey=53 hikey=55 pitch_keycenter=54 tune=-1 volume=4.4 sample=Samples/acoustic/gb3_vl1_rr2_1.wav
+<region> seq_position=3 lokey=53 hikey=55 pitch_keycenter=54 tune=-1 volume=4.4 sample=Samples/acoustic/gb3_vl1_rr3_1.wav
+<region> seq_position=4 lokey=53 hikey=55 pitch_keycenter=54 tune=-1 volume=4.4 sample=Samples/acoustic/gb3_vl1_rr4_1.wav
+<region> seq_position=1 lokey=56 hikey=58 pitch_keycenter=57 tune=5 volume=1.7 sample=Samples/acoustic/a3_vl1_rr1_1.wav
+<region> seq_position=2 lokey=56 hikey=58 pitch_keycenter=57 tune=5 volume=1.7 sample=Samples/acoustic/a3_vl1_rr2_1.wav
+<region> seq_position=3 lokey=56 hikey=58 pitch_keycenter=57 tune=5 volume=1.7 sample=Samples/acoustic/a3_vl1_rr3_1.wav
+<region> seq_position=4 lokey=56 hikey=58 pitch_keycenter=57 tune=4 volume=1.7 sample=Samples/acoustic/a3_vl1_rr4_1.wav
+<region> seq_position=1 lokey=59 hikey=61 pitch_keycenter=60 tune=5 volume=1.8 sample=Samples/acoustic/c4_vl1_rr1_1.wav
+<region> seq_position=2 lokey=59 hikey=61 pitch_keycenter=60 tune=4 volume=1.8 sample=Samples/acoustic/c4_vl1_rr2_1.wav
+<region> seq_position=3 lokey=59 hikey=61 pitch_keycenter=60 tune=4 volume=1.8 sample=Samples/acoustic/c4_vl1_rr3_1.wav
+<region> seq_position=4 lokey=59 hikey=61 pitch_keycenter=60 tune=3 volume=1.8 sample=Samples/acoustic/c4_vl1_rr4_1.wav
+<region> seq_position=1 lokey=62 hikey=64 pitch_keycenter=63 tune=3 volume=6.6 sample=Samples/acoustic/eb4_vl1_rr1_1.wav
+<region> seq_position=2 lokey=62 hikey=64 pitch_keycenter=63 tune=3 volume=6.6 sample=Samples/acoustic/eb4_vl1_rr2_1.wav
+<region> seq_position=3 lokey=62 hikey=64 pitch_keycenter=63 tune=4 volume=6.6 sample=Samples/acoustic/eb4_vl1_rr3_1.wav
+<region> seq_position=4 lokey=62 hikey=64 pitch_keycenter=63 tune=4 volume=6.6 sample=Samples/acoustic/eb4_vl1_rr4_1.wav
+<region> seq_position=1 lokey=65 hikey=67 pitch_keycenter=66 tune=-2 volume=4.7 sample=Samples/acoustic/gb4_vl1_rr1_1.wav
+<region> seq_position=2 lokey=65 hikey=67 pitch_keycenter=66 tune=-2 volume=4.7 sample=Samples/acoustic/gb4_vl1_rr2_1.wav
+<region> seq_position=3 lokey=65 hikey=67 pitch_keycenter=66 tune=-3 volume=4.7 sample=Samples/acoustic/gb4_vl1_rr3_1.wav
+<region> seq_position=4 lokey=65 hikey=67 pitch_keycenter=66 tune=-3 volume=4.7 sample=Samples/acoustic/gb4_vl1_rr4_1.wav
+<region> seq_position=1 lokey=68 hikey=70 pitch_keycenter=69 tune=4 volume=5.1 sample=Samples/acoustic/a4_vl1_rr1_1.wav
+<region> seq_position=2 lokey=68 hikey=70 pitch_keycenter=69 tune=3 volume=5.1 sample=Samples/acoustic/a4_vl1_rr2_1.wav
+<region> seq_position=3 lokey=68 hikey=70 pitch_keycenter=69 tune=3 volume=5.1 sample=Samples/acoustic/a4_vl1_rr3_1.wav
+<region> seq_position=4 lokey=68 hikey=70 pitch_keycenter=69 tune=3 volume=5.1 sample=Samples/acoustic/a4_vl1_rr4_1.wav
+<region> seq_position=1 lokey=71 hikey=73 pitch_keycenter=72 tune=5 volume=2.4 sample=Samples/acoustic/c5_vl1_rr1_1.wav
+<region> seq_position=2 lokey=71 hikey=73 pitch_keycenter=72 tune=5 volume=2.4 sample=Samples/acoustic/c5_vl1_rr2_1.wav
+<region> seq_position=3 lokey=71 hikey=73 pitch_keycenter=72 tune=5 volume=2.4 sample=Samples/acoustic/c5_vl1_rr3_1.wav
+<region> seq_position=4 lokey=71 hikey=73 pitch_keycenter=72 tune=4 volume=2.4 sample=Samples/acoustic/c5_vl1_rr4_1.wav
+<region> seq_position=1 lokey=74 hikey=76 pitch_keycenter=75 tune=1 volume=1.8 sample=Samples/acoustic/eb5_vl1_rr1_1.wav
+<region> seq_position=2 lokey=74 hikey=76 pitch_keycenter=75 tune=0 volume=1.8 sample=Samples/acoustic/eb5_vl1_rr2_1.wav
+<region> seq_position=3 lokey=74 hikey=76 pitch_keycenter=75 tune=0 volume=1.8 sample=Samples/acoustic/eb5_vl1_rr3_1.wav
+<region> seq_position=4 lokey=74 hikey=76 pitch_keycenter=75 tune=0 volume=1.8 sample=Samples/acoustic/eb5_vl1_rr4_1.wav
+<region> seq_position=1 lokey=77 hikey=79 pitch_keycenter=78 tune=0 volume=0.0 sample=Samples/acoustic/gb5_vl1_rr1_1.wav
+<region> seq_position=2 lokey=77 hikey=79 pitch_keycenter=78 tune=0 volume=0.0 sample=Samples/acoustic/gb5_vl1_rr2_1.wav
+<region> seq_position=3 lokey=77 hikey=79 pitch_keycenter=78 tune=1 volume=0.0 sample=Samples/acoustic/gb5_vl1_rr3_1.wav
+<region> seq_position=4 lokey=77 hikey=79 pitch_keycenter=78 tune=0 volume=0.0 sample=Samples/acoustic/gb5_vl1_rr4_1.wav
+<region> seq_position=1 lokey=80 hikey=82 pitch_keycenter=81 tune=2 volume=3.4 sample=Samples/acoustic/a5_vl1_rr1_1.wav
+<region> seq_position=2 lokey=80 hikey=82 pitch_keycenter=81 tune=1 volume=3.4 sample=Samples/acoustic/a5_vl1_rr2_1.wav
+<region> seq_position=3 lokey=80 hikey=82 pitch_keycenter=81 tune=1 volume=3.4 sample=Samples/acoustic/a5_vl1_rr3_1.wav
+<region> seq_position=4 lokey=80 hikey=82 pitch_keycenter=81 tune=1 volume=3.4 sample=Samples/acoustic/a5_vl1_rr4_1.wav
+<region> seq_position=1 lokey=83 hikey=88 pitch_keycenter=84 tune=2 volume=4.7 sample=Samples/acoustic/c6_vl1_rr1_1.wav
+<region> seq_position=2 lokey=83 hikey=88 pitch_keycenter=84 tune=1 volume=4.7 sample=Samples/acoustic/c6_vl1_rr2_1.wav
+<region> seq_position=3 lokey=83 hikey=88 pitch_keycenter=84 tune=2 volume=4.7 sample=Samples/acoustic/c6_vl1_rr3_1.wav
+<region> seq_position=4 lokey=83 hikey=88 pitch_keycenter=84 tune=1 volume=4.7 sample=Samples/acoustic/c6_vl1_rr4_1.wav
+<group> lovel=45 hivel=72 seq_length=4
+<region> seq_position=1 lokey=36 hikey=38 pitch_keycenter=37 tune=7 volume=1.5 sample=Samples/acoustic/db2_vl2_rr1_1.wav
+<region> seq_position=2 lokey=36 hikey=38 pitch_keycenter=37 tune=8 volume=1.5 sample=Samples/acoustic/db2_vl2_rr2_1.wav
+<region> seq_position=3 lokey=36 hikey=38 pitch_keycenter=37 tune=5 volume=1.5 sample=Samples/acoustic/db2_vl2_rr3_1.wav
+<region> seq_position=4 lokey=36 hikey=38 pitch_keycenter=37 tune=6 volume=1.5 sample=Samples/acoustic/db2_vl2_rr4_1.wav
+<region> seq_position=1 lokey=39 hikey=41 pitch_keycenter=40 tune=6 volume=0.2 sample=Samples/acoustic/e2_vl2_rr1_1.wav
+<region> seq_position=2 lokey=39 hikey=41 pitch_keycenter=40 tune=5 volume=0.2 sample=Samples/acoustic/e2_vl2_rr2_1.wav
+<region> seq_position=3 lokey=39 hikey=41 pitch_keycenter=40 tune=5 volume=0.2 sample=Samples/acoustic/e2_vl2_rr3_1.wav
+<region> seq_position=4 lokey=39 hikey=41 pitch_keycenter=40 tune=6 volume=0.2 sample=Samples/acoustic/e2_vl2_rr4_1.wav
+<region> seq_position=1 lokey=42 hikey=43 pitch_keycenter=42 tune=13 volume=-1.3 sample=Samples/acoustic/gb2_vl2_rr1_1.wav
+<region> seq_position=2 lokey=42 hikey=43 pitch_keycenter=42 tune=14 volume=-1.3 sample=Samples/acoustic/gb2_vl2_rr2_1.wav
+<region> seq_position=3 lokey=42 hikey=43 pitch_keycenter=42 tune=15 volume=-1.3 sample=Samples/acoustic/gb2_vl2_rr3_1.wav
+<region> seq_position=4 lokey=42 hikey=43 pitch_keycenter=42 tune=13 volume=-1.3 sample=Samples/acoustic/gb2_vl2_rr4_1.wav
+<region> seq_position=1 lokey=44 hikey=46 pitch_keycenter=45 tune=5 volume=-0.1 sample=Samples/acoustic/a2_vl2_rr1_1.wav
+<region> seq_position=2 lokey=44 hikey=46 pitch_keycenter=45 tune=6 volume=-0.1 sample=Samples/acoustic/a2_vl2_rr2_1.wav
+<region> seq_position=3 lokey=44 hikey=46 pitch_keycenter=45 tune=4 volume=-0.1 sample=Samples/acoustic/a2_vl2_rr3_1.wav
+<region> seq_position=4 lokey=44 hikey=46 pitch_keycenter=45 tune=4 volume=-0.1 sample=Samples/acoustic/a2_vl2_rr4_1.wav
+<region> seq_position=1 lokey=47 hikey=49 pitch_keycenter=48 tune=11 volume=-3.0 sample=Samples/acoustic/c3_vl2_rr1_1.wav
+<region> seq_position=2 lokey=47 hikey=49 pitch_keycenter=48 tune=11 volume=-3.0 sample=Samples/acoustic/c3_vl2_rr2_1.wav
+<region> seq_position=3 lokey=47 hikey=49 pitch_keycenter=48 tune=11 volume=-3.0 sample=Samples/acoustic/c3_vl2_rr3_1.wav
+<region> seq_position=4 lokey=47 hikey=49 pitch_keycenter=48 tune=11 volume=-3.0 sample=Samples/acoustic/c3_vl2_rr4_1.wav
+<region> seq_position=1 lokey=50 hikey=52 pitch_keycenter=51 tune=5 volume=-0.3 sample=Samples/acoustic/eb3_vl2_rr1_1.wav
+<region> seq_position=2 lokey=50 hikey=52 pitch_keycenter=51 tune=6 volume=-0.3 sample=Samples/acoustic/eb3_vl2_rr2_1.wav
+<region> seq_position=3 lokey=50 hikey=52 pitch_keycenter=51 tune=6 volume=-0.3 sample=Samples/acoustic/eb3_vl2_rr3_1.wav
+<region> seq_position=4 lokey=50 hikey=52 pitch_keycenter=51 tune=6 volume=-0.3 sample=Samples/acoustic/eb3_vl2_rr4_1.wav
+<region> seq_position=1 lokey=53 hikey=55 pitch_keycenter=54 tune=-2 volume=0.5 sample=Samples/acoustic/gb3_vl2_rr1_1.wav
+<region> seq_position=2 lokey=53 hikey=55 pitch_keycenter=54 tune=-2 volume=0.5 sample=Samples/acoustic/gb3_vl2_rr2_1.wav
+<region> seq_position=3 lokey=53 hikey=55 pitch_keycenter=54 tune=-2 volume=0.5 sample=Samples/acoustic/gb3_vl2_rr3_1.wav
+<region> seq_position=4 lokey=53 hikey=55 pitch_keycenter=54 tune=-2 volume=0.5 sample=Samples/acoustic/gb3_vl2_rr4_1.wav
+<region> seq_position=1 lokey=56 hikey=58 pitch_keycenter=57 tune=4 volume=-2.5 sample=Samples/acoustic/a3_vl2_rr1_1.wav
+<region> seq_position=2 lokey=56 hikey=58 pitch_keycenter=57 tune=4 volume=-2.5 sample=Samples/acoustic/a3_vl2_rr2_1.wav
+<region> seq_position=3 lokey=56 hikey=58 pitch_keycenter=57 tune=4 volume=-2.5 sample=Samples/acoustic/a3_vl2_rr3_1.wav
+<region> seq_position=4 lokey=56 hikey=58 pitch_keycenter=57 tune=4 volume=-2.5 sample=Samples/acoustic/a3_vl2_rr4_1.wav
+<region> seq_position=1 lokey=59 hikey=61 pitch_keycenter=60 tune=3 volume=-2.0 sample=Samples/acoustic/c4_vl2_rr1_1.wav
+<region> seq_position=2 lokey=59 hikey=61 pitch_keycenter=60 tune=4 volume=-2.0 sample=Samples/acoustic/c4_vl2_rr2_1.wav
+<region> seq_position=3 lokey=59 hikey=61 pitch_keycenter=60 tune=3 volume=-2.0 sample=Samples/acoustic/c4_vl2_rr3_1.wav
+<region> seq_position=4 lokey=59 hikey=61 pitch_keycenter=60 tune=3 volume=-2.0 sample=Samples/acoustic/c4_vl2_rr4_1.wav
+<region> seq_position=1 lokey=62 hikey=64 pitch_keycenter=63 tune=4 volume=-0.9 sample=Samples/acoustic/eb4_vl2_rr1_1.wav
+<region> seq_position=2 lokey=62 hikey=64 pitch_keycenter=63 tune=3 volume=-0.9 sample=Samples/acoustic/eb4_vl2_rr2_1.wav
+<region> seq_position=3 lokey=62 hikey=64 pitch_keycenter=63 tune=3 volume=-0.9 sample=Samples/acoustic/eb4_vl2_rr3_1.wav
+<region> seq_position=4 lokey=62 hikey=64 pitch_keycenter=63 tune=3 volume=-0.9 sample=Samples/acoustic/eb4_vl2_rr4_1.wav
+<region> seq_position=1 lokey=65 hikey=67 pitch_keycenter=66 tune=-3 volume=3.6 sample=Samples/acoustic/gb4_vl2_rr1_1.wav
+<region> seq_position=2 lokey=65 hikey=67 pitch_keycenter=66 tune=-3 volume=3.6 sample=Samples/acoustic/gb4_vl2_rr2_1.wav
+<region> seq_position=3 lokey=65 hikey=67 pitch_keycenter=66 tune=-3 volume=3.6 sample=Samples/acoustic/gb4_vl2_rr3_1.wav
+<region> seq_position=4 lokey=65 hikey=67 pitch_keycenter=66 tune=-3 volume=3.6 sample=Samples/acoustic/gb4_vl2_rr4_1.wav
+<region> seq_position=1 lokey=68 hikey=70 pitch_keycenter=69 tune=3 volume=0.0 sample=Samples/acoustic/a4_vl2_rr1_1.wav
+<region> seq_position=2 lokey=68 hikey=70 pitch_keycenter=69 tune=3 volume=0.0 sample=Samples/acoustic/a4_vl2_rr2_1.wav
+<region> seq_position=3 lokey=68 hikey=70 pitch_keycenter=69 tune=3 volume=0.0 sample=Samples/acoustic/a4_vl2_rr3_1.wav
+<region> seq_position=4 lokey=68 hikey=70 pitch_keycenter=69 tune=3 volume=0.0 sample=Samples/acoustic/a4_vl2_rr4_1.wav
+<region> seq_position=1 lokey=71 hikey=73 pitch_keycenter=72 tune=4 volume=0.8 sample=Samples/acoustic/c5_vl2_rr1_1.wav
+<region> seq_position=2 lokey=71 hikey=73 pitch_keycenter=72 tune=4 volume=0.8 sample=Samples/acoustic/c5_vl2_rr2_1.wav
+<region> seq_position=3 lokey=71 hikey=73 pitch_keycenter=72 tune=4 volume=0.8 sample=Samples/acoustic/c5_vl2_rr3_1.wav
+<region> seq_position=4 lokey=71 hikey=73 pitch_keycenter=72 tune=4 volume=0.8 sample=Samples/acoustic/c5_vl2_rr4_1.wav
+<region> seq_position=1 lokey=74 hikey=76 pitch_keycenter=75 tune=0 volume=-0.4 sample=Samples/acoustic/eb5_vl2_rr1_1.wav
+<region> seq_position=2 lokey=74 hikey=76 pitch_keycenter=75 tune=-2 volume=-0.4 sample=Samples/acoustic/eb5_vl2_rr2_1.wav
+<region> seq_position=3 lokey=74 hikey=76 pitch_keycenter=75 tune=-1 volume=-0.4 sample=Samples/acoustic/eb5_vl2_rr3_1.wav
+<region> seq_position=4 lokey=74 hikey=76 pitch_keycenter=75 tune=-2 volume=-0.4 sample=Samples/acoustic/eb5_vl2_rr4_1.wav
+<region> seq_position=1 lokey=77 hikey=79 pitch_keycenter=78 tune=-1 volume=-0.9 sample=Samples/acoustic/gb5_vl2_rr1_1.wav
+<region> seq_position=2 lokey=77 hikey=79 pitch_keycenter=78 tune=0 volume=-0.9 sample=Samples/acoustic/gb5_vl2_rr2_1.wav
+<region> seq_position=3 lokey=77 hikey=79 pitch_keycenter=78 tune=-1 volume=-0.9 sample=Samples/acoustic/gb5_vl2_rr3_1.wav
+<region> seq_position=4 lokey=77 hikey=79 pitch_keycenter=78 tune=0 volume=-0.9 sample=Samples/acoustic/gb5_vl2_rr4_1.wav
+<region> seq_position=1 lokey=80 hikey=82 pitch_keycenter=81 tune=0 volume=-1.3 sample=Samples/acoustic/a5_vl2_rr1_1.wav
+<region> seq_position=2 lokey=80 hikey=82 pitch_keycenter=81 tune=0 volume=-1.3 sample=Samples/acoustic/a5_vl2_rr2_1.wav
+<region> seq_position=3 lokey=80 hikey=82 pitch_keycenter=81 tune=0 volume=-1.3 sample=Samples/acoustic/a5_vl2_rr3_1.wav
+<region> seq_position=4 lokey=80 hikey=82 pitch_keycenter=81 tune=0 volume=-1.3 sample=Samples/acoustic/a5_vl2_rr4_1.wav
+<region> seq_position=1 lokey=83 hikey=88 pitch_keycenter=84 tune=2 volume=-0.6 sample=Samples/acoustic/c6_vl2_rr1_1.wav
+<region> seq_position=2 lokey=83 hikey=88 pitch_keycenter=84 tune=2 volume=-0.6 sample=Samples/acoustic/c6_vl2_rr2_1.wav
+<region> seq_position=3 lokey=83 hikey=88 pitch_keycenter=84 tune=2 volume=-0.6 sample=Samples/acoustic/c6_vl2_rr3_1.wav
+<region> seq_position=4 lokey=83 hikey=88 pitch_keycenter=84 tune=2 volume=-0.6 sample=Samples/acoustic/c6_vl2_rr4_1.wav
+<group> lovel=73 hivel=100 seq_length=4
+<region> seq_position=1 lokey=36 hikey=38 pitch_keycenter=37 tune=4 volume=-2.2 sample=Samples/acoustic/db2_vl3_rr1_1.wav
+<region> seq_position=2 lokey=36 hikey=38 pitch_keycenter=37 tune=5 volume=-2.2 sample=Samples/acoustic/db2_vl3_rr2_1.wav
+<region> seq_position=3 lokey=36 hikey=38 pitch_keycenter=37 tune=4 volume=-2.2 sample=Samples/acoustic/db2_vl3_rr3_1.wav
+<region> seq_position=4 lokey=36 hikey=38 pitch_keycenter=37 tune=4 volume=-2.2 sample=Samples/acoustic/db2_vl3_rr4_1.wav
+<region> seq_position=1 lokey=39 hikey=41 pitch_keycenter=40 tune=4 volume=-2.5 sample=Samples/acoustic/e2_vl3_rr1_1.wav
+<region> seq_position=2 lokey=39 hikey=41 pitch_keycenter=40 tune=3 volume=-2.5 sample=Samples/acoustic/e2_vl3_rr2_1.wav
+<region> seq_position=3 lokey=39 hikey=41 pitch_keycenter=40 tune=2 volume=-2.5 sample=Samples/acoustic/e2_vl3_rr3_1.wav
+<region> seq_position=4 lokey=39 hikey=41 pitch_keycenter=40 tune=2 volume=-2.5 sample=Samples/acoustic/e2_vl3_rr4_1.wav
+<region> seq_position=1 lokey=42 hikey=43 pitch_keycenter=42 tune=13 volume=-3.0 sample=Samples/acoustic/gb2_vl3_rr1_1.wav
+<region> seq_position=2 lokey=42 hikey=43 pitch_keycenter=42 tune=12 volume=-3.0 sample=Samples/acoustic/gb2_vl3_rr2_1.wav
+<region> seq_position=3 lokey=42 hikey=43 pitch_keycenter=42 tune=12 volume=-3.0 sample=Samples/acoustic/gb2_vl3_rr3_1.wav
+<region> seq_position=4 lokey=42 hikey=43 pitch_keycenter=42 tune=11 volume=-3.0 sample=Samples/acoustic/gb2_vl3_rr4_1.wav
+<region> seq_position=1 lokey=44 hikey=46 pitch_keycenter=45 tune=4 volume=-2.6 sample=Samples/acoustic/a2_vl3_rr1_1.wav
+<region> seq_position=2 lokey=44 hikey=46 pitch_keycenter=45 tune=4 volume=-2.6 sample=Samples/acoustic/a2_vl3_rr2_1.wav
+<region> seq_position=3 lokey=44 hikey=46 pitch_keycenter=45 tune=4 volume=-2.6 sample=Samples/acoustic/a2_vl3_rr3_1.wav
+<region> seq_position=4 lokey=44 hikey=46 pitch_keycenter=45 tune=4 volume=-2.6 sample=Samples/acoustic/a2_vl3_rr4_1.wav
+<region> seq_position=1 lokey=47 hikey=49 pitch_keycenter=48 tune=10 volume=-3.6 sample=Samples/acoustic/c3_vl3_rr1_1.wav
+<region> seq_position=2 lokey=47 hikey=49 pitch_keycenter=48 tune=10 volume=-3.6 sample=Samples/acoustic/c3_vl3_rr2_1.wav
+<region> seq_position=3 lokey=47 hikey=49 pitch_keycenter=48 tune=10 volume=-3.6 sample=Samples/acoustic/c3_vl3_rr3_1.wav
+<region> seq_position=4 lokey=47 hikey=49 pitch_keycenter=48 tune=10 volume=-3.6 sample=Samples/acoustic/c3_vl3_rr4_1.wav
+<region> seq_position=1 lokey=50 hikey=52 pitch_keycenter=51 tune=4 volume=-1.9 sample=Samples/acoustic/eb3_vl3_rr1_1.wav
+<region> seq_position=2 lokey=50 hikey=52 pitch_keycenter=51 tune=4 volume=-1.9 sample=Samples/acoustic/eb3_vl3_rr2_1.wav
+<region> seq_position=3 lokey=50 hikey=52 pitch_keycenter=51 tune=4 volume=-1.9 sample=Samples/acoustic/eb3_vl3_rr3_1.wav
+<region> seq_position=4 lokey=50 hikey=52 pitch_keycenter=51 tune=4 volume=-1.9 sample=Samples/acoustic/eb3_vl3_rr4_1.wav
+<region> seq_position=1 lokey=53 hikey=55 pitch_keycenter=54 tune=-2 volume=-0.8 sample=Samples/acoustic/gb3_vl3_rr1_1.wav
+<region> seq_position=2 lokey=53 hikey=55 pitch_keycenter=54 tune=-2 volume=-0.8 sample=Samples/acoustic/gb3_vl3_rr2_1.wav
+<region> seq_position=3 lokey=53 hikey=55 pitch_keycenter=54 tune=-2 volume=-0.8 sample=Samples/acoustic/gb3_vl3_rr3_1.wav
+<region> seq_position=4 lokey=53 hikey=55 pitch_keycenter=54 tune=-2 volume=-0.8 sample=Samples/acoustic/gb3_vl3_rr4_1.wav
+<region> seq_position=1 lokey=56 hikey=58 pitch_keycenter=57 tune=3 volume=-3.0 sample=Samples/acoustic/a3_vl3_rr1_1.wav
+<region> seq_position=2 lokey=56 hikey=58 pitch_keycenter=57 tune=3 volume=-3.0 sample=Samples/acoustic/a3_vl3_rr2_1.wav
+<region> seq_position=3 lokey=56 hikey=58 pitch_keycenter=57 tune=3 volume=-3.0 sample=Samples/acoustic/a3_vl3_rr3_1.wav
+<region> seq_position=4 lokey=56 hikey=58 pitch_keycenter=57 tune=3 volume=-3.0 sample=Samples/acoustic/a3_vl3_rr4_1.wav
+<region> seq_position=1 lokey=59 hikey=61 pitch_keycenter=60 tune=2 volume=-1.7 sample=Samples/acoustic/c4_vl3_rr1_1.wav
+<region> seq_position=2 lokey=59 hikey=61 pitch_keycenter=60 tune=2 volume=-1.7 sample=Samples/acoustic/c4_vl3_rr2_1.wav
+<region> seq_position=3 lokey=59 hikey=61 pitch_keycenter=60 tune=2 volume=-1.7 sample=Samples/acoustic/c4_vl3_rr3_1.wav
+<region> seq_position=4 lokey=59 hikey=61 pitch_keycenter=60 tune=2 volume=-1.7 sample=Samples/acoustic/c4_vl3_rr4_1.wav
+<region> seq_position=1 lokey=62 hikey=64 pitch_keycenter=63 tune=4 volume=-3.0 sample=Samples/acoustic/eb4_vl3_rr1_1.wav
+<region> seq_position=2 lokey=62 hikey=64 pitch_keycenter=63 tune=3 volume=-3.0 sample=Samples/acoustic/eb4_vl3_rr2_1.wav
+<region> seq_position=3 lokey=62 hikey=64 pitch_keycenter=63 tune=4 volume=-3.0 sample=Samples/acoustic/eb4_vl3_rr3_1.wav
+<region> seq_position=4 lokey=62 hikey=64 pitch_keycenter=63 tune=4 volume=-3.0 sample=Samples/acoustic/eb4_vl3_rr4_1.wav
+<region> seq_position=1 lokey=65 hikey=67 pitch_keycenter=66 tune=-3 volume=3.1 sample=Samples/acoustic/gb4_vl3_rr1_1.wav
+<region> seq_position=2 lokey=65 hikey=67 pitch_keycenter=66 tune=-3 volume=3.1 sample=Samples/acoustic/gb4_vl3_rr2_1.wav
+<region> seq_position=3 lokey=65 hikey=67 pitch_keycenter=66 tune=-3 volume=3.1 sample=Samples/acoustic/gb4_vl3_rr3_1.wav
+<region> seq_position=4 lokey=65 hikey=67 pitch_keycenter=66 tune=-2 volume=3.1 sample=Samples/acoustic/gb4_vl3_rr4_1.wav
+<region> seq_position=1 lokey=68 hikey=70 pitch_keycenter=69 tune=2 volume=1.4 sample=Samples/acoustic/a4_vl3_rr1_1.wav
+<region> seq_position=2 lokey=68 hikey=70 pitch_keycenter=69 tune=1 volume=1.4 sample=Samples/acoustic/a4_vl3_rr2_1.wav
+<region> seq_position=3 lokey=68 hikey=70 pitch_keycenter=69 tune=2 volume=1.4 sample=Samples/acoustic/a4_vl3_rr3_1.wav
+<region> seq_position=4 lokey=68 hikey=70 pitch_keycenter=69 tune=1 volume=1.4 sample=Samples/acoustic/a4_vl3_rr4_1.wav
+<region> seq_position=1 lokey=71 hikey=73 pitch_keycenter=72 tune=4 volume=1.0 sample=Samples/acoustic/c5_vl3_rr1_1.wav
+<region> seq_position=2 lokey=71 hikey=73 pitch_keycenter=72 tune=3 volume=1.0 sample=Samples/acoustic/c5_vl3_rr2_1.wav
+<region> seq_position=3 lokey=71 hikey=73 pitch_keycenter=72 tune=3 volume=1.0 sample=Samples/acoustic/c5_vl3_rr3_1.wav
+<region> seq_position=4 lokey=71 hikey=73 pitch_keycenter=72 tune=3 volume=1.0 sample=Samples/acoustic/c5_vl3_rr4_1.wav
+<region> seq_position=1 lokey=74 hikey=76 pitch_keycenter=75 tune=-2 volume=-1.2 sample=Samples/acoustic/eb5_vl3_rr1_1.wav
+<region> seq_position=2 lokey=74 hikey=76 pitch_keycenter=75 tune=0 volume=-1.2 sample=Samples/acoustic/eb5_vl3_rr2_1.wav
+<region> seq_position=3 lokey=74 hikey=76 pitch_keycenter=75 tune=-1 volume=-1.2 sample=Samples/acoustic/eb5_vl3_rr3_1.wav
+<region> seq_position=4 lokey=74 hikey=76 pitch_keycenter=75 tune=-2 volume=-1.2 sample=Samples/acoustic/eb5_vl3_rr4_1.wav
+<region> seq_position=1 lokey=77 hikey=79 pitch_keycenter=78 tune=-2 volume=-1.8 sample=Samples/acoustic/gb5_vl3_rr1_1.wav
+<region> seq_position=2 lokey=77 hikey=79 pitch_keycenter=78 tune=-1 volume=-1.8 sample=Samples/acoustic/gb5_vl3_rr2_1.wav
+<region> seq_position=3 lokey=77 hikey=79 pitch_keycenter=78 tune=-1 volume=-1.8 sample=Samples/acoustic/gb5_vl3_rr3_1.wav
+<region> seq_position=4 lokey=77 hikey=79 pitch_keycenter=78 tune=0 volume=-1.8 sample=Samples/acoustic/gb5_vl3_rr4_1.wav
+<region> seq_position=1 lokey=80 hikey=82 pitch_keycenter=81 tune=0 volume=-2.8 sample=Samples/acoustic/a5_vl3_rr1_1.wav
+<region> seq_position=2 lokey=80 hikey=82 pitch_keycenter=81 tune=0 volume=-2.8 sample=Samples/acoustic/a5_vl3_rr2_1.wav
+<region> seq_position=3 lokey=80 hikey=82 pitch_keycenter=81 tune=0 volume=-2.8 sample=Samples/acoustic/a5_vl3_rr3_1.wav
+<region> seq_position=4 lokey=80 hikey=82 pitch_keycenter=81 tune=0 volume=-2.8 sample=Samples/acoustic/a5_vl3_rr4_1.wav
+<region> seq_position=1 lokey=83 hikey=88 pitch_keycenter=84 tune=2 volume=-4.4 sample=Samples/acoustic/c6_vl3_rr1_1.wav
+<region> seq_position=2 lokey=83 hikey=88 pitch_keycenter=84 tune=3 volume=-4.4 sample=Samples/acoustic/c6_vl3_rr2_1.wav
+<region> seq_position=3 lokey=83 hikey=88 pitch_keycenter=84 tune=2 volume=-4.4 sample=Samples/acoustic/c6_vl3_rr3_1.wav
+<region> seq_position=4 lokey=83 hikey=88 pitch_keycenter=84 tune=2 volume=-4.4 sample=Samples/acoustic/c6_vl3_rr4_1.wav
+<group> lovel=101 hivel=127 seq_length=4
+<region> seq_position=1 lokey=36 hikey=38 pitch_keycenter=37 tune=-5 volume=-6.6 sample=Samples/acoustic/db2_vl4_rr1_1.wav
+<region> seq_position=2 lokey=36 hikey=38 pitch_keycenter=37 tune=-7 volume=-6.6 sample=Samples/acoustic/db2_vl4_rr2_1.wav
+<region> seq_position=3 lokey=36 hikey=38 pitch_keycenter=37 tune=-6 volume=-6.6 sample=Samples/acoustic/db2_vl4_rr3_1.wav
+<region> seq_position=4 lokey=36 hikey=38 pitch_keycenter=37 tune=-6 volume=-6.6 sample=Samples/acoustic/db2_vl4_rr4_1.wav
+<region> seq_position=1 lokey=39 hikey=41 pitch_keycenter=40 tune=-1 volume=-4.7 sample=Samples/acoustic/e2_vl4_rr1_1.wav
+<region> seq_position=2 lokey=39 hikey=41 pitch_keycenter=40 tune=-1 volume=-4.7 sample=Samples/acoustic/e2_vl4_rr2_1.wav
+<region> seq_position=3 lokey=39 hikey=41 pitch_keycenter=40 tune=0 volume=-4.7 sample=Samples/acoustic/e2_vl4_rr3_1.wav
+<region> seq_position=4 lokey=39 hikey=41 pitch_keycenter=40 tune=0 volume=-4.7 sample=Samples/acoustic/e2_vl4_rr4_1.wav
+<region> seq_position=1 lokey=42 hikey=43 pitch_keycenter=42 tune=12 volume=-5.7 sample=Samples/acoustic/gb2_vl4_rr1_1.wav
+<region> seq_position=2 lokey=42 hikey=43 pitch_keycenter=42 tune=1 volume=-5.7 sample=Samples/acoustic/gb2_vl4_rr2_1.wav
+<region> seq_position=3 lokey=42 hikey=43 pitch_keycenter=42 tune=14 volume=-5.7 sample=Samples/acoustic/gb2_vl4_rr3_1.wav
+<region> seq_position=4 lokey=42 hikey=43 pitch_keycenter=42 tune=13 volume=-5.7 sample=Samples/acoustic/gb2_vl4_rr4_1.wav
+<region> seq_position=1 lokey=44 hikey=46 pitch_keycenter=45 tune=3 volume=-4.9 sample=Samples/acoustic/a2_vl4_rr1_1.wav
+<region> seq_position=2 lokey=44 hikey=46 pitch_keycenter=45 tune=3 volume=-4.9 sample=Samples/acoustic/a2_vl4_rr2_1.wav
+<region> seq_position=3 lokey=44 hikey=46 pitch_keycenter=45 tune=3 volume=-4.9 sample=Samples/acoustic/a2_vl4_rr3_1.wav
+<region> seq_position=4 lokey=44 hikey=46 pitch_keycenter=45 tune=2 volume=-4.9 sample=Samples/acoustic/a2_vl4_rr4_1.wav
+<region> seq_position=1 lokey=47 hikey=49 pitch_keycenter=48 tune=9 volume=-5.0 sample=Samples/acoustic/c3_vl4_rr1_1.wav
+<region> seq_position=2 lokey=47 hikey=49 pitch_keycenter=48 tune=6 volume=-5.0 sample=Samples/acoustic/c3_vl4_rr2_1.wav
+<region> seq_position=3 lokey=47 hikey=49 pitch_keycenter=48 tune=8 volume=-5.0 sample=Samples/acoustic/c3_vl4_rr3_1.wav
+<region> seq_position=4 lokey=47 hikey=49 pitch_keycenter=48 tune=7 volume=-5.0 sample=Samples/acoustic/c3_vl4_rr4_1.wav
+<region> seq_position=1 lokey=50 hikey=52 pitch_keycenter=51 tune=11 volume=-3.1 sample=Samples/acoustic/eb3_vl4_rr1_1.wav
+<region> seq_position=2 lokey=50 hikey=52 pitch_keycenter=51 tune=14 volume=-3.1 sample=Samples/acoustic/eb3_vl4_rr2_1.wav
+<region> seq_position=3 lokey=50 hikey=52 pitch_keycenter=51 tune=11 volume=-3.1 sample=Samples/acoustic/eb3_vl4_rr3_1.wav
+<region> seq_position=4 lokey=50 hikey=52 pitch_keycenter=51 tune=12 volume=-3.1 sample=Samples/acoustic/eb3_vl4_rr4_1.wav
+<region> seq_position=1 lokey=53 hikey=55 pitch_keycenter=54 tune=-2 volume=-1.2 sample=Samples/acoustic/gb3_vl4_rr1_1.wav
+<region> seq_position=2 lokey=53 hikey=55 pitch_keycenter=54 tune=-2 volume=-1.2 sample=Samples/acoustic/gb3_vl4_rr2_1.wav
+<region> seq_position=3 lokey=53 hikey=55 pitch_keycenter=54 tune=-2 volume=-1.2 sample=Samples/acoustic/gb3_vl4_rr3_1.wav
+<region> seq_position=4 lokey=53 hikey=55 pitch_keycenter=54 tune=-1 volume=-1.2 sample=Samples/acoustic/gb3_vl4_rr4_1.wav
+<region> seq_position=1 lokey=56 hikey=58 pitch_keycenter=57 tune=6 volume=-3.9 sample=Samples/acoustic/a3_vl4_rr1_1.wav
+<region> seq_position=2 lokey=56 hikey=58 pitch_keycenter=57 tune=5 volume=-3.9 sample=Samples/acoustic/a3_vl4_rr2_1.wav
+<region> seq_position=3 lokey=56 hikey=58 pitch_keycenter=57 tune=5 volume=-3.9 sample=Samples/acoustic/a3_vl4_rr3_1.wav
+<region> seq_position=4 lokey=56 hikey=58 pitch_keycenter=57 tune=6 volume=-3.9 sample=Samples/acoustic/a3_vl4_rr4_1.wav
+<region> seq_position=1 lokey=59 hikey=61 pitch_keycenter=60 tune=3 volume=-0.7 sample=Samples/acoustic/c4_vl4_rr1_1.wav
+<region> seq_position=2 lokey=59 hikey=61 pitch_keycenter=60 tune=5 volume=-0.7 sample=Samples/acoustic/c4_vl4_rr2_1.wav
+<region> seq_position=3 lokey=59 hikey=61 pitch_keycenter=60 tune=6 volume=-0.7 sample=Samples/acoustic/c4_vl4_rr3_1.wav
+<region> seq_position=4 lokey=59 hikey=61 pitch_keycenter=60 tune=6 volume=-0.7 sample=Samples/acoustic/c4_vl4_rr4_1.wav
+<region> seq_position=1 lokey=62 hikey=64 pitch_keycenter=63 tune=5 volume=-4.5 sample=Samples/acoustic/eb4_vl4_rr1_1.wav
+<region> seq_position=2 lokey=62 hikey=64 pitch_keycenter=63 tune=6 volume=-4.5 sample=Samples/acoustic/eb4_vl4_rr2_1.wav
+<region> seq_position=3 lokey=62 hikey=64 pitch_keycenter=63 tune=5 volume=-4.5 sample=Samples/acoustic/eb4_vl4_rr3_1.wav
+<region> seq_position=4 lokey=62 hikey=64 pitch_keycenter=63 tune=5 volume=-4.5 sample=Samples/acoustic/eb4_vl4_rr4_1.wav
+<region> seq_position=1 lokey=65 hikey=67 pitch_keycenter=66 tune=-2 volume=2.2 sample=Samples/acoustic/gb4_vl4_rr1_1.wav
+<region> seq_position=2 lokey=65 hikey=67 pitch_keycenter=66 tune=-1 volume=2.2 sample=Samples/acoustic/gb4_vl4_rr2_1.wav
+<region> seq_position=3 lokey=65 hikey=67 pitch_keycenter=66 tune=-1 volume=2.2 sample=Samples/acoustic/gb4_vl4_rr3_1.wav
+<region> seq_position=4 lokey=65 hikey=67 pitch_keycenter=66 tune=-1 volume=2.2 sample=Samples/acoustic/gb4_vl4_rr4_1.wav
+<region> seq_position=1 lokey=68 hikey=70 pitch_keycenter=69 tune=1 volume=-1.1 sample=Samples/acoustic/a4_vl4_rr1_1.wav
+<region> seq_position=2 lokey=68 hikey=70 pitch_keycenter=69 tune=1 volume=-1.1 sample=Samples/acoustic/a4_vl4_rr2_1.wav
+<region> seq_position=3 lokey=68 hikey=70 pitch_keycenter=69 tune=1 volume=-1.1 sample=Samples/acoustic/a4_vl4_rr3_1.wav
+<region> seq_position=4 lokey=68 hikey=70 pitch_keycenter=69 tune=1 volume=-1.1 sample=Samples/acoustic/a4_vl4_rr4_1.wav
+<region> seq_position=1 lokey=71 hikey=73 pitch_keycenter=72 tune=3 volume=-1.4 sample=Samples/acoustic/c5_vl4_rr1_1.wav
+<region> seq_position=2 lokey=71 hikey=73 pitch_keycenter=72 tune=3 volume=-1.4 sample=Samples/acoustic/c5_vl4_rr2_1.wav
+<region> seq_position=3 lokey=71 hikey=73 pitch_keycenter=72 tune=3 volume=-1.4 sample=Samples/acoustic/c5_vl4_rr3_1.wav
+<region> seq_position=4 lokey=71 hikey=73 pitch_keycenter=72 tune=3 volume=-1.4 sample=Samples/acoustic/c5_vl4_rr4_1.wav
+<region> seq_position=1 lokey=74 hikey=76 pitch_keycenter=75 tune=-2 volume=-3.1 sample=Samples/acoustic/eb5_vl4_rr1_1.wav
+<region> seq_position=2 lokey=74 hikey=76 pitch_keycenter=75 tune=-2 volume=-3.1 sample=Samples/acoustic/eb5_vl4_rr2_1.wav
+<region> seq_position=3 lokey=74 hikey=76 pitch_keycenter=75 tune=-1 volume=-3.1 sample=Samples/acoustic/eb5_vl4_rr3_1.wav
+<region> seq_position=4 lokey=74 hikey=76 pitch_keycenter=75 tune=-1 volume=-3.1 sample=Samples/acoustic/eb5_vl4_rr4_1.wav
+<region> seq_position=1 lokey=77 hikey=79 pitch_keycenter=78 tune=-1 volume=-4.6 sample=Samples/acoustic/gb5_vl4_rr1_1.wav
+<region> seq_position=2 lokey=77 hikey=79 pitch_keycenter=78 tune=-1 volume=-4.6 sample=Samples/acoustic/gb5_vl4_rr2_1.wav
+<region> seq_position=3 lokey=77 hikey=79 pitch_keycenter=78 tune=-1 volume=-4.6 sample=Samples/acoustic/gb5_vl4_rr3_1.wav
+<region> seq_position=4 lokey=77 hikey=79 pitch_keycenter=78 tune=-1 volume=-4.6 sample=Samples/acoustic/gb5_vl4_rr4_1.wav
+<region> seq_position=1 lokey=80 hikey=82 pitch_keycenter=81 tune=0 volume=-2.0 sample=Samples/acoustic/a5_vl4_rr1_1.wav
+<region> seq_position=2 lokey=80 hikey=82 pitch_keycenter=81 tune=1 volume=-2.0 sample=Samples/acoustic/a5_vl4_rr2_1.wav
+<region> seq_position=3 lokey=80 hikey=82 pitch_keycenter=81 tune=0 volume=-2.0 sample=Samples/acoustic/a5_vl4_rr3_1.wav
+<region> seq_position=4 lokey=80 hikey=82 pitch_keycenter=81 tune=0 volume=-2.0 sample=Samples/acoustic/a5_vl4_rr4_1.wav
+<region> seq_position=1 lokey=83 hikey=88 pitch_keycenter=84 tune=3 volume=-7.4 sample=Samples/acoustic/c6_vl4_rr1_1.wav
+<region> seq_position=2 lokey=83 hikey=88 pitch_keycenter=84 tune=3 volume=-7.4 sample=Samples/acoustic/c6_vl4_rr2_1.wav
+<region> seq_position=3 lokey=83 hikey=88 pitch_keycenter=84 tune=2 volume=-7.4 sample=Samples/acoustic/c6_vl4_rr3_1.wav
+<region> seq_position=4 lokey=83 hikey=88 pitch_keycenter=84 tune=3 volume=-7.4 sample=Samples/acoustic/c6_vl4_rr4_1.wav
+<group> trigger=release rt_decay=5 seq_length=5 amp_veltrack=40
+<region> seq_position=1 lokey=44 hikey=46 pitch_keycenter=45 volume=-7.9 sample=Samples/acoustic/a2_release_rr1_1.wav
+<region> seq_position=2 lokey=44 hikey=46 pitch_keycenter=45 volume=-7.9 sample=Samples/acoustic/a2_release_rr2_1.wav
+<region> seq_position=3 lokey=44 hikey=46 pitch_keycenter=45 volume=-7.9 sample=Samples/acoustic/a2_release_rr3_1.wav
+<region> seq_position=4 lokey=44 hikey=46 pitch_keycenter=45 volume=-7.9 sample=Samples/acoustic/a2_release_rr4_1.wav
+<region> seq_position=5 lokey=44 hikey=46 pitch_keycenter=45 volume=-7.9 sample=Samples/acoustic/a2_release_rr5_1.wav
+<region> seq_position=1 lokey=56 hikey=58 pitch_keycenter=57 volume=-6.9 sample=Samples/acoustic/a3_release_rr1_1.wav
+<region> seq_position=2 lokey=56 hikey=58 pitch_keycenter=57 volume=-6.9 sample=Samples/acoustic/a3_release_rr2_1.wav
+<region> seq_position=3 lokey=56 hikey=58 pitch_keycenter=57 volume=-6.9 sample=Samples/acoustic/a3_release_rr3_1.wav
+<region> seq_position=4 lokey=56 hikey=58 pitch_keycenter=57 volume=-6.9 sample=Samples/acoustic/a3_release_rr4_1.wav
+<region> seq_position=5 lokey=56 hikey=58 pitch_keycenter=57 volume=-6.9 sample=Samples/acoustic/a3_release_rr5_1.wav
+<region> seq_position=1 lokey=68 hikey=70 pitch_keycenter=69 volume=-4.1 sample=Samples/acoustic/a4_release_rr1_1.wav
+<region> seq_position=2 lokey=68 hikey=70 pitch_keycenter=69 volume=-4.1 sample=Samples/acoustic/a4_release_rr2_1.wav
+<region> seq_position=3 lokey=68 hikey=70 pitch_keycenter=69 volume=-4.1 sample=Samples/acoustic/a4_release_rr3_1.wav
+<region> seq_position=4 lokey=68 hikey=70 pitch_keycenter=69 volume=-4.1 sample=Samples/acoustic/a4_release_rr4_1.wav
+<region> seq_position=5 lokey=68 hikey=70 pitch_keycenter=69 volume=-4.1 sample=Samples/acoustic/a4_release_rr5_1.wav
+<region> seq_position=1 lokey=80 hikey=82 pitch_keycenter=81 volume=-5.0 sample=Samples/acoustic/a5_release_rr1_1.wav
+<region> seq_position=2 lokey=80 hikey=82 pitch_keycenter=81 volume=-5.0 sample=Samples/acoustic/a5_release_rr2_1.wav
+<region> seq_position=3 lokey=80 hikey=82 pitch_keycenter=81 volume=-5.0 sample=Samples/acoustic/a5_release_rr3_1.wav
+<region> seq_position=4 lokey=80 hikey=82 pitch_keycenter=81 volume=-5.0 sample=Samples/acoustic/a5_release_rr4_1.wav
+<region> seq_position=5 lokey=80 hikey=82 pitch_keycenter=81 volume=-5.0 sample=Samples/acoustic/a5_release_rr5_1.wav
+<region> seq_position=1 lokey=47 hikey=49 pitch_keycenter=48 volume=-8.0 sample=Samples/acoustic/c3_release_rr1_1.wav
+<region> seq_position=2 lokey=47 hikey=49 pitch_keycenter=48 volume=-8.0 sample=Samples/acoustic/c3_release_rr2_1.wav
+<region> seq_position=3 lokey=47 hikey=49 pitch_keycenter=48 volume=-8.0 sample=Samples/acoustic/c3_release_rr3_1.wav
+<region> seq_position=4 lokey=47 hikey=49 pitch_keycenter=48 volume=-8.0 sample=Samples/acoustic/c3_release_rr4_1.wav
+<region> seq_position=5 lokey=47 hikey=49 pitch_keycenter=48 volume=-8.0 sample=Samples/acoustic/c3_release_rr5_1.wav
+<region> seq_position=1 lokey=59 hikey=61 pitch_keycenter=60 volume=-3.7 sample=Samples/acoustic/c4_release_rr1_1.wav
+<region> seq_position=2 lokey=59 hikey=61 pitch_keycenter=60 volume=-3.7 sample=Samples/acoustic/c4_release_rr2_1.wav
+<region> seq_position=3 lokey=59 hikey=61 pitch_keycenter=60 volume=-3.7 sample=Samples/acoustic/c4_release_rr3_1.wav
+<region> seq_position=4 lokey=59 hikey=61 pitch_keycenter=60 volume=-3.7 sample=Samples/acoustic/c4_release_rr4_1.wav
+<region> seq_position=5 lokey=59 hikey=61 pitch_keycenter=60 volume=-3.7 sample=Samples/acoustic/c4_release_rr5_1.wav
+<region> seq_position=1 lokey=71 hikey=73 pitch_keycenter=72 volume=-4.4 sample=Samples/acoustic/c5_release_rr1_1.wav
+<region> seq_position=2 lokey=71 hikey=73 pitch_keycenter=72 volume=-4.4 sample=Samples/acoustic/c5_release_rr2_1.wav
+<region> seq_position=3 lokey=71 hikey=73 pitch_keycenter=72 volume=-4.4 sample=Samples/acoustic/c5_release_rr3_1.wav
+<region> seq_position=4 lokey=71 hikey=73 pitch_keycenter=72 volume=-4.4 sample=Samples/acoustic/c5_release_rr4_1.wav
+<region> seq_position=5 lokey=71 hikey=73 pitch_keycenter=72 volume=-4.4 sample=Samples/acoustic/c5_release_rr5_1.wav
+<region> seq_position=1 lokey=83 hikey=88 pitch_keycenter=84 volume=-10.4 sample=Samples/acoustic/c6_release_rr1_1.wav
+<region> seq_position=2 lokey=83 hikey=88 pitch_keycenter=84 volume=-10.4 sample=Samples/acoustic/c6_release_rr2_1.wav
+<region> seq_position=3 lokey=83 hikey=88 pitch_keycenter=84 volume=-10.4 sample=Samples/acoustic/c6_release_rr3_1.wav
+<region> seq_position=4 lokey=83 hikey=88 pitch_keycenter=84 volume=-10.4 sample=Samples/acoustic/c6_release_rr4_1.wav
+<region> seq_position=5 lokey=83 hikey=88 pitch_keycenter=84 volume=-10.4 sample=Samples/acoustic/c6_release_rr5_1.wav
+<region> seq_position=1 lokey=36 hikey=38 pitch_keycenter=37 volume=-9.6 sample=Samples/acoustic/db2_release_rr1_1.wav
+<region> seq_position=2 lokey=36 hikey=38 pitch_keycenter=37 volume=-9.6 sample=Samples/acoustic/db2_release_rr2_1.wav
+<region> seq_position=3 lokey=36 hikey=38 pitch_keycenter=37 volume=-9.6 sample=Samples/acoustic/db2_release_rr3_1.wav
+<region> seq_position=4 lokey=36 hikey=38 pitch_keycenter=37 volume=-9.6 sample=Samples/acoustic/db2_release_rr4_1.wav
+<region> seq_position=5 lokey=36 hikey=38 pitch_keycenter=37 volume=-9.6 sample=Samples/acoustic/db2_release_rr5_1.wav
+<region> seq_position=1 lokey=39 hikey=41 pitch_keycenter=40 volume=-7.7 sample=Samples/acoustic/e2_release_rr1_1.wav
+<region> seq_position=2 lokey=39 hikey=41 pitch_keycenter=40 volume=-7.7 sample=Samples/acoustic/e2_release_rr2_1.wav
+<region> seq_position=3 lokey=39 hikey=41 pitch_keycenter=40 volume=-7.7 sample=Samples/acoustic/e2_release_rr3_1.wav
+<region> seq_position=4 lokey=39 hikey=41 pitch_keycenter=40 volume=-7.7 sample=Samples/acoustic/e2_release_rr4_1.wav
+<region> seq_position=5 lokey=39 hikey=41 pitch_keycenter=40 volume=-7.7 sample=Samples/acoustic/e2_release_rr5_1.wav
+<region> seq_position=1 lokey=50 hikey=52 pitch_keycenter=51 volume=-6.1 sample=Samples/acoustic/eb3_release_rr1_1.wav
+<region> seq_position=2 lokey=50 hikey=52 pitch_keycenter=51 volume=-6.1 sample=Samples/acoustic/eb3_release_rr2_1.wav
+<region> seq_position=3 lokey=50 hikey=52 pitch_keycenter=51 volume=-6.1 sample=Samples/acoustic/eb3_release_rr3_1.wav
+<region> seq_position=4 lokey=50 hikey=52 pitch_keycenter=51 volume=-6.1 sample=Samples/acoustic/eb3_release_rr4_1.wav
+<region> seq_position=5 lokey=50 hikey=52 pitch_keycenter=51 volume=-6.1 sample=Samples/acoustic/eb3_release_rr5_1.wav
+<region> seq_position=1 lokey=62 hikey=64 pitch_keycenter=63 volume=-7.5 sample=Samples/acoustic/eb4_release_rr1_1.wav
+<region> seq_position=2 lokey=62 hikey=64 pitch_keycenter=63 volume=-7.5 sample=Samples/acoustic/eb4_release_rr2_1.wav
+<region> seq_position=3 lokey=62 hikey=64 pitch_keycenter=63 volume=-7.5 sample=Samples/acoustic/eb4_release_rr3_1.wav
+<region> seq_position=4 lokey=62 hikey=64 pitch_keycenter=63 volume=-7.5 sample=Samples/acoustic/eb4_release_rr4_1.wav
+<region> seq_position=5 lokey=62 hikey=64 pitch_keycenter=63 volume=-7.5 sample=Samples/acoustic/eb4_release_rr5_1.wav
+<region> seq_position=1 lokey=74 hikey=76 pitch_keycenter=75 volume=-6.1 sample=Samples/acoustic/eb5_release_rr1_1.wav
+<region> seq_position=2 lokey=74 hikey=76 pitch_keycenter=75 volume=-6.1 sample=Samples/acoustic/eb5_release_rr2_1.wav
+<region> seq_position=3 lokey=74 hikey=76 pitch_keycenter=75 volume=-6.1 sample=Samples/acoustic/eb5_release_rr3_1.wav
+<region> seq_position=4 lokey=74 hikey=76 pitch_keycenter=75 volume=-6.1 sample=Samples/acoustic/eb5_release_rr4_1.wav
+<region> seq_position=5 lokey=74 hikey=76 pitch_keycenter=75 volume=-6.1 sample=Samples/acoustic/eb5_release_rr5_1.wav
+<region> seq_position=1 lokey=42 hikey=43 pitch_keycenter=42 volume=-8.7 sample=Samples/acoustic/gb2_release_rr1_1.wav
+<region> seq_position=2 lokey=42 hikey=43 pitch_keycenter=42 volume=-8.7 sample=Samples/acoustic/gb2_release_rr2_1.wav
+<region> seq_position=3 lokey=42 hikey=43 pitch_keycenter=42 volume=-8.7 sample=Samples/acoustic/gb2_release_rr3_1.wav
+<region> seq_position=4 lokey=42 hikey=43 pitch_keycenter=42 volume=-8.7 sample=Samples/acoustic/gb2_release_rr4_1.wav
+<region> seq_position=5 lokey=42 hikey=43 pitch_keycenter=42 volume=-8.7 sample=Samples/acoustic/gb2_release_rr5_1.wav
+<region> seq_position=1 lokey=53 hikey=55 pitch_keycenter=54 volume=-4.2 sample=Samples/acoustic/gb3_release_rr1_1.wav
+<region> seq_position=2 lokey=53 hikey=55 pitch_keycenter=54 volume=-4.2 sample=Samples/acoustic/gb3_release_rr2_1.wav
+<region> seq_position=3 lokey=53 hikey=55 pitch_keycenter=54 volume=-4.2 sample=Samples/acoustic/gb3_release_rr3_1.wav
+<region> seq_position=4 lokey=53 hikey=55 pitch_keycenter=54 volume=-4.2 sample=Samples/acoustic/gb3_release_rr4_1.wav
+<region> seq_position=5 lokey=53 hikey=55 pitch_keycenter=54 volume=-4.2 sample=Samples/acoustic/gb3_release_rr5_1.wav
+<region> seq_position=1 lokey=65 hikey=67 pitch_keycenter=66 volume=-0.8 sample=Samples/acoustic/gb4_release_rr1_1.wav
+<region> seq_position=2 lokey=65 hikey=67 pitch_keycenter=66 volume=-0.8 sample=Samples/acoustic/gb4_release_rr2_1.wav
+<region> seq_position=3 lokey=65 hikey=67 pitch_keycenter=66 volume=-0.8 sample=Samples/acoustic/gb4_release_rr3_1.wav
+<region> seq_position=4 lokey=65 hikey=67 pitch_keycenter=66 volume=-0.8 sample=Samples/acoustic/gb4_release_rr4_1.wav
+<region> seq_position=5 lokey=65 hikey=67 pitch_keycenter=66 volume=-0.8 sample=Samples/acoustic/gb4_release_rr5_1.wav
+<region> seq_position=1 lokey=77 hikey=79 pitch_keycenter=78 volume=-7.6 sample=Samples/acoustic/gb5_release_rr1_1.wav
+<region> seq_position=2 lokey=77 hikey=79 pitch_keycenter=78 volume=-7.6 sample=Samples/acoustic/gb5_release_rr2_1.wav
+<region> seq_position=3 lokey=77 hikey=79 pitch_keycenter=78 volume=-7.6 sample=Samples/acoustic/gb5_release_rr3_1.wav
+<region> seq_position=4 lokey=77 hikey=79 pitch_keycenter=78 volume=-7.6 sample=Samples/acoustic/gb5_release_rr4_1.wav
+<region> seq_position=5 lokey=77 hikey=79 pitch_keycenter=78 volume=-7.6 sample=Samples/acoustic/gb5_release_rr5_1.wav
+// The hand lies on the strings: 18 to 21 are strokes over all of them. 24 to 27 are knocks on the body.
+<group> key=18 seq_length=5 amp_veltrack=85 volume=-1.6
+<region> seq_position=1 sample=Samples/acoustic/mute_strings1_rr1_1.wav
+<region> seq_position=2 sample=Samples/acoustic/mute_strings1_rr2_1.wav
+<region> seq_position=3 sample=Samples/acoustic/mute_strings1_rr3_1.wav
+<region> seq_position=4 sample=Samples/acoustic/mute_strings1_rr4_1.wav
+<region> seq_position=5 sample=Samples/acoustic/mute_strings1_rr5_1.wav
+<group> key=19 seq_length=5 amp_veltrack=85 volume=-2.5
+<region> seq_position=1 sample=Samples/acoustic/mute_strings2_rr1_1.wav
+<region> seq_position=2 sample=Samples/acoustic/mute_strings2_rr2_1.wav
+<region> seq_position=3 sample=Samples/acoustic/mute_strings2_rr3_1.wav
+<region> seq_position=4 sample=Samples/acoustic/mute_strings2_rr4_1.wav
+<region> seq_position=5 sample=Samples/acoustic/mute_strings2_rr5_1.wav
+<group> key=20 seq_length=5 amp_veltrack=85 volume=14.3
+<region> seq_position=1 sample=Samples/acoustic/mute_strings3_rr1_1.wav
+<region> seq_position=2 sample=Samples/acoustic/mute_strings3_rr2_1.wav
+<region> seq_position=3 sample=Samples/acoustic/mute_strings3_rr3_1.wav
+<region> seq_position=4 sample=Samples/acoustic/mute_strings3_rr4_1.wav
+<region> seq_position=5 sample=Samples/acoustic/mute_strings3_rr5_1.wav
+<group> key=21 seq_length=5 amp_veltrack=85 volume=0.6
+<region> seq_position=1 sample=Samples/acoustic/mute_strings4_rr1_1.wav
+<region> seq_position=2 sample=Samples/acoustic/mute_strings4_rr2_1.wav
+<region> seq_position=3 sample=Samples/acoustic/mute_strings4_rr3_1.wav
+<region> seq_position=4 sample=Samples/acoustic/mute_strings4_rr4_1.wav
+<region> seq_position=5 sample=Samples/acoustic/mute_strings4_rr5_1.wav
+<group> key=24 seq_length=4 amp_veltrack=85 volume=-5.2
+<region> seq_position=1 sample=Samples/acoustic/perc_1_rr1_1.wav
+<region> seq_position=2 sample=Samples/acoustic/perc_1_rr2_1.wav
+<region> seq_position=3 sample=Samples/acoustic/perc_1_rr3_1.wav
+<region> seq_position=4 sample=Samples/acoustic/perc_1_rr4_1.wav
+<group> key=25 seq_length=4 amp_veltrack=85 volume=-1.7
+<region> seq_position=1 sample=Samples/acoustic/perc_2_rr1_1.wav
+<region> seq_position=2 sample=Samples/acoustic/perc_2_rr2_1.wav
+<region> seq_position=3 sample=Samples/acoustic/perc_2_rr3_1.wav
+<region> seq_position=4 sample=Samples/acoustic/perc_2_rr4_1.wav
+<group> key=26 seq_length=4 amp_veltrack=85 volume=-4.7
+<region> seq_position=1 sample=Samples/acoustic/perc_3_rr1_1.wav
+<region> seq_position=2 sample=Samples/acoustic/perc_3_rr2_1.wav
+<region> seq_position=3 sample=Samples/acoustic/perc_3_rr3_1.wav
+<region> seq_position=4 sample=Samples/acoustic/perc_3_rr4_1.wav
+<group> key=27 seq_length=4 amp_veltrack=85 volume=-4.3
+<region> seq_position=1 sample=Samples/acoustic/perc_4_rr1_1.wav
+<region> seq_position=2 sample=Samples/acoustic/perc_4_rr2_1.wav
+<region> seq_position=3 sample=Samples/acoustic/perc_4_rr3_1.wav
+<region> seq_position=4 sample=Samples/acoustic/perc_4_rr4_1.wav

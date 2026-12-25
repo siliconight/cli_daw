@@ -236,7 +236,7 @@ def help_effects() -> dict[str, Any]:
     from .fx.places import PLACES
     from .fx.repeats import SAYS
     return {"songs": ("Describe the scene and mood in a sentence, such as 'tense battle music that turns into a quiet camp theme'. To change one, name a part and a direction: 'softer drums', "
-                      "'brighter melody', 'less reverb', 'faster', 'new melody'." if music_setup.ready() else "Not installed. The user can add them from the Start menu: CLI DAW, then 'Add music'."),
+                      "'brighter melody', 'less reverb', 'faster', 'new melody'." if music_setup.ready() else "Not installed. The user can add them from the Start menu: CLI DAW, then 'Add more sounds'."),
             "kinds": [k for k in RECIPES if k != "hit"], "scenes": {k: ", ".join(s[2]) for k, s in SCENES.items()},
             "character": {"more": [a.split()[0] for a, _ in TRAITS.values() if a], "less": [b.split()[0] for _, b in TRAITS.values() if b]},
             "materials": ["metal", "wood", "stone", "glass", "gravel", "snow", "mud", "grass", "leather"],

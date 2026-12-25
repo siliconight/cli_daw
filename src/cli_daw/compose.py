@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from . import bass, character, drummer, intent, orchestra, players, restraint, tune, voices
+from . import bass, character, drummer, guitar, intent, orchestra, players, restraint, tune, voices
 from .errors import DawError
 from .song import check_shape
 from .theory import Chord, Key, chord_at, chord_scale, nearest, parse_chord, parse_key, step_from
@@ -65,6 +65,8 @@ def base_of(spec: Spec) -> dict[str, Any]:
     base = template(spec.get("template", "ambient"))
     if spec.get("band", players.LAYERED) != players.LAYERED:
         base.update(players.BANDS[spec["band"]])
+        if spec["band"] == "folk":
+            base.update(guitar.STYLES[spec.get("guitar", "pick")])
         base["bpm"] = [round(b * base.get("bpm_scale", 1)) for b in base["bpm"]]
     return base
 
@@ -85,12 +87,19 @@ def complete(wishes: Spec) -> Spec:
     elif wishes["band"] not in (*players.BANDS, players.LAYERED):
         raise DawError("invalid_music", f"There is no '{wishes['band']}' lineup.",
                        f"Choose from: {', '.join((*players.BANDS, players.LAYERED))}.")
+    if wishes["band"] == "folk" and "guitar" not in wishes:
+        wishes = {"seed": 1, "template": "folk", **wishes}
+        wishes = {**wishes, "guitar": guitar.pick_style(wishes, chance(wishes, "sounds", "guitar"))}
     base = base_of(wishes)
     spec: Spec = {"schema_version": 1, "template": base["id"], "seed": 1, "mood": [], "avoid": [], "without": [],
                   "variation": 0.5, **wishes}
     pick = chance(spec, "form", "defaults")
     low, high = base["bpm"]
     spec.setdefault("bpm", pick.randint(low, high))
+    if "meter" not in spec and spec.get("guitar") == "strum" and "groove" not in spec and pick.random() < 0.35:  # a jig
+        spec["meter"] = "6/8"
+        if "bpm" not in wishes:
+            spec["bpm"] = round(spec["bpm"] * 1.45)
     spec.setdefault("meter", base["meter"])
     tonic, mode = pick.choice(("C", "D", "E", "F", "G", "A", "B")), pick.choice(base["modes"])
     if any(m in ("melancholic", "dark", "unsettling", "tense") for m in spec["mood"]) and mode in ("major", "lydian"):
@@ -193,6 +202,7 @@ class Note:
     pitch: int
     accent: float = 0.5
     voice: int = -1  # which line of the harmony it belongs to, counted from the lowest
+    stroke: int = 0  # part of a strum over the strings: 1 down, -1 up, 2 slowly down
 
 
 @dataclass
@@ -557,6 +567,8 @@ def write_harmony(spec: Spec, key: Key, letters: str = "AB") -> dict[str, list[C
         colors[steps] = _color(key, steps, moods, after == {0}, chance(spec, "harmony", "color", steps), PLAIN if moving else None)
     if style == "blues" and not key.dark:
         colors = {steps: "7" if steps == 0 else "9" for steps in pool}  # the blues bends the major scale
+    elif spec.get("band") == "folk":
+        colors = {steps: guitar.color(key, steps, chance(spec, "harmony", "color", steps)) for steps in pool}
     return {letter: [chord_at(key, r, colors[r], b) for r, b in line] for letter, line in lines.items()}
 
 
@@ -1012,6 +1024,8 @@ def write(spec: Spec) -> Score:
         players.arrange(score)
     bass.refine(score)
     _land(score)
+    if score.base["keys"] == "guitar":
+        guitar.land(score)
     intent.start_from_the_core(score)
     opening = score.sections[0]
     waits = [opening.enters.get(p, 0) for p, v in score.parts.items() if v.get(opening.id)]
@@ -1032,7 +1046,7 @@ def write(spec: Spec) -> Score:
         section.chords = [(b, n, _shifted(key, c, section.shift, section.shift)) for b, n, c in section.chords]
         for part in set(score.parts) - set(DRUMS):
             for note in score.parts[part].get(section.id, []):
-                note.pitch += section.shift
+                note.pitch += section.shift if part != "keys" or note.pitch not in guitar.MUTED else 0
     score.raised = any(s.shift for s in score.sections)
     if base.get("seated"):
         orchestra.fit(score)

@@ -135,7 +135,7 @@ def walk(score: Score, section: Section, rng: Any) -> list[Note]:
     if score.turn and score.turn.section == section.id:
         still = score.turn.hold  # the held bars stay a hum
     calm = 0.5 if score.spec.get("purpose") == "background" else 1.0
-    plain = "keys" in section.enters and score.base["keys"] == "hands"  # two hands already play the new chord
+    plain = "keys" in section.enters and score.base["keys"] in ("hands", "guitar")  # two hands already play the new chord
     spans = [(bar * steps, (bar + length) * steps, chord, notes) for (bar, length, chord), notes in zip(section.chords, section.voicings)]
     late: dict[tuple[int, int], int] = {}  # chord and voice: steps it arrives late
     early: dict[tuple[int, int], list[tuple[int, int]]] = {}  # chord and voice: a last note on the way to the next

@@ -19,7 +19,13 @@ Downloaded only when the user asks, with `daw recorded install`:
 | VSCO 2 Community Edition, Versilian Studios | commit 6dd651d | CC0-1.0 | Recorded instruments | No |
 | Versilian Community Sample Library, Versilian Studios | commit dfcf4a4 | CC0-1.0 | Recorded instruments | No |
 | Upright Piano KW, FreePats | commit 570f6c6 | CC0-1.0 | Recorded instruments | No |
-| jRhodes3d, Jeff Learman | commit 4508215 | CC-BY-4.0, no conditions in music | Recorded instruments | No |
+| Shinyguitar, D. Smolken, Karoryfer Samples | commit 57243cc | CC0-1.0 | Archtop guitar | No |
+| Steel guitar of the Discord SFZ GM Bank, Jeff Learman | commit 7a9c478 | CC0-1.0, stated in the instrument's own file | Steel guitar | No |
+| Spanish classical guitar, FreePats | commit 6f4eb1b | CC0-1.0 | Nylon guitar | No |
+| Ganjo, itsclipping | commit ccff5cd | CC0-1.0 | Guitar banjo | No |
+
+The other recorded instruments, all CC0-1.0, are listed with their makers and commits in `src/cli_daw/recorded/pack.json`. The four guitars play from
+SFZ maps of our own (`src/cli_daw/recorded/maps`), which hold tuning and volume but no recordings.
 
 VST is a trademark of Steinberg Media Technologies GmbH.
 

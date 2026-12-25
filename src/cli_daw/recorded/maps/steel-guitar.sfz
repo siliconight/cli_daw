@@ -1,0 +1,19 @@
+// Steel-string guitar, a Martin HD28
+// Recorded by Jeff Learman: https://github.com/sfzinstruments/Discord-SFZ-GM-Bank (CC0-1.0)
+// This map is ours: tuning and volume of each note were measured, and are evened out here. The recordings are as published.
+<global> ampeg_attack=0.0005 amp_veltrack=75 fil_type=lpf_2p cutoff=1100 fil_veltrack=5200 fil_keytrack=40 pitch_random=3 amp_random=1.5 ampeg_release=0.22
+<region> lokey=38 hikey=41 pitch_keycenter=40 tune=15 volume=-2.9 sample=Discord GM/Melodic/026-Acoustic Guitar (steel)/MartinGM2_040__E2_1.wav
+<region> lokey=42 hikey=44 pitch_keycenter=43 tune=3 volume=-5.7 sample=Discord GM/Melodic/026-Acoustic Guitar (steel)/MartinGM2_043__G2_1.wav
+<region> lokey=45 hikey=47 pitch_keycenter=46 tune=9 volume=-3.2 sample=Discord GM/Melodic/026-Acoustic Guitar (steel)/MartinGM2_046_Bb2_1.wav
+<region> lokey=48 hikey=50 pitch_keycenter=49 tune=14 volume=-4.3 offset=20 sample=Discord GM/Melodic/026-Acoustic Guitar (steel)/MartinGM2_049_Db3_1.wav
+<region> lokey=51 hikey=53 pitch_keycenter=52 tune=16 volume=-5.3 sample=Discord GM/Melodic/026-Acoustic Guitar (steel)/MartinGM2_052__E3_1.wav
+<region> lokey=54 hikey=56 pitch_keycenter=55 tune=4 volume=-5.0 sample=Discord GM/Melodic/026-Acoustic Guitar (steel)/MartinGM2_055__G3_1.wav
+<region> lokey=57 hikey=59 pitch_keycenter=58 tune=11 volume=-3.6 sample=Discord GM/Melodic/026-Acoustic Guitar (steel)/MartinGM2_058_Bb3_1.wav
+<region> lokey=60 hikey=62 pitch_keycenter=61 tune=11 volume=-2.5 sample=Discord GM/Melodic/026-Acoustic Guitar (steel)/MartinGM2_061_Db4_1.wav
+<region> lokey=63 hikey=66 pitch_keycenter=64 tune=15 volume=-0.8 sample=Discord GM/Melodic/026-Acoustic Guitar (steel)/MartinGM2_064__E4_1.wav
+<region> lokey=67 hikey=69 pitch_keycenter=68 tune=12 volume=-0.2 sample=Discord GM/Melodic/026-Acoustic Guitar (steel)/MartinGM2_068_Ab4_1.wav
+<region> lokey=70 hikey=72 pitch_keycenter=71 tune=13 volume=0.4 sample=Discord GM/Melodic/026-Acoustic Guitar (steel)/MartinGM2_071__B4_1.wav
+<region> lokey=73 hikey=75 pitch_keycenter=74 tune=14 volume=5.7 sample=Discord GM/Melodic/026-Acoustic Guitar (steel)/MartinGM2_074__D5_1.wav
+<region> lokey=76 hikey=78 pitch_keycenter=77 tune=12 volume=-3.8 sample=Discord GM/Melodic/026-Acoustic Guitar (steel)/MartinGM2_077__F5_1.wav
+<region> lokey=79 hikey=81 pitch_keycenter=80 tune=14 volume=3.2 sample=Discord GM/Melodic/026-Acoustic Guitar (steel)/MartinGM2_080_Ab5_1.wav
+<region> lokey=82 hikey=86 pitch_keycenter=83 tune=16 volume=-0.8 sample=Discord GM/Melodic/026-Acoustic Guitar (steel)/MartinGM2_083__B5_1.wav

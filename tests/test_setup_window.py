@@ -82,14 +82,14 @@ def test_nothing_happens_before_the_license_and_the_choices(window, seen):
     press(window, "I accept the license")
     press(window, "Next")
     assert not window.music.get(), "the large download must be the user's own choice"
-    press(window, "Add music now (4.4 GB")
+    press(window, "Add more sounds now (4.4 GB")
     assert "Every sound is CC0" in shown(window) and "accept their license, the GPL" in shown(window)
     press(window, "See the proof")
     proof = parts(window, tk.Text)[0].get("1.0", "end")
     assert "What CC0 means" in proof and "Strings, by Someone" in proof and "Synth 1, by Someone: GPL-3.0" in proof
     press(window, "Back")
     assert window.music.get(), "looking at the proof must not change a choice"
-    press(window, "Add music now")
+    press(window, "Add more sounds now")
     assert not seen
     press(window, "Other")
     press(window, "Install")
@@ -185,7 +185,7 @@ def test_the_two_downloads_count_as_one(tmp_path, monkeypatch):
 
 
 def test_every_sound_that_a_new_user_gets_is_cc0_or_ours():
-    """What the "Add music" page promises. A source with any other license must not come back unnoticed."""
+    """What the "Add more sounds" page promises. A source with any other license must not come back unnoticed."""
     shipped = json.loads((Path(music_setup.__file__).parent / "packs/measured.json").read_text(encoding="utf-8"))["sounds"].values()
     assert {s["license"][:3] for s in shipped} == {"CC0", "Our"} and {s["license"] for s in recorded.pack()["sources"]} == {"CC0-1.0"}
     assert music_setup.presets()[0] > 400
@@ -214,9 +214,11 @@ def test_the_start_menu_entries_are_made_by_windows_itself(tmp_path, monkeypatch
     dest, sounds, menu = tmp_path / "App é 'x' & $y", tmp_path / "Sounds ü", tmp_path / "Menu"
     dest.mkdir()
     sounds.mkdir()
+    menu.mkdir()
+    (menu / "Add music.lnk").write_bytes(b"from an older version")
     monkeypatch.setattr(install.library, "root", lambda: sounds)
     install.shortcuts(dest, menu)
     links = {p.stem: p.read_bytes() for p in menu.glob("*.lnk")}
-    assert set(links) == {"CLI DAW", "Add music", "Repair CLI DAW", "Report a problem", "My sounds", "Uninstall CLI DAW"}
+    assert set(links) == {"CLI DAW", "Add more sounds", "Repair CLI DAW", "Report a problem", "My sounds", "Uninstall CLI DAW"}
     assert "/k daw fix".encode("utf-16le") in links["Repair CLI DAW"] and dest.name.encode("utf-16le") in links["Repair CLI DAW"]
     assert sounds.name.encode("utf-16le") in links["My sounds"]

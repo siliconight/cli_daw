@@ -1,4 +1,4 @@
-"""The windows that a new user sees: a guided installation, and "Add music". Every step says what it does before it does it.
+"""The windows that a new user sees: a guided installation, and "Add more sounds". Every step says what it does before it does it.
 
 The work itself is done by `install` and `music_setup`. It runs beside the window, which only shows how far it is.
 """
@@ -220,11 +220,11 @@ class Window(tk.Tk):
 
     def music_choice(self, plan: dict[str, Any]) -> str:
         size = plan["download_bytes"] / 1e9
-        return f"Add music now ({size:.1f} GB to download)"
+        return f"Add more sounds now ({size:.1f} GB to download)"
 
     def terms(self, plan: dict[str, Any]) -> str:
         names = " and ".join(i["name"] for i in programs(plan))
-        return f"Two free, open source programs play the sounds: {names}. Adding music means that you accept their license, the GPL. It does not reach the music you make."
+        return f"Two free, open source programs play the sounds: {names}. Adding them means that you accept their license, the GPL. It does not reach the music you make."
 
     def promise(self, heading: str, text: str) -> None:
         row = ttk.Frame(self.body)
@@ -275,7 +275,7 @@ class Window(tk.Tk):
         if self.cancelled.is_set():
             raise Cancelled
         if not last.get("ready"):
-            raise DawError("music_incomplete", last.get("error") or "The download stopped.", last.get("hint") or "Open 'Add music' in the Start menu to go on where it stopped.")
+            raise DawError("music_incomplete", last.get("error") or "The download stopped.", last.get("hint") or "Open 'Add more sounds' in the Start menu to go on where it stopped.")
 
 
 class Setup(Window):
@@ -303,7 +303,7 @@ class Setup(Window):
         self.text(f"•  Copies the program to  {self.dest}\n•  Makes a folder for your sounds:  {library.root()}\n•  Adds “CLI DAW” to your Start menu\n"
                   "•  Connects the AI apps that you choose on a later page")
         self.text("What it does not do")
-        self.text("•  No account, no fees, no advertising, no tracking\n•  No administrator rights, and no changes to other programs\n•  Nothing goes online unless you choose “Add music”")
+        self.text("•  No account, no fees, no advertising, no tracking\n•  No administrator rights, and no changes to other programs\n•  Goes online only if you choose “Add more sounds”: clean downloads of additional\n    instruments, to add variety to your CLI DAW library")
         self.text("Your earlier sounds stay as they are." if self.update_of else "You can remove it at any time from the Start menu. Your sounds stay.", "Soft.TLabel")
         self.buttons(("Next", self.computer), ("Cancel", self.leave))
 
@@ -363,7 +363,7 @@ class Setup(Window):
             self.text("No AI app was found. You can connect one later with “daw connect”. CLI DAW also works without one.")
         ttk.Frame(self.body, height=self.px(12)).pack()
         if plan := self.plan:
-            self.text("Sound effects work right away. Songs need more instruments. You can also add them later from the Start menu.")
+            self.text("Sound effects work right away. Songs need this one download: clean, free-to-use instruments and synth sounds that add variety to your CLI DAW library. You can also get it later from the Start menu.")
             self.tick(self.music_choice(plan), self.music)
             ttk.Frame(self.body, height=self.px(6)).pack()
             self.text(FREE)
@@ -410,7 +410,7 @@ class Setup(Window):
                     step(0, 1)
                     self.download_music(self.dest / "python" / "python.exe", step, say)
                 except Cancelled:
-                    self.notes.append("The instruments for songs are not complete. “Add music” in the Start menu goes on where it stopped.")
+                    self.notes.append("The instruments for songs are not complete. “Add more sounds” in the Start menu goes on where it stopped.")
                 except DawError as e:
                     self.notes.append(f"Songs: {e.message} {e.hint}")
         self.work(job, lambda: self.done(apps), self.failed)
@@ -453,7 +453,7 @@ class Music(Window):
     """The same download, for later."""
 
     def __init__(self) -> None:
-        super().__init__("CLI DAW: Add music")
+        super().__init__("CLI DAW: Add more sounds")
         if music_setup.ready() and not music_setup.plan()["download_bytes"]:
             self.page("Songs are ready", 'All instruments are installed. Ask your AI app for a song, or write:\n\n    daw song "tense battle music in a snowy fortress"')
             self.buttons(("Close", self.destroy))
@@ -463,7 +463,7 @@ class Music(Window):
     def offer(self) -> None:
         plan = music_setup.plan()
         count, _ = music_setup.presets()
-        self.page("Add music", f"Real instruments and synth sounds for your songs. One free download of {plan['download_bytes'] / 1e9:.1f} GB. You can stop it at any time, and go on later.")
+        self.page("Add more sounds", f"Clean downloads of additional sounds, to add variety to your CLI DAW library. Songs are played with them. One free download of {plan['download_bytes'] / 1e9:.1f} GB. You can stop it at any time, and go on later.")
         ttk.Frame(self.body, height=self.px(8)).pack()
         head, _, rest = FREE.partition(": ")
         self.promise(head, rest[0].upper() + rest[1:])
@@ -474,7 +474,7 @@ class Music(Window):
         self.buttons(("Download", self.run), ("Not now", self.leave), ("See the proof", lambda: self.proof(plan, self.offer)))
 
     def run(self) -> None:
-        self.page("Adding music", "You can go on using your computer. Closing this window stops the download, and “Add music” goes on from there.")
+        self.page("Adding sounds", "You can go on using your computer. Closing this window stops the download, and “Add more sounds” goes on from there.")
         step, say = self.progress()
         self.buttons(("Stop", self.leave))
 

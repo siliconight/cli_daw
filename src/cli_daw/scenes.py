@@ -38,8 +38,12 @@ SCENES: dict[str, tuple[str, float, Wishes]] = {
                   {"template": "ambient", "mood": ["dreamy", "hopeful"], "bpm": 66}),
     "loss": (r"loss|losing|lost|death|dying|dead|died|dies|funeral|goodbye|farewell|grief|mourning|gone|burn(?:ed|t)(?: down)?|destroyed|ruins|widow(?:er)?|graves?", 0.2,
              {"template": "ambient", "band": "chamber", "bpm": 58, "mood": ["melancholic"], "key": "D minor"}),
-    "rest": (r"camp(?:fire)?|home|villages?|safe room|shops?|resting|taverns?|inn|farm(?:s|ing)?|cozy|garden(?:s|ing)?", 0.2,
-             {"template": "trip-hop", "band": "electric", "bpm": 72, "mood": ["warm", "nostalgic"], "key": "F major"}),
+    "tavern": (r"taverns?|inns?|pubs?|saloons?|village (?:fairs?|feasts?|fest\w*)|feasts?|barn dances?", 0.55,
+               {"template": "folk", "band": "folk", "guitar": "strum", "mood": ["warm", "energetic"], "key": "G major", "purpose": "dance"}),
+    "frontier": (r"western|wild west|frontiers?|cowboys?|outlaws?|gunslingers?|deserts?|prairies?|canyons?|ranch(?:es)?", 0.35,
+                 {"template": "folk", "band": "folk", "guitar": "wide", "bpm": 84, "mood": ["nostalgic", "tense"], "key": "A minor", "purpose": "listen"}),
+    "rest": (r"camp(?:s|ing|fires?)?|home|villages?|safe room|shops?|resting|farm(?:s|ing)?|cozy|garden(?:s|ing)?", 0.2,
+             {"template": "folk", "band": "folk", "guitar": "pick", "bpm": 72, "mood": ["warm", "nostalgic"], "key": "C major"}),
     "puzzle": (r"puzzles?|riddles?|myster(?:y|ies|ious)|secrets?", 0.25,
                {"template": "ambient", "band": "drift", "bpm": 68, "mood": ["dreamy", "tense"], "key": "D dorian", "chords": "vamp", "purpose": "background"}),
     "focus": (r"stud(?:y|ying)|focus(?:ing)?|homework|concentrat\w+", 0.2,
@@ -53,7 +57,7 @@ PLACES: dict[str, tuple[str, Wishes]] = {
     "past": (r"medieval|castles?|kingdoms?|ancient|fantasy|dragons?|knights?|swords?|taverns?|vikings?", {"mood": ["nostalgic"], "real": True}),
     "sea": (r"seas?|oceans?|underwater|pirates?|sail(?:s|ing)?|rain(?:y|ing)?", {"mood": ["dreamy"]})}
 COLORS_ONLY = ("spy", "horror")  # kinds of story: next to something that happens, they give it their color
-CALM = ("menu", "rest", "exploring")  # scenes whose style may follow the place
+CALM = ("menu", "exploring")  # scenes whose style may follow the place
 FRAME = {"give", "great", "soundtrack", "soundtracks", "score", "video", "game", "games", "film", "movie", "my", "our", "while", "when", "on", "where",
          "other", "pilots", "pilot", "theme", "themes", "want", "need", "please", "good", "amazing", "epic", "cool", "awesome", "during", "you", "your",
          "i", "we", "am", "are", "is", "s", "is", "they", "their", "player", "players", "characters", "character", "people", "then", "scene", "scenes",
@@ -122,6 +126,8 @@ def read(text: str) -> tuple[list[Wishes], list[str]]:
             real = said.get("sounds", {}).get("recorded") == "all" or any(m.get("real") for m in places) and "sounds" not in said
             # Three moods at most: the scene's own, unless the words name others.
             cue: Wishes = {**wanted, **said, "mood": list(dict.fromkeys([*said.get("mood", [])[:2], *wanted.get("mood", [])[:2 if colors else 3], *colors, *mood]))[:3]}
+            if cue.get("band") == "folk":
+                real = False  # these are people with instruments already
             if real:  # played by people: recordings on every part, or piano and strings when there are no drums
                 small = SCENES[scene][1] < 0.5 if names else cue.get("template", "ambient") == "ambient"
                 cue["sounds"] = {**cue.get("sounds", {}), "recorded": "all"}
@@ -132,6 +138,10 @@ def read(text: str) -> tuple[list[Wishes], list[str]]:
                 cue["sounds"] = {k: v for k, v in cue.get("sounds", {}).items() if k != "recorded" or "acoustic" in text}
                 cue["chords"] = "romantic"
                 cue.pop("groove", None)
+            if cue.get("guitar") == "strum" and {"serene", "melancholic", "dreamy"} & set(said.get("mood", [])):  # the room has gone quiet
+                cue = {**cue, "guitar": "pick", "purpose": "listen", "mood": [m for m in cue["mood"] if m != "energetic"]}
+            if cue.get("band") != "folk":
+                cue.pop("guitar", None)
             if re.search(rf"\b(?:{TALK})\b", part):
                 cue["purpose"] = "background"  # voices come first
             cues.append({**cue, "scene": scene, **({"choice": part.strip()} if both else {})})

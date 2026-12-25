@@ -55,7 +55,7 @@ def need() -> None:
         renew()
     if not ready():
         raise DawError("music_not_installed", "Songs need free instruments that are not installed yet.",
-                       "The user can add them once, from the Start menu: CLI DAW, then 'Add music' (about 4.3 GB). In a terminal: daw music.", BLOCKED)
+                       "The user can add them once, from the Start menu: CLI DAW, then 'Add more sounds' (about 4.6 GB). In a terminal: daw music.", BLOCKED)
 
 
 def plan() -> dict[str, Any]:
@@ -117,7 +117,7 @@ def mend() -> dict[str, list[str]]:
         return {"mended": [], "needs": []}
     damaged = recorded.drop_damaged()
     if size := plan()["download_bytes"]:
-        return {"mended": [], "needs": [f"{f'{damaged} instrument files were damaged. ' if damaged else ''}Instruments are missing. Open 'Add music' in the Start menu to download them again ({max(1, size / 1e6):.0f} MB)."]}
+        return {"mended": [], "needs": [f"{f'{damaged} instrument files were damaged. ' if damaged else ''}Instruments are missing. Open 'Add more sounds' in the Start menu to download them again ({max(1, size / 1e6):.0f} MB)."]}
     was_ready = ready()
     try:
         install()

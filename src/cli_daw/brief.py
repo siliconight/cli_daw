@@ -14,6 +14,7 @@ from typing import Any
 from .files import app_home, save_own_json
 
 TEMPLATES = {"trip-hop": "trip-hop|trip hop|triphop|downtempo|lo-?fi", "synthwave": "synthwave|retrowave|outrun|80s",
+             "folk": "folk|bluegrass|country|western|americana|campfire song|(?:acoustic )?guitars?",
              "ambient": "ambient|drone|meditation|soundscape"}
 MOODS = {
     "melancholic": "melanchol\\w*|sad|lonely|wistful|sorrow\\w*|mournful|griev\\w+|heartbr\\w+|bittersweet|vulnerable|isolated|desolate", "nostalgic": "nostalgi\\w*|vintage|retro|sentimental|remin\\w+|familiar|faded",
@@ -31,12 +32,14 @@ CHORDS = {"loop": "(?:four|4)[ -]chords?(?: loops?)?", "vamp": "(?:two|2)[ -]cho
           "pedal": "pedal (?:point|note|tone|bass)|held bass(?: note)?", "long": "(?:long|eight[ -]chord|8[ -]chord) (?:chord )?progression",
           "blues": "(?:(?:12|twelve)[ -]bar )?blue(?:s|sy)", "descent": "(?:descending|falling|walking down) bass(?: ?line)?|lament",
           "romantic": "romantic(?: harmony| chords?)?|(?:rich|chromatic|classical) (?:harmony|chords?)"}
-BANDS = {"trio": "(?:(?:jazz|piano|live|acoustic) )?trio|live band", "machines": "drum machines?",
+BANDS = {"folk": "folk band",
+         "trio": "(?:(?:jazz|piano|live|acoustic) )?trio|live band", "machines": "drum machines?",
          "chamber": "piano and strings|chamber",
          "orchestra": "(?:full |whole |symphony |symphonic )?orchestra(?:l)?|symphon(?:ic|y)|philharmonic"}
 PURPOSES = {"background": "background|underscore|under(?:neath)? (?:a |the )?(?:dialog(?:ue)?|scene|voice|speech)|(?:for |while )?(?:studying|working|reading)|menu",
             "dance": "danc(?:e|ing|eable)|club|party", "listen": "(?:for )?(?:close|focused) listening"}
 PIANOS = {"Rhodes": "rhodes", "electric-piano": "electric pianos?|e-?pianos?|wurl(?:y|ie|i|itzer)s?|pianet", "earthy-piano": "(?:(?:earthy|warm|felt|real|upright|acoustic) )?pianos?"}
+GUITARS = {"strum": "strum\\w*|jigs?|reels?|bluegrass", "pick": "finger ?pick\\w*|campfire", "wide": "western|desert|prairie|frontier"}
 WITHOUT = {"drums": ("kick", "snare", "hat", "perc"), "melody": ("lead", "counter"), "lead": ("lead", "counter"), "bass": ("bass",),
            "keys": ("keys",), "percussion": ("perc",)}
 ACTION = "chas(?:e|es|ing)|pursuit|rac(?:e|es|ing)|escap(?:e|es|ing)|battles?|fight(?:s|ing)?|combat|boss"  # scenes in which everybody runs
@@ -94,6 +97,13 @@ def read(text: str) -> tuple[dict[str, Any], list[str]]:
     for name, words in GROOVES.items():
         if "groove" not in spec and take(rf"\b(?:{words})\b"):
             spec["groove"] = name
+    for name, words in GUITARS.items():
+        if "guitar" not in spec and re.search(rf"\b(?:{words})\b", rest):
+            spec["guitar"], spec["template"], spec["band"] = name, "folk", spec.get("band", "folk")
+            if "jig" in rest and "meter" not in spec:
+                spec["meter"] = "6/8"
+            if name != "wide" or "western" not in rest:
+                take(rf"\b(?:{words})\b")
     for name, words in TEMPLATES.items():
         if "template" not in spec and take(rf"\b(?:{words})\b"):
             spec["template"] = name

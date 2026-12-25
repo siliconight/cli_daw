@@ -214,7 +214,7 @@ def test_songs_say_what_is_missing_and_never_download_by_themselves(place, daw, 
     for owner, name in ((bootstrap, "download"), (recorded, "install")):
         monkeypatch.setattr(owner, name, lambda *a, **k: pytest.fail("a request may not download"))
     failed, facts = ask("make_song", request="battle music")
-    assert failed and "Add music" in facts["next_step"] and not list(place.rglob("*.wav"))
+    assert failed and "Add more sounds" in facts["next_step"] and not list(place.rglob("*.wav"))
     code, out = daw("music")
     assert code == 4 and out["error"]["code"] == "needs_consent"
 

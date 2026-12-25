@@ -13,7 +13,7 @@ import math
 import random
 from typing import TYPE_CHECKING, Any
 
-from . import character, drummer, orchestra
+from . import character, drummer, guitar, orchestra
 from .theory import chord_scale, nearest
 
 if TYPE_CHECKING:
@@ -65,6 +65,13 @@ BANDS: dict[str, dict[str, Any]] = {
         "recorded": {"keys": [1], "pad": [0, 0.6, 0.5], "lead": [0, 0.4]}, "cast": {"keys": PLUCKED}},
 }
 BANDS["orchestra"] = orchestra.BAND
+BANDS["folk"] = {  # a guitarist, a second plucked instrument with the tune, an upright bass and hand drums. guitar.STYLES says more
+    "swing": 0.0, "pump": False, "warm_chords": 0, "pianos": {}, "keys": "guitar", "bass": "two-beat", "drummer": True, "room": True, "tape": 0.25,
+    "parts": {"keys": 0, "lead": 0.45, "bass": 0.4, "pad": 0.55, "texture": 2}, "drums": {"kick": 0.5, "perc": 0.55, "snare": 0.85, "hat": 2},
+    "layers": {"keys": 1, "lead": 1, "bass": 1, "pad": 2, "texture": 1, "kick": 1, "perc": 1, "snare": 1},
+    "recorded": {p: [1] for p in ("keys", "lead", "bass", "kick", "perc", "snare")} | {"pad": [0, 1]},
+    "levels": {"keys": -19.5, "lead": -19, "bass": -21, "pad": -26, "texture": -30, "kick": -23.5, "snare": -28, "hat": -34, "perc": -31},
+    "echo_less": 6, "sends": LIVE_SENDS, "reverb": {"level": -25, "decay": 0.35}, "master": {"loudness": -14, "highs": -15, "air": -22}}
 SPAN = 16  # semitones one hand can reach
 DRUMS = ("kick", "snare", "hat", "perc")
 LAYERED = "layered"  # the earlier way of building: recordings and synths stacked on every part
@@ -76,7 +83,7 @@ def lineup(base: dict[str, Any], spec: dict[str, Any], rng: random.Random) -> st
     if wanted.get("recorded") == "none":
         options = {b: w for b, w in options.items() if BANDS[b].get("synthetic")}
     elif wanted.get("recorded") == "all":
-        options = {b: w for b, w in options.items() if b in ("trio", "chamber")}
+        options = {b: w for b, w in options.items() if b in ("trio", "chamber", "folk")}
     elif "keys" in wanted:
         options = {b: w for b, w in options.items() if BANDS[b].get("keys") == "hands"}
     return rng.choices(list(options), list(options.values()))[0] if options else LAYERED
@@ -117,6 +124,9 @@ def write(score: Score) -> None:
     base = score.base
     if "lead" in base.get("pedal", ()):
         _melody(score)
+    if base["keys"] == "guitar":
+        guitar.write(score)
+        return
     if base["keys"] == "hands":
         _piano(score)
     if base["bass"] == "riff":
@@ -340,7 +350,7 @@ def open_hats(score: Score) -> None:
 # ---------------------------------------------------------------- how they play it
 
 # player: softest and loudest key press, place in the beat in ms, how far it wanders in ms
-PLAYERS = {"keys": (36, 84, 4, 6), "lead": (50, 104, 12, 8), "bass": (62, 104, 7, 4), "kick": (58, 104, 0, 3),
+PLAYERS = {"keys": (36, 84, 4, 6), "guitar": (26, 116, 2, 5), "lead": (50, 104, 12, 8), "bass": (62, 104, 7, 4), "kick": (58, 104, 0, 3),
            "snare": (22, 104, 14, 4), "hat": (34, 84, 3, 4), "perc": (34, 88, 5, 5), "pad": (48, 84, 0, 8),
            "texture": (46, 78, 0, 10), "counter": (42, 94, 12, 8),
            "horns": (40, 104, 6, 7), "winds": (44, 88, 4, 8), "timpani": (30, 112, 0, 4)}
@@ -588,7 +598,7 @@ def _held(score: Score, part: str) -> bool:
 def perform(score: Score, part: str, section: Section, size: int, ahead: float = 0) -> list[dict[str, Any]]:
     from .compose import STEP
     from .perform import _finish
-    low, high, place, loose = PLAYERS[part]
+    low, high, place, loose = PLAYERS["guitar" if part == "keys" and score.base["keys"] == "guitar" else part]
     room = score.base.get("headroom", HEADROOM)
     steps, ms, how = score.meter.steps, 960 * score.spec["bpm"] / 60_000, score.spec["performance"]
     human = how["humanize"] * 2
@@ -626,9 +636,12 @@ def perform(score: Score, part: str, section: Section, size: int, ahead: float =
             breath = 0.5 * breath + FOLLOW[part] * waves[max(0, min(len(waves) - 1, int(bar)))]
         together = rng.gauss(0, 0.045 if part not in DRUMS or not machine else 0.015) * human
         roll = 0 if machine else rng.uniform(5, 13) * (2.5 if solo else 1) * human  # ms between the fingers of a chord
-        for i, n in enumerate(sorted(chord, key=lambda n: n.pitch)):
+        way = next((n.stroke for n in chord if n.stroke), 0)
+        if way and not machine:  # a pick crosses all the strings in one move: slower when it is gentle, faster on the way up
+            roll = {guitar.SLOW: 26, 1: 6.5, -1: 4.5}[way] * (1.35 - 0.6 * max(n.accent for n in chord)) * rng.uniform(0.85, 1.2) * human
+        for i, n in enumerate(sorted(chord, key=lambda n: n.pitch, reverse=way < 0)):
             weight = lean.get(step, 0.82 * n.accent) - (0.25 * (1 - n.accent) if n.pitch < max(c.pitch for c in chord) and lean else 0)
-            if part in ("keys", "pad"):
+            if part in ("keys", "pad") and not way:
                 weight += voicing(n.pitch, [c.pitch for c in chord])
             if part == "snare" and n.accent > 0.8:  # everyone leans on the backbeat, so it stays put
                 together *= 0.4

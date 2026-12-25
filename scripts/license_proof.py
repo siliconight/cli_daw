@@ -13,6 +13,7 @@ import json
 import re
 import sys
 import time
+import urllib.parse
 import urllib.request
 from datetime import date
 from pathlib import Path
@@ -40,6 +41,10 @@ def wanted() -> list[tuple[str, str, str]]:
             pages.append((f"effects {name}", page, r"License\(s\):.{0,400}?CC0"))
     says = {"CC0-1.0": "CC0|Creative Commons Zero|publicdomain/zero", "Unlicense": "public domain|unlicense"}
     for s in recorded.pack()["sources"]:  # VCSL states its license in its introduction
+        if s["id"] == "discord-gm-steel":  # the bank mixes licenses, and each instrument states its own
+            text = next(f[0] for f in s["files"] if f[0].endswith(".sfz"))
+            pages.append((f"songs {s['id']}", f"{recorded.HOST}/{s['repo']}/{s['commit']}/{urllib.parse.quote(text)}", "CC0"))
+            continue
         pages.append((f"songs {s['id']}", f"https://api.github.com/repos/{s['repo']}/{'readme' if s['id'] == 'VCSL' else 'license'}?ref={s['commit']}", says.get(s["license"].partition(" (")[0], "CC0|Attribution")))
     for e in bootstrap.load_pack("music")["entries"]:
         raw = e["license"]["url"].replace("github.com", "raw.githubusercontent.com").replace("/blob/", "/")
@@ -49,6 +54,8 @@ def wanted() -> list[tuple[str, str, str]]:
 
 
 def main() -> None:
+    if len(sys.argv) != 2 or sys.argv[1].startswith("-") or Path(sys.argv[1]).resolve().is_relative_to(Path(__file__).resolve().parents[1]):
+        sys.exit(f"{__doc__}\nFOLDER must be outside this repository.")
     folder = Path(sys.argv[1]) / f"{date.today():%Y-%m-%d}"
     folder.mkdir(parents=True)
     listed, bad = {}, []

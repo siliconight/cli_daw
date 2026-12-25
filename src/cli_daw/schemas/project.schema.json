@@ -1550,8 +1550,12 @@
      "type": "boolean"
     },
     "band": {
-     "enum": ["trio", "electric", "machines", "chamber", "drift", "orchestra", "layered"],
+     "enum": ["trio", "electric", "machines", "chamber", "drift", "folk", "orchestra", "layered"],
      "description": "Who plays the song. layered stacks recordings and synths on every part"
+    },
+    "guitar": {
+     "enum": ["strum", "pick", "wide"],
+     "description": "How the guitarist of the folk band plays: strum for dances, pick for quiet scenes, wide for open country"
     },
     "purpose": {
      "enum": ["listen", "dance", "background"],

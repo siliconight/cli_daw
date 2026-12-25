@@ -13,7 +13,7 @@ Double-click **Install CLI DAW**. A window leads through it, on Windows 10 and 1
 2. **What your computer has**: Windows, disk space, an older CLI DAW, instruments, AI apps, and which versions of Godot are here. Only what is
    missing is brought. If something stands in the way, it says so before anything is changed.
 3. **License**: the full text, and a box to accept it.
-4. **Your choices**: which AI apps to connect, and whether to add music now. The download is off until you choose it, shows each source
+4. **Your choices**: which AI apps to connect, and whether to download more sounds now. The download is off until you choose it, shows each source
    with its license, and needs its own yes.
 5. **Installing**: each step, a progress bar and, for music, how many gigabytes are done. Cancel works at any time; a stopped download goes on later.
 6. **Ready**: the first sentence to try, with a button to copy it.
@@ -95,7 +95,7 @@ A shared project can claim anything about itself, so the program remembers on yo
 
 ## Songs
 
-"Add music" in the installer or the Start menu (`daw music` in a terminal) downloads Surge XT, OB-Xf and the recorded instruments from their makers, about 4.3 GB, after showing
+"Add more sounds" in the installer or the Start menu (`daw music` in a terminal) downloads Surge XT, OB-Xf and the recorded instruments from their makers, about 4.6 GB, after showing
 what CC0 means, every source and its license. Each file is compared with a fingerprint from our review. It can be stopped and continued. The plugins run confined, without
 access to your files or the network ([details](plugin-confinement.md)). An AI app cannot start this download.
 

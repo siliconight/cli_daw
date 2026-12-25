@@ -125,8 +125,9 @@ def shortcuts(dest: Path, folder: Path) -> None:
     """Start menu entries."""
     folder.mkdir(parents=True, exist_ok=True)
     shell, sounds = Path(os.environ["SYSTEMROOT"]) / "System32/cmd.exe", library.root()
+    (folder / "Add music.lnk").unlink(missing_ok=True)  # its name up to version 0.3.0
     for name, target, words, start in (
-            ("CLI DAW", shell, "/k daw words", dest), ("Add music", dest / "python" / "pythonw.exe", "-m cli_daw.setup_window --music", dest),
+            ("CLI DAW", shell, "/k daw words", dest), ("Add more sounds", dest / "python" / "pythonw.exe", "-m cli_daw.setup_window --music", dest),
             ("Repair CLI DAW", shell, "/k daw fix", dest), ("Report a problem", shell, "/k daw report", dest),
             ("My sounds", sounds, "", sounds), ("Uninstall CLI DAW", dest / "Uninstall CLI DAW.cmd", "", dest)):
         link(folder / f"{name}.lnk", target, words, start)
@@ -183,7 +184,7 @@ def _install(args: argparse.Namespace) -> None:
     else:
         print('Open "CLI DAW" in the Start menu, and write:\n  daw make "heavy footsteps on gravel"')
     if not music_setup.ready():
-        print('For songs as well, open "Add music" in the same Start menu folder once. It downloads about 4.3 GB of free instruments.')
+        print('For songs as well, open "Add more sounds" in the same Start menu folder once: clean, free-to-use instruments for your library, about 4.6 GB.')
 
 
 def _remove(args: argparse.Namespace) -> None:
@@ -192,7 +193,7 @@ def _remove(args: argparse.Namespace) -> None:
         raise DawError("not_installed", f"{folder} is not an installed copy of CLI DAW.", "", IO)
     if not args.quiet and input("Remove CLI DAW? Your sounds in Documents stay. [y/N] ").strip().lower() not in ("y", "yes"):
         raise DawError("cancelled", "Cancelled.")
-    if not args.quiet and input("Also remove the instruments that 'Add music' downloaded? [y/N] ").strip().lower() in ("y", "yes"):
+    if not args.quiet and input("Also remove the instruments that 'Add more sounds' downloaded? [y/N] ").strip().lower() in ("y", "yes"):
         print(f"  Freed {music_setup.remove():.1f} GB.")
     connect.entry = lambda: _entry(folder)
     for key in connect.apps():
@@ -201,7 +202,7 @@ def _remove(args: argparse.Namespace) -> None:
         except DawError as e:
             print(f"  {e.message}")
     menu = start_menu()
-    for name in ("CLI DAW", "Add music", "My sounds", "Repair CLI DAW", "Report a problem", "Uninstall CLI DAW"):
+    for name in ("CLI DAW", "Add more sounds", "Add music", "My sounds", "Repair CLI DAW", "Report a problem", "Uninstall CLI DAW"):
         (menu / f"{name}.lnk").unlink(missing_ok=True)
     if menu.is_dir() and not any(menu.iterdir()):
         menu.rmdir()

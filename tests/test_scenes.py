@@ -24,7 +24,7 @@ def test_a_sentence_becomes_pieces_of_one_world():
     ("horror music for a haunted house", ["horror"]), ("sad trip-hop", ["theme"]),
     ("sad music for a village that got burned down, the hero comes home and everyone is gone", ["loss"]),
     ("a horror chase through a hospital", ["chase"]), ("a detective walks home and thinks about his dead wife", ["spy"]),
-    ("cozy farming game", ["rest"]), ("lofi beats to study to", ["focus"]), ("a dragon fight and calm music for the tavern", ["battle", "rest"]),
+    ("cozy farming game", ["rest"]), ("lofi beats to study to", ["focus"]), ("a dragon fight and calm music for the tavern", ["battle", "tavern"]),
     ("pirate adventure with a big storm", ["storm", "exploring"])])
 def test_scenes_are_found(words, names):
     assert [c["scene"] for c in scenes.read(words)[0]] == names
@@ -54,10 +54,14 @@ def test_a_kind_of_story_colors_what_happens():
 def test_old_worlds_and_orchestras_are_played_by_people():
     for words in ("an orchestral battle", "a dragon fight", "a medieval village"):
         cue = scenes.read(words)[0][0]
-        assert cue["band"] == ("layered" if "village" in words else "orchestra"), words
-        assert cue["band"] == "orchestra" or cue["sounds"]["recorded"] == "all", words
+        assert cue["band"] == ("folk" if "village" in words else "orchestra"), words
     everything = scenes.read("an orchestral battle and calm music for the tavern")[0]
-    assert [c["band"] for c in everything] == ["orchestra", "orchestra"]
+    assert [c["band"] for c in everything] == ["orchestra", "orchestra"] and "guitar" not in everything[1]
+
+
+def test_a_tavern_dances_unless_it_is_quiet():
+    loud, quiet = (scenes.read(w)[0][0] for w in ("a tavern", "calm music for the tavern"))
+    assert (loud["guitar"], loud["purpose"]) == ("strum", "dance") and (quiet["guitar"], quiet["purpose"]) == ("pick", "listen")
 
 
 def test_other_words_give_another_theme():

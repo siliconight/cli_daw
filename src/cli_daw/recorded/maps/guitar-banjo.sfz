@@ -1,0 +1,60 @@
+// Guitar banjo
+// Recorded by itsclipping: https://github.com/sfzinstruments/ganjo (CC0-1.0)
+// This map is ours: tuning and volume of each note were measured, and are evened out here. The recordings are as published.
+<global> ampeg_attack=0.0005 amp_veltrack=75 fil_type=lpf_2p cutoff=1100 fil_veltrack=5200 fil_keytrack=40 pitch_random=3 amp_random=1.5 ampeg_release=0.12
+<region> lokey=38 hikey=51 pitch_keycenter=51 tune=-24 volume=-6.0 offset=387 sample=Common/Banjo_Common - D#3.wav
+<region> lokey=52 hikey=52 pitch_keycenter=52 tune=-40 volume=-3.4 offset=873 sample=Common/Banjo_Common - E3.wav
+<region> lokey=53 hikey=53 pitch_keycenter=53 tune=-37 volume=-5.0 offset=317 sample=Common/Banjo_Common - F3.wav
+<region> seq_length=2 seq_position=1 lokey=54 hikey=54 pitch_keycenter=54 tune=-39 volume=-2.7 offset=605 sample=Common/Banjo_Common - F#3.wav
+<region> seq_length=2 seq_position=2 lokey=54 hikey=54 pitch_keycenter=54 tune=-35 volume=-2.7 offset=741 sample=Common/Banjo_Common - F#3_2.wav
+<region> lokey=55 hikey=55 pitch_keycenter=55 tune=-25 volume=-3.9 offset=438 sample=Common/Banjo_Common - G3.wav
+<region> seq_length=2 seq_position=1 lokey=56 hikey=56 pitch_keycenter=56 tune=-32 volume=-3.5 offset=839 sample=Common/Banjo_Common - G#3.wav
+<region> seq_length=2 seq_position=2 lokey=56 hikey=56 pitch_keycenter=56 tune=-43 volume=-3.5 offset=538 sample=Common/Banjo_Common - G#3_2.wav
+<region> seq_length=2 seq_position=1 lokey=57 hikey=57 pitch_keycenter=57 tune=-50 volume=-4.6 offset=441 sample=Common/Banjo_Common - A3.wav
+<region> seq_length=2 seq_position=2 lokey=57 hikey=57 pitch_keycenter=57 tune=-34 volume=-4.6 sample=Common/Banjo_Common - A3_2.wav
+<region> lokey=58 hikey=58 pitch_keycenter=58 tune=-46 volume=-1.9 offset=285 sample=Common/Banjo_Common - A#3.wav
+<region> lokey=59 hikey=60 pitch_keycenter=59 tune=-43 volume=1.6 offset=230 sample=Common/Banjo_Common - B3.wav
+<region> seq_length=2 seq_position=1 lokey=61 hikey=61 pitch_keycenter=61 tune=-41 volume=-1.9 offset=263 sample=Common/Banjo_Common - C#4.wav
+<region> seq_length=2 seq_position=2 lokey=61 hikey=61 pitch_keycenter=61 tune=-41 volume=-1.9 offset=167 sample=Common/Banjo_Common - C#4_2.wav
+<region> lokey=62 hikey=62 pitch_keycenter=62 tune=-48 volume=-1.3 offset=75 sample=Common/Banjo_Common - D4.wav
+<region> lokey=63 hikey=63 pitch_keycenter=63 tune=-44 volume=-0.2 offset=470 sample=Common/Banjo_Common - D#4.wav
+<region> lokey=64 hikey=64 pitch_keycenter=64 tune=-38 volume=-1.3 offset=451 sample=Common/Banjo_Common - E4.wav
+<region> lokey=65 hikey=65 pitch_keycenter=65 tune=-35 volume=-1.3 sample=Common/Banjo_Common - F4.wav
+<region> seq_length=6 seq_position=1 lokey=66 hikey=66 pitch_keycenter=66 tune=-43 volume=-4.4 offset=375 sample=Common/Banjo_Common - F#4.wav
+<region> seq_length=6 seq_position=2 lokey=66 hikey=66 pitch_keycenter=66 tune=-31 volume=-4.4 offset=248 sample=Common/Banjo_Common - F#4_2.wav
+<region> seq_length=6 seq_position=3 lokey=66 hikey=66 pitch_keycenter=66 tune=-29 volume=-4.4 offset=418 sample=Common/Banjo_Common - F#4_3.wav
+<region> seq_length=6 seq_position=4 lokey=66 hikey=66 pitch_keycenter=66 tune=-44 volume=-4.4 offset=401 sample=Common/Banjo_Common - F#4_5.wav
+<region> seq_length=6 seq_position=5 lokey=66 hikey=66 pitch_keycenter=66 tune=-45 volume=-4.4 offset=550 sample=Common/Banjo_Common - F#4_6.wav
+<region> seq_length=6 seq_position=6 lokey=66 hikey=66 pitch_keycenter=66 tune=-27 volume=-4.4 offset=711 sample=Common/Banjo_Common - F#4_7.wav
+<region> lokey=67 hikey=67 pitch_keycenter=67 tune=-50 volume=-2.1 offset=352 sample=Common/Banjo_Common - G4.wav
+<region> seq_length=6 seq_position=1 lokey=68 hikey=68 pitch_keycenter=68 tune=-38 volume=-2.2 offset=259 sample=Common/Banjo_Common - G#4.wav
+<region> seq_length=6 seq_position=2 lokey=68 hikey=68 pitch_keycenter=68 tune=-31 volume=-2.2 offset=525 sample=Common/Banjo_Common - G#4_2.wav
+<region> seq_length=6 seq_position=3 lokey=68 hikey=68 pitch_keycenter=68 tune=-32 volume=-2.2 sample=Common/Banjo_Common - G#4_3.wav
+<region> seq_length=6 seq_position=4 lokey=68 hikey=68 pitch_keycenter=68 tune=-47 volume=-2.2 offset=315 sample=Common/Banjo_Common - G#4_4.wav
+<region> seq_length=6 seq_position=5 lokey=68 hikey=68 pitch_keycenter=68 tune=-42 volume=-2.2 offset=6 sample=Common/Banjo_Common - G#4_5.wav
+<region> seq_length=6 seq_position=6 lokey=68 hikey=68 pitch_keycenter=68 tune=-42 volume=-2.2 sample=Common/Banjo_Common - G#4_6.wav
+<region> seq_length=2 seq_position=1 lokey=69 hikey=69 pitch_keycenter=69 tune=-30 volume=-3.8 offset=350 sample=Common/Banjo_Common - A4_2.wav
+<region> seq_length=2 seq_position=2 lokey=69 hikey=69 pitch_keycenter=69 tune=-34 volume=-3.8 offset=218 sample=Common/Banjo_Common - A4_3.wav
+<region> seq_length=10 seq_position=1 lokey=70 hikey=70 pitch_keycenter=70 tune=-37 volume=-4.9 offset=186 sample=Common/Banjo_Common - A#4.wav
+<region> seq_length=10 seq_position=2 lokey=70 hikey=70 pitch_keycenter=70 tune=-36 volume=-4.9 offset=336 sample=Common/Banjo_Common - A#4_10.wav
+<region> seq_length=10 seq_position=3 lokey=70 hikey=70 pitch_keycenter=70 tune=-25 volume=-4.9 offset=165 sample=Common/Banjo_Common - A#4_11.wav
+<region> seq_length=10 seq_position=4 lokey=70 hikey=70 pitch_keycenter=70 tune=-37 volume=-4.9 offset=138 sample=Common/Banjo_Common - A#4_2.wav
+<region> seq_length=10 seq_position=5 lokey=70 hikey=70 pitch_keycenter=70 tune=-38 volume=-4.9 offset=339 sample=Common/Banjo_Common - A#4_4.wav
+<region> seq_length=10 seq_position=6 lokey=70 hikey=70 pitch_keycenter=70 tune=-53 volume=-4.9 offset=350 sample=Common/Banjo_Common - A#4_5.wav
+<region> seq_length=10 seq_position=7 lokey=70 hikey=70 pitch_keycenter=70 tune=-29 volume=-4.9 offset=328 sample=Common/Banjo_Common - A#4_6.wav
+<region> seq_length=10 seq_position=8 lokey=70 hikey=70 pitch_keycenter=70 tune=-39 volume=-4.9 offset=97 sample=Common/Banjo_Common - A#4_7.wav
+<region> seq_length=10 seq_position=9 lokey=70 hikey=70 pitch_keycenter=70 tune=-39 volume=-4.9 offset=193 sample=Common/Banjo_Common - A#4_8.wav
+<region> seq_length=10 seq_position=10 lokey=70 hikey=70 pitch_keycenter=70 tune=-37 volume=-4.9 offset=403 sample=Common/Banjo_Common - A#4_9.wav
+<region> seq_length=4 seq_position=1 lokey=71 hikey=71 pitch_keycenter=71 tune=-32 volume=-2.7 offset=235 sample=Common/Banjo_Common - B4.wav
+<region> seq_length=4 seq_position=2 lokey=71 hikey=71 pitch_keycenter=71 tune=-38 volume=-2.7 offset=230 sample=Common/Banjo_Common - B4_3.wav
+<region> seq_length=4 seq_position=3 lokey=71 hikey=71 pitch_keycenter=71 tune=-38 volume=-2.7 offset=160 sample=Common/Banjo_Common - B4_4.wav
+<region> seq_length=4 seq_position=4 lokey=71 hikey=71 pitch_keycenter=71 tune=-38 volume=-2.7 offset=222 sample=Common/Banjo_Common - B4_5.wav
+<region> lokey=72 hikey=72 pitch_keycenter=72 tune=-32 volume=-1.8 offset=276 sample=Common/Banjo_Common - C5.wav
+<region> lokey=73 hikey=74 pitch_keycenter=73 tune=-41 volume=-3.4 offset=222 sample=Common/Banjo_Common - C#5.wav
+<region> seq_length=2 seq_position=1 lokey=75 hikey=77 pitch_keycenter=75 tune=-48 volume=-3.1 offset=75 sample=Common/Banjo_Common - D#5.wav
+<region> seq_length=2 seq_position=2 lokey=75 hikey=77 pitch_keycenter=75 tune=-24 volume=-3.1 offset=186 sample=Common/Banjo_Common - D#5_2.wav
+<region> lokey=78 hikey=79 pitch_keycenter=79 tune=-11 volume=-0.5 offset=184 sample=Common/Banjo_Common - G5.wav
+<region> seq_length=2 seq_position=1 lokey=80 hikey=81 pitch_keycenter=80 tune=-32 volume=-4.9 offset=445 sample=Common/Banjo_Common - G#5.wav
+<region> seq_length=2 seq_position=2 lokey=80 hikey=81 pitch_keycenter=80 tune=-50 volume=-4.9 sample=Common/Banjo_Common - G#5_2.wav
+<region> lokey=82 hikey=82 pitch_keycenter=82 tune=-45 volume=-4.9 offset=108 sample=Common/Banjo_Common - A#5.wav
+<region> lokey=83 hikey=86 pitch_keycenter=83 tune=-4 volume=-4.6 offset=173 sample=Common/Banjo_Common - B5.wav
