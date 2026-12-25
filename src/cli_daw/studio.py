@@ -159,12 +159,13 @@ def make_song(request: str = "", project: str = "", minutes: float | None = None
         wishes = {**wishes, "title": folder.name}
         wishes["sounds"] = {**wishes.get("sounds", {}), "exclude": sorted(brief.recent_sounds()), "only": "cc0"}
         with jobs.whole("music", folder):
-            made, _ = assemble.build(folder / library.WORKING, wishes, say=_say)
+            made, about = assemble.build(folder / library.WORKING, wishes, say=_say)
             brief.remember_sounds([s["id"] for part in made.song["composition"]["plan"]["sounds"].values() for s in part])
             _say("Checking the mix.")
             repair.run(made)
             _say("Exporting the song.")
-            songs.append(_song(made, folder, stems))
+            done = _song(made, folder, stems)
+            songs.append({**done, "warnings": [*about["stand_ins"], *done["warnings"]]})
     return {"songs": songs, "not_understood": unknown}
 
 

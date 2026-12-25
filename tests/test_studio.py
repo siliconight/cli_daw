@@ -316,3 +316,15 @@ def test_an_update_replaces_the_map_of_an_instrument(tmp_path, home, monkeypatch
     now = [s["recorded"] for s in sounds.load()["sounds"].values() if "recorded" in s]
     assert now == ["hungarian_zither/hungarian-zither.sfz"] and (place / now[0]).is_file()
     assert [p.name for p in place.iterdir()] == ["hungarian_zither"]  # nothing for instruments that are not here
+
+
+def test_a_stand_in_is_named_in_the_answer(home, monkeypatch):
+    """After an update, a piano played the part of a guitar that was not downloaded yet, and nobody was told."""
+    from types import SimpleNamespace as Fake
+    from cli_daw import assemble, music_setup, repair, studio
+    made = Fake(song={"composition": {"plan": {"sounds": {"keys": [{"id": "a"}]}}}})
+    monkeypatch.setattr(music_setup, "need", lambda: None)
+    monkeypatch.setattr(assemble, "build", lambda root, wishes, say: (made, {"warnings": [], "stand_ins": ["a piano plays the guitar"]}))
+    monkeypatch.setattr(repair, "run", lambda p: None)
+    monkeypatch.setattr(studio, "_song", lambda p, folder, stems: {"project": folder.name, "warnings": ["other"]})
+    assert studio.make_song("a tavern dance")["songs"][0]["warnings"] == ["a piano plays the guitar", "other"]

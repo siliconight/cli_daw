@@ -174,7 +174,7 @@ def _strangers(score: compose.Score, chosen: dict[str, list[sounds.Sound]]) -> l
     for part, names in score.base["cast"].items():
         if part in chosen and part not in compose.DRUMS and score.spec.get("sounds", {}).get("recorded") != "none" and \
                 not any({s["name"], s["name"].partition(",")[0]} & {*names, score.spec.get("sounds", {}).get("keys")} for s in chosen[part]):
-            found.append(f"The {part} part was written for the {' or '.join(names)}, but is played by the {chosen[part][0]['name']}. 'daw recorded install' brings what is missing.")
+            found.append(f"The {part} part was written for the {' or '.join(names)}, but is played by the {chosen[part][0]['name']}. 'Add more sounds' in the Start menu brings what is missing.")
     return found
 
 
@@ -594,7 +594,7 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
         _soften(project, song)
     project.commit(song, f"Compose {spec['title']}")
     originality.remember(song["project_id"], song["name"], lead_melodies(song))
-    return project, {"warnings": warnings, "originality": report}
+    return project, {"warnings": warnings, "stand_ins": strangers, "originality": report}
 
 
 def dry_parts(song: Song) -> list[str]:
