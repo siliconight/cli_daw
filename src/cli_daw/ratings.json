@@ -1,71 +1,5 @@
 {
   "ratings": {
-    "76df9611ceff51a88da467af09dcf79d03f788db34b8e3a5707562bebf79724f:lead": {
-      "name": "Lyrical Lead",
-      "synth": "VCSE",
-      "score": 4,
-      "note": "The owner listened to all 35 on 2026-12-24 and picked this one to use"
-    },
-    "2da9a316c2b16681cb9ee66ea20b14edc2a297b8590ac8797d95edb79b6603c0:keys": {
-      "name": "Hammered Keys",
-      "synth": "VCSE",
-      "score": 4,
-      "note": "The owner listened to all 35 on 2026-12-24 and picked this one to use"
-    },
-    "5211d77f9fbef7a4e9c32ab426bf6dbb4b420cd7bd2fcac574df6e9e61195bdc:keys": {
-      "name": "Soft Electric Keys",
-      "synth": "VCSE",
-      "score": 4,
-      "note": "The owner listened to all 35 on 2026-12-24 and picked this one to use"
-    },
-    "cfddbd760faf8be3f64a37eb3726f9e9892e326f403f5ef497c7f094383492e5:keys": {
-      "name": "Spatial Pluck",
-      "synth": "VCSE",
-      "score": 4,
-      "note": "The owner listened to all 35 on 2026-12-24 and picked this one to use"
-    },
-    "ef8c8317762d07ebcb773e8674e8187bc024835887b03963b0007a3e19ea7f4a:pad": {
-      "name": "Airy Pad",
-      "synth": "VCSE",
-      "score": 4,
-      "note": "The owner listened to all 35 on 2026-12-24 and picked this one to use"
-    },
-    "ef8c8317762d07ebcb773e8674e8187bc024835887b03963b0007a3e19ea7f4a:texture": {
-      "name": "Airy Pad",
-      "synth": "VCSE",
-      "score": 4,
-      "note": "The owner listened to all 35 on 2026-12-24 and picked this one to use"
-    },
-    "a8efd2d02d7ecb829c18a2819658013f79fd0bdf3456e500fa670c68c2045036:pad": {
-      "name": "Warm Ensemble",
-      "synth": "VCSE",
-      "score": 4,
-      "note": "The owner listened to all 35 on 2026-12-24 and picked this one to use"
-    },
-    "b6e5c8b1dc59a126f9375cb620ae57f169e0975ab2f7c2f80bdda71ea48513e5:pad": {
-      "name": "Dark Drone",
-      "synth": "VCSE",
-      "score": 4,
-      "note": "The owner listened to all 35 on 2026-12-24 and picked this one to use"
-    },
-    "b6e5c8b1dc59a126f9375cb620ae57f169e0975ab2f7c2f80bdda71ea48513e5:texture": {
-      "name": "Dark Drone",
-      "synth": "VCSE",
-      "score": 4,
-      "note": "The owner listened to all 35 on 2026-12-24 and picked this one to use"
-    },
-    "92e66c4ba0b1050632d8c04ff13cabe0b42f45178df3a43266a1e0fa545029ce:pad": {
-      "name": "Evolving Texture",
-      "synth": "VCSE",
-      "score": 4,
-      "note": "The owner listened to all 35 on 2026-12-24 and picked this one to use"
-    },
-    "92e66c4ba0b1050632d8c04ff13cabe0b42f45178df3a43266a1e0fa545029ce:texture": {
-      "name": "Evolving Texture",
-      "synth": "VCSE",
-      "score": 4,
-      "note": "The owner listened to all 35 on 2026-12-24 and picked this one to use"
-    },
     "61e73cf5bc7beb8845ad8908098c28965ca07f008faf762515d1296b91747534:snare": {
       "name": "Snap",
       "synth": "VCSE",
@@ -77,48 +11,6 @@
       "synth": "VCSE",
       "score": 4,
       "note": "The owner listened to all 35 on 2026-12-24 and picked this one to use"
-    },
-    "e6e9afacc42e6fc1faf25b3e24389ccac4d82b9f318beae5b19c4404844729c3:texture": {
-      "name": "Environmental Texture",
-      "synth": "VCSE",
-      "score": 4,
-      "note": "The owner listened to all 35 on 2026-12-24 and picked this one to use"
-    },
-    "b93c2ceb0f581bd37dd1e1e2992ff6a9bd6b284e86c11a12318b7afbe6274780:bass": {
-      "name": "Warm Trip Hop Bass",
-      "synth": "VCSE",
-      "score": 4,
-      "note": "The owner listened to ten new ones on 2026-12-24 and picked this one to use"
-    },
-    "b775a449e12a2979b61d9974e4e01b7bf6e039977c26ec5640c11832dcedf3e3:bass": {
-      "name": "Cinematic Pulse Bass",
-      "synth": "VCSE",
-      "score": 4,
-      "note": "The owner listened to ten new ones on 2026-12-24 and picked this one to use"
-    },
-    "7e0bc83778d28f204de0107c9b62f5f2f7af83e658c398470f119d3bc0b8949d:bass": {
-      "name": "Clean Foundation Bass",
-      "synth": "VCSE",
-      "score": 4,
-      "note": "The owner listened to ten new ones on 2026-12-24 and picked this one to use"
-    },
-    "53a12ce424e56ce0e52ce6cf3ca6e7b6abe332ba96be33afd4569c6dc4d1f7dd:lead": {
-      "name": "Weathered Memory Lead",
-      "synth": "VCSE",
-      "score": 4,
-      "note": "The owner listened to ten new ones on 2026-12-24 and picked this one to use"
-    },
-    "c8bd6e15703468162f30590707b93a543dedabae953b6f151354a29c8b1d390e:lead": {
-      "name": "Fractured Acid Lead",
-      "synth": "VCSE",
-      "score": 4,
-      "note": "The owner listened to ten new ones on 2026-12-24 and picked this one to use"
-    },
-    "93452e567e4b976d733b541930afc251a23f9714a7955abed6ded7730a515dc5:lead": {
-      "name": "Floating Unease Lead",
-      "synth": "VCSE",
-      "score": 4,
-      "note": "The owner listened to ten new ones on 2026-12-24 and picked this one to use"
     },
     "c6fdb6f296167e91bb634fa1f0de8c42ed980e66c4b27e91eede4661bae33e97:perc": {
       "name": "Hollow Log Knock",
@@ -192,47 +84,155 @@
       "score": 4,
       "note": "The owner listened to thirteen drums on 2026-12-24 and picked this one to use"
     },
-    "d829800feb4dda41d2d41d3438d52e62ca47bbac474058e3a12eba7f6f65b8d4:bass": {
-      "name": "Grounded",
-      "synth": "VCSE",
-      "score": 4,
-      "note": "The owner listened to twenty circuit presets on 2026-12-24 and picked this one to use"
-    },
-    "09c42d4f3673320f19f00c96a72fe16d17e704ffdd07281b5c2961e1de9f1a27:pad": {
-      "name": "Hearth",
-      "synth": "VCSE",
-      "score": 4,
-      "note": "The owner listened to twenty circuit presets on 2026-12-24 and picked this one to use"
-    },
-    "05c17186d40ec892d4fa0278ba6cb7238895a35486ef1653793c022e2858ce88:bass": {
-      "name": "Low Ember",
-      "synth": "VCSE",
-      "score": 4,
-      "note": "The owner listened to twenty circuit presets on 2026-12-24 and picked this one to use"
-    },
     "691efc10143082c7a2b9bcf9ed6ea119e1f5679aa7f6239d32ed67b51172e5d8:keys": {
       "name": "Obsidian Drop",
       "synth": "VCSE",
       "score": 4,
       "note": "The owner listened to twenty circuit presets on 2026-12-24 and picked this one to use"
     },
-    "d97f5d945501e4261e9c509bce855d5391c84a2f1c859d34df072511e7188681:bass": {
+    "408733b6d82acc4519505e2ce655bfade3ba31e33f697473fe47fb65b5e122ec:pad": {
+      "name": "Airy Pad",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to all 35 on 2026-12-24 and picked this one to use; on the same day they compared a new version with living notes and chose it"
+    },
+    "408733b6d82acc4519505e2ce655bfade3ba31e33f697473fe47fb65b5e122ec:texture": {
+      "name": "Airy Pad",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to all 35 on 2026-12-24 and picked this one to use; on the same day they compared a new version with living notes and chose it"
+    },
+    "8dc8898855f1b2634537c51666ba5a40ccd3c04bcc6b48a310b89605550afc53:bass": {
+      "name": "Cinematic Pulse Bass",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to ten new ones on 2026-12-24 and picked this one to use; on the same day they compared a new version with living notes and chose it"
+    },
+    "8d603ec3dada0caf721a9f0c03e3898656c4416133dc4d67609a66ad10db30b1:bass": {
+      "name": "Clean Foundation Bass",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to ten new ones on 2026-12-24 and picked this one to use; on the same day they compared a new version with living notes and chose it"
+    },
+    "2e8d10533be2cb9b2a48990d845b021be2463c78aca310819bb0ddba3f1b1bf0:pad": {
+      "name": "Dark Drone",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to all 35 on 2026-12-24 and picked this one to use; on the same day they compared a new version with living notes and chose it"
+    },
+    "2e8d10533be2cb9b2a48990d845b021be2463c78aca310819bb0ddba3f1b1bf0:texture": {
+      "name": "Dark Drone",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to all 35 on 2026-12-24 and picked this one to use; on the same day they compared a new version with living notes and chose it"
+    },
+    "651851a0197aa789025c74d8aff0a53f815f56e9959faeef2f2a4c489342c21d:texture": {
+      "name": "Environmental Texture",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to all 35 on 2026-12-24 and picked this one to use; on the same day they compared a new version with living notes and chose it"
+    },
+    "b741b3fc6618f13ff23882f0d54147e995f2cee67895f21977cf7da4a2535ab9:pad": {
+      "name": "Evolving Texture",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to all 35 on 2026-12-24 and picked this one to use; on the same day they compared a new version with living notes and chose it"
+    },
+    "b741b3fc6618f13ff23882f0d54147e995f2cee67895f21977cf7da4a2535ab9:texture": {
+      "name": "Evolving Texture",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to all 35 on 2026-12-24 and picked this one to use; on the same day they compared a new version with living notes and chose it"
+    },
+    "fd9cfe80507752706775da8051d5f39a2dc7db1cda874f1a82a0b26e517da198:lead": {
+      "name": "Floating Unease Lead",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to ten new ones on 2026-12-24 and picked this one to use; on the same day they compared a new version with living notes and chose it"
+    },
+    "b2ec57d7a9fa511d8791bf7ceed61fb6405604dcca3dea32d342472422fc4c94:lead": {
+      "name": "Fractured Acid Lead",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to ten new ones on 2026-12-24 and picked this one to use; on the same day they compared a new version with living notes and chose it"
+    },
+    "1afdb8cc8ea1b6f9a457187d481fc355f693fc836443681bd7198a65047dea89:bass": {
+      "name": "Grounded",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to twenty circuit presets on 2026-12-24 and picked this one to use; on the same day they compared a new version with living notes and chose it"
+    },
+    "d574b97d317582a8a8ac15558a8d7f8803f12518e072f91b532eba57ab2c988b:keys": {
+      "name": "Hammered Keys",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to all 35 on 2026-12-24 and picked this one to use; on the same day they compared a new version with living notes and chose it"
+    },
+    "4368815b8cd4c6411563f0ab58fc88f419ae7f6bbf6b9ed6c2592bbedc2e8480:pad": {
+      "name": "Hearth",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to twenty circuit presets on 2026-12-24 and picked this one to use; on the same day they compared a new version with living notes and chose it"
+    },
+    "6160c654fef5b43900d496d6c65f0eb10e2f7fcdc1b9fed79a40ab38d111ab35:bass": {
+      "name": "Low Ember",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to twenty circuit presets on 2026-12-24 and picked this one to use; on the same day they compared a new version with living notes and chose it"
+    },
+    "66c6999f3680df224d4a1adb2891e2c689de8e7f611705230a1e00dfb8873aef:lead": {
+      "name": "Lyrical Lead",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to all 35 on 2026-12-24 and picked this one to use; on the same day they compared a new version with living notes and chose it"
+    },
+    "009c7b93365bd59571bc765c956d7ae93c51eee5f3ef8c32439981204ece2333:bass": {
       "name": "Pressure",
       "synth": "VCSE",
       "score": 4,
-      "note": "The owner listened to twenty circuit presets on 2026-12-24 and picked this one to use"
+      "note": "The owner listened to twenty circuit presets on 2026-12-24 and picked this one to use; on the same day they compared a new version with living notes and chose it"
     },
-    "a7aa5bf35f71d913e7fc563d8ab05c1392ec055bdb9c72bf0423ceafb589bb14:lead": {
+    "835333207777a77475d71e22d8d6c1618d50e765a499571960d7606513d6d2de:lead": {
       "name": "Quiet Signal",
       "synth": "VCSE",
       "score": 4,
-      "note": "The owner listened to twenty circuit presets on 2026-12-24 and picked this one to use"
+      "note": "The owner listened to twenty circuit presets on 2026-12-24 and picked this one to use; on the same day they compared a new version with living notes and chose it"
     },
-    "8bb41b3125c7e37ec28dc637035d9f2e0ba6e0923daddcbe4c1530e002e7daf5:lead": {
+    "4b39fdc952c885a5d1a40178b22b7b01bbd381e5dc2a5ad719efd72b67224c35:keys": {
+      "name": "Soft Electric Keys",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to all 35 on 2026-12-24 and picked this one to use; on the same day they compared a new version with living notes and chose it"
+    },
+    "acd08d011e1c933ebb54f0303db4fecd3638db6aebf2377876e892c286e40031:keys": {
+      "name": "Spatial Pluck",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to all 35 on 2026-12-24 and picked this one to use; on the same day they compared a new version with living notes and chose it"
+    },
+    "39bb52d1a99fde8c1ea6d3dbeca1d90b25b04666915e746628f215d66abcc192:lead": {
       "name": "Velvet Current II",
       "synth": "VCSE",
       "score": 4,
-      "note": "The owner listened to twenty circuit presets on 2026-12-24 and picked this one to use"
+      "note": "The owner listened to twenty circuit presets on 2026-12-24 and picked this one to use; on the same day they compared a new version with living notes and chose it"
+    },
+    "a357181cb49484abaee9702552e0df7c5fe4f86987766e34870b745152713d76:pad": {
+      "name": "Warm Ensemble",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to all 35 on 2026-12-24 and picked this one to use; on the same day they compared a new version with living notes and chose it"
+    },
+    "27e0179f6d6171fe59e3c0e007ff26792200ed305eb4cec905578d6539a84ddd:bass": {
+      "name": "Warm Trip Hop Bass",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to ten new ones on 2026-12-24 and picked this one to use; on the same day they compared a new version with living notes and chose it"
+    },
+    "5ebd7779e67878ff7befcb5520cd2c86f124618ee489d34fa56c99fdb5b99b55:lead": {
+      "name": "Weathered Memory Lead",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to ten new ones on 2026-12-24 and picked this one to use; on the same day they compared a new version with living notes and chose it"
     }
   }
 }

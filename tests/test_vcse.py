@@ -187,7 +187,7 @@ def test_a_song_plays_ours_beside_other_synths(song, project, daw):
 # Alive or read out: docs/sound-rules.md
 
 # These were made before the rules, and each still waits for a new version that a person has compared with it. Never add a name.
-STIFF = 55
+STIFF = 35
 
 
 def _probe(path, tmp_path, pitch):
@@ -198,11 +198,11 @@ def _probe(path, tmp_path, pitch):
 def test_the_check_tells_a_living_note_from_one_that_is_read_out(tmp_path):
     vcse.ready()
     found = vcse.recipe(vcse.FOLDER / "hearth.vcse")
-    assert "every note is a copy of the last" in living.faults(_probe(vcse.FOLDER / "hearth.vcse", tmp_path, 57), "pad")
-    found["sound"] |= {"drift": 5, "loose": .6, "settle": .5, "growl": .5, "wide": .8, "wideCents": 8, "room": .35, "roomSize": .7}
-    (tmp_path / "new.vcse").write_text(json.dumps(found), encoding="utf-8")
-    m = _probe(tmp_path / "new.vcse", tmp_path, 57)
-    assert not living.faults(m, "pad"), m
+    assert not living.faults(_probe(vcse.FOLDER / "hearth.vcse", tmp_path, 57), "pad")
+    for name in ("drift", "loose", "settle", "growl", "wide", "room"):
+        del found["sound"][name]
+    (tmp_path / "old.vcse").write_text(json.dumps(found), encoding="utf-8")
+    assert "every note is a copy of the last" in living.faults(_probe(tmp_path / "old.vcse", tmp_path, 57), "pad")
 
 
 @pytest.mark.parametrize("path", [p for p in PARTS if vcse.recipe(p)["sound"].get("loose")], ids=lambda p: p.stem)
@@ -223,3 +223,9 @@ def test_faults_are_named():
     assert living.faults(good, "lead") == []
     assert living.faults(good | {"sides": 1.0}, "lead") and not living.faults(good | {"sides": 1.0}, "bass")
     assert living.faults(good | {"alike": 1.0}, "bass") and living.faults(good | {"force": 0.0}, "keys")
+
+
+def test_the_shipped_measurements_know_every_recipe():
+    """A recipe that was changed is a new sound. Measure it again: daw presets scan, then scripts/measured.py."""
+    known = json.loads((vcse.FOLDER.parent / "packs" / "measured.json").read_text(encoding="utf-8"))["sounds"]
+    assert [p.name for p in PARTS if sounds.sha256(p) not in known] == []
