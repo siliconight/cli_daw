@@ -71,7 +71,8 @@ def run(project: Project, *, focus: str | None = None, save: bool = True) -> dic
         if not focus:
             raise DawError("not_found", "That part does not reach the master by itself.", f"Choose from: {', '.join(parts)}.")
     else:
-        focus = next((n for n in ("lead-bus", "lead") if n in parts), None)
+        amp = any(i["id"].endswith("-amp-spring") for t in song["tracks"] for i in t.get("inserts", []))  # it sits back on purpose
+        focus = None if amp else next((n for n in ("lead-bus", "lead") if n in parts), None)
     locked = set(song.get("locks", []))
     before = _facts(master, parts, made, focus, rate)
     moves: dict[str, float] = {}

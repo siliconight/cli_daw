@@ -518,6 +518,10 @@ void Synth::tick(Voice& v) {
         v.peakGain[i] = (gain(p.peakDb[i]) - 1) / p.peakQ[i];
     v.driveA = gain(p.driveA + p.driveEffort * (v.effort - 0.7) + c.drive + v.ownDrive);
     v.driveB = gain(p.driveB);
+    // Folding follows the touch and the tone, so a note opens and then grows calm. A little of it never stands still.
+    const double folded = p.fold * (0.35 + 0.65 * v.effort) * (0.15 + 0.85 * std::min(1.0, v.tone)) * (1 + 0.2 * wandered * c.motion);
+    v.foldBy = kPi / 2 * (1 + 2.5 * folded);
+    v.foldIn = std::min(1.0, 3 * folded);
     v.unbendA = 1 / (slopeAt(p.biasA) * std::sqrt(v.driveA));
     v.unbendB = 1 / (slopeAt(p.biasB) * std::sqrt(v.driveB));
     v.backB = p.bForce > 0 ? gain(p.bForce * (v.effort - 1)) : 1;
@@ -710,7 +714,10 @@ double Synth::stages(Voice& v, Chain& c, double x) {
     // Conditioning, gain, tone, gain. Small signals keep their level; only the shape changes with drive.
     c.cutState += (x - c.cutState) * v.cut;
     x -= c.cutState;
-    x = bend(x * v.driveA, p.biasA) * v.unbendA;
+    x = bend(x * v.driveA, p.biasA);
+    if (v.foldIn > 0)
+        x += v.foldIn * (std::sin(v.foldBy * x) - x);
+    x *= v.unbendA;
     double y = p.growl > 0 ? c.first.pushed(x, p.growl) : c.first.low(x);
     if (p.steep > 0.5)
         y = p.growl > 0 ? c.second.pushed(y, p.growl) : c.second.low(y);

@@ -694,6 +694,8 @@ def rank(library: dict[str, Any], role: str, *, mood: list[str] | None = None, s
             continue
         if poses(sound) and not like:
             continue
+        if role == "lead" and steel(sound) and not like:
+            continue  # listeners did not like it with a tune. For strummed chords it is the best guitar here
         if role == "bass" and sound["m"]["attack_ms"] > SPEAKS and not slow:
             continue
         if plays_itself(sound["name"]) or held and sound["synth"] not in (synths or ()):

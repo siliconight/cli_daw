@@ -205,6 +205,7 @@ class Note:
     accent: float = 0.5
     voice: int = -1  # which line of the harmony it belongs to, counted from the lowest
     stroke: int = 0  # part of a strum over the strings: 1 down, -1 up, 2 slowly down
+    slide: bool | None = None  # True: it bends into the next note, however far that is. False: both are meant to sound together
 
 
 @dataclass

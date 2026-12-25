@@ -2,6 +2,7 @@
 
 import copy
 import json
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -445,10 +446,24 @@ def test_held_strings_sit_far_back_and_others_stay_close():
     assert production.DISTANT["mix"] > 0.6
 
 
-def test_a_guitar_with_the_tune_has_its_microphone_further_away(monkeypatch):
-    """A listener: the steel strings with the tune were too close and dry. The guitar that strums the chords stays where it was."""
+def test_a_steel_guitar_with_the_tune_plays_softly_through_a_spring(monkeypatch):
+    """A listener: too close, too sharp, and the room around it did not work. It needs a spring reverb, and 5 dB less."""
     monkeypatch.setattr(edit, "airwindows_spec", lambda project, effect, settings: {"effect": effect, **settings})
-    chain = production.mic_back(None, "lead-1")
-    assert [i["id"] for i in chain] == ["lead-1-mic-tube", "lead-1-mic-ease", "lead-1-mic-angle", "lead-1-mic-air"]
-    assert production.eq_db(chain[2]["treble"]) < -6 and 0.4 < chain[3]["mix"] < production.DISTANT["mix"]  # closer than the strings behind it
+    monkeypatch.setattr(edit, "plugin_spec", lambda project, name, parameters: {"effect": name, "parameters": parameters})
+    chain = production.spring(SimpleNamespace(song={"sample_rate": RATE}), "lead-1")
+    assert [i["id"].rpartition("-")[2] for i in chain] == ["tube", "ease", "tone", "speaker", "spring"]
+    assert chain[-1]["effect"] == "Surge XT Effects" and production.eq_db(chain[2]["high"]) < -8
     assert sounds.steel({"name": "Archtop guitar", "recorded": "x"}) and not sounds.steel({"name": "Guitar banjo", "recorded": "x"})
+    pattern = {"notes": [{"velocity": 100}, {"velocity": 1}]}
+    assemble._pick_softly(pattern)
+    assert [n["velocity"] for n in pattern["notes"]] == [75, 1] and assemble.STEEL_BACK == 5
+
+
+def test_a_driving_bass_leads_with_the_layer_that_can_be_heard():
+    """A listener: "sub is fine, but I can't hear it"."""
+    score = compose.write(compose.complete({"template": "cyberpunk", "seed": 3}))
+    shape = assemble.bass_shape(score, {})
+    assert shape == "split" and assemble._sub_layer(score, shape) == 1
+    assert not assemble._deep(score) and "engine-bass" in production.ROLES  # nothing cuts its body away
+    layers = [{"name": "tone"}, {"name": "sub"}]
+    assert assemble._drop(layers, 0, 1) < assemble._drop(layers, 1, 1)

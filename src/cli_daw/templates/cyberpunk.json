@@ -36,7 +36,7 @@
  "pianos": {},
  "warm_chords": 0,
  "layers": {"pad": 2, "texture": 1, "keys": 1, "lead": 1, "bass": 2, "kick": 1},
- "levels": {"pad": -21, "texture": -27, "keys": -25.5, "lead": -18.5, "counter": -26, "bass": -19, "kick": -18, "snare": -24, "hat": -32, "perc": -30},
+ "levels": {"pad": -21, "texture": -27, "keys": -25.5, "lead": -18.5, "counter": -26, "bass": -17.5, "kick": -18, "snare": -24, "hat": -32, "perc": -30},
  "master": {"loudness": -11.5, "highs": -17, "air": -26},
  "reverb": {"level": -26, "decay": 0.5}
 }

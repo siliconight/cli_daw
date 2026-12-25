@@ -15,7 +15,7 @@ const Field kFields[] = {
     F(bRatio, 0.25, 8), F(bCents, -50, 50), F(anchor, 0, 2), F(breath, 0, 1), F(breathTone, 100, 12000),
     F(strike, 0, 4), F(strikeTone, 80, 12000), F(strikeNoise, 0, 1), F(strikeDecay, 0.0005, 0.5),
     F(modes, 0, 4), F(modeTrack, 0, 1.5), F(lowCut, 5, 1000), F(driveA, -24, 36), F(biasA, -0.9, 0.9),
-    F(driveEffort, 0, 24), F(cutoff, 40, 18000), F(cutTrack, 0, 1), F(cutEffort, 0, 5), F(cutEnv, -4, 6),
+    F(driveEffort, 0, 24), F(fold, 0, 1), F(cutoff, 40, 18000), F(cutTrack, 0, 1), F(cutEffort, 0, 5), F(cutEnv, -4, 6),
     F(resonance, 0, 0.95), F(steep, 0, 1), F(driveB, -24, 36), F(biasB, -0.9, 0.9), F(attack, 0.0005, 10),
     F(decay, 0.005, 20), F(sustain, 0, 1), F(release, 0.005, 10), F(toneAttack, 0.0005, 10), F(toneDecay, 0.005, 20),
     F(toneSustain, 0, 1), F(softness, 0, 40), F(vibratoHz, 0.1, 9), F(vibratoCents, 0, 60), F(vibratoDelay, 0, 4),

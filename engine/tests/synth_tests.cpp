@@ -188,6 +188,31 @@ int main() {
         check(level(b.data() + 48000, 32768, 440) - level(b.data() + 48000, 32768, 220) < -45, "without bias it does not",
               level(b.data() + 48000, 32768, 440) - level(b.data() + 48000, 32768, 220));
     }
+    { // Folding adds overtones, more of them for a firm touch, and lets go as the tone closes. No stray tones, no jumps in level.
+        Patch p = plain();
+        p.aSoft = p.aHard = 1, p.aSlope = 4, p.driveA = 6;
+        auto third = [&](double fold, double force) {
+            p.fold = fold;
+            const Audio a = play(Sound(p), {{0, 57, force}}, 96000);
+            return level(a.data() + 48000, 32768, 660) - level(a.data() + 48000, 32768, 220);
+        };
+        check(third(0.5, 1) > third(0, 1) + 6, "folding adds overtones", third(0.5, 1) - third(0, 1));
+        check(third(0.5, 1) > third(0.5, 0.2), "a firm touch folds more", third(0.5, 1) - third(0.5, 0.2));
+        p.fold = 1;
+        const double hz = 440 * std::pow(2.0, 15 / 12.0);
+        const Audio a = play(Sound(p), {{0, 84, 1}}, 48000 + 32768);
+        const auto bins = spectrum(a.data() + 48000);
+        const double base = level(a.data() + 48000, 32768, hz);
+        double worst = -200;
+        for (size_t i = 20; i * 48000.0 / 32768 < 20000; ++i)
+            if (std::abs(std::remainder(double(i) * 48000 / 32768, hz)) > 16)
+                worst = std::max(worst, bins[i] - base);
+        check(worst < -70, "a folded wave has no stray tones", worst);
+        p.toneSustain = 0, p.toneDecay = 0.2, p.fold = 0.5;
+        const Audio b = play(Sound(p), {{0, 57, 1}}, 96000);
+        const double early = level(b.data() + 480, 4096, 660) - level(b.data() + 480, 4096, 220), late = level(b.data() + 90000, 4096, 660) - level(b.data() + 90000, 4096, 220);
+        check(early > late + 2, "it lets go as the note goes on", early - late);
+    }
     { // Force changes the tone, not only the level.
         Patch p = plain();
         p.aSoft = 4, p.aHard = 80, p.cutoff = 3000, p.cutEffort = 2, p.driveEffort = 10, p.driveA = 6;

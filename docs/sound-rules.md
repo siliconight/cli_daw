@@ -149,8 +149,9 @@ The beginning of every sampled note is what gives recorded strings away. Far bac
 strings, bowed or trembling, reach the mix as 75 % room and 25 % player (`distant` in `production.py`). Measured on a cello section, each new
 chord then rises half as steeply. Plucked and short strings, and a solo violin with the tune, stay close.
 
-A steel-string guitar that carries the tune gets a tube microphone a few feet away and off to the side (`mic_back`): the pick is 3 to 4 dB
-softer against the note, the highs are 5 dB lower, and the room is heard. The guitar that strums the chords stays close.
+No song gives its tune to a steel-string guitar unless somebody asks for one by name: it got better, but never good. By the campfire an upright
+piano has it, and in open country the nylon guitar. A steel guitar that is asked for is played a quarter softer, through an old amplifier with a spring reverb (`spring`), and sits
+5 dB further back than a tune usually does. More room around it did not help: the sharp edge was in the stroke. The guitar that strums the chords stays close.
 
 ## Cyberpunk: the rhythm moves, the harmony is trapped
 
@@ -162,6 +163,11 @@ From a listener's guide to driving, ominous electronic music. `machine.py` write
 | One chord that never leaves | A drone holds the root and the fifth from the first bar to the last. Phrygian, unless another key is asked for |
 | Few pitches | The figure has three or four attacks in two bars, on the root and one color. Tension stays above the bass |
 | Two oscillators in the figure | Detuned saws, a saw with its octave below, or a quiet second pitch a semitone up. That last one only stands on the key note. The pulse in the middle is a square with a thin edge |
+| The figure rings | Soft attacks and long tails, like keys: each note is held for up to a quarter. A hard, short pluck was too much |
+| Notes slide where the figure leaves the root | One voice, two sources a few cents apart, 70 ms of glide. The note before the step is held a moment into it. All other notes start cleanly |
+| A little folding | `fold` in our synth bends the wave back where it is strongest. It opens with the touch and closes as the note fades |
+| Or the figure rubs | Friction Saws holds its notes into each other: two saws a quarter of a semitone apart, slow to start, dark |
+| The bass is heard, not only felt | The layer that leads has its body an octave up, at 100 to 500 Hz, and folds a little. The sub is the second layer. Half of the songs have a softer bass that swells in, open and wide from 120 Hz up, with its depth in the center |
 | The echo completes the rhythm | A dotted eighth, dark, on the figure only. Every figure ends in a rest that belongs to it |
 | The floor leans with the kick | 4.5 dB on the bass, 2 dB on the drone. It goes on where the kick is gone |
 | One change at a time | The filters open and close, the kick leaves, the figure rests, the echo reaches further before a change. Only the peak lifts the figure an octave |

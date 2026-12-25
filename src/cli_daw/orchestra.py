@@ -252,14 +252,17 @@ def _named(library: dict[str, Any], name: str, pitches: set[int], octave: int) -
 # ---------------------------------------------------------------- one note at a time
 
 def line(notes: list[Note]) -> list[Note]:
-    """What a mono synth can play: the highest of the notes that start together, each until the next one."""
+    """What a mono synth can play: the highest of the notes that start together, each until the next one, or a moment into it where it slides."""
     from .compose import Note
     top: dict[float, Note] = {}
     for n in notes:
         if n.step not in top or n.pitch > top[n.step].pitch:
             top[n.step] = n
     order = [top[s] for s in sorted(top)]
-    return [Note(n.step, min(n.length, after.step - n.step) if after else n.length, n.pitch, n.accent, n.voice) for n, after in zip(order, [*order[1:], None])]
+    def held(n: Note, after: Note | None) -> float:
+        return n.length if after is None or n.slide else min(n.length, after.step - n.step)
+
+    return [Note(n.step, held(n, after), n.pitch, n.accent, n.voice, slide=n.slide) for n, after in zip(order, [*order[1:], None])]
 
 
 def lines_for_mono(chosen: dict[str, list[sounds.Sound]], entry: dict[str, tuple[float, ...]], pans: dict[str, tuple[float, ...]],

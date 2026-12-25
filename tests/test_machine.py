@@ -76,7 +76,7 @@ def test_other_wishes_still_give_a_song(more):
 def test_the_style_plays_its_own_sounds_and_nobody_else_gets_them():
     chosen = assemble.choose_sounds(SONGS[0], LIBRARY)
     names = {p: [x["name"] for x in v] for p, v in chosen.items()}
-    assert names["pad"][0] == "Trapped Current" and names["bass"][1] == "Engine Pulse Bass" and names["lead"][0] in players.BANDS["cyberpunk"]["cast"]["lead"]
+    assert names["pad"][0] == "Trapped Current" and names["bass"][0] in players.BANDS["cyberpunk"]["cast"]["bass"] and names["lead"][0] in players.BANDS["cyberpunk"]["cast"]["lead"]
     new = {"Trapped Current", "Engine Pulse Bass", "Hollow Machine Pluck", *players.BANDS["cyberpunk"]["cast"]["lead"]}
     assert not any(s["name"] in new for role in ("pad", "bass", "keys", "lead", "texture") for s in sounds.rank(LIBRARY, role))
 
@@ -105,3 +105,30 @@ def test_the_filters_open_the_echo_reaches_and_the_floor_leans(monkeypatch):
         inside = [p["value"] for p in buses["bass-bus"]["gain_automation"] if clock.tick(silent.start + 1) <= p["tick"] < clock.tick(silent.start + 2)]
         assert min(inside) < -3
     assert set(s.base["echoes"]) == {"lead"}
+
+
+def test_a_figure_slides_where_it_leaves_the_root_and_only_there():
+    """A listener wanted notes that bend into each other, "like a guitarist sliding up a fretboard"."""
+    from cli_daw import orchestra, song as songs
+    slides = rubs = 0
+    for seed in range(1, 26):
+        score = cue(seed)
+        rub = players.cast(score.base, score.spec, "lead") == machine.FRICTION
+        for section in score.sections:
+            written = score.parts["lead"].get(section.id)
+            if not written:
+                continue
+            line = written if rub else orchestra.line(written)
+            tied = players.slurs(line, section.character)
+            for a, b in zip(line, line[1:]):
+                over = a.length - (b.step - a.step)
+                assert rub or over <= machine.SLIDE and a.slide in ((None, True) if over > 0 else (None,))
+                if 0 < over <= machine.SLIDE and a.pitch != b.pitch:
+                    assert a.step in tied
+                    slides += 1
+                if over > machine.SLIDE:
+                    assert a.step not in tied
+                    rubs += a.pitch != b.pitch
+    assert slides and rubs
+    notes = [{"tick": 0, "duration": 900, "pitch": 57, "channel": 1, "slur": True}, {"tick": 960, "duration": 960, "pitch": 64, "channel": 1}]
+    assert songs._join(notes, 48)[0]["duration"] == 1008 and songs._join(notes, 0)[0]["duration"] == 960

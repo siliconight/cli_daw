@@ -116,7 +116,7 @@ private:
         int octaveA = 0, octaveB = 0;
         // Worked out once per tick, because they need slow functions
         double up = 0, fall = 0, end = 0, toneUp = 0, toneFall = 0, noiseFall = 0, cut = 0;
-        double unbendA = 1, unbendB = 1, peakGain[kPeaks]{}, shelf = 0, backB = 1;
+        double foldBy = 1, foldIn = 0, unbendA = 1, unbendB = 1, peakGain[kPeaks]{}, shelf = 0, backB = 1;
     };
     void start(Voice& v, const Held& note, bool legato);
     void tick(Voice& v);

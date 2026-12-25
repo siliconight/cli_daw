@@ -35,11 +35,11 @@ STYLES: dict[str, dict[str, Any]] = {
                  "kick": ["Frame Drum 2", "Cajon 1"], "perc": ["Tambourine 1"], "snare": ["Claps 1", "Claps 2"]}},
     "pick": {  # one player by a fire: the thumb keeps time while the fingers answer
         "bpm": [66, 84], "modes": ["major", "major", "dorian", "minor"], "density": 0.35,
-        "cast": {"pad": ["Cellos", "Violas"], "keys": ["Nylon guitar"], "lead": ["Archtop guitar"], "bass": ["Double bass, plucked"], "kick": ["Frame Drum 2"], "perc": ["Shaker, Small"], "snare": ["Claps 1"]},
+        "cast": {"pad": ["Cellos", "Violas"], "keys": ["Nylon guitar"], "lead": ["Knight upright piano"], "bass": ["Double bass, plucked"], "kick": ["Frame Drum 2"], "perc": ["Shaker, Small"], "snare": ["Claps 1"]},
         "parts": {"keys": 0, "lead": 0.4, "pad": 0.5, "bass": 0.6, "texture": 2}, "drums": {"kick": 2, "perc": 2, "snare": 2, "hat": 2}},
     "wide": {  # open country: long chords, much air, and a gallop when it moves
         "bpm": [72, 92], "modes": ["minor", "dorian", "mixolydian"], "density": 0.3,
-        "cast": {"pad": ["Cellos", "Violas"], "keys": ["Archtop guitar"], "lead": ["Steel guitar"], "bass": ["Double bass, plucked"], "kick": ["Frame Drum 2"], "perc": ["Shaker, Small"], "snare": ["Claps 1"]},
+        "cast": {"pad": ["Cellos", "Violas"], "keys": ["Archtop guitar"], "lead": ["Nylon guitar"], "bass": ["Double bass, plucked"], "kick": ["Frame Drum 2"], "perc": ["Shaker, Small"], "snare": ["Claps 1"]},
         "parts": {"keys": 0, "pad": 0.25, "lead": 0.45, "bass": 0.45, "texture": 2}, "drums": {"kick": 0.6, "perc": 0.7, "snare": 2, "hat": 2}},
     "lyre": {  # before there were guitars: ten open strings over a drone that never moves, and drums that walk in a circle
         "bpm": [84, 108], "modes": ["dorian", "minor", "phrygian"], "density": 0.4, "chord_styles": {"vamp": 3, "pedal": 2, "drone": 1},

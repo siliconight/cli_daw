@@ -7,6 +7,7 @@ how far the echo reaches, how high the figure sits. It never grows by adding not
 
 from __future__ import annotations
 
+import math
 from typing import TYPE_CHECKING, Any
 
 from . import edit, production
@@ -27,6 +28,9 @@ KICKS: dict[str, tuple[tuple[tuple[int, float], ...], tuple[int, int]]] = {
     "stalking": (((0, 1.0), (6, 0.8), (8, 0.92)), (0, 118)),
     "broken": (((0, 1.0), (3, 0.5), (6, 0.72), (12, 0.88)), (90, 126)),
 }
+SLIDE = 0.5  # steps that a note is held into the next one, so that the pitch bends there. A longer overlap is for two notes that rub
+SWELL = "Open Swell Bass"  # it breathes in, so its notes need nearly all of their time
+FRICTION = "Friction Saws"  # polyphonic: its notes last into each other and rub
 THREAT = "Threat Pluck"  # it holds two pitches, so it may only stand on the key note
 FILTER = 797433693  # the second control of an Airwindows effect: here the frequency of BiquadTriple
 # Hz, where each part is closed: in the quietest section, and in the fullest.
@@ -70,7 +74,12 @@ def figure(score: Score) -> list[tuple[float, float, str, float]]:
     color = "octave" if alone else rng.choice(("tension", "tension", "third", "fifth"))
     # The figure stands on the root and leaves it once. Where it leaves on its last note, it stays unresolved.
     away = {rng.choice((len(steps) - 1, len(steps) - 1, len(steps) - 2))}
-    return [(s, 1.6, color if i in away else "root", 0.92 if s in (0, bar) else 0.7 + 0.08 * (i in away)) for i, s in enumerate(steps)]
+    # Each note rings like a soft key, up to a quarter. The one before the step away is still held when that begins, so the pitch slides.
+    ends = [*steps[1:], 2 * bar]
+    lengths = [end - s + SLIDE if i + 1 in away and end - s <= 6 else min(4, end - s - 0.25) for i, (s, end) in enumerate(zip(steps, ends))]
+    if players.cast(score.base, score.spec, "lead") == FRICTION:
+        lengths = [min(12, end - s + 2) for s, end in zip(steps, ends)]
+    return [(s, lengths[i], color if i in away else "root", 0.92 if s in (0, bar) else 0.7 + 0.08 * (i in away)) for i, s in enumerate(steps)]
 
 
 def _riff(score: Score, section: Section, home: int) -> list[Note]:
@@ -89,14 +98,15 @@ def _riff(score: Score, section: Section, home: int) -> list[Note]:
             told = whole[:2]
         elif section.theme == "sparse" and start % 8 == 4:
             continue  # the echoes have the word
-        for step, length, degree, weight in told:
+        for (step, length, degree, weight), after in zip(told, [*(s for s, *_ in told[1:]), math.inf]):
             at = start * bar + step
             if at >= section.bars * bar:
                 continue
             root = home + (section.chord(at // bar)[0].low - score.key.tonic) % 12 + lift
             if turn and degree == "root" and step == told[-1][0]:
                 degree = "octave" if section.kind == "peak" else "fifth"
-            notes.append(Note(at, length, _pitch(score, root, degree), weight * (0.7 if section.theme == "echo" else 1)))
+            notes.append(Note(at, length, _pitch(score, root, degree), weight * (0.7 if section.theme == "echo" else 1),
+                              slide=step + length <= after + SLIDE if step + length > after else None))
         if notes:
             how = {"echo": "echo", "fragment": "fragment"}.get(section.theme, "same" if any(h["change"] == "statement" for h in score.history) else "statement")
             score.history.append({"section": section.id, "bar": section.start + start + 1, "change": how})
@@ -105,7 +115,8 @@ def _riff(score: Score, section: Section, home: int) -> list[Note]:
 
 def _bass(score: Score, section: Section, gaps: set[int]) -> list[Note]:
     from .compose import Note
-    bar, notes = score.meter.steps, []
+    from .players import cast
+    bar, notes, swell = score.meter.steps, [], cast(score.base, score.spec, "bass") == SWELL
     for b in range(section.bars):
         low = 28 + (section.chord(b)[0].low - 28) % 12
         for step in range(0, bar, 2):
@@ -113,7 +124,7 @@ def _bass(score: Score, section: Section, gaps: set[int]) -> list[Note]:
                 continue
             strong = step in ACCENTS
             up = 12 if b % 8 == 7 and step == bar - 2 and section.energy >= 0.6 else 0
-            notes.append(Note(b * bar + step, 1.5 if strong else 1.15, low + up, 0.94 if not step else 0.82 if strong else 0.55))
+            notes.append(Note(b * bar + step, 1.9 if swell else 1.5 if strong else 1.15, low + up, 0.94 if not step else 0.82 if strong else 0.55))
     return notes
 
 
@@ -145,7 +156,7 @@ def _pulses(score: Score, section: Section, busy: set[float]) -> list[Note]:
     """A quiet motor in the middle, on one pitch. It makes room for the figure, or it would be a hi-hat in disguise."""
     from .compose import Note
     bar, notes = score.meter.steps, []
-    grid = 1 if score.spec["density"] >= 0.6 and score.spec["bpm"] < 126 else 2
+    grid = 1 if score.spec["density"] >= 0.8 and score.spec["bpm"] < 126 else 2
     for b in range(section.bars):
         root = 52 + (section.chord(b)[0].low - 52) % 12
         for step in range(0, bar, grid):

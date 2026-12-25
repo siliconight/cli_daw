@@ -121,6 +121,9 @@ ROLES: dict[str, Chain] = {
                eq((420, -2), (1500, -1), (7000, 0)), ("Wider", {"width": 0.58, "center": 0.5})],
     "bass": [cut_below(32), ("VariMu", {"intensity": 0.25}), ("Mackity", {"input": 0.22}),
              eq((280, -4), (900, 6), (3000, 2))],
+    # An engine under a dark, slow harmony: nothing else plays between 100 Hz and 1 kHz, so its body stays whole.
+    "engine-bass": [cut_below(32), ("VariMu", {"intensity": 0.25}), ("Mackity", {"input": 0.22}),
+                    eq((280, 0), (900, 5), (3000, 0))],
     # Slow styles: the weight is in the lowest octave, and the layer above it only hints at the tone.
     "deep-bass": [cut_below(28), ("VariMu", {"intensity": 0.2}), ("Mackity", {"input": 0.18}),
                   eq((280, -4), (900, -2), (3000, -6))],
@@ -191,15 +194,17 @@ def distant(project: Project, track: str) -> list[dict[str, Any]]:
     return [{"id": f"{track}-distance", **edit.airwindows_spec(project, "kWoodRoom", DISTANT)}]
 
 
-MIC_BACK = {"length": 0.55, "position": 0.6, "early": 0.5, "mix": 0.55}
+SPRING = {887087884: 0.9333333, 720135338: 0.5, 720135339: 0.5, 720135340: 0.5, 720135341: 0.5, 720135342: 0.3, 720135343: 0.0, 720135344: 0.0, 720135345: 0.45}
+# Surge XT's spring reverb: its type, then size, decay, reflections, damping, spin, chaos, knock and mix
 
 
-def mic_back(project: Project, track: str) -> list[dict[str, Any]]:
-    """A tube microphone a few feet from a guitar, and off to the side. Next to the strings, every stroke of the pick is brighter and
-    closer than the rest of the band. From here the pick is softer, the wood is warmer, and the room answers."""
+def spring(project: Project, track: str) -> list[dict[str, Any]]:
+    """An old guitar amplifier with a spring in it, for a steel guitar that carries the tune: warm, dark above 3 kHz, and a small
+    metal shimmer behind each note. Next to the strings, every stroke of the pick was sharper than the rest of the band."""
     chain = [("tube", "Tube2", {"input": 0.45, "tube": 0.2}), ("ease", "VariMu", {"intensity": 0.2}),  # before the EQ, because a tube adds highs
-             ("angle", *eq((260, 1.5), (3200, -7), (6500, -11))), ("air", "kWoodRoom", MIC_BACK)]
-    return [{"id": f"{track}-mic-{name}", **edit.airwindows_spec(project, effect, settings)} for name, effect, settings in chain]
+             ("tone", *eq((260, 1.5), (3200, -9), (6500, -12))), ("speaker", *cut_above(3400, project.song["sample_rate"]))]
+    return [*({"id": f"{track}-amp-{name}", **edit.airwindows_spec(project, effect, settings)} for name, effect, settings in chain),
+            {"id": f"{track}-amp-spring", **edit.plugin_spec(project, "Surge XT Effects", parameters=[{"id": k, "value": v} for k, v in SPRING.items()])}]
 
 
 def plate(project: Project) -> list[dict[str, Any]]:

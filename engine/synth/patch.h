@@ -39,6 +39,7 @@ struct Patch {
     // Conditioning, first gain stage, tone filter, second gain stage.
     double lowCut = 20;
     double driveA = 0, biasA = 0, driveEffort = 0;
+    double fold = 0; // the wave bends back where it is strongest: new overtones that come and go with the touch
     double cutoff = 8000, cutTrack = 0.5, cutEffort = 1, cutEnv = 0, resonance = 0.1, steep = 0;
     double driveB = 0, biasB = 0;
     double peakHz[kPeaks] = {500, 1000, 2000}, peakDb[kPeaks] = {}, peakQ[kPeaks] = {2, 2, 2};

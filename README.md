@@ -1,5 +1,9 @@
 # CLI DAW
 
+### Command Line Interface Digital Audio Workstation
+
+*Invented to be used by anyone, and by any AI, through plain commands: a whole recording studio with no window to learn.*
+
 **All of the music and sound effects for your video game, from a sentence.** CLI DAW is a small recording studio that runs on your
 own Windows computer. You say what you need, in plain words, to an AI app such as Claude Desktop or in a terminal. It writes the music, plays it on
 real instruments, mixes it and hands you finished files, ready for Godot.

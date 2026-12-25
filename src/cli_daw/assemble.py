@@ -29,6 +29,7 @@ ECHOES = {"lead": -7, "counter": -9, "keys": -9, "pad": -15}
 # echo and a longer space, and the piano a little of the same, which puts both in one place.
 FAR = {"lead": -13, "counter": -13, "keys": -23}  # that return gives back 6 dB more than it gets
 ENTRY = {"lead": (0, 0.5, 0.85), "kick": (0, 0.7), "snare": (0, 0.6)}  # energy a section needs for each layer
+STEEL_BACK, STEEL_TOUCH = 5, 0.75  # dB that a steel guitar with the tune steps back, and how firmly it is picked
 NO_STRIP = "Airwindows Consolidated is not installed, so the parts are not driven."
 PIANO_DROP = 7  # a synth under a piano is a glow around it, not a second instrument
 LAYER_DROP = (0, 3, 4)  # how far the second and third layers sit under the first, in dB
@@ -41,7 +42,7 @@ ATTEMPTS = 6
 
 def _deep(score: compose.Score) -> bool:
     """Whether the bass is mostly a sub. A driving riff has to be heard, so it keeps its tone."""
-    return score.base["bass"] != "pulse" and score.spec.get("sounds", {}).get("bass") != "open"
+    return score.base["bass"] not in ("pulse", "engine") and score.spec.get("sounds", {}).get("bass") != "open"
 
 
 def _drop(layers: list[sounds.Sound], i: int, sub: int | None = None, deep: bool = False) -> int:
@@ -77,7 +78,7 @@ def bass_shape(score: compose.Score, real: dict[str, list[bool]]) -> str:
 
 def _sub_layer(score: compose.Score, shape: str) -> int | None:
     """The first layer is the sub, so quiet sections have only that. A driving riff keeps its tone first."""
-    if shape == "split" and score.base["bass"] == "pulse":
+    if shape == "split" and score.base["bass"] in ("pulse", "engine"):
         return score.base["layers"]["bass"] - 1
     return None if shape == "open" else 0
 
@@ -137,7 +138,8 @@ def choose_sounds(score: compose.Score, library: dict[str, Any]) -> dict[str, li
         used = Counter(s["synth"] for s in family)
         count = len(real[part])
         cast = players.cast(base, spec, part)
-        like = {int(part == "bass" and count > 1): cast} if cast else {0: piano} if part == "keys" and piano else {1: warm} if part == "pad" and warm and count > 1 else None
+        tone = int(part == "bass" and count > 1 and not _sub_layer(score, shape))  # which layer of a bass is not the sub
+        like = {tone: cast} if cast else {0: piano} if part == "keys" and piano else {1: warm} if part == "pad" and warm and count > 1 else None
         if part == "bass" and not cast:  # a real bass is bowed under held notes, and plucked in a groove
             like = {i: f"Double bass, {'bowed' if base['bass'] == 'sustain' else 'plucked'}" for i, r in enumerate(real[part]) if r}
         pitches = {n.pitch for notes in score.parts[part].values() for n in notes}
@@ -151,7 +153,7 @@ def choose_sounds(score: compose.Score, library: dict[str, Any]) -> dict[str, li
             role, cast = next(((r, n) for n in names for r in dict.fromkeys((role, ROLE_OF.get(part, part)))
                                if (fits := sounds.rank(library, r, like=n, pitches=pitches, margin=margin, synths=wanted.get("synths")))
                                and (not folk or any(s["name"] == n for s in fits))), (role, cast))
-            like = {int(part == "bass" and count > 1): cast}
+            like = {tone: cast}
         result[part] = sounds.choose(library, role, count, f"{seed}/{part}", real=real[part],
                                      like=like, deep=_sub_layer(score, shape) if part == "bass" else None,
                                      pitches=pitches if part not in compose.DRUMS else None, margin=margin,
@@ -477,6 +479,9 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
     single: set[str] = set()
     opens: set[str] = set()
     played, shape = patterns(score, ahead=ahead), bass_shape(score, _real(score))
+    if picked := "lead" in chosen and sounds.steel(chosen["lead"][0]):
+        for name in (n for n in played if n.endswith("-lead")):
+            _pick_softly(played[name])
     sub = _sub_layer(score, shape)
     for part, layers in chosen.items():
         tracks[part] = []
@@ -501,8 +506,8 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
                     struck.add(track["id"])
             if part in ("pad", "texture") and sounds.bowed(sound):
                 track["inserts"] = optional(lambda: production.distant(project, track["id"]), NO_STRIP)
-            if part in ("lead", "counter") and sounds.steel(sound):
-                track["inserts"], track["pan"] = optional(lambda: production.mic_back(project, track["id"]), NO_STRIP), 0.2
+            if part == "lead" and sounds.steel(sound):
+                track["inserts"], track["pan"] = optional(lambda: production.spring(project, track["id"]), NO_STRIP), 0.2
             if part == "bass" and sub is not None:
                 track["inserts"] = optional(lambda: _bass_filters(project, score, i, sub), NO_STRIP)
             if "seat" in sound:
@@ -533,7 +538,7 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
         bus = {"id": f"{part}-bus", "name": f"{part.capitalize()} group", "output": "master",
                "gain_db": round(base["levels"][part] + 17.0, 1),
                "inserts": optional(lambda: _strip(project, part, layers, spec["mood"] or base["mood"],
-                                                  None if part != "bass" else "sub" if shape == "pure" else "deep-bass" if shape == "split" and _deep(score) else None),
+                                                  None if part != "bass" else "sub" if shape == "pure" else "deep-bass" if shape == "split" and _deep(score) else "engine-bass" if score.base["bass"] == "engine" else None),
                                    NO_STRIP)}
         buses.append(bus)
     sends = base.get("sends", SENDS)
@@ -593,6 +598,9 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
         _drive(project, song, score, chosen)
         _balance(project, song, score)
         _weave(project, song, score)
+        if picked:  # after everything that wants the tune in front
+            bus = next(b for b in song["buses"] if b["id"] == "lead-bus")
+            bus["gain_db"] = round(bus["gain_db"] - STEEL_BACK, 1)
         if not score.seamless:
             say(progress.OPEN)
             _open_up(project, song, score)
@@ -600,6 +608,12 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
     project.commit(song, f"Compose {spec['title']}")
     originality.remember(song["project_id"], song["name"], lead_melodies(song))
     return project, {"warnings": warnings, "stand_ins": strangers, "originality": report}
+
+
+def _pick_softly(pattern: dict[str, Any]) -> None:
+    """A pick that touches the strings instead of hitting them. The recordings of soft strokes have no sharp edge that must be cut away."""
+    for n in pattern["notes"]:
+        n["velocity"] = max(1, round(n["velocity"] * STEEL_TOUCH))
 
 
 def dry_parts(song: Song) -> list[str]:
@@ -1150,6 +1164,8 @@ def vary(project: Project, layer: str, seed: int | None = None) -> dict[str, Any
                         sounds.shift_into(playing["keys"], {n["pitch"] + clip.get("transpose", 0) for n in new["notes"]}) != 0:
                     raise DawError("out_of_range", f"The new notes are outside the range of the {playing['name']}.",
                                    "Try another seed with --seed.")
+                if part == "lead" and playing and sounds.steel(playing):
+                    _pick_softly(new)
                 song["patterns"][clip["pattern"]] = new
                 count += 1
     plan = plan_of(score, {})
