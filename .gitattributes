@@ -1,2 +1,4 @@
 * text=auto eol=lf
 *.cmd text eol=crlf
+# Another program, kept byte for byte, because its own list of checksums vouches for it
+src/cli_daw/pressor/** -text

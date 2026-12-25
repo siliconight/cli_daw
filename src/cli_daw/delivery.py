@@ -1,7 +1,7 @@
-"""Smaller copies of finished audio, made by Pressor, a separate program that only runs when it is asked for.
+"""Smaller copies of finished audio, made by Pressor, a program that comes with this one and only runs when it is asked for.
 
 Pressor gets copies of finished WAV files in a folder of its own. What comes back is decoded and compared with the WAV before it
-is kept. The WAV files stay as they are, and every export works without Pressor.
+is kept. The WAV files stay as they are, and every other export works without FFmpeg, which Pressor needs and which does not come with it.
 """
 
 from __future__ import annotations
@@ -20,16 +20,25 @@ import numpy as np
 
 from . import meter, power
 from .errors import BLOCKED, DawError
-from .files import app_home, promote, sha256, staging_name
+from .files import promote, sha256, staging_name
 from .paths import is_link
 from .wavefile import decode
 
 VERSION = "3.13.5"
 # The list of checksums inside the reviewed release. It vouches for every other file.
-LIST, LIST_SHA256 = "RELEASE_MANIFEST_SHA256.txt", "9770844f86fe71e13f5a5ec1d298f75ac5bd6529bf0ad8722cf408f6b043bc62"
+LIST, LIST_SHA256 = "RELEASE_MANIFEST_SHA256.txt", "a36aa573190d2900980cd75f17105895ea5cddb59fabd86947dae090467763c6"
 NEEDED = re.compile(r"(?:pressor|encoder|app)\.py|pressor\.(?:profiles|routing|wwise)\.json|VERSION\.txt|LICENSE|pressor/.+\.py")
 ROLES = {"music": "Music", "sfx": "SFX"}  # Pressor's own rules choose how careful it is by the name of the folder
 SHORTER = 256  # samples that the format may leave off the silent end of a sound
+
+
+# The Python of an installed copy does not look beside a script for its modules, so it is told where they are.
+RUN = "import runpy, sys; sys.path.insert(0, sys.argv[1]); sys.argv = sys.argv[2:]; runpy.run_path(sys.argv[0], run_name='__main__')"
+
+
+def _home() -> Path:
+    """Pressor's folder: the one that comes with CLI DAW, unless another is named."""
+    return Path(os.environ.get("CLI_DAW_PRESSOR") or Path(__file__).parent / "pressor")
 
 
 def size(text: str) -> int:
@@ -48,10 +57,10 @@ def _program(folder: Path) -> dict[str, bytes]:
     """The files of Pressor that are needed to run it, each checked against the reviewed release."""
     listed = folder / LIST
     if not listed.is_file():
-        raise DawError("pressor_missing", "Smaller files need Pressor, which is not installed.",
-                       f"Unpack Pressor {VERSION} into {folder}, or export without --optimize.", BLOCKED)
+        raise DawError("pressor_missing", "Smaller files need Pressor, and its folder is not there.",
+                       f"It comes with CLI DAW, so install CLI DAW again. Its place is {folder}.", BLOCKED)
     if sha256(listed) != LIST_SHA256:
-        raise DawError("pressor_unknown", f"This is not the version of Pressor that was reviewed, {VERSION}.", f"Unpack Pressor {VERSION} into {folder}.", BLOCKED)
+        raise DawError("pressor_unknown", f"This is not the version of Pressor that was reviewed, {VERSION}.", "Install CLI DAW again.", BLOCKED)
     found = {}
     for line in listed.read_text(encoding="utf-8").splitlines():
         digest, _, name = line.partition("  ")
@@ -60,21 +69,20 @@ def _program(folder: Path) -> dict[str, bytes]:
             continue
         path = folder / name
         if not path.is_file() or is_link(path) or sha256(path) != digest:
-            raise DawError("pressor_changed", f"{name} in Pressor's folder is missing or was changed.", f"Unpack Pressor {VERSION} into {folder} again.", BLOCKED)
+            raise DawError("pressor_changed", f"{name} in Pressor's folder is missing or was changed.", "Install CLI DAW again.", BLOCKED)
         found[name] = path.read_bytes()
     return found
 
 
 def available() -> bool:
     """Whether smaller copies can be made here. Looks for the files, and does not check or start them."""
-    home = Path(os.environ.get("CLI_DAW_PRESSOR") or app_home() / "tools" / "pressor")
-    return (home / LIST).is_file() and all(os.environ.get(f"CLI_DAW_{n.upper()}") or shutil.which(n) for n in ("ffmpeg", "ffprobe"))
+    return (_home() / LIST).is_file() and all(os.environ.get(f"CLI_DAW_{n.upper()}") or shutil.which(n) for n in ("ffmpeg", "ffprobe"))
 
 
 def _tool(name: str) -> Path:
     path = os.environ.get(f"CLI_DAW_{name.upper()}") or shutil.which(name)
     if not path or not Path(path).is_file():
-        raise DawError("ffmpeg_missing", f"Smaller files need {name}, which was not found.", "Install FFmpeg, or export without --optimize.", BLOCKED)
+        raise DawError("ffmpeg_missing", f"Smaller files need {name}, which was not found.", "Install FFmpeg from https://ffmpeg.org and start CLI DAW again, or choose another file type.", BLOCKED)
     return Path(path).resolve()
 
 
@@ -120,8 +128,7 @@ def compare(before: np.ndarray, after: np.ndarray, loop: bool) -> dict[str, Any]
 
 def optimize(folder: Path, files: list[dict[str, Any]], role: str, limit: int | None = None, extra: dict[str, str] | None = None) -> dict[str, Any]:
     """Write smaller copies of WAV files into a folder beside them. Each file has a name, its SHA-256, and whether it loops."""
-    home = Path(os.environ.get("CLI_DAW_PRESSOR") or app_home() / "tools" / "pressor")
-    program, mpeg, probe = _program(home), _tool("ffmpeg"), _tool("ffprobe")
+    program, mpeg, probe = _program(_home()), _tool("ffmpeg"), _tool("ffprobe")
     target = folder / "small"
     staged = staging_name(target)
     done, failed = [], []
@@ -137,7 +144,7 @@ def optimize(folder: Path, files: list[dict[str, Any]], role: str, limit: int | 
             if sha256(source / f["file"]) != f["sha256"]:
                 raise DawError("file_changed", f"{f['file']} was changed after it was exported.", "Export it again.")
         seconds = sum((folder / f["file"]).stat().st_size for f in files) / 288_000
-        ran = _call([sys.executable, "-E", "-s", str(work / "app" / "pressor.py"), "--input", str(work / "in"), "--output", str(work / "out"), "--profile", role,
+        ran = _call([sys.executable, "-E", "-s", "-c", RUN, str(work / "app"), str(work / "app" / "pressor.py"), "--input", str(work / "in"), "--output", str(work / "out"), "--profile", role,
                      "--strict-routing", "--fail-on-lossy-inputs", "--structured-output", "--keep-larger", "--output-format", "ogg", "--workers", str(min(8, power.cores())),
                      "--ffmpeg", str(mpeg), "--ffprobe", str(probe)], work, 120 + 2 * seconds)
         made = {p.stem: p for p in (work / "out").rglob("*.ogg") if "encoded" in p.parts}

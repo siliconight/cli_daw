@@ -11,6 +11,7 @@ Exact versions and hashes are pinned in `deps.json` and `pyproject.toml`.
 | pytest, pytest-xdist | 9.2.0, 3.8.0 | MIT | Tests | No |
 | jsonschema | 4.26.0 | MIT | Checking projects | Python dependency |
 | NumPy | 2.5.5 | BSD-3-Clause | Audio import and stem checks | Python dependency |
+| Pressor | 3.13.5 | MIT, in `src/cli_daw/pressor/LICENSE` | Small OGG files | In this repository, unchanged: the files it needs to run |
 
 Downloaded only when the user asks, with `daw recorded install`:
 

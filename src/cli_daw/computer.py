@@ -183,8 +183,8 @@ def look(dest: Path | None = None) -> list[dict[str, str]]:
     else:
         say("optional", "Godot", "not found in the usual places. You only need it for a Godot game", GODOT_PAGE)
     small = delivery.available()
-    say("ok" if small else "optional", "Small sound files", "Pressor and FFmpeg are here, so games can get small OGG files" if small else
-        "games get WAV files. For small OGG files, Pressor and FFmpeg are needed")
+    say("ok" if small else "optional", "Small sound files", "FFmpeg is here, so games can get small OGG files" if small else
+        "games get WAV files. For small OGG files, FFmpeg is needed")
     return lines
 
 

@@ -105,7 +105,7 @@ Everything is saved as a 24-bit WAV. Add `--export` for more, and join several w
 | `mp3` | Sending a song to someone. Not for loops: MP3 adds a short silence |
 | `flac` | Keeping or selling it: the same sound as the WAV, in a smaller file |
 | `wav16` | CDs and older programs |
-| `ogg` | Small files for games that loop cleanly. Needs [Pressor](https://github.com/siliconight/pressor) and FFmpeg |
+| `ogg` | Small files for games that loop cleanly. Pressor, which makes them, is built in. It needs [FFmpeg](https://ffmpeg.org), a free program that you install yourself |
 | `stems` | Mixing it yourself: each group of instruments as its own WAV |
 | `midi` | Opening the notes in another music program |
 

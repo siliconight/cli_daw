@@ -1,6 +1,6 @@
 """Other file types for finished audio. The WAV file always stays, and the others are made from it.
 
-MP3 and FLAC come from encoders that are part of Windows. OGG comes from Pressor and FFmpeg, where someone has installed them.
+MP3 and FLAC come from encoders that are part of Windows. OGG comes from Pressor, which is built in, where someone has installed FFmpeg.
 """
 
 from __future__ import annotations
@@ -25,7 +25,7 @@ KINDS = {"wav": "full quality, 24-bit. Always made, and right for Godot, Unity a
          "wav16": "a 16-bit WAV, for CDs and older programs",
          "flac": "the same sound as the WAV in a smaller file, for keeping and for music shops",
          "mp3": "small, plays everywhere: for sending a song to someone",
-         "ogg": "small, for games: loops without a gap. Needs Pressor and FFmpeg",
+         "ogg": "small, for games: loops without a gap. Needs FFmpeg",
          "stems": "each group of instruments as its own WAV, for mixing it yourself. Songs only",
          "midi": "the notes, for opening the song in another music program. Songs only"}
 SONGS_ONLY = ("stems", "midi")
@@ -60,7 +60,7 @@ def remember(kinds: list[str]) -> None:
 def check(kinds: list[str]) -> None:
     """Say what is missing before a song is made, not minutes later."""
     if "ogg" in kinds and not delivery.available():
-        raise DawError("pressor_missing", "OGG files need Pressor and FFmpeg, and they are not installed here.", "Choose mp3 or flac, which work on every Windows 10 and 11.", BLOCKED)
+        raise DawError("ffmpeg_missing", "OGG files need FFmpeg, a free program that was not found here.", "Install it from https://ffmpeg.org and start CLI DAW again, or choose mp3 or flac, which work on every Windows 10 and 11.", BLOCKED)
 
 
 def convert(wavs: list[Path], loops: list[bool], kinds: list[str]) -> tuple[list[Path], list[str]]:

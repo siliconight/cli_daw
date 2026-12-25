@@ -64,7 +64,7 @@ music, a set of effects and background sounds. Victory and defeat are one phrase
 
 The result is one folder, `Documents\CLI DAW\Games\<name>`, made for Godot 4: copy the newest version's folder into your project, and
 `game_audio.gd` plays everything by name. Battle and exploring music of a world share a melody idea and a home note, and change at the next bar. With
-[Pressor](https://github.com/siliconight/pressor) installed, the files are small `.ogg` files; otherwise they are WAV files.
+[FFmpeg](https://ffmpeg.org) installed, the files are small `.ogg` files; otherwise they are WAV files.
 
 ## Picking instead of writing
 

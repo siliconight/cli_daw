@@ -89,8 +89,8 @@ daw fx export my-game --for godot --optimize
 compared with its WAV: length, level, tone and, for a loop, the seam. One that differs too much is not kept. If the size you ask for cannot be reached without
 losing more quality, the command says so. For Godot, loops keep looping and families keep varying.
 
-This needs two other programs: [FFmpeg](https://ffmpeg.org), and version 3.13.5 of [Pressor](https://github.com/siliconight/pressor), unpacked into
-`%LOCALAPPDATA%\cli-daw\tools\pressor` or a folder named in `CLI_DAW_PRESSOR`. Only that reviewed version runs. Everything else works without them.
+Pressor 3.13.5 makes the copies. It comes with CLI DAW, unchanged, and is checked against its own list of checksums each time it runs. It needs one other
+program, [FFmpeg](https://ffmpeg.org), which you install yourself. Everything else works without that.
 
 ## Sounds
 

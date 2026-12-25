@@ -1,7 +1,9 @@
-"""Smaller copies through Pressor. A small stand-in plays its part, because neither Pressor nor FFmpeg belongs to this repository."""
+"""Smaller copies through Pressor. A small stand-in plays its part, because FFmpeg does not belong to this repository."""
 
 import hashlib
 import json
+import subprocess
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -82,6 +84,18 @@ def test_a_copy_that_differs_too_much_is_not_kept(pressor, tmp_path, name, chang
     assert result["status"] == "partly" and [f["file"] for f in result["failed"]] == [f"{name}.wav"] and not (Path(result["folder"]) / f"{name}.ogg").exists()
 
 
+def test_the_pressor_that_comes_along_is_whole_and_starts_in_a_python_that_looks_nowhere(monkeypatch, tmp_path):
+    """The Python of an installed copy ignores the folder of a script. Pressor could not start there."""
+    monkeypatch.delenv("CLI_DAW_PRESSOR", raising=False)
+    program = delivery._program(delivery._home())
+    assert {"pressor.py", "encoder.py", "LICENSE", "pressor/pipeline/run_job.py"} <= set(program) and len(program) == 41
+    for name, data in program.items():
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_bytes(data)
+    ran = subprocess.run([sys.executable, "-I", "-c", delivery.RUN, str(tmp_path), str(tmp_path / "pressor.py"), "--help"], capture_output=True, text=True, timeout=60)
+    assert ran.returncode == 0 and "--strict-routing" in ran.stdout, ran.stderr
+
+
 def test_nothing_is_left_behind_when_all_fails(pressor, tmp_path):
     with pytest.raises(DawError, match="No smaller file"):
         delivery.optimize(tmp_path / "out", exported(tmp_path / "out", "missing"), "sfx")
@@ -97,7 +111,7 @@ def test_only_the_reviewed_program_runs(pressor, tmp_path, monkeypatch):
     with pytest.raises(DawError, match="not the version"):
         delivery.optimize(tmp_path / "out", files, "sfx")
     monkeypatch.setenv("CLI_DAW_PRESSOR", str(tmp_path / "nowhere"))
-    with pytest.raises(DawError, match="not installed"):
+    with pytest.raises(DawError, match="not there"):
         delivery.optimize(tmp_path / "out", files, "sfx")
 
 

@@ -265,7 +265,7 @@ def _sheet(name: str, items: list[dict[str, Any]], staged: Path) -> bool:
 
 
 def collect(name: str) -> dict[str, Any]:
-    """Put the newest version of every piece into one folder that a game engine can take in, as small files where Pressor is installed."""
+    """Put the newest version of every piece into one folder that a game engine can take in, as small files where FFmpeg is installed."""
     folder, now = _open(name)
     if not any(map(_made, now["items"])):
         raise DawError("not_found", "Nothing of this game is finished yet.", "Make it first.")

@@ -1,0 +1,114 @@
+[
+  {
+    "pattern": "VO/**",
+    "profile": "dialogue"
+  },
+  {
+    "pattern": "Dialogue/**",
+    "profile": "dialogue"
+  },
+  {
+    "pattern": "Ambient/**",
+    "profile": "ambient"
+  },
+  {
+    "pattern": "Ambience/**",
+    "profile": "ambient"
+  },
+  {
+    "pattern": "Music/**",
+    "profile": "music"
+  },
+  {
+    "pattern": "BGM/**",
+    "profile": "music"
+  },
+  {
+    "pattern": "**/VO/**",
+    "profile": "dialogue"
+  },
+  {
+    "pattern": "**/Dialogue/**",
+    "profile": "dialogue"
+  },
+  {
+    "pattern": "**/Ambient/**",
+    "profile": "ambient"
+  },
+  {
+    "pattern": "**/Ambience/**",
+    "profile": "ambient"
+  },
+  {
+    "pattern": "**/Music/**",
+    "profile": "music"
+  },
+  {
+    "pattern": "**/BGM/**",
+    "profile": "music"
+  },
+  {
+    "pattern": "SFX/**",
+    "profile": "sfx"
+  },
+  {
+    "pattern": "Sfx/**",
+    "profile": "sfx"
+  },
+  {
+    "pattern": "Foley/**",
+    "profile": "sfx"
+  },
+  {
+    "pattern": "**/SFX/**",
+    "profile": "sfx"
+  },
+  {
+    "pattern": "**/Sfx/**",
+    "profile": "sfx"
+  },
+  {
+    "pattern": "**/Foley/**",
+    "profile": "sfx"
+  },
+  {
+    "pattern": "dialogue/**",
+    "profile": "dialogue"
+  },
+  {
+    "pattern": "vo/**",
+    "profile": "dialogue"
+  },
+  {
+    "pattern": "voice/**",
+    "profile": "dialogue"
+  },
+  {
+    "pattern": "**/dialogue/**",
+    "profile": "dialogue"
+  },
+  {
+    "pattern": "**/vo/**",
+    "profile": "dialogue"
+  },
+  {
+    "pattern": "**/voice/**",
+    "profile": "dialogue"
+  },
+  {
+    "pattern": "sfx/**",
+    "profile": "sfx"
+  },
+  {
+    "pattern": "**/sfx/**",
+    "profile": "sfx"
+  },
+  {
+    "pattern": "music/**",
+    "profile": "music"
+  },
+  {
+    "pattern": "**/music/**",
+    "profile": "music"
+  }
+]
