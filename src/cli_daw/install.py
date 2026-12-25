@@ -7,10 +7,10 @@ and the settings of AI apps that the user agrees to connect. Every file is check
 from __future__ import annotations
 
 import argparse
+import ctypes
 import json
 import os
 import shutil
-import subprocess
 import sys
 import uuid
 from collections.abc import Callable
@@ -86,20 +86,50 @@ def install(source: Path, dest: Path, progress: Callable[[int, int], None] = lam
         shutil.rmtree(old, ignore_errors=True)
 
 
+def _guid(text: str) -> ctypes.Array[ctypes.c_char]:
+    return ctypes.create_string_buffer(uuid.UUID(text).bytes_le, 16)
+
+
+def link(path: Path, target: Path, words: str, start: Path) -> None:
+    """One Windows shortcut, made by Windows itself. PowerShell could do it too, but it can take minutes to start on some computers."""
+    ole = ctypes.OleDLL("ole32")
+
+    def call(thing: ctypes.c_void_p, number: int, *values: tuple[Any, Any]) -> None:
+        table = ctypes.cast(thing, ctypes.POINTER(ctypes.POINTER(ctypes.c_void_p))).contents
+        ctypes.WINFUNCTYPE(ctypes.HRESULT, ctypes.c_void_p, *(kind for kind, _ in values))(table[number])(thing, *(value for _, value in values))
+
+    def let_go(thing: ctypes.c_void_p) -> None:
+        if thing:
+            table = ctypes.cast(thing, ctypes.POINTER(ctypes.POINTER(ctypes.c_void_p))).contents
+            ctypes.WINFUNCTYPE(ctypes.c_ulong, ctypes.c_void_p)(table[2])(thing)
+
+    text = ctypes.c_wchar_p
+    begun = ctypes.WinDLL("ole32").CoInitializeEx(None, 2) >= 0  # a thread that already uses COM in another way is fine too
+    shell, file = ctypes.c_void_p(), ctypes.c_void_p()
+    try:
+        ole.CoCreateInstance(_guid("00021401-0000-0000-c000-000000000046"), None, 1, _guid("000214f9-0000-0000-c000-000000000046"), ctypes.byref(shell))
+        call(shell, 20, (text, str(target)))
+        call(shell, 11, (text, words))
+        call(shell, 9, (text, str(start)))
+        call(shell, 0, (ctypes.c_void_p, ctypes.addressof(kind := _guid("0000010b-0000-0000-c000-000000000046"))), (ctypes.c_void_p, ctypes.addressof(file)))
+        call(file, 6, (text, str(path)), (ctypes.c_int, 1))
+        del kind
+    finally:
+        let_go(file)
+        let_go(shell)
+        if begun:
+            ole.CoUninitialize()
+
+
 def shortcuts(dest: Path, folder: Path) -> None:
-    """Start menu entries. The paths travel as environment variables, so that no name can become part of a command."""
+    """Start menu entries."""
     folder.mkdir(parents=True, exist_ok=True)
-    script = ("$s=New-Object -ComObject WScript.Shell; function Add-Link($n,$t,$a,$w){$l=$s.CreateShortcut((Join-Path $env:DAW_MENU \"$n.lnk\"));"
-              "$l.TargetPath=$t;$l.Arguments=$a;$l.WorkingDirectory=$w;$l.Save()};"
-              "Add-Link 'CLI DAW' \"$env:SystemRoot\\System32\\cmd.exe\" '/k daw words' $env:DAW_APP;"
-              "Add-Link 'Add music' (Join-Path $env:DAW_APP 'python\\pythonw.exe') '-m cli_daw.setup_window --music' $env:DAW_APP;"
-              "Add-Link 'Repair CLI DAW' \"$env:SystemRoot\\System32\\cmd.exe\" '/k daw fix' $env:DAW_APP;"
-              "Add-Link 'Report a problem' \"$env:SystemRoot\\System32\\cmd.exe\" '/k daw report' $env:DAW_APP;"
-              "Add-Link 'My sounds' $env:DAW_LIBRARY '' $env:DAW_LIBRARY;"
-              "Add-Link 'Uninstall CLI DAW' (Join-Path $env:DAW_APP 'Uninstall CLI DAW.cmd') '' $env:DAW_APP")
-    shell = Path(os.environ["SYSTEMROOT"]) / "System32/WindowsPowerShell/v1.0/powershell.exe"
-    subprocess.run([str(shell), "-NoProfile", "-NonInteractive", "-Command", script], check=True, capture_output=True, timeout=60, creationflags=subprocess.CREATE_NO_WINDOW,
-                   env={**os.environ, "DAW_MENU": str(folder), "DAW_APP": str(dest), "DAW_LIBRARY": str(library.root())})
+    shell, sounds = Path(os.environ["SYSTEMROOT"]) / "System32/cmd.exe", library.root()
+    for name, target, words, start in (
+            ("CLI DAW", shell, "/k daw words", dest), ("Add music", dest / "python" / "pythonw.exe", "-m cli_daw.setup_window --music", dest),
+            ("Repair CLI DAW", shell, "/k daw fix", dest), ("Report a problem", shell, "/k daw report", dest),
+            ("My sounds", sounds, "", sounds), ("Uninstall CLI DAW", dest / "Uninstall CLI DAW.cmd", "", dest)):
+        link(folder / f"{name}.lnk", target, words, start)
 
 
 def _entry(dest: Path) -> dict[str, Any]:
@@ -125,7 +155,7 @@ def _install(args: argparse.Namespace) -> None:
     try:
         shortcuts(dest, start_menu())
         print("  Start menu:  CLI DAW")
-    except (OSError, subprocess.SubprocessError):
+    except OSError:
         print("  The Start menu entries could not be made. Everything else works.")
     connect.entry = lambda: _entry(dest)
     found = connect.apps()

@@ -191,6 +191,48 @@
       "synth": "VCSE",
       "score": 4,
       "note": "The owner listened to thirteen drums on 2026-12-24 and picked this one to use"
+    },
+    "d829800feb4dda41d2d41d3438d52e62ca47bbac474058e3a12eba7f6f65b8d4:bass": {
+      "name": "Grounded",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to twenty circuit presets on 2026-12-24 and picked this one to use"
+    },
+    "09c42d4f3673320f19f00c96a72fe16d17e704ffdd07281b5c2961e1de9f1a27:pad": {
+      "name": "Hearth",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to twenty circuit presets on 2026-12-24 and picked this one to use"
+    },
+    "05c17186d40ec892d4fa0278ba6cb7238895a35486ef1653793c022e2858ce88:bass": {
+      "name": "Low Ember",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to twenty circuit presets on 2026-12-24 and picked this one to use"
+    },
+    "691efc10143082c7a2b9bcf9ed6ea119e1f5679aa7f6239d32ed67b51172e5d8:keys": {
+      "name": "Obsidian Drop",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to twenty circuit presets on 2026-12-24 and picked this one to use"
+    },
+    "d97f5d945501e4261e9c509bce855d5391c84a2f1c859d34df072511e7188681:bass": {
+      "name": "Pressure",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to twenty circuit presets on 2026-12-24 and picked this one to use"
+    },
+    "a7aa5bf35f71d913e7fc563d8ab05c1392ec055bdb9c72bf0423ceafb589bb14:lead": {
+      "name": "Quiet Signal",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to twenty circuit presets on 2026-12-24 and picked this one to use"
+    },
+    "8bb41b3125c7e37ec28dc637035d9f2e0ba6e0923daddcbe4c1530e002e7daf5:lead": {
+      "name": "Velvet Current II",
+      "synth": "VCSE",
+      "score": 4,
+      "note": "The owner listened to twenty circuit presets on 2026-12-24 and picked this one to use"
     }
   }
 }

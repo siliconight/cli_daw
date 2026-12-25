@@ -368,5 +368,5 @@ private:
 
 BEGIN_FACTORY_DEF("CLI DAW", "https://github.com/siliconight/cli_daw", "")
 DEF_CLASS2(INLINE_UID(0x7C1E4B52, 0x3D9A4F06, 0xA8E15C20, 0x56435345), PClassInfo::kManyInstances, kVstAudioEffectClass,
-           "VCSE", 0, PlugType::kInstrumentSynth, "0.1.0", kVstVersionString, Plugin::create)
+           "VCSE", 0, PlugType::kInstrumentSynth, "0.2.0", kVstVersionString, Plugin::create)
 END_FACTORY

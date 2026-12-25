@@ -185,3 +185,16 @@ def test_add_music_shows_the_promise_first_and_the_proof_on_request(seen):
         assert "Every sound is CC0" in shown(window)
     finally:
         window.destroy()
+
+
+def test_the_start_menu_entries_are_made_by_windows_itself(tmp_path, monkeypatch):
+    from cli_daw import install
+    dest, sounds, menu = tmp_path / "App é 'x' & $y", tmp_path / "Sounds ü", tmp_path / "Menu"
+    dest.mkdir()
+    sounds.mkdir()
+    monkeypatch.setattr(install.library, "root", lambda: sounds)
+    install.shortcuts(dest, menu)
+    links = {p.stem: p.read_bytes() for p in menu.glob("*.lnk")}
+    assert set(links) == {"CLI DAW", "Add music", "Repair CLI DAW", "Report a problem", "My sounds", "Uninstall CLI DAW"}
+    assert "/k daw fix".encode("utf-16le") in links["Repair CLI DAW"] and dest.name.encode("utf-16le") in links["Repair CLI DAW"]
+    assert sounds.name.encode("utf-16le") in links["My sounds"]

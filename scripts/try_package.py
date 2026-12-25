@@ -95,6 +95,11 @@ def main() -> None:
     assert folder == sounds / "Effects" / "First Try" / "Version 1" and len(list(folder.glob("*.wav"))) == 6, facts
     assert facts["rights"]["clear_for_commercial_games"] and "YES" in (folder / "RIGHTS.txt").read_text(encoding="utf-8")
     print(f"6 sounds from {facts['rights']['recordings_used']} recordings in {time.monotonic() - begun:.0f} s")
+    if facts["rights"]["recordings_used"]:
+        for number, words in enumerate(("rain and a river", "kitchen sounds and crow calls", "forest ambience"), 10):
+            more = ask(number, "tools/call", name="make_sound_effects", arguments={"request": words, "project": f"Try {number}", "count": 1})
+            assert not more["isError"] and more["structuredContent"]["rights"]["recordings_used"], more
+        print("real backgrounds and everyday things were made as well")
     changed = ask(4, "tools/call", name="change_sound_effects", arguments={"project": "First Try", "sound": "sword", "request": "heavier"})
     assert not changed["isError"] and (sounds / "Effects/First Try/Version 2").is_dir(), changed
     talk.stdin.close()
