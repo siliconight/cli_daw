@@ -21,6 +21,7 @@ from .song import Song
 from .timeline import Timeline
 from .wavefile import decode
 
+POKES = 6.0  # dB above everything else. Our own mixes aim for 2
 WINDOW = 4  # seconds in each step of the spectrum over time
 DRUMS = ("kick", "snare", "hat", "perc")
 NOT_ASSESSED = {"vibe": "Whether it feels the way you asked", "feel": "Whether the playing moves you",
@@ -116,6 +117,14 @@ def judge(song: Song, master: np.ndarray, parts: dict[str, np.ndarray], rate: in
                 rival = max(rivals, key=rivals.__getitem__) if rivals else "loudest part"
                 find("focus", a, b, f"The melody is {-margin:.1f} dB under everything else in its range.",
                      "It is meant to lead here.", f"Lower the {rival} by 2 dB, and compare.")
+    # Does it read as one thing? Nobody should stand far above all the others while they play together.
+    ground = {p: x for p, x in parts.items() if p not in ("space", "far", "echo", "plate", *DRUMS)}
+    sits = [meter.apart({p: cut(x, a, b) for p, x in ground.items()}, rate) for a, b in times]
+    for (a, b), here in zip(times, sits):
+        for part, s in here.items():
+            if s["most"] > (POKES + 3 if part == "keys" else POKES):  # one who plays with both hands may carry a song
+                find("apart", a, b, f"The {part} stands up to {s['most']:.0f} dB above all other parts together.",
+                     "It may sound like a separate thing on top of the music.", f"Lower the {part} by 2 dB here, or give it more of the shared room.")
     # What is left when both speakers become one?
     for part, audio in {**parts, "whole mix": master}.items():
         both, middle = float((audio**2).mean()), float((audio.mean(1) ** 2).mean())
@@ -125,7 +134,7 @@ def judge(song: Song, master: np.ndarray, parts: dict[str, np.ndarray], rate: in
     return {"schema_version": 1, "seconds": round(len(master) / rate, 1), "sections": [
         {"name": s["name"], "start_seconds": round(a, 1), "energy": s["energy"], "lufs": level, "tone": tone, "playing": sorted(p)}
         for s, (a, _), level, tone, p in zip(plan, times, levels, tones, playing)],
-        "melody_margin_db": leads, "bands_hz": [list(b) for b in meter.BANDS],
+        "melody_margin_db": leads, "sits": sits, "bands_hz": [list(b) for b in meter.BANDS],
         "spectrum": [{"seconds": i * WINDOW, "level_db": round(meter.db((x**2).mean()), 1), "tone": meter.bands(x, rate)}
                      for i in range(int(len(master) / rate // WINDOW)) if (x := master[i * WINDOW * rate:(i + 1) * WINDOW * rate]).any()],
         "parts_share": _shares(parts, times[peak], rate), "findings": findings, "not_assessed": NOT_ASSESSED,

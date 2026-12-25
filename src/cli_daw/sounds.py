@@ -569,11 +569,11 @@ def rate(library: dict[str, Any], name: str, score: int, role: str | None = None
     return [{"id": exact[0][:12], "name": sound["name"], "synth": sound["synth"], "role": r, "score": score} for r in roles]
 
 
-def usable(library: dict[str, Any], role: str) -> list[Sound]:
-    """Sounds that passed their checks for a role, in a stable order."""
+def usable(library: dict[str, Any], role: str, asked: str | None = None) -> list[Sound]:
+    """Sounds that passed their checks for a role, in a stable order. Some are only for players who ask for them by name."""
     return [{"id": digest[:12], "sha256": digest, **{k: v for k, v in s.items() if k != "measured"}, "m": s["measured"][role]}
             for digest, s in sorted(library["sounds"].items())
-            if role in s["measured"] and role not in s["problems"] and "seat-only" not in s["tags"]]
+            if role in s["measured"] and role not in s["problems"] and ("seat-only" not in s["tags"] or s["name"] == asked)]
 
 
 def tags_of(sound: Sound) -> set[str]:
@@ -646,13 +646,13 @@ def rank(library: dict[str, Any], role: str, *, mood: list[str] | None = None, s
          avoid: list[str] | None = None, beside: list[Sound] | None = None, exclude: set[str] | None = None,
          synths: list[str] | None = None, used: dict[str, int] | None = None,
          pitches: set[int] | None = None, real: bool | None = None, like: str | None = None,
-         unheard: bool = False, slow: bool = False) -> list[Sound]:
+         unheard: bool = False, slow: bool = False, margin: int = 2) -> list[Sound]:
     """Usable sounds for a role, best first, each with its score and the reasons.
 
     `avoid` words are strict: a sound with that tag is left out. `beside` are sounds already chosen,
     so a sound that differs from them scores higher. `used` counts the sounds each synth already
     plays. Every synth has a flavor of its own, so a song that leans on one sounds like one.
-    `pitches` are the notes to be played, because a real instrument has a range. `real` asks for
+    `pitches` are the notes to be played, because a real instrument has a range. `margin` keeps some semitones free around them, to slide into. `real` asks for
     only recordings (True) or only synths (False), and `like` for a tag or a name. `unheard` lets in
     our own instruments before anyone has approved them, so that they can be judged. `slow` allows a bass that
     fades in, for music whose bass notes are held.
@@ -660,7 +660,7 @@ def rank(library: dict[str, Any], role: str, *, mood: list[str] | None = None, s
     if role not in ROLES:
         raise DawError("role_unknown", f"There is no role '{role}'.", f"Choose from: {', '.join(ROLES)}.")
     result, heard = [], ratings()
-    for sound in usable(library, role):
+    for sound in usable(library, role, like):
         rating = heard.get(f"{sound['sha256']}:{role}", {}).get("score")
         held = sound["synth"] in HELD or sound["synth"] in UNHEARD and not unheard and (rating or 0) < APPROVED or (rating or 5) <= REFUSED
         if role == "hat" and _rings(sound) and not like:
@@ -677,7 +677,7 @@ def rank(library: dict[str, Any], role: str, *, mood: list[str] | None = None, s
         if real is not None and real != ("recorded" in sound) or like and not _like(sound, like):
             continue
         if pitches and "keys" in sound:
-            shift = shift_into(sound["keys"], pitches, margin=2, low=role == "keys" and piano_of(sound) is not None)
+            shift = shift_into(sound["keys"], pitches, margin=margin, low=role == "keys" and piano_of(sound) is not None)
             if shift is None:
                 continue
             sound["shift"] = shift

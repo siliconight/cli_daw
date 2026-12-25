@@ -88,3 +88,12 @@ def test_versions_are_compared_at_the_same_loudness(song, project, tmp_path):
 def _second(project, content, tmp_path):
     from cli_daw.project import Project
     return Project.create(tmp_path / "second", content)
+
+
+def test_a_part_far_above_the_others_is_reported(piece):
+    song, parts = piece
+    noise = np.random.default_rng(3)
+    ground = {p: noise.standard_normal((8 * RATE, 2)) * 0.01 for p in ("pad", "keys", "bass", "lead")}
+    assert "apart" not in kinds(song, ground)
+    found = [f for f in listen.judge(song, sum(ground.values()), {**ground, "pad": ground["pad"] * 6}, RATE)["findings"] if f["kind"] == "apart"]
+    assert len(found) == 2 and all("pad" in f["observation"] for f in found)

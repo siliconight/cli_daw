@@ -1,12 +1,13 @@
 """The folk guitarist: shapes a hand can hold, strokes that cross the strings, and strings that ring."""
 
 import itertools
+import json
 import statistics
 
 import pytest
 
-from cli_daw import brief, guitar, perform, players, recorded, scenes
-from cli_daw.compose import STEP, complete, write
+from cli_daw import assemble, brief, guitar, perform, players, recorded, scenes, sounds
+from cli_daw.compose import STEP, base_of, complete, write
 from cli_daw.recorded.sfz import regions
 from cli_daw.theory import QUALITIES, Chord, chord_at, parse_key
 
@@ -128,7 +129,7 @@ def test_folk_songs_stand_on_plain_chords():
 
 
 def test_nothing_sounds_programmed():
-    for style, meter in (("strum", "4/4"), ("strum", "6/8"), ("pick", "3/4"), ("wide", "4/4"), ("strum", "7/8")):
+    for style, meter in (("strum", "4/4"), ("strum", "6/8"), ("pick", "3/4"), ("wide", "4/4"), ("strum", "7/8"), ("lyre", "4/4"), ("lyre", "6/8")):
         for seed in (1, 2, 3):
             score = song(style, seed, meter=meter)
             made = {f"{s.id}-{p}": {"notes": perform.play(score, p, s)} for p, v in score.parts.items() for s in score.sections if s.id in v}
@@ -150,7 +151,42 @@ def test_plain_words_find_the_guitar():
 
 def test_our_maps_play_what_was_reviewed():
     maps = [(s, i) for s in recorded.pack()["sources"] for i in s["instruments"] if "map" in i]
-    assert len(maps) == 4
+    assert len(maps) == 7
     for source, instrument in maps:
-        found = regions(recorded.Path(recorded.__file__).parent / "maps" / instrument["map"])
-        assert {r["sample"] for r in found} == {f[0] for f in source["files"] if f[0].endswith((".wav", ".flac"))}
+        found = [r for i in source["instruments"] for r in regions(recorded.Path(recorded.__file__).parent / "maps" / i["map"])]
+        assert {r["sample"] for r in found} == {f[0] for f in source["files"] if f[0].endswith((".wav", ".flac"))}, instrument["name"]
+
+
+def test_the_lyre_rings_on_open_strings_over_one_drone():
+    for seed in range(1, 6):
+        score = song("lyre", seed, meter="4/4")
+        strings = guitar.tuned(score.key)
+        assert len(strings) == 10 and strings[0] >= 60 and strings[-1] <= 86
+        base = {p - s.shift for s in score.sections for n in score.parts["keys"].get(s.id, []) for p in [n.pitch]}
+        assert base <= set(strings), "a lyre has no frets"
+        assert {(n.pitch - s.shift - score.key.tonic) % 12 for s in score.sections for n in score.parts["pad"].get(s.id, [])} == {0}
+        low = [n.pitch for v in score.parts["bass"].values() for n in v]
+        assert min(low) >= 28 and max(low) <= 55
+
+
+def test_old_rites_have_no_guitar():
+    for text in ("a pagan ritual in the forest", "a viking village at night", "tribal music with bagpipes"):
+        cue = scenes.read(text)[0][0]
+        assert (cue["scene"], cue["guitar"]) == ("rite", "lyre"), text
+        assert base_of(complete({"seed": 3, **{k: v for k, v in cue.items() if k != "scene"}}))["cast"]["keys"] == ["Medieval lyre"]
+
+
+def test_every_style_is_played_by_its_own_people():
+    library = sounds.cc0({**json.loads((recorded.Path(recorded.__file__).parents[1] / "packs/measured.json").read_text(encoding="utf-8"))})
+    for style in guitar.STYLES:
+        for seed in range(1, 13):
+            score = write(complete({"template": "folk", "band": "folk", "guitar": style, "seed": seed, "minutes": 1.3}))
+            chosen = assemble.choose_sounds(score, library)
+            assert assemble._strangers(score, chosen) == [], (style, seed)
+            assert style != "lyre" or min(n.pitch for v in score.parts.get("lead", {}).values() for n in v) >= guitar.PIPE[0]
+            assert chosen["keys"][0]["name"] in guitar.STYLES[style]["cast"]["keys"] and chosen["keys"][0]["shift"] == 0, (style, seed)
+
+
+def test_a_stand_in_is_reported():
+    score = song("strum", 3)
+    assert any("Archtop guitar" in w and "Piano" in w for w in assemble._strangers(score, {"keys": [{"name": "Piano"}]}))

@@ -11,7 +11,7 @@ from typing import Any
 
 import numpy as np
 
-from . import airwindows, bounce, character, compose, drummer, edit, engine, intent, meter, orchestra, originality, perform, players, production, pulse, restraint, sounds, tune
+from . import airwindows, bounce, character, compose, drummer, edit, engine, guitar, intent, meter, orchestra, originality, perform, players, production, pulse, restraint, sounds, tune
 from .errors import BLOCKED, DawError
 from .files import sha256
 from .project import Project
@@ -140,11 +140,21 @@ def choose_sounds(score: compose.Score, library: dict[str, Any]) -> dict[str, li
         like = {int(part == "bass" and count > 1): cast} if cast else {0: piano} if part == "keys" and piano else {1: warm} if part == "pad" and warm and count > 1 else None
         if part == "bass" and not cast:  # a real bass is bowed under held notes, and plucked in a groove
             like = {i: f"Double bass, {'bowed' if base['bass'] == 'sustain' else 'plucked'}" for i, r in enumerate(real[part]) if r}
-        role = "keys" if cast and part == "lead" else ROLE_OF.get(part, part)
         pitches = {n.pitch for notes in score.parts[part].values() for n in notes}
+        folk = base["keys"] == "guitar"
+        if folk and part == "keys":
+            pitches -= set(guitar.MUTED)  # keys of their own, far below the strings
+        margin = 0 if folk and part != "bass" else 2
+        role = "keys" if cast and part == "lead" else ROLE_OF.get(part, part)
+        if cast and part not in compose.DRUMS:  # the first of the band's instruments that has all of these notes
+            names = [cast, *(n for n in base.get("cast", {}).get(part, []) if n != cast and folk)]
+            role, cast = next(((r, n) for n in names for r in dict.fromkeys((role, ROLE_OF.get(part, part)))
+                               if (fits := sounds.rank(library, r, like=n, pitches=pitches, margin=margin, synths=wanted.get("synths")))
+                               and (not folk or any(s["name"] == n for s in fits))), (role, cast))
+            like = {int(part == "bass" and count > 1): cast}
         result[part] = sounds.choose(library, role, count, f"{seed}/{part}", real=real[part],
                                      like=like, deep=_sub_layer(score, shape) if part == "bass" else None,
-                                     pitches=pitches if part not in compose.DRUMS else None,
+                                     pitches=pitches if part not in compose.DRUMS else None, margin=margin,
                                      mood=spec["mood"] or base["mood"], style=[*base["style"], *spec.get("style", [])],
                                      avoid=sorted({*avoid, "electric-piano"}), beside=family[-4:], used=used, slow=part == "bass" and base["bass"] == "sustain", synths=wanted.get("synths"),
                                      exclude={*wanted.get("exclude", []), *(s["id"] for s in family)})
@@ -154,6 +164,18 @@ def choose_sounds(score: compose.Score, library: dict[str, Any]) -> dict[str, li
         result["lead"] = [dict(result["keys"][0]), *result["lead"][1:]]  # both hands belong to one player, at one piano
     orchestra.lines_for_mono(result, ENTRY, PANS, LAYER_DROP)
     return result
+
+
+def _strangers(score: compose.Score, chosen: dict[str, list[sounds.Sound]]) -> list[str]:
+    """Who sits in for a member of a folk band. A guitar part played by a piano must never go unnoticed."""
+    if score.base["keys"] != "guitar":
+        return []
+    found = []
+    for part, names in score.base["cast"].items():
+        if part in chosen and part not in compose.DRUMS and score.spec.get("sounds", {}).get("recorded") != "none" and \
+                not any({s["name"], s["name"].partition(",")[0]} & {*names, score.spec.get("sounds", {}).get("keys")} for s in chosen[part]):
+            found.append(f"The {part} part was written for the {' or '.join(names)}, but is played by the {chosen[part][0]['name']}. 'daw recorded install' brings what is missing.")
+    return found
 
 
 REAL_FIRST = (("keys", 0), ("counter", 0), ("pad", 1), ("lead", 1), ("texture", 0))  # which layers become real when a song has too few
@@ -428,6 +450,7 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
     if spec.get("sounds", {}).get("only") == "cc0":
         library = sounds.cc0(library)
     chosen = choose_sounds(score, library)
+    strangers = _strangers(score, chosen)
     spec, base = score.spec, score.base
     spec["title"] = spec.get("title") or root.name.replace("-", " ").replace("_", " ").title()
     song = edit.new_song(spec["title"], bpm=spec["bpm"], meter=spec["meter"], bars=score.bars, key=score.key.name)
@@ -556,6 +579,7 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
     master["gain_db"] = (-1.7 if layered else -1) if master["inserts"] else -6
     song["tail"] = {"policy": "loop"} if score.seamless else {"policy": "append", "seconds": 4 if spec.get("shape") == "sting" else 6}
     song["composition"] = {"schema_version": 1, "spec": spec, "plan": {**plan_of(score, chosen), "ahead_ms": ahead}, "originality": originality.private(report)}
+    warnings += strangers
     warnings += [f"This may sound programmed: {fault}." for fault in players.stiffness(score, played)]
     warnings += [f"This may sound lifeless: {fault}." for fault in (dry_parts(song) if space and master["inserts"] else [])]
     if balance:
@@ -563,6 +587,7 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
         _even(project, song, score, chosen, sub)
         _drive(project, song, score, chosen)
         _balance(project, song, score)
+        _weave(project, song, score)
         if not score.seamless:
             say("Opening the song up.")
             _open_up(project, song, score)
@@ -874,6 +899,64 @@ def _balance(project: Project, song: Song, score: compose.Score) -> None:
     if chain:
         _spare_peaks(project, excerpt(fullest, set(fullest.enters) & set(score.parts)), master,
                      CUT_LAYERED if score.spec.get("band", players.LAYERED) in (players.LAYERED, "machines") else CUT_PLAYED)
+
+
+APART, EASED = 2.0, 4.0  # dB: how far a part may stand above all others together, and the most it is eased back
+STILL_LEADS = -2.5  # dB: a melody is not eased below this distance to everything else in its own range
+
+
+def _weave(project: Project, song: Song, score: compose.Score) -> None:
+    """The mix is a forest floor: many things, and one ground. The faders were set where the song is fullest. Here every section is
+    heard, and a part that stands apart from the others there is eased back in. The one who carries a song may stand higher."""
+    clock, whole, rate = Timeline(song), copy.deepcopy(song), song["sample_rate"]
+    whole.pop("composition", None)
+    whole["buses"][-1]["gain_db"] = -24
+    heard = {n.removesuffix("-bus"): x for n, x in _listen(project, whole, stems=True).items()}
+    ground = {n: x for n, x in heard.items() if n not in (*compose.DRUMS, "space", "far", "echo", "plate")}
+    core, eased = "keys" if score.base["keys"] in ("hands", "guitar") else "", {n: [0.0] * len(score.sections) for n in ground}
+    for i, s in enumerate(score.sections):
+        a, b = (round(clock.sample(clock.tick(s.start + 1 + n))) for n in (0, s.bars))
+        now = {n: x[a:b] for n, x in heard.items()}
+        for _ in range(4):  # one at a time, the furthest first: when one steps back, another may stand apart
+            over = {p: sits["most"] - APART - 3 * (p == core) for p, sits in meter.apart({n: now[n] for n in ground}, rate).items() if p != "bass"}
+            if over.get("lead", 0) > 0.5:  # woven in, but never lost
+                over["lead"] = min(over["lead"], meter.margin(now["lead"], np.sum([x for n, x in now.items() if n != "lead"], axis=0), rate) - STILL_LEADS)
+            over = {p: min(v, EASED + eased[p][i]) for p, v in over.items()}
+            part = max(over, key=over.get, default="")
+            if not part or over[part] <= 0.5:
+                break
+            eased[part][i] = round(eased[part][i] - over[part], 1)
+            now[part] = now[part] * 10 ** (-over[part] / 20)
+    starts = [clock.tick(s.start + 1) if i else 0 for i, s in enumerate(score.sections)]
+    for bus in song["buses"]:
+        moves = eased.get(bus["id"].removesuffix("-bus"))
+        if moves and any(moves):
+            bus["gain_automation"] = _shifted_curve(bus.get("gain_automation", []), starts, moves)
+
+
+def _shifted_curve(points: list[dict[str, Any]], starts: list[int], moves: list[float]) -> list[dict[str, Any]]:
+    """A fader curve, moved by a fixed amount in each section."""
+    points = points or [{"tick": 0, "value": 0.0, "step": True}]
+
+    def held(tick: int) -> tuple[float, bool]:
+        """The level at this time, and whether it stays there until the next point."""
+        i = max((i for i, p in enumerate(points) if p["tick"] <= tick), default=0)
+        a, b = points[i], points[min(i + 1, len(points) - 1)]
+        if a.get("step") or a is b or tick <= a["tick"]:
+            return a["value"], bool(a.get("step")) or a is b
+        return a["value"] + (b["value"] - a["value"]) * (tick - a["tick"]) / (b["tick"] - a["tick"]), False
+    here = {p["tick"] for p in points}
+    new = [{**p, "value": round(p["value"] + moves[max(i for i, s in enumerate(starts) if s <= p["tick"] or not i)], 2)} for p in points]
+    for tick, before, now in zip(starts[1:], moves, moves[1:]):
+        if before == now:
+            continue
+        level, stays = held(tick - 1)
+        if not stays and tick - 1 not in here:
+            new.append({"tick": tick - 1, "value": round(level + before, 2)})
+        if tick not in here:
+            level, stays = held(tick)
+            new.append({"tick": tick, "value": round(level + now, 2), **({"step": True} if stays else {})})
+    return sorted(new, key=lambda p: p["tick"])
 
 
 WIDER, SHELF, TREBLE, HIGH = 797433692, 797433692, 797433693, 797433696  # Airwindows controls: first, first, second and fifth

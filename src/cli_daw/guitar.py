@@ -1,4 +1,4 @@
-"""A folk guitarist: what a person with six strings and four fingers would play for these chords.
+"""A folk guitarist, or a lyre player from longer ago: what a person with six strings and four fingers would play for these chords.
 
 Every chord is a shape that a hand can hold, with open strings where they fit, and a capo where that makes more of them ring. A strum is a
 stroke over the strings, down or up, and not a block of notes. A string sounds until it is plucked again, or until the finger on it moves.
@@ -31,16 +31,21 @@ STYLES: dict[str, dict[str, Any]] = {
     "strum": {  # a room full of people: thumb and strum, a two-beat bass, hand drums
         "bpm": [104, 126], "modes": ["major", "mixolydian", "dorian"], "density": 0.55,
         "shapes": {"verse-chorus": 3, "aaba": 3, "journey": 1},
-        "cast": {"keys": ["Archtop guitar"], "lead": ["Guitar banjo", "Hungarian zither"], "bass": ["Double bass, plucked"],
+        "cast": {"pad": ["Cellos", "Violas"], "keys": ["Archtop guitar"], "lead": ["Guitar banjo", "Hungarian zither"], "bass": ["Double bass, plucked"],
                  "kick": ["Frame Drum 2", "Cajon 1"], "perc": ["Tambourine 1"], "snare": ["Claps 1", "Claps 2"]}},
     "pick": {  # one player by a fire: the thumb keeps time while the fingers answer
         "bpm": [66, 84], "modes": ["major", "major", "dorian", "minor"], "density": 0.35,
-        "cast": {"keys": ["Nylon guitar"], "lead": ["Archtop guitar"], "bass": ["Double bass, plucked"], "kick": ["Frame Drum 2"], "perc": ["Shaker, Small"], "snare": ["Claps 1"]},
+        "cast": {"pad": ["Cellos", "Violas"], "keys": ["Nylon guitar"], "lead": ["Archtop guitar"], "bass": ["Double bass, plucked"], "kick": ["Frame Drum 2"], "perc": ["Shaker, Small"], "snare": ["Claps 1"]},
         "parts": {"keys": 0, "lead": 0.4, "pad": 0.5, "bass": 0.6, "texture": 2}, "drums": {"kick": 2, "perc": 2, "snare": 2, "hat": 2}},
     "wide": {  # open country: long chords, much air, and a gallop when it moves
         "bpm": [72, 92], "modes": ["minor", "dorian", "mixolydian"], "density": 0.3,
-        "cast": {"keys": ["Archtop guitar"], "lead": ["Steel guitar"], "bass": ["Double bass, plucked"], "kick": ["Frame Drum 2"], "perc": ["Shaker, Small"], "snare": ["Claps 1"]},
+        "cast": {"pad": ["Cellos", "Violas"], "keys": ["Archtop guitar"], "lead": ["Steel guitar"], "bass": ["Double bass, plucked"], "kick": ["Frame Drum 2"], "perc": ["Shaker, Small"], "snare": ["Claps 1"]},
         "parts": {"keys": 0, "pad": 0.25, "lead": 0.45, "bass": 0.45, "texture": 2}, "drums": {"kick": 0.6, "perc": 0.7, "snare": 2, "hat": 2}},
+    "lyre": {  # before there were guitars: ten open strings over a drone that never moves, and drums that walk in a circle
+        "bpm": [84, 108], "modes": ["dorian", "minor", "phrygian"], "density": 0.4, "chord_styles": {"vamp": 3, "pedal": 2, "drone": 1},
+        "cast": {"keys": ["Medieval lyre"], "lead": ["Bagpipe", "Flute"], "bass": ["Double bass, plucked"], "pad": ["Bagpipe drone"],
+                 "kick": ["Frame Drum 2"], "perc": ["Shaker, Large"], "snare": ["Claps 1"]},
+        "parts": {"keys": 0, "pad": 0, "bass": 0.3, "lead": 0.5, "texture": 2}, "drums": {"kick": 0.4, "perc": 0.6, "snare": 0.9, "hat": 2}},
 }
 
 # b1 and b2: the thumb on its two bass strings. 1, 2 and 3: a finger on the highest strings, counted from the top. 1+ is thumb and
@@ -82,6 +87,16 @@ HANDS: dict[str, dict[str, dict[str, tuple[Bar, ...]]]] = {
                 "turn": (((0, "S", .66),), ((0, "b1", .62), (8, "b2", .5)))},
         "6/8": {"calm": (((0, "S", .56),),), "usual": (((0, "S", .64), (6, "2", .4), (10, "1", .42)),), "full": (((0, "D", .84), (4, "x", .4), (6, "b2", .64), (10, "x", .44)),), "turn": (((0, "S", .66),),)},
         "3/4": {"calm": (((0, "S", .56),),), "usual": (((0, "S", .62), (6, "2", .4), (8, "1", .44)),), "full": (((0, "D", .82), (4, "x", .46), (8, "x", .5), (10, "x", .34)),), "turn": (((0, "S", .66),),)}},
+    "lyre": {
+        "4/4": {"calm": (((0, "S", .56), (6, "2", .38), (12, "1", .42)), ((0, "b1", .6), (6, "b2", .46), (12, "2", .4))),
+                "usual": (((0, "D", .7), (3, "2", .36), (6, "D", .54), (10, "U", .38), (12, "D", .5), (14, "1", .4)),
+                          ((0, "D", .7), (4, "b1", .44), (6, "U", .42), (8, "D", .56), (12, "b2", .46), (14, "U", .4))),
+                "full": (((0, "D", .88), (3, "U", .46), (6, "D", .7), (8, "D", .5), (11, "U", .46), (12, "D", .68), (14, "U", .5)),),
+                "turn": (((0, "D", .76), (6, "D", .6), (12, "S", .6)), ((0, "D", .74), (4, "3", .4), (6, "2", .44), (8, "1", .5)))},
+        "6/8": {"calm": (((0, "S", .56), (6, "2", .4)),), "usual": (((0, "D", .7), (4, "U", .4), (6, "D", .54), (8, "2", .36), (10, "U", .4)),),
+                "full": (((0, "D", .88), (2, "U", .4), (4, "U", .5), (6, "D", .72), (10, "U", .52)),), "turn": (((0, "D", .76), (6, "S", .6)),)},
+        "3/4": {"calm": (((0, "S", .56), (8, "2", .4)),), "usual": (((0, "D", .7), (4, "2", .4), (6, "U", .4), (8, "D", .5)),),
+                "full": (((0, "D", .86), (4, "D", .58), (6, "U", .44), (8, "D", .66), (10, "U", .46)),), "turn": (((0, "D", .76), (8, "b1", .5)),)}},
 }
 
 
@@ -173,9 +188,31 @@ def capo_for(chords: list[Any], price: float = 0.15) -> int:
     return min(range(6), key=cost)
 
 
-def neck(score: Score) -> dict[tuple[str, int], Shape]:
+@dataclass(frozen=True)
+class Open:
+    """A lyre has no neck. The free hand lies on the strings that do not belong to the chord, and the others ring."""
+    strings: tuple[int, ...]
+    tones: tuple[int, ...]
+
+    @property
+    def pitches(self) -> dict[int, int]:
+        ring = {i: p for i, p in enumerate(self.strings) if p % 12 in self.tones}
+        return ring if len(ring) > 2 else {i: p for i, p in enumerate(self.strings) if p % 12 in self.tones or not i % 3}
+
+
+def tuned(key: Any) -> tuple[int, ...]:
+    """Ten strings, tuned to the notes of the song before it begins."""
+    low = 60 + (key.tonic - 60) % 12
+    low -= 12 * (low > 66)
+    return tuple(p for p in range(max(60, low), 90) if p % 12 in key.scale)[:10]
+
+
+def neck(score: Score) -> dict[tuple[str, int], Shape | Open]:
     """The shape for each chord of each section. The hand moves no further than it has to."""
     chords = [c for s in score.sections for _, _, c in s.chords]
+    if score.spec["guitar"] == "lyre":
+        strings = tuned(score.key)
+        return {(s.id, bar): Open(strings, _asked(chord)[0]) for s in score.sections for bar, _, chord in s.chords}
     capo, before, result = capo_for(chords, 0.6 if score.spec["guitar"] == "wide" else 0.15), 1, {}
     for section in score.sections:
         for bar, _, chord in section.chords:
@@ -199,7 +236,7 @@ class _Pluck:
     stroke: int
 
 
-def _beat(what: str, step: float, weight: float, shape: Shape, rng: random.Random) -> list[_Pluck]:
+def _beat(what: str, step: float, weight: float, shape: Shape | Open, rng: random.Random) -> list[_Pluck]:
     strings = shape.pitches
     order = sorted(strings)
     bass = [order[0], next((i for i in order[1:3] if (strings[i] - strings[order[0]]) % 12), order[1])]
@@ -269,11 +306,16 @@ def write(score: Score) -> None:
     score.parts["keys"] = {k: sorted(v, key=lambda n: (n.step, n.pitch)) for k, v in result.items()}
     if score.spec.get("shape") == "sting":
         score.parts.pop("pad", None)  # a jingle is played by the people in the room
+    if style == "lyre":
+        _drone(score)
+        _pulse(score)
+        _hands(score)
+        return
     _bass(score)
     _hands(score)
 
 
-def _rings(pluck: _Pluck, plucks: list[_Pluck], moves: list[tuple[int, Shape]], chokes: list[float], end: float) -> float:
+def _rings(pluck: _Pluck, plucks: list[_Pluck], moves: list[tuple[int, Shape | Open]], chokes: list[float], end: float) -> float:
     """Until the string is plucked again, the hand lies down on it, or the finger that holds it moves. An open string rings on into the
     next chord if it belongs there."""
     if pluck.string < 0:
@@ -307,6 +349,55 @@ def land(score: Score) -> None:
 def _random(score: Score, layer: str, *where: object) -> random.Random:
     from .compose import chance
     return chance(score.spec, layer, "guitar", *where)
+
+
+PIPE = (65, 79)  # the notes of a bagpipe's melody pipe, less what a raised last chorus needs
+
+
+def within_reach(score: Score) -> None:
+    """A pipe has nine or ten notes, wherever the arrangement would like to lift the tune. Each section of the tune is moved to the octave that fits best, and what is still outside is turned back in."""
+    low, high = PIPE
+    for notes in score.parts.get("lead", {}).values():
+        move = max((0, -12, 12), key=lambda m: sum(low <= n.pitch + m <= high for n in notes))
+        for note in notes:
+            note.pitch += move
+            while note.pitch < low:
+                note.pitch += 12
+            while note.pitch > high:
+                note.pitch -= 12
+
+
+def _drone(score: Score) -> None:
+    """The bag of the pipes is under one arm from the first bar to the last. It knows one note, and the song leans on it."""
+    from .compose import Note
+    if "pad" not in score.parts:
+        return
+    tonic = 36 + (score.key.tonic - 36) % 12
+    score.parts["pad"] = {s.id: [Note(0, s.bars * score.meter.steps, p, 0.6) for p in ((tonic, tonic + 12) if s.energy >= 0.45 else (tonic + 12,))]
+                          for s in score.sections if "pad" in s.enters}
+
+
+def _pulse(score: Score) -> None:
+    """The bass repeats the root like a heartbeat, and turns to the fifth and the octave at the end of a phrase."""
+    from .compose import Note
+    if "bass" not in score.parts:
+        return
+    steps, result = score.meter.steps, {}
+    beats = {16: (0, 6, 12), 12: (0, 6, 10) if score.spec["meter"] == "6/8" else (0, 4, 8)}.get(steps, score.meter.groups)
+    for section in score.sections:
+        if "bass" not in section.enters:
+            continue
+        rng, notes = _random(score, "bass", section.id), []
+        for bar in range(section.bars):
+            chord, _ = section.chord(bar)
+            root = 31 + (chord.low - 31) % 12
+            fifth = nearest(root + 7, chord.tones[1:], root + 3, root + 10)
+            mine = beats[:1] if section.energy < 0.45 or section is score.sections[-1] and bar == section.bars - 1 else beats
+            for i, (at, end) in enumerate(zip(mine, [*mine[1:], steps])):
+                pitch = root if not i or bar % 4 != 3 else (fifth, root + 12)[(i - 1) % 2] if root < 38 else fifth
+                notes.append(Note(bar * steps + at, end - at - 0.5, pitch, (0.88 if not i else 0.6) * rng.uniform(0.94, 1.04)))
+        result[section.id] = notes
+    score.parts["bass"] = result
 
 
 def _bass(score: Score) -> None:
@@ -346,7 +437,8 @@ def _hands(score: Score) -> None:
     from .compose import Note
     if not score.spec["drums"]:
         return
-    meter, steps, wide = score.meter, score.meter.steps, score.spec["guitar"] == "wide"
+    meter, steps, wide = score.meter, score.meter.steps, score.spec["guitar"] in ("wide", "lyre")
+    circle = score.spec["guitar"] == "lyre"
     made: dict[str, dict[str, list[Note]]] = {d: {} for d in ("kick", "perc", "snare")}
     beats = meter.backbeats if meter.steps % 6 or score.spec["meter"] == "3/4" else [g + 4 for g in meter.groups]
     for section in score.sections:
@@ -355,6 +447,8 @@ def _hands(score: Score) -> None:
         for bar in range(section.bars):
             at, turn = bar * steps, bar % 4 == 3
             strong = [g for g in meter.groups if g not in meter.backbeats] or [0]
+            if circle and section.energy >= 0.45:  # long, long, short: a step that a ring of people can walk to
+                rows["kick"] += [Note(at + s, 1, 36, w) for s, w in ((6, 0.62), (12, 0.7)) if s < steps and steps != 12 or s == 6]
             for g in strong[:1] if wide else strong:
                 rows["kick"].append(Note(at + g, 1, 36, 0.86 if g == 0 else 0.66))
             if wide and bar % 2 or not wide and rng.random() < 0.35:

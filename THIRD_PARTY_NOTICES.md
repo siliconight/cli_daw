@@ -23,8 +23,10 @@ Downloaded only when the user asks, with `daw recorded install`:
 | Steel guitar of the Discord SFZ GM Bank, Jeff Learman | commit 7a9c478 | CC0-1.0, stated in the instrument's own file | Steel guitar | No |
 | Spanish classical guitar, FreePats | commit 6f4eb1b | CC0-1.0 | Nylon guitar | No |
 | Ganjo, itsclipping | commit ccff5cd | CC0-1.0 | Guitar banjo | No |
+| Cithara Barbarica, D. Smolken, Karoryfer Samples | commit a47c10d | CC0-1.0 | Medieval lyre | No |
+| Bagpipe in G, Gilles Sadowski, FreePats | commit 496f2f6 | CC0-1.0 | Bagpipe and its drones | No |
 
-The other recorded instruments, all CC0-1.0, are listed with their makers and commits in `src/cli_daw/recorded/pack.json`. The four guitars play from
+The other recorded instruments, all CC0-1.0, are listed with their makers and commits in `src/cli_daw/recorded/pack.json`. The four guitars, the lyre and the bagpipe play from
 SFZ maps of our own (`src/cli_daw/recorded/maps`), which hold tuning and volume but no recordings.
 
 VST is a trademark of Steinberg Media Technologies GmbH.

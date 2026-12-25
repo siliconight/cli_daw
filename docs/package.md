@@ -95,7 +95,7 @@ A shared project can claim anything about itself, so the program remembers on yo
 
 ## Songs
 
-"Add more sounds" in the installer or the Start menu (`daw music` in a terminal) downloads Surge XT, OB-Xf and the recorded instruments from their makers, about 4.6 GB, after showing
+"Add more sounds" in the installer or the Start menu (`daw music` in a terminal) downloads Surge XT, OB-Xf and the recorded instruments from their makers, about 4.8 GB, after showing
 what CC0 means, every source and its license. Each file is compared with a fingerprint from our review. It can be stopped and continued. The plugins run confined, without
 access to your files or the network ([details](plugin-confinement.md)). An AI app cannot start this download.
 

@@ -1,0 +1,84 @@
+// Medieval lyre with metal strings
+// Recorded by D. Smolken, Karoryfer Samples: https://github.com/sfzinstruments/cithara-barbarica (CC0-1.0)
+// This map is ours: tuning and volume of each note were measured, and are evened out here. The recordings are as published.
+<global> ampeg_attack=0.0005 pitch_random=3 amp_random=1.5 ampeg_release=0.6 amp_veltrack=75
+<region> lovel=1 hivel=92 seq_length=4 seq_position=1 lokey=60 hikey=65 pitch_keycenter=64 tune=9 volume=-4.4 offset=1008 sample=Samples/finger/cithara_e4_finger_rr1.wav
+<region> lovel=1 hivel=92 seq_length=4 seq_position=2 lokey=60 hikey=65 pitch_keycenter=64 tune=9 volume=-4.4 offset=964 sample=Samples/finger/cithara_e4_finger_rr2.wav
+<region> lovel=1 hivel=92 seq_length=4 seq_position=3 lokey=60 hikey=65 pitch_keycenter=64 tune=9 volume=-4.4 offset=1006 sample=Samples/finger/cithara_e4_finger_rr3.wav
+<region> lovel=1 hivel=92 seq_length=4 seq_position=4 lokey=60 hikey=65 pitch_keycenter=64 tune=9 volume=-4.4 offset=1040 sample=Samples/finger/cithara_e4_finger_rr4.wav
+<region> lovel=1 hivel=92 seq_length=4 seq_position=1 lokey=66 hikey=67 pitch_keycenter=66 tune=15 volume=3.3 offset=914 sample=Samples/finger/cithara_gb4_finger_rr1.wav
+<region> lovel=1 hivel=92 seq_length=4 seq_position=2 lokey=66 hikey=67 pitch_keycenter=66 tune=15 volume=3.3 offset=1077 sample=Samples/finger/cithara_gb4_finger_rr2.wav
+<region> lovel=1 hivel=92 seq_length=4 seq_position=3 lokey=66 hikey=67 pitch_keycenter=66 tune=15 volume=3.3 offset=911 sample=Samples/finger/cithara_gb4_finger_rr3.wav
+<region> lovel=1 hivel=92 seq_length=4 seq_position=4 lokey=66 hikey=67 pitch_keycenter=66 tune=15 volume=3.3 offset=923 sample=Samples/finger/cithara_gb4_finger_rr4.wav
+<region> lovel=1 hivel=92 seq_length=4 seq_position=1 lokey=68 hikey=69 pitch_keycenter=68 tune=0 volume=4.1 offset=1088 sample=Samples/finger/cithara_ab4_finger_rr1.wav
+<region> lovel=1 hivel=92 seq_length=4 seq_position=2 lokey=68 hikey=69 pitch_keycenter=68 tune=0 volume=4.1 offset=886 sample=Samples/finger/cithara_ab4_finger_rr2.wav
+<region> lovel=1 hivel=92 seq_length=4 seq_position=3 lokey=68 hikey=69 pitch_keycenter=68 tune=0 volume=4.1 offset=973 sample=Samples/finger/cithara_ab4_finger_rr3.wav
+<region> lovel=1 hivel=92 seq_length=4 seq_position=4 lokey=68 hikey=69 pitch_keycenter=68 tune=0 volume=4.1 offset=1034 sample=Samples/finger/cithara_ab4_finger_rr4.wav
+<region> lovel=1 hivel=92 seq_length=4 seq_position=1 lokey=70 hikey=72 pitch_keycenter=71 tune=10 volume=8.8 offset=1009 sample=Samples/finger/cithara_b4_finger_rr1.wav
+<region> lovel=1 hivel=92 seq_length=4 seq_position=2 lokey=70 hikey=72 pitch_keycenter=71 tune=10 volume=8.8 offset=986 sample=Samples/finger/cithara_b4_finger_rr2.wav
+<region> lovel=1 hivel=92 seq_length=4 seq_position=3 lokey=70 hikey=72 pitch_keycenter=71 tune=10 volume=8.8 offset=959 sample=Samples/finger/cithara_b4_finger_rr3.wav
+<region> lovel=1 hivel=92 seq_length=4 seq_position=4 lokey=70 hikey=72 pitch_keycenter=71 tune=9 volume=8.8 offset=901 sample=Samples/finger/cithara_b4_finger_rr4.wav
+<region> lovel=1 hivel=92 seq_length=4 seq_position=1 lokey=73 hikey=74 pitch_keycenter=73 tune=22 volume=1.4 offset=996 sample=Samples/finger/cithara_db5_finger_rr1.wav
+<region> lovel=1 hivel=92 seq_length=4 seq_position=2 lokey=73 hikey=74 pitch_keycenter=73 tune=21 volume=1.4 offset=1061 sample=Samples/finger/cithara_db5_finger_rr2.wav
+<region> lovel=1 hivel=92 seq_length=4 seq_position=3 lokey=73 hikey=74 pitch_keycenter=73 tune=22 volume=1.4 offset=984 sample=Samples/finger/cithara_db5_finger_rr3.wav
+<region> lovel=1 hivel=92 seq_length=4 seq_position=4 lokey=73 hikey=74 pitch_keycenter=73 tune=21 volume=1.4 offset=931 sample=Samples/finger/cithara_db5_finger_rr4.wav
+<region> lovel=1 hivel=92 seq_length=4 seq_position=1 lokey=75 hikey=75 pitch_keycenter=75 tune=13 volume=3.0 offset=1044 sample=Samples/finger/cithara_eb5_finger_rr1.wav
+<region> lovel=1 hivel=92 seq_length=4 seq_position=2 lokey=75 hikey=75 pitch_keycenter=75 tune=14 volume=3.0 offset=961 sample=Samples/finger/cithara_eb5_finger_rr2.wav
+<region> lovel=1 hivel=92 seq_length=4 seq_position=3 lokey=75 hikey=75 pitch_keycenter=75 tune=13 volume=3.0 offset=1002 sample=Samples/finger/cithara_eb5_finger_rr3.wav
+<region> lovel=1 hivel=92 seq_length=4 seq_position=4 lokey=75 hikey=75 pitch_keycenter=75 tune=13 volume=3.0 offset=1005 sample=Samples/finger/cithara_eb5_finger_rr4.wav
+<region> lovel=1 hivel=92 seq_length=4 seq_position=1 lokey=76 hikey=77 pitch_keycenter=76 tune=20 volume=-1.1 offset=941 sample=Samples/finger/cithara_e5_finger_rr1.wav
+<region> lovel=1 hivel=92 seq_length=4 seq_position=2 lokey=76 hikey=77 pitch_keycenter=76 tune=20 volume=-1.1 offset=1032 sample=Samples/finger/cithara_e5_finger_rr2.wav
+<region> lovel=1 hivel=92 seq_length=4 seq_position=3 lokey=76 hikey=77 pitch_keycenter=76 tune=20 volume=-1.1 offset=1001 sample=Samples/finger/cithara_e5_finger_rr3.wav
+<region> lovel=1 hivel=92 seq_length=4 seq_position=4 lokey=76 hikey=77 pitch_keycenter=76 tune=19 volume=-1.1 offset=1050 sample=Samples/finger/cithara_e5_finger_rr4.wav
+<region> lovel=1 hivel=92 seq_length=4 seq_position=1 lokey=78 hikey=79 pitch_keycenter=78 tune=20 volume=-4.6 offset=1038 sample=Samples/finger/cithara_gb5_finger_rr1.wav
+<region> lovel=1 hivel=92 seq_length=4 seq_position=2 lokey=78 hikey=79 pitch_keycenter=78 tune=20 volume=-4.6 offset=1079 sample=Samples/finger/cithara_gb5_finger_rr2.wav
+<region> lovel=1 hivel=92 seq_length=4 seq_position=3 lokey=78 hikey=79 pitch_keycenter=78 tune=20 volume=-4.6 offset=1102 sample=Samples/finger/cithara_gb5_finger_rr3.wav
+<region> lovel=1 hivel=92 seq_length=4 seq_position=4 lokey=78 hikey=79 pitch_keycenter=78 tune=20 volume=-4.6 offset=1025 sample=Samples/finger/cithara_gb5_finger_rr4.wav
+<region> lovel=1 hivel=92 seq_length=4 seq_position=1 lokey=80 hikey=80 pitch_keycenter=80 tune=16 volume=0.5 offset=1131 sample=Samples/finger/cithara_ab5_finger_rr1.wav
+<region> lovel=1 hivel=92 seq_length=4 seq_position=2 lokey=80 hikey=80 pitch_keycenter=80 tune=16 volume=0.5 offset=1082 sample=Samples/finger/cithara_ab5_finger_rr2.wav
+<region> lovel=1 hivel=92 seq_length=4 seq_position=3 lokey=80 hikey=80 pitch_keycenter=80 tune=16 volume=0.5 offset=1145 sample=Samples/finger/cithara_ab5_finger_rr3.wav
+<region> lovel=1 hivel=92 seq_length=4 seq_position=4 lokey=80 hikey=80 pitch_keycenter=80 tune=16 volume=0.5 offset=998 sample=Samples/finger/cithara_ab5_finger_rr4.wav
+<region> lovel=1 hivel=92 seq_length=4 seq_position=1 lokey=81 hikey=86 pitch_keycenter=81 tune=16 volume=1.4 offset=1031 sample=Samples/finger/cithara_b5_finger_rr1.wav
+<region> lovel=1 hivel=92 seq_length=4 seq_position=2 lokey=81 hikey=86 pitch_keycenter=81 tune=15 volume=1.4 offset=999 sample=Samples/finger/cithara_b5_finger_rr2.wav
+<region> lovel=1 hivel=92 seq_length=4 seq_position=3 lokey=81 hikey=86 pitch_keycenter=81 tune=16 volume=1.4 offset=1025 sample=Samples/finger/cithara_b5_finger_rr3.wav
+<region> lovel=1 hivel=92 seq_length=4 seq_position=4 lokey=81 hikey=86 pitch_keycenter=81 tune=16 volume=1.4 offset=998 sample=Samples/finger/cithara_b5_finger_rr4.wav
+<region> lovel=93 hivel=127 seq_length=4 seq_position=1 lokey=60 hikey=65 pitch_keycenter=64 tune=10 volume=8.5 offset=101 sample=Samples/nail/cithara_e4_nail_rr1.wav
+<region> lovel=93 hivel=127 seq_length=4 seq_position=2 lokey=60 hikey=65 pitch_keycenter=64 tune=6 volume=8.5 offset=84 sample=Samples/nail/cithara_e4_nail_rr2.wav
+<region> lovel=93 hivel=127 seq_length=4 seq_position=3 lokey=60 hikey=65 pitch_keycenter=64 tune=8 volume=8.5 offset=115 sample=Samples/nail/cithara_e4_nail_rr3.wav
+<region> lovel=93 hivel=127 seq_length=4 seq_position=4 lokey=60 hikey=65 pitch_keycenter=64 tune=7 volume=8.5 sample=Samples/nail/cithara_e4_nail_rr4.wav
+<region> lovel=93 hivel=127 seq_length=4 seq_position=1 lokey=66 hikey=67 pitch_keycenter=66 tune=14 volume=5.8 offset=1018 sample=Samples/nail/cithara_gb4_nail_rr1.wav
+<region> lovel=93 hivel=127 seq_length=4 seq_position=2 lokey=66 hikey=67 pitch_keycenter=66 tune=14 volume=5.8 offset=945 sample=Samples/nail/cithara_gb4_nail_rr2.wav
+<region> lovel=93 hivel=127 seq_length=4 seq_position=3 lokey=66 hikey=67 pitch_keycenter=66 tune=14 volume=5.8 offset=981 sample=Samples/nail/cithara_gb4_nail_rr3.wav
+<region> lovel=93 hivel=127 seq_length=4 seq_position=4 lokey=66 hikey=67 pitch_keycenter=66 tune=14 volume=5.8 sample=Samples/nail/cithara_gb4_nail_rr4.wav
+<region> lovel=93 hivel=127 seq_length=4 seq_position=1 lokey=68 hikey=69 pitch_keycenter=68 tune=0 volume=3.5 offset=453 sample=Samples/nail/cithara_ab4_nail_rr1.wav
+<region> lovel=93 hivel=127 seq_length=4 seq_position=2 lokey=68 hikey=69 pitch_keycenter=68 tune=-1 volume=3.5 offset=315 sample=Samples/nail/cithara_ab4_nail_rr2.wav
+<region> lovel=93 hivel=127 seq_length=4 seq_position=3 lokey=68 hikey=69 pitch_keycenter=68 tune=0 volume=3.5 offset=849 sample=Samples/nail/cithara_ab4_nail_rr3.wav
+<region> lovel=93 hivel=127 seq_length=4 seq_position=4 lokey=68 hikey=69 pitch_keycenter=68 tune=0 volume=3.5 offset=366 sample=Samples/nail/cithara_ab4_nail_rr4.wav
+<region> lovel=93 hivel=127 seq_length=4 seq_position=1 lokey=70 hikey=72 pitch_keycenter=71 tune=9 volume=8.8 offset=901 sample=Samples/nail/cithara_b4_nail_rr1.wav
+<region> lovel=93 hivel=127 seq_length=4 seq_position=2 lokey=70 hikey=72 pitch_keycenter=71 tune=9 volume=8.8 sample=Samples/nail/cithara_b4_nail_rr2.wav
+<region> lovel=93 hivel=127 seq_length=4 seq_position=3 lokey=70 hikey=72 pitch_keycenter=71 tune=9 volume=8.8 offset=164 sample=Samples/nail/cithara_b4_nail_rr3.wav
+<region> lovel=93 hivel=127 seq_length=4 seq_position=4 lokey=70 hikey=72 pitch_keycenter=71 tune=9 volume=8.8 offset=842 sample=Samples/nail/cithara_b4_nail_rr4.wav
+<region> lovel=93 hivel=127 seq_length=4 seq_position=1 lokey=73 hikey=74 pitch_keycenter=73 tune=20 volume=10.4 offset=363 sample=Samples/nail/cithara_db5_nail_rr1.wav
+<region> lovel=93 hivel=127 seq_length=4 seq_position=2 lokey=73 hikey=74 pitch_keycenter=73 tune=21 volume=10.4 sample=Samples/nail/cithara_db5_nail_rr2.wav
+<region> lovel=93 hivel=127 seq_length=4 seq_position=3 lokey=73 hikey=74 pitch_keycenter=73 tune=21 volume=10.4 offset=670 sample=Samples/nail/cithara_db5_nail_rr3.wav
+<region> lovel=93 hivel=127 seq_length=4 seq_position=4 lokey=73 hikey=74 pitch_keycenter=73 tune=21 volume=10.4 offset=885 sample=Samples/nail/cithara_db5_nail_rr4.wav
+<region> lovel=93 hivel=127 seq_length=4 seq_position=1 lokey=75 hikey=75 pitch_keycenter=75 tune=11 volume=6.7 offset=666 sample=Samples/nail/cithara_eb5_nail_rr1.wav
+<region> lovel=93 hivel=127 seq_length=4 seq_position=2 lokey=75 hikey=75 pitch_keycenter=75 tune=11 volume=6.7 offset=335 sample=Samples/nail/cithara_eb5_nail_rr2.wav
+<region> lovel=93 hivel=127 seq_length=4 seq_position=3 lokey=75 hikey=75 pitch_keycenter=75 tune=11 volume=6.7 offset=441 sample=Samples/nail/cithara_eb5_nail_rr3.wav
+<region> lovel=93 hivel=127 seq_length=4 seq_position=4 lokey=75 hikey=75 pitch_keycenter=75 tune=11 volume=6.7 offset=338 sample=Samples/nail/cithara_eb5_nail_rr4.wav
+<region> lovel=93 hivel=127 seq_length=4 seq_position=1 lokey=76 hikey=77 pitch_keycenter=76 tune=18 volume=7.0 offset=508 sample=Samples/nail/cithara_e5_nail_rr1.wav
+<region> lovel=93 hivel=127 seq_length=4 seq_position=2 lokey=76 hikey=77 pitch_keycenter=76 tune=18 volume=7.0 offset=259 sample=Samples/nail/cithara_e5_nail_rr2.wav
+<region> lovel=93 hivel=127 seq_length=4 seq_position=3 lokey=76 hikey=77 pitch_keycenter=76 tune=18 volume=7.0 offset=449 sample=Samples/nail/cithara_e5_nail_rr3.wav
+<region> lovel=93 hivel=127 seq_length=4 seq_position=4 lokey=76 hikey=77 pitch_keycenter=76 tune=18 volume=7.0 offset=467 sample=Samples/nail/cithara_e5_nail_rr4.wav
+<region> lovel=93 hivel=127 seq_length=4 seq_position=1 lokey=78 hikey=79 pitch_keycenter=78 tune=18 volume=7.2 offset=424 sample=Samples/nail/cithara_gb5_nail_rr1.wav
+<region> lovel=93 hivel=127 seq_length=4 seq_position=2 lokey=78 hikey=79 pitch_keycenter=78 tune=18 volume=7.2 offset=101 sample=Samples/nail/cithara_gb5_nail_rr2.wav
+<region> lovel=93 hivel=127 seq_length=4 seq_position=3 lokey=78 hikey=79 pitch_keycenter=78 tune=18 volume=7.2 offset=150 sample=Samples/nail/cithara_gb5_nail_rr3.wav
+<region> lovel=93 hivel=127 seq_length=4 seq_position=4 lokey=78 hikey=79 pitch_keycenter=78 tune=18 volume=7.2 offset=300 sample=Samples/nail/cithara_gb5_nail_rr4.wav
+<region> lovel=93 hivel=127 seq_length=4 seq_position=1 lokey=80 hikey=80 pitch_keycenter=80 tune=15 volume=7.2 offset=606 sample=Samples/nail/cithara_ab5_nail_rr1.wav
+<region> lovel=93 hivel=127 seq_length=4 seq_position=2 lokey=80 hikey=80 pitch_keycenter=80 tune=15 volume=7.2 offset=205 sample=Samples/nail/cithara_ab5_nail_rr2.wav
+<region> lovel=93 hivel=127 seq_length=4 seq_position=3 lokey=80 hikey=80 pitch_keycenter=80 tune=15 volume=7.2 sample=Samples/nail/cithara_ab5_nail_rr3.wav
+<region> lovel=93 hivel=127 seq_length=4 seq_position=4 lokey=80 hikey=80 pitch_keycenter=80 tune=15 volume=7.2 sample=Samples/nail/cithara_ab5_nail_rr4.wav
+<region> lovel=93 hivel=127 seq_length=4 seq_position=1 lokey=81 hikey=86 pitch_keycenter=81 tune=14 volume=9.7 offset=920 sample=Samples/nail/cithara_b5_nail_rr1.wav
+<region> lovel=93 hivel=127 seq_length=4 seq_position=2 lokey=81 hikey=86 pitch_keycenter=81 tune=14 volume=9.7 offset=513 sample=Samples/nail/cithara_b5_nail_rr2.wav
+<region> lovel=93 hivel=127 seq_length=4 seq_position=3 lokey=81 hikey=86 pitch_keycenter=81 tune=14 volume=9.7 offset=535 sample=Samples/nail/cithara_b5_nail_rr3.wav
+<region> lovel=93 hivel=127 seq_length=4 seq_position=4 lokey=81 hikey=86 pitch_keycenter=81 tune=14 volume=9.7 offset=584 sample=Samples/nail/cithara_b5_nail_rr4.wav

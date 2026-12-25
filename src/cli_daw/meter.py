@@ -108,6 +108,36 @@ def margin(tune: np.ndarray, rest: np.ndarray, rate: int = 48000) -> float:
     return round(presence(tune[:count * size][on], 250, 4000, rate) - presence(rest[:count * size][on], 250, 4000, rate), 1)
 
 
+CARRIES = ((200, 0.7), (400, 1.0), (1600, 1.1), (3200, 1.3), (6400, 1.0), (12000, 0.0))  # from where to where ears pick a part out
+
+
+def apart(parts: dict[str, np.ndarray], rate: int = 48000) -> dict[str, dict[str, float]]:
+    """How each part sits among the others, half a second at a time, while at least two others can be heard.
+
+    `usual` is its middle distance to the sum of all others in dB, `most` what one half second in four goes beyond, and
+    `share` how much of the time it sounds in company.
+    """
+    size = rate // 2
+    count = min((len(x) for x in parts.values()), default=0) // size
+    if not count:
+        return {}
+    freq, weight = np.fft.rfftfreq(size, 1 / rate), np.zeros(size // 2 + 1)
+    for (low, w), (high, _) in zip(CARRIES, CARRIES[1:]):
+        weight[(freq >= low) & (freq < high)] = w
+    window = np.hanning(size)[None, :, None]
+    power = {p: ((np.abs(np.fft.rfft(x[:count * size].reshape(count, size, 2) * window, axis=1)) ** 2).sum(2) * weight).sum(1) for p, x in parts.items()}
+    whole = np.sum(list(power.values()), axis=0) + 1e-9
+    heard = {p: (v > whole * 0.004) & (whole > whole.max() * 1e-4) for p, v in power.items()}
+    company = np.sum(list(heard.values()), axis=0)
+    result = {}
+    for p, v in power.items():
+        on = heard[p] & (company >= 3)
+        if on.sum() >= 4:
+            distance = 10 * np.log10(v[on] / (whole - v + 1e-9)[on])
+            result[p] = {"usual": round(float(np.median(distance)), 1), "most": round(float(np.percentile(distance, 75)), 1), "share": round(float(on.mean()), 2)}
+    return result
+
+
 def width(audio: np.ndarray) -> float:
     """Energy of the sides relative to the middle, in dB."""
     mid, side = audio.sum(1) / 2, (audio[:, 0] - audio[:, 1]) / 2

@@ -184,7 +184,7 @@ def _install(args: argparse.Namespace) -> None:
     else:
         print('Open "CLI DAW" in the Start menu, and write:\n  daw make "heavy footsteps on gravel"')
     if not music_setup.ready():
-        print('For songs as well, open "Add more sounds" in the same Start menu folder once: clean, free-to-use instruments for your library, about 4.6 GB.')
+        print('For songs as well, open "Add more sounds" in the same Start menu folder once: clean, free-to-use instruments for your library, about 4.8 GB.')
 
 
 def _remove(args: argparse.Namespace) -> None:

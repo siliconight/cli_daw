@@ -38,6 +38,8 @@ SCENES: dict[str, tuple[str, float, Wishes]] = {
                   {"template": "ambient", "mood": ["dreamy", "hopeful"], "bpm": 66}),
     "loss": (r"loss|losing|lost|death|dying|dead|died|dies|funeral|goodbye|farewell|grief|mourning|gone|burn(?:ed|t)(?: down)?|destroyed|ruins|widow(?:er)?|graves?", 0.2,
              {"template": "ambient", "band": "chamber", "bpm": 58, "mood": ["melancholic"], "key": "D minor"}),
+    "rite": (r"pagans?|slavic|norse|vikings?|tribal|tribes?|shamans?|rituals?|rites?|druids?|heathens?|stone circles?|bagpipes?|lyres?", 0.45,
+             {"template": "folk", "band": "folk", "guitar": "lyre", "bpm": 96, "mood": ["dark", "nostalgic"], "key": "D dorian", "purpose": "listen"}),
     "tavern": (r"taverns?|inns?|pubs?|saloons?|village (?:fairs?|feasts?|fest\w*)|feasts?|barn dances?", 0.55,
                {"template": "folk", "band": "folk", "guitar": "strum", "mood": ["warm", "energetic"], "key": "G major", "purpose": "dance"}),
     "frontier": (r"western|wild west|frontiers?|cowboys?|outlaws?|gunslingers?|deserts?|prairies?|canyons?|ranch(?:es)?", 0.35,

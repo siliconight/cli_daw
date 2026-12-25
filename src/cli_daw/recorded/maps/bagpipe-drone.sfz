@@ -1,0 +1,23 @@
+// Bagpipe in G, the two drones
+// Recorded by Gilles Sadowski for FreePats: https://github.com/freepats/bagpipe (CC0-1.0)
+// The makers' own map, split in two so that the drones can be played by themselves.
+<global>
+ ampeg_release=0.5
+ loop_mode=loop_continuous
+
+<group>
+<region>
+ lokey=36 hikey=47
+ pitch_keycenter=43
+ volume=-11
+ loop_start=1858 loop_end=106496
+ sample=samples/drone_G2_1.flac
+
+<group>
+<region>
+ lokey=48 hikey=63
+ pitch_keycenter=55
+ volume=-3
+ loop_start=43243 loop_end=378220
+ sample=samples/drone_G3_3.flac
+

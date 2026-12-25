@@ -68,8 +68,8 @@ BANDS["orchestra"] = orchestra.BAND
 BANDS["folk"] = {  # a guitarist, a second plucked instrument with the tune, an upright bass and hand drums. guitar.STYLES says more
     "swing": 0.0, "pump": False, "warm_chords": 0, "pianos": {}, "keys": "guitar", "bass": "two-beat", "drummer": True, "room": True, "tape": 0.25,
     "parts": {"keys": 0, "lead": 0.45, "bass": 0.4, "pad": 0.55, "texture": 2}, "drums": {"kick": 0.5, "perc": 0.55, "snare": 0.85, "hat": 2},
-    "layers": {"keys": 1, "lead": 1, "bass": 1, "pad": 2, "texture": 1, "kick": 1, "perc": 1, "snare": 1},
-    "recorded": {p: [1] for p in ("keys", "lead", "bass", "kick", "perc", "snare")} | {"pad": [0, 1]},
+    "layers": {"keys": 1, "lead": 1, "bass": 1, "pad": 1, "texture": 1, "kick": 1, "perc": 1, "snare": 1},
+    "recorded": {p: [1] for p in ("keys", "lead", "bass", "pad", "kick", "perc", "snare")},
     "levels": {"keys": -19.5, "lead": -19, "bass": -21, "pad": -26, "texture": -30, "kick": -23.5, "snare": -28, "hat": -34, "perc": -31},
     "echo_less": 6, "sends": LIVE_SENDS, "reverb": {"level": -25, "decay": 0.35}, "master": {"loudness": -14, "highs": -15, "air": -22}}
 SPAN = 16  # semitones one hand can reach

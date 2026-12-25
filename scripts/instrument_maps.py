@@ -2,7 +2,7 @@
 
     python scripts/instrument_maps.py FOLDER
 
-FOLDER holds the sources as their makers publish them: shiny, martin, nylon and ganjo, or lyre, tagel and bagpipe. Only what is there is written. Only text comes out of this. The recordings
+FOLDER holds the sources as their makers publish them: shiny, martin, nylon and ganjo, or lyre and bagpipe. Only what is there is written. Only text comes out of this. The recordings
 are measured and never changed, and setup still downloads them from their makers.
 """
 
@@ -129,13 +129,8 @@ def single(root: Path, files: dict[int, list[Path]], low: int, high: int, title:
     return text
 
 
-def layered(root: Path, layers: list[tuple[int, dict[int, list[Path]]]], low: int, high: int, title: str, maker: str, url: str, extra: str, fretless: bool = False) -> str:
-    """Several ways of touching the string, softest first, each up to a force. They meet at nearly the same level, and force does the rest.
-
-    On a `fretless` neck the finger decides the pitch, so a whole note is off by the same amount, and single quiet takes are too noisy to
-    measure. The strongest takes then speak for all of them.
-    """
-    off = {n: float(np.median([cents(*load(f), n) for f in fs])) for n, fs in layers[-1][1].items()} if fretless else {}
+def layered(root: Path, layers: list[tuple[int, dict[int, list[Path]]]], low: int, high: int, title: str, maker: str, url: str, extra: str) -> str:
+    """Several ways of touching the string, softest first, each up to a force. They meet at nearly the same level, and force does the rest."""
     text = HEAD.format(title=title, maker=maker, url=url) + f"<global> ampeg_attack=0.0005 pitch_random=3 amp_random=1.5 {extra}\n"
     begin = 1
     for step, (end, files) in enumerate(layers):
@@ -144,27 +139,25 @@ def layered(root: Path, layers: list[tuple[int, dict[int, list[Path]]]], low: in
         for n in sorted(files):
             for i, (f, h) in enumerate(zip(files[n], heard[n])):
                 text += region(f.relative_to(root).as_posix(), lovel=begin, hivel=end, seq_length=len(files[n]), seq_position=i + 1, lokey=where[n][0], hikey=where[n][1],
-                               pitch_keycenter=n, tune=round(-off.get(n, 0) if fretless else -cents(*h, n)), volume=gain[n], offset=begins(*h) or "")
+                               pitch_keycenter=n, tune=round(-cents(*h, n)), volume=gain[n], offset=begins(*h) or "")
         begin = end + 1
     return text
 
 
 def folk(folder: Path) -> dict[str, str]:
-    lyre, harpa, pipe = (next((folder / n).iterdir()) for n in ("lyre", "tagel", "bagpipe"))
+    lyre, pipe = (next((folder / n).iterdir()) for n in ("lyre", "bagpipe"))
 
-    def takes(place: Path, name: str, lower: int = 0) -> dict[int, list[Path]]:
+    def takes(place: Path, name: str) -> dict[int, list[Path]]:
         found: dict[int, list[Path]] = defaultdict(list)
         for f in sorted(place.glob("*.wav")):
-            found[midi(re.search(name, f.name)[1]) - lower].append(f)  # type: ignore[index]
+            found[midi(re.search(name, f.name)[1])].append(f)  # type: ignore[index]
         return dict(found)
 
     def strings(kind: str) -> dict[int, list[Path]]:
         found = takes(lyre / "Samples" / kind, r"cithara_([a-g]b?\d)_")
         return {81 if n == 83 else n: fs for n, fs in found.items()}  # the highest string is called B, and sounds as A
-    unsteady = (63, 65)  # its takes of these two high notes disagree by more than a semitone
-    bass = [(top, {n: fs for n, fs in takes(harpa / "Samples" / kind, r"^([a-g]b?\d)_", 12).items() if n not in unsteady}) for top, kind in ((40, "p"), (84, "mp"), (127, "f"))]
     source = (pipe / next(f.name for f in pipe.glob("Bagpipe 2*.sfz"))).read_text(encoding="utf-8")
-    source = source.partition("<global>")[2]
+    source = source.partition("<global>")[2].replace("lokey=48 hikey=59", "lokey=48 hikey=63")  # up to where the melody pipe begins
     head, *parts = re.split(r"(?=<group>)", source)
     ours = "The makers' own map, split in two so that the drones can be played by themselves."
     about = {"maker": "Gilles Sadowski for FreePats", "url": "https://github.com/freepats/bagpipe"}
@@ -175,8 +168,6 @@ def folk(folder: Path) -> dict[str, str]:
     return {
         "lyre.sfz": layered(lyre, [(92, strings("finger")), (127, strings("nail"))], 60, 86, "Medieval lyre with metal strings", "D. Smolken, Karoryfer Samples",
                             "https://github.com/sfzinstruments/cithara-barbarica", "ampeg_release=0.6 amp_veltrack=75"),
-        "tagelharpa.sfz": layered(harpa, bass, 34, 67, "Bass tagelharpa, plucked", "D. Smolken, Karoryfer Samples", "https://github.com/sfzinstruments/Karoryfer.HorsePulse",
-                                  "ampeg_release=0.2 amp_veltrack=70", fretless=True),
         "bagpipe-chanter.sfz": pipes("Bagpipe in G, the melody pipe", False),
         "bagpipe-drone.sfz": pipes("Bagpipe in G, the two drones", True)}
 

@@ -6,7 +6,7 @@ import json
 import numpy as np
 import pytest
 
-from cli_daw import assemble, bounce, brief, compose, edit, production, sounds
+from cli_daw import assemble, bounce, brief, compose, edit, meter, production, sounds
 from cli_daw.errors import DawError
 from cli_daw.project import Project
 
@@ -360,3 +360,77 @@ def test_swells_change_the_tone_and_keep_the_average(monkeypatch):
         assert abs(db[0]) > 2 * abs(db[1])  # the loud moments stay close to the tone they had
         made[part] = db[1] - db[0]
     assert made["horns"] == pytest.approx(6, abs=0.1) and made["horns"] > made["pad"] > made["winds"]
+
+
+def test_a_fader_curve_moves_by_section():
+    step = [{"tick": 0, "value": -3.0, "step": True}, {"tick": 400, "value": 0.0, "step": True}]
+    assert assemble._shifted_curve(step, [0, 400, 800], [0.0, -2.0, 0.0]) == [
+        {"tick": 0, "value": -3.0, "step": True}, {"tick": 400, "value": -2.0, "step": True}, {"tick": 800, "value": 0.0, "step": True}]
+    swell = [{"tick": 0, "value": 0.0}, {"tick": 800, "value": 8.0}]
+    moved = assemble._shifted_curve(swell, [0, 400], [0.0, -3.0])
+    assert [p["tick"] for p in moved] == [0, 399, 400, 800] and [p["value"] for p in moved] == [0.0, 3.99, 1.0, 5.0]
+    assert assemble._shifted_curve([], [0, 400], [-1.0, 0.0]) == [{"tick": 0, "value": -1.0, "step": True}, {"tick": 400, "value": 0.0, "step": True}]
+
+
+def test_a_part_that_stands_apart_is_eased_back_where_it_does(studio, tmp_path, monkeypatch):
+    project, _ = assemble.build(tmp_path / "song", dict(WISHES), balance=False)
+    song = copy.deepcopy(project.song)
+    score = compose.write(song["composition"]["spec"])
+    clock = assemble.Timeline(song)
+    a, b = (clock.sample(clock.tick(score.sections[1].start + 1 + n)) for n in (0, score.sections[1].bars))
+    noise = np.random.default_rng(1)
+
+    def heard(project, short, stems):
+        made = {n: noise.standard_normal((clock.sample(song["length_ticks"]), 2)) * 0.01 for n in ("pad-bus", "lead-bus", "bass-bus")}
+        made["pad-bus"][a:b] *= 4  # far above the others in one section only
+        return made
+    monkeypatch.setattr(assemble, "_listen", heard)
+    faders = {n["id"]: n for n in song["buses"]}
+    before = {n: copy.deepcopy(f.get("gain_automation")) for n, f in faders.items()}
+    assemble._weave(project, song, score)
+    assert before["lead-bus"] == faders["lead-bus"].get("gain_automation") and before["bass-bus"] == faders["bass-bus"].get("gain_automation")
+    old, new = ({p["tick"]: p["value"] for p in c} for c in (before["pad-bus"], faders["pad-bus"]["gain_automation"]))
+    span = range(clock.tick(score.sections[1].start + 1), clock.tick(score.sections[2].start + 1))
+    assert {round(new[t] - old[t], 1) for t in old} == {0.0, -assemble.EASED} and all((new[t] < old[t]) == (t in span) for t in old)
+
+
+def test_how_far_a_part_stands_apart_is_measured_in_company():
+    noise = np.random.default_rng(2)
+    a, b, c = (noise.standard_normal((RATE * 4, 2)) * 0.02 for _ in range(3))
+    alike = meter.apart({"a": a, "b": b, "c": c})
+    assert all(-4 < s["usual"] < -2 for s in alike.values())
+    assert 5 < meter.apart({"a": a * 3, "b": b, "c": c})["a"]["usual"] < 8
+    assert meter.apart({"a": a, "b": b}) == {}  # two players may take turns
+
+
+def test_weaving_in_never_loses_the_melody(monkeypatch):
+    from types import SimpleNamespace as Fake
+    song = edit.new_song("x", bpm=120, bars=8)
+    song["buses"] = [{"id": f"{p}-bus", "gain_db": 0} for p in ("lead", "pad", "keys")] + [{"id": "master", "gain_db": 0}]
+    score = Fake(base={"keys": "chords"}, sections=[Fake(start=0, bars=4), Fake(start=4, bars=4)])
+    noise, rate = np.random.default_rng(5), song["sample_rate"]
+    pad, high, keys = (noise.standard_normal((16 * rate, 2)).astype(np.float32) * 0.02 for _ in range(3))
+    loud = np.where(np.arange(16 * rate) < 8 * rate, 1.0, 3.0)[:, None].astype(np.float32)
+
+    def eased(drums: float) -> list[float]:
+        monkeypatch.setattr(assemble, "_listen", lambda *a, **k: {"lead-bus": high * loud, "pad-bus": pad, "snare-bus": pad[::-1] * drums, "keys-bus": keys})
+        for bus in song["buses"]:
+            bus.pop("gain_automation", None)
+        assemble._weave(None, song, score)
+        return [p["value"] for p in song["buses"][0].get("gain_automation", [])]
+    assert eased(0.0) == [0.0, -assemble.EASED]  # far above everything: eased in the second half only
+    assert eased(12.0) == []  # the drums already cover it, so it stays where it is
+
+
+def test_when_one_part_steps_back_the_next_is_measured_again(monkeypatch):
+    """Easing a loud guitar left the zither standing alone in its place."""
+    from types import SimpleNamespace as Fake
+    song = edit.new_song("x", bpm=120, bars=4)
+    noise, rate, level = np.random.default_rng(6), song["sample_rate"], {"lead": 1.6, "keys": 2.0, "pad": 0.6, "bass": 0.5}
+    song["buses"] = [{"id": f"{p}-bus", "gain_db": 0} for p in (*level, "master")]
+    heard = {f"{p}-bus": noise.standard_normal((8 * rate, 2)).astype(np.float32) * 0.02 * v for p, v in level.items()}
+    monkeypatch.setattr(assemble, "_listen", lambda *a, **k: heard)
+    assemble._weave(None, song, Fake(base={"keys": "chords"}, sections=[Fake(start=0, bars=4)]))
+    gain = {b["id"]: b.get("gain_automation", [{"value": 0}])[0]["value"] for b in song["buses"]}
+    after = meter.apart({p: x * 10 ** (gain[p] / 20) for p, x in heard.items()}, rate)
+    assert max(s["most"] for s in after.values()) <= assemble.APART + 0.6, (gain, after)

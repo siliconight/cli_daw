@@ -5566,6 +5566,183 @@
     ["Common/Banjo_Common - G5.wav", 206300, "549eb9686d3850b152eaf6a8577b54f3da4c5691"],
     ["LICENSE.md", 7048, "0e259d42c996742e9e3cba14c677129b2c1b6311"]
    ]
+  },
+  {
+   "id": "cithara-barbarica",
+   "title": "Cithara Barbarica",
+   "maker": "D. Smolken, Karoryfer Samples",
+   "repo": "sfzinstruments/cithara-barbarica",
+   "commit": "a47c10dc4a26538a8a56d31d3436488138292ca2",
+   "license": "CC0-1.0",
+   "instruments": [
+    {
+     "file": "lyre.sfz",
+     "map": "lyre.sfz",
+     "name": "Medieval lyre",
+     "family": "Plucked",
+     "roles": [
+      "keys",
+      "lead"
+     ],
+     "tags": [
+      "natural",
+      "plucks",
+      "strings",
+      "bright"
+     ]
+    }
+   ],
+   "files": [
+    ["LICENSE", 7048, "0e259d42c996742e9e3cba14c677129b2c1b6311"],
+    ["Samples/finger/cithara_ab4_finger_rr1.wav", 2272640, "859a5502ebc91c86649bdb2060201844411ce639"],
+    ["Samples/finger/cithara_ab4_finger_rr2.wav", 2292770, "03eae3c74fb1c5f83a277a5d0363f3e4d40af829"],
+    ["Samples/finger/cithara_ab4_finger_rr3.wav", 2286668, "9953e043813297380fffb837893c937b9505adb4"],
+    ["Samples/finger/cithara_ab4_finger_rr4.wav", 2294120, "35286eb8878adda0ce499cf3cc678b89e731b353"],
+    ["Samples/finger/cithara_ab5_finger_rr1.wav", 1445300, "6e117b0cc85ed28b9b73cc24fd75b22e5f8e4801"],
+    ["Samples/finger/cithara_ab5_finger_rr2.wav", 1672856, "9bad159788e273ba1a5d52149193062cc3c7aa74"],
+    ["Samples/finger/cithara_ab5_finger_rr3.wav", 1604462, "1470c123390de26e0cff56210873b3f903938209"],
+    ["Samples/finger/cithara_ab5_finger_rr4.wav", 1662704, "3cdd341330b12b75cb84b34d4549d669a785ff55"],
+    ["Samples/finger/cithara_b4_finger_rr1.wav", 2557784, "20a99dc311db99fa37ccf2dbe6017bd687c6cbd7"],
+    ["Samples/finger/cithara_b4_finger_rr2.wav", 2175326, "7a832928fc27f8d407eb822cf6e0df8e7f0cd4f6"],
+    ["Samples/finger/cithara_b4_finger_rr3.wav", 2501810, "70418684f835f8cf3c2b0fe10be32b81743f5271"],
+    ["Samples/finger/cithara_b4_finger_rr4.wav", 2379620, "23791926e948b970d09b01f8004682e5765ec3a6"],
+    ["Samples/finger/cithara_b5_finger_rr1.wav", 1288748, "29a720747391653782f2e51aaf620f388bd4e5dc"],
+    ["Samples/finger/cithara_b5_finger_rr2.wav", 977522, "1210bfcc24253fc3b83a75c99699f1503f5659a9"],
+    ["Samples/finger/cithara_b5_finger_rr3.wav", 1220804, "e7411bc3789cff4302f4326bd99e220b6b88b87f"],
+    ["Samples/finger/cithara_b5_finger_rr4.wav", 1111832, "68d5dcecb20b0cd238a2dc7482c56204f9a80748"],
+    ["Samples/finger/cithara_db5_finger_rr1.wav", 1691732, "1095df322d7c1114a6a6668405d5b8f7db7bbbe0"],
+    ["Samples/finger/cithara_db5_finger_rr2.wav", 1850402, "a6e23ce17a57561da9542f737eaf10578846eafd"],
+    ["Samples/finger/cithara_db5_finger_rr3.wav", 1791704, "3725e24f37864b41890b80ff528271ab6645a738"],
+    ["Samples/finger/cithara_db5_finger_rr4.wav", 1717208, "ed5db02619e5675c0dfdf30e837a27c2a6f927bd"],
+    ["Samples/finger/cithara_e4_finger_rr1.wav", 1993172, "5a9936bbbb16b4f0882f5fdebf0e56f12b0fa9a2"],
+    ["Samples/finger/cithara_e4_finger_rr2.wav", 1959788, "b2de760cc7f46db2e60afaacb30cbf6b9fb9961f"],
+    ["Samples/finger/cithara_e4_finger_rr3.wav", 2146850, "eb3c85e6fddb3aab1b78eee7ed7f7994268ad35d"],
+    ["Samples/finger/cithara_e4_finger_rr4.wav", 2447834, "15ade00b46d6a3ab2d1fcd16723e553299bfb31a"],
+    ["Samples/finger/cithara_e5_finger_rr1.wav", 1820816, "b0e4e9dd0d37fb7887ead0cf978408d47c8a105c"],
+    ["Samples/finger/cithara_e5_finger_rr2.wav", 1882382, "1131d6b5639384b646a7a88994a8a5df5839e118"],
+    ["Samples/finger/cithara_e5_finger_rr3.wav", 1773992, "0de31f95d94a915213356c1b5c58cd35abd7d06e"],
+    ["Samples/finger/cithara_e5_finger_rr4.wav", 1689032, "32e45a3a2be60affa480066a811ee5d95bbc41ea"],
+    ["Samples/finger/cithara_eb5_finger_rr1.wav", 1739396, "c88b38bc0800d2602377a8d1ac9260683945524f"],
+    ["Samples/finger/cithara_eb5_finger_rr2.wav", 2045990, "fcddb5fec865c4ed869ccd254b101e0cc5d782b7"],
+    ["Samples/finger/cithara_eb5_finger_rr3.wav", 2007308, "efc8a6a2628531c59d6059c85481797164305b91"],
+    ["Samples/finger/cithara_eb5_finger_rr4.wav", 1665530, "7ff1b83c2250f822e2fe5f36d6820409101cdeb4"],
+    ["Samples/finger/cithara_gb4_finger_rr1.wav", 2847032, "58559b035933810897657eaee50ca7c79b6f4677"],
+    ["Samples/finger/cithara_gb4_finger_rr2.wav", 2508722, "2ff7e4687cc5d8a40f05a4965a8a8e7cb0e97f55"],
+    ["Samples/finger/cithara_gb4_finger_rr3.wav", 2566214, "be1083672926c6f9163d58848ab8607822fbd462"],
+    ["Samples/finger/cithara_gb4_finger_rr4.wav", 2387798, "78ec63710eb432fbb86140a2c76d3876d8132920"],
+    ["Samples/finger/cithara_gb5_finger_rr1.wav", 1569632, "67bb5bf1dc1e6e3df358effd99f15c0908458da7"],
+    ["Samples/finger/cithara_gb5_finger_rr2.wav", 1522544, "71498a612fa8757d7909aef4cbc625145b7aa7d3"],
+    ["Samples/finger/cithara_gb5_finger_rr3.wav", 1667780, "bc64438b9ad132ccf5465755cc5512a49807f7fc"],
+    ["Samples/finger/cithara_gb5_finger_rr4.wav", 1605260, "260a9a29124d5aa6defd4e98a9ce847c03b563e2"],
+    ["Samples/nail/cithara_ab4_nail_rr1.wav", 2215964, "44eeeea49e5cb239c3baab053243c471382a5338"],
+    ["Samples/nail/cithara_ab4_nail_rr2.wav", 2338382, "f396f21ad87cf0773c1b77401f9b65857e915088"],
+    ["Samples/nail/cithara_ab4_nail_rr3.wav", 2359760, "b418f65f9739ed0b0221b8f7e63486f50b0a13b0"],
+    ["Samples/nail/cithara_ab4_nail_rr4.wav", 2475884, "6e57d1fe7a56dd2f66033ffc25e1b13331f490ac"],
+    ["Samples/nail/cithara_ab5_nail_rr1.wav", 1700522, "8a4a9d6c704e080a8e41cd71db8fcc15283e7713"],
+    ["Samples/nail/cithara_ab5_nail_rr2.wav", 1438490, "f453ef2085658132eadc3619bfc2f00aeacd4912"],
+    ["Samples/nail/cithara_ab5_nail_rr3.wav", 1286606, "6298f50cfb4af390555db108679921bfb4ee06be"],
+    ["Samples/nail/cithara_ab5_nail_rr4.wav", 1636352, "fba9851bfb31159b8ea68fa9b61796dc5b7ce4fa"],
+    ["Samples/nail/cithara_b4_nail_rr1.wav", 2367518, "c57849890a22e4bcd75e4496ccbb6d5291aef209"],
+    ["Samples/nail/cithara_b4_nail_rr2.wav", 2371682, "06ba71ca56e8d52ed1271178c38d8f3c92686eea"],
+    ["Samples/nail/cithara_b4_nail_rr3.wav", 2336270, "dc5f38029b17f334d9cfc19280971c5d72d34ba1"],
+    ["Samples/nail/cithara_b4_nail_rr4.wav", 2289320, "19a6a31ee140f63efa07d0b0e57977da59a80e7b"],
+    ["Samples/nail/cithara_b5_nail_rr1.wav", 1248848, "f086725cdbf88d75d5d458d054d15a5cc914edc2"],
+    ["Samples/nail/cithara_b5_nail_rr2.wav", 1339304, "06628f1b10d0b6bb57fb1c7593e9bf6c19ac7457"],
+    ["Samples/nail/cithara_b5_nail_rr3.wav", 1119176, "e14fa57b86cabbdcbd5c60d38bef6e2a0678a38a"],
+    ["Samples/nail/cithara_b5_nail_rr4.wav", 1397120, "df2104ced4297202f985ae6113dbff512ee34eae"],
+    ["Samples/nail/cithara_db5_nail_rr1.wav", 1789406, "a04d724efb0a4074883d1b21b0aaa7fc24c4e41b"],
+    ["Samples/nail/cithara_db5_nail_rr2.wav", 1511180, "0ba9537df88ceb1c607c29b1cc2169daaefeee77"],
+    ["Samples/nail/cithara_db5_nail_rr3.wav", 1616012, "c9abdd10b69e9c3645e4a168a13b1365da522ffe"],
+    ["Samples/nail/cithara_db5_nail_rr4.wav", 1729694, "76899677704c86eabc96f81135e9ebae870721d3"],
+    ["Samples/nail/cithara_e4_nail_rr1.wav", 2420384, "021c9ed91cd8abd3b522cadd6dcd63608a46fc16"],
+    ["Samples/nail/cithara_e4_nail_rr2.wav", 2766956, "b2333158f6f1fd31a84fe0e8bd7a44ac533f76d5"],
+    ["Samples/nail/cithara_e4_nail_rr3.wav", 2385284, "350bf684597e9953b72a6fdbc15f480a6ad721d3"],
+    ["Samples/nail/cithara_e4_nail_rr4.wav", 2685092, "6b2cfce237236d629509c6553f7a32b5aa4e79f7"],
+    ["Samples/nail/cithara_e5_nail_rr1.wav", 1662362, "614df998e4cf0c6d392690b48643a232b276a140"],
+    ["Samples/nail/cithara_e5_nail_rr2.wav", 1834118, "f0acd922380fc416e8f383686721de0bd7695648"],
+    ["Samples/nail/cithara_e5_nail_rr3.wav", 1601858, "423c914dfc2422ec08bc50fe7c4b04295f281d15"],
+    ["Samples/nail/cithara_e5_nail_rr4.wav", 1725740, "8883b7d877fac4c0a8447e9267bf92f0c097c840"],
+    ["Samples/nail/cithara_eb5_nail_rr1.wav", 1656446, "d670b2c81edcb1e9c5fdb3dd8cc30eb24bc4cd94"],
+    ["Samples/nail/cithara_eb5_nail_rr2.wav", 1743356, "272635819b61afc0a67d545138096fe85438aaa2"],
+    ["Samples/nail/cithara_eb5_nail_rr3.wav", 1736456, "e7179c6f38cf6b4e980df8087ef13533b6adc9ac"],
+    ["Samples/nail/cithara_eb5_nail_rr4.wav", 1589204, "3131b01ae99aba16c6185d7502fdd396e1e9e71e"],
+    ["Samples/nail/cithara_gb4_nail_rr1.wav", 2817506, "50e1925e1b501a35ed8eee59056ca921e09db911"],
+    ["Samples/nail/cithara_gb4_nail_rr2.wav", 2183582, "d4047e146cce9540b70d3ebb64fe4fb3d660adc1"],
+    ["Samples/nail/cithara_gb4_nail_rr3.wav", 2105126, "a748f9bd85eaa9b3f56342cd35c38df827fa9c54"],
+    ["Samples/nail/cithara_gb4_nail_rr4.wav", 2289182, "5f0b66dca12282aaabca37f8bd5b1dc9c624c1c8"],
+    ["Samples/nail/cithara_gb5_nail_rr1.wav", 1773494, "137026c81e7bd4b0d3f3b69fecfe6288adb1be1a"],
+    ["Samples/nail/cithara_gb5_nail_rr2.wav", 1855526, "98a144fd2c6b2f85e6b38a95c58c1c4c15e3c44d"],
+    ["Samples/nail/cithara_gb5_nail_rr3.wav", 1840016, "116972a0cfbcbf3e9c1f723f3b85d02afe6bf963"],
+    ["Samples/nail/cithara_gb5_nail_rr4.wav", 1840946, "76cea13b6548376de56251dfff005b8baa031968"]
+   ]
+  },
+  {
+   "id": "bagpipe",
+   "title": "Bagpipe in G",
+   "maker": "Gilles Sadowski, FreePats",
+   "repo": "freepats/bagpipe",
+   "commit": "496f2f6e82f226d650e270c0f0ad5febbebec249",
+   "license": "CC0-1.0",
+   "instruments": [
+    {
+     "file": "bagpipe-chanter.sfz",
+     "map": "bagpipe-chanter.sfz",
+     "name": "Bagpipe",
+     "family": "Winds",
+     "roles": [
+      "lead"
+     ],
+     "tags": [
+      "natural",
+      "bright",
+      "seat-only"
+     ]
+    },
+    {
+     "file": "bagpipe-drone.sfz",
+     "map": "bagpipe-drone.sfz",
+     "name": "Bagpipe drone",
+     "family": "Winds",
+     "roles": [
+      "pad"
+     ],
+     "tags": [
+      "natural",
+      "dark",
+      "seat-only"
+     ]
+    }
+   ],
+   "files": [
+    ["LICENSE.txt", 7048, "0e259d42c996742e9e3cba14c677129b2c1b6311"],
+    ["README.txt", 894, "1956dd8cabbba904c946dc103c3c703e2718c084"],
+    ["samples/A#4_31.flac", 761830, "21b0d582e315219a9768ea32f56cab37aba6d07b"],
+    ["samples/A#4_32.flac", 690775, "0a454e7f49e1f4007238ff7ed9364a9a644c02ec"],
+    ["samples/A4_31.flac", 641601, "f072dda6142eef73ff7f38feb50e8941b6e2a9d2"],
+    ["samples/A4_32.flac", 577840, "ae5ec9928360912cd5346a017910b40c9c975582"],
+    ["samples/B4_31.flac", 711267, "bd508f0f11253e60e4626c6a5642514600297f07"],
+    ["samples/B4_32.flac", 715017, "d6a7d436a84a7b8244e685248502de77bc22826b"],
+    ["samples/C#5_31.flac", 645795, "cc0691999cdc24bb7e555db615a2efb6ba02985d"],
+    ["samples/C#5_32.flac", 588689, "6b1f7679da55e090f09f80bd4d8ff2efd5eb8af8"],
+    ["samples/C5_31.flac", 687554, "f4cc17a9445781a4159763bde3297cdb708ce0d6"],
+    ["samples/C5_32.flac", 590671, "1c0724dc0433b2364a38c423a532893365acc397"],
+    ["samples/D#5_31.flac", 576065, "32dd4536ad91a41261698c3df1a5956c957da81e"],
+    ["samples/D#5_32.flac", 609216, "d6583f23c67619b046b1e8e8b9f5e787dd126eeb"],
+    ["samples/D5_31.flac", 832018, "dd2e00f3714a81d14906a5ef07d2dc764ec960c7"],
+    ["samples/D5_32.flac", 655550, "105b82ed3854a2175aa23c0ea054eec089622271"],
+    ["samples/drone_G2_1.flac", 286742, "bbddecc04984d9371d6fcf7bd42dd84c5b96f43f"],
+    ["samples/drone_G3_3.flac", 878369, "87534bdc3b359257abff83905f35bcfb264c6b69"],
+    ["samples/E5_31.flac", 395082, "28de0de5efca5ba7bbe1f271e0ab4fb8dda5fb7f"],
+    ["samples/E5_32.flac", 502474, "740e682b86d19a5c9f9331aeff8b2bd1e9175197"],
+    ["samples/F#5_31.flac", 689401, "14c2b34fa16ef9703f7fe25860606994c95dee08"],
+    ["samples/F#5_32.flac", 770080, "53c801dd6d64ae4bd202dd80cb8400f8eff535a2"],
+    ["samples/F4_31.flac", 404498, "7613b2ed9f824effc0c2b0c6c8c25c72beba81c6"],
+    ["samples/F5_31.flac", 633399, "e8d10d50b6d68fd43edef9254833af8700d5b538"],
+    ["samples/F5_32.flac", 597307, "344b73a7e53b04c3f7e84cfc3a8a3a5463a4dd5f"],
+    ["samples/G4_31.flac", 572763, "ed23836e60a736ac8071ed4a61e5505fa6cf43dc"],
+    ["samples/G4_32.flac", 595583, "afdac3513b37a230f28b2d68d49674950b956d15"],
+    ["samples/G5_31.flac", 692542, "68dffdf1a4429d6c8346044559235e4d2e02e6fb"]
+   ]
   }
  ]
 }

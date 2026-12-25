@@ -114,3 +114,30 @@ listener's head. Filling every bar with it leaves nobody any room.
 | Muted strokes are recordings of a hand on the strings, and they stop what was ringing | Rhythm without air |
 | Songs stand on plain major and minor chords | Jazz ninths by the campfire |
 | A dance, a campfire and open country each have a player, a pulse and company of their own | One acoustic style for every scene |
+
+## Older than guitars
+
+| Rule | What it prevents |
+|---|---|
+| A lyre has ten open strings, tuned to the song before it begins. It never plays a note between them | A harp that can do everything |
+| The free hand lies on the strings that do not belong to the chord, and a stroke lets the others ring | Block chords |
+| The drone holds one note through the whole piece, whatever the chords do | Pads that follow every change |
+| The bass repeats the root like a heartbeat, and moves only where a phrase ends | A bass line from another style |
+| An instrument that cannot hold its pitch within a note stays out, even when its sound is lovely | A song that sounds like a mistake |
+
+## The mix is a forest floor
+
+The target for every mix: a wall of sound, but a humble one. A forest floor is earth, roots, leaves, insects, decay and new life, and it
+reads as one thing. Only up close, with headphones, do you find what it is made of. Nothing pokes out on its own, because
+everything is connected.
+
+| Rule | What it prevents | Where |
+|---|---|---|
+| In every section, a part that stands more than 2 dB above all others together is eased back, by 4 dB at most | A lead that sits on top of the music instead of in it | `_weave` in `assemble.py` |
+| The one who carries the song, such as a pianist or guitarist, may stand 3 dB higher | A band without a middle | `_weave` |
+| A melody is never eased below 2.5 dB under everything else in its range | Weaving so well that the tune is gone | `_weave` |
+| Two players are left alone. They may take turns | A duet with the life pressed out of it | `meter.apart` |
+| A finished song is measured again, and a part 6 dB above the others is reported with its time | A fault that only a listener finds | `daw listen` |
+
+The numbers come from measuring about 30 of our own mixes, where most parts sit 1 to 5 dB below the sum of the others. Whether a mix truly
+reads as one living thing is still a question for ears.

@@ -73,10 +73,15 @@ fetches them without an account. Each one was played through sfizz and measured.
 | Vintage drum machine | freepats/synthesizer-percussion, an imitation |
 | Warm small colors | freepats/hang-D-minor, freepats/button-accordion-HN |
 | Acoustic guitars | sfzinstruments/karoryfer.shinyguitar (an archtop, its microphone recordings only), the steel guitar of sfzinstruments/Discord-SFZ-GM-Bank, freepats/spanish-classical-guitar, sfzinstruments/ganjo (a guitar banjo) |
+| Old folk instruments | sfzinstruments/cithara-barbarica (a medieval lyre), freepats/bagpipe (melody pipe and two drones) |
+
+The maps that say which recording sounds for which key are ours where the maker's own did not fit. `python scripts/instrument_maps.py FOLDER`
+measures the recordings of the guitars, the lyre and the bagpipe, and writes those maps. It never changes a recording.
 
 The Discord bank mixes licenses, so only this one instrument is taken from it. Its file names the maker, Jeff Learman, and CC0.
 
 Left out: the psaltery (its files are in the wrong place in that version of VCSL) and the small gong (partly MP3).
+Also left out: a plucked tagelharpa (CC0, sfzinstruments/Karoryfer.HorsePulse). Its pitch drifts by more than half a semitone within a note.
 Not found with terms that allow sharing: real church bells, a marxophone, a tape piano, TR-606/808/909 recordings.
 The G-Town Church project states no license in its repository, so it is left out.
 

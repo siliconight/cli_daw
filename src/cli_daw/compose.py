@@ -1042,6 +1042,8 @@ def write(spec: Spec) -> Score:
     players.open_hats(score)
     if base.get("seated"):
         orchestra.roll(score)
+    if spec.get("guitar") == "lyre":
+        guitar.within_reach(score)
     for section in (s for s in score.sections if s.shift):
         section.chords = [(b, n, _shifted(key, c, section.shift, section.shift)) for b, n, c in section.chords]
         for part in set(score.parts) - set(DRUMS):
