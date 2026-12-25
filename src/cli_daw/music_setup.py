@@ -42,6 +42,11 @@ def plan() -> dict[str, Any]:
     return {"plugins": items, "recorded": played, "download_bytes": sum(i["download_bytes"] for i in missing) + sum(j[2] for j in recorded.missing(Path(played["folder"])))}
 
 
+def whole_size(plan: dict[str, Any]) -> int:
+    """Everything that songs need, also what is here already."""
+    return sum(i["download_bytes"] for i in plan["plugins"]["items"]) + sum(s["bytes"] for s in plan["recorded"]["sources"])
+
+
 def presets() -> tuple[int, int]:
     """How many synth sounds come with the music, and by how many makers. Each is marked CC0 in its own file."""
     shipped = json.loads(resources.files("cli_daw").joinpath("packs/measured.json").read_text(encoding="utf-8"))["sounds"].values()

@@ -12,10 +12,11 @@ It runs on your own computer. There is no account, key or fee. What you make wit
 
 ## For users
 
-**[Download the newest version](https://github.com/siliconight/cli_daw/releases/latest)** for Windows 10 or 11: the file `CLI-DAW-0.2.0-windows.zip`, about 338 MB.
+**[Download the newest version](https://github.com/siliconight/cli_daw/releases/latest)** for Windows 10 or 11: the file `CLI-DAW-0.3.0-windows.zip`, about 338 MB.
 
 Unpack the ZIP file and double-click **Install CLI DAW**. It is not signed yet, so Windows may warn about an unknown publisher; the
-download page shows how to check your copy. A window leads through the license, your choices and the installation. Then ask your AI app:
+download page shows how to check your copy. A window shows what your computer already has, such as Godot, and leads
+through the license, your choices and the installation. Then ask your AI app:
 
 > Use CLI DAW to make sword clashes and bow shots for a fight in a cave.
 
@@ -54,6 +55,9 @@ $env:CLI_DAW_BIN = "$PWD\.work\build\bin"
 This downloads the pinned VST3 SDK, builds the engine and runs every test. To keep
 large files on another drive, set `CLI_DAW_WORK` to a folder there first; the `bin`
 folder is then under that folder's `build`.
+
+`python scripts/tidy.py` lists scratch work that nobody needs any more, and `--remove` deletes what tests and trials left in the work folder.
+A test keeps leftovers out of the repository.
 
 ## Use while developing
 

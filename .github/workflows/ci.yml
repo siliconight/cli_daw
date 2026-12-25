@@ -32,9 +32,9 @@ jobs:
         run: python scripts/package.py --out package
       - name: Use the package on a bare Windows, with no Python and no developer tools
         run: |
-          Expand-Archive package\CLI-DAW-0.2.0-windows.zip -DestinationPath bare
+          Expand-Archive package\CLI-DAW-0.3.0-windows.zip -DestinationPath bare
           docker run --rm -v "${PWD}:C:\repo" mcr.microsoft.com/windows/servercore:ltsc2022 `
-            C:\repo\bare\CLI-DAW-0.2.0\app\python\python.exe C:\repo\scripts\try_package.py C:\repo\package\CLI-DAW-0.2.0-windows.zip C:\try --container
+            C:\repo\bare\CLI-DAW-0.3.0\app\python\python.exe C:\repo\scripts\try_package.py C:\repo\package\CLI-DAW-0.3.0-windows.zip C:\try --container
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Check Python dependencies for known vulnerabilities
         run: |

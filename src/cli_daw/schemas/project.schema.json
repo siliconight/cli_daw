@@ -910,6 +910,10 @@
          "type": "boolean",
          "description": "An overlapping note takes over from the one before"
         },
+        "expression": {
+         "type": "boolean",
+         "description": "Expression shapes the loudness and the tone of a held note"
+        },
         "wheel": {
          "type": "number",
          "minimum": 0,

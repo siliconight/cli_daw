@@ -350,6 +350,26 @@ int main() {
         check(across / std::sqrt(l2 * r2) < 0.95 && across / std::sqrt(l2 * r2) > 0, "a living note has two sides that belong together", across / std::sqrt(l2 * r2));
         check(std::abs(10 * std::log10(one / two)) < 3, "but they are the same instrument", 10 * std::log10(one / two));
     }
+    { // A firm touch speaks sooner than a soft one, in a sound that answers to touch.
+        auto speaks = [](double force, double loose) {
+            Patch p = living();
+            p.attack = 0.12, p.toneAttack = 0, p.room = 0, p.loose = loose;
+            const Audio a = play(Sound(p), {{0, 57, force}}, 48000);
+            double most = 0;
+            std::vector<double> rises;
+            for (size_t at = 0; at + 480 <= 38400; at += 480) {
+                double sum = 0;
+                for (size_t i = 0; i < 480; ++i)
+                    sum += a[at + i] * a[at + i];
+                most = std::max(most, sum);
+                rises.push_back(sum);
+            }
+            return double(std::find_if(rises.begin(), rises.end(), [&](double x) { return x > most / 4; }) - rises.begin()) * 0.01;
+        };
+        const double soft = speaks(0.25, 1), firm = speaks(1, 1);
+        check(soft > 1.8 * firm, "a firm touch speaks sooner", soft / firm);
+        check(std::abs(speaks(0.25, 0) - speaks(1, 0)) < 0.021, "without 'loose' it does not", speaks(0.25, 0) - speaks(1, 0));
+    }
     { // Low sound stays in the middle, however wide the note is.
         Patch p = living();
         p.room = 0, p.wide = 1, p.wideCents = 12;

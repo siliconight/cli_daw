@@ -36,6 +36,44 @@ They are not standards, and they may move when listeners disagree with them.
 | `wide`, `wideCents` | Two copies, one per side, go through the same stages as the middle | A hollow middle |
 | `room`, `roomSize` | First reflections and a short dark tail | A room cannot repair a weak attack |
 
+## Rules for playing
+
+How hard a note is struck says more than any other part of a performance. In our songs it is never only volume.
+
+| Rule | What gives a machine away | Checked by |
+|---|---|---|
+| Force follows the phrase: it grows toward a goal and lets go | One value for all notes, or random ones | `stiffness` in `players.py` |
+| Whoever accompanies the melody grows and falls with it | A bass with a wave of its own | `test_expression.py`: bass and chords go with the melody, bar by bar |
+| A chord leans on its top note, and the middle steps back | A block struck by one finger | `test_expression.py` |
+| Parts that strike together land together, but not exactly | Everyone late in a different way, or everyone on the grid | `test_expression.py`: 95 of 100 shared strokes within 25 ms |
+| A hand goes on shaping a held note | A pad that is struck and then left alone | `test_expression.py`: expression moves within every long note |
+| A stream of expression has no steps | Zipper noise, or a tone that leaps as a section begins | `test_expression.py`: small steps, and the same value at both ends of a section |
+| Expression goes only to instruments that are known to answer | Notes that vanish on an instrument that reads it as volume | `expression` in a track's `playing` |
+| A light touch is softer and darker, and still clearly there | A quiet note without any tone | `velocity` in `sounds.py`, and `force` in `living.py` |
+
+### The note that carries the message
+
+A great aria, or a piece that seems to reach for something past itself, puts everything it has into a few long notes. Such a note
+quivers and nearly breaks, and then it carries through, because there is something it has to say.
+
+- It begins plain and a little fragile. The quiver comes later, and it is never quite even.
+- It grows while it trembles, and is handed on at its strongest. A big note that blooms early and fades has said nothing.
+- There is a breath before it: it arrives a few hundredths of a second late.
+- A song has one greatest moment. Other long goals stay below it, and ordinary long notes quiver only a little.
+- `test_expression.py` checks the growth, the late quiver and that there is a single greatest note. Whether it moves anyone is for
+  people to say.
+
+### Smaller things
+
+- A singer who is sure presses a little ahead of the beat, and one who doubts stays a little behind it.
+- In our own synth a firm touch speaks sooner and a soft one blooms, as well as being louder and brighter.
+- The fingers of a chord arrive a few milliseconds apart, lowest first, and wider apart in quiet, open places.
+- Timing is drawn toward the grid and never set on it. Only machines are exact, and then on purpose.
+- A roll or a fill rises into the stroke that it leads to.
+- Instruments do not agree on what force means. Roger Dannenberg measured seven synthesizers in 2006 ("The Interpretation of MIDI
+  Velocity"): level mostly followed the square of velocity, but the distance from softest to hardest ran from 11 to 89 dB. So we measure
+  each sound's own answer to force and never assume it.
+
 ## Rules for ears
 
 - Say in one sentence what the sound should do before changing it.

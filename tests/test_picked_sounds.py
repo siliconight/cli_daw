@@ -22,7 +22,9 @@ def test_no_synth_poses_as_a_real_instrument_and_picked_presets_play():
                     "Evolving Texture", "Snap", "Air Grain", "Environmental Texture", "Warm Trip Hop Bass", "Cinematic Pulse Bass",
                     "Clean Foundation Bass", "Weathered Memory Lead", "Fractured Acid Lead", "Floating Unease Lead",
                     "Hollow Log Knock", "Dry Seed Shaker", "Clay Pot Tap", "Dirt Scuff", "Loose Skin Thump", "Pebble Tick",
-                    "Bark Crack", "Grain Rattle", "Buried Root Groan", "Smeared Glass Snare", "Warm Rounded Thump", "Low Punch"}
+                    "Bark Crack", "Grain Rattle", "Buried Root Groan", "Smeared Glass Snare", "Warm Rounded Thump", "Low Punch",
+                    "Hearth", "Grounded", "Low Ember", "Pressure",
+                    "Velvet Current II", "Quiet Signal", "Obsidian Drop"}
     poser = {"synth": "OB-Xf", "tags": []}
     assert all(sounds.poses({**poser, "name": n}) for n in ("Acoustic Piano 1", "OB Piano", "Alto Sax", "E. Piano 4", "Slap Bass", "Euphonium Ensemble"))
     assert not any(sounds.poses({**poser, "name": n}) for n in ("Silky Polybrass", "String Machine", "Warmth", "Velux", "Snare 1"))

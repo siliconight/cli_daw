@@ -18,7 +18,7 @@ from pathlib import Path
 from tkinter import ttk
 from typing import Any
 
-from . import __version__, connect, install, library, music_setup, problems
+from . import __version__, computer, connect, install, library, music_setup, problems
 from .errors import DawError
 
 
@@ -91,6 +91,9 @@ class Window(tk.Tk):
         style.configure("Big.TLabel", font=("Segoe UI Semibold", 18))
         style.configure("Soft.TLabel", foreground=SOFT, font=("Segoe UI", 9))
         style.configure("Tick.TLabel", foreground=GOOD, font=("Segoe UI Semibold", 14))
+        style.configure("Plus.TLabel", foreground=ACCENT, font=("Segoe UI Semibold", 14))
+        style.configure("Cross.TLabel", foreground="#b3261e", font=("Segoe UI Semibold", 14))
+        style.configure("Link.TLabel", foreground=ACCENT, font=("Segoe UI", 10, "underline"))
         style.configure("Mark.TLabel", foreground=ACCENT, font=("Segoe UI Semibold", 9))
         style.configure("TButton", font=("Segoe UI", 10), padding=(self.px(14), self.px(5)))
         self.body = ttk.Frame(self, padding=tuple(map(self.px, (36, 28, 36, 8))))
@@ -276,7 +279,7 @@ class Window(tk.Tk):
 
 
 class Setup(Window):
-    """Welcome, license, choices, progress, done."""
+    """Welcome, a look at the computer, license, choices, progress, done."""
 
     def __init__(self, source: Path, dest: Path):
         super().__init__("Install CLI DAW")
@@ -289,6 +292,7 @@ class Setup(Window):
         self.music_ready = music_setup.ready()
         self.plan = None if self.music_ready else music_setup.plan()
         self.notes: list[str] = []
+        self.found: list[dict[str, str]] | None = None
         self.welcome()
 
     def welcome(self) -> None:
@@ -301,20 +305,56 @@ class Setup(Window):
         self.text("What it does not do")
         self.text("•  No account, no fees, no advertising, no tracking\n•  No administrator rights, and no changes to other programs\n•  Nothing goes online unless you choose “Add music”")
         self.text("Your earlier sounds stay as they are." if self.update_of else "You can remove it at any time from the Start menu. Your sounds stay.", "Soft.TLabel")
-        self.buttons(("Next", self.license), ("Cancel", self.leave))
+        self.buttons(("Next", self.computer), ("Cancel", self.leave))
+
+    def computer(self, again: bool = False) -> None:
+        """What is here already comes first, and only what is missing is brought."""
+        if self.found is None or again:
+            self.page("Looking at your computer", "This only reads. It starts none of your programs, and nothing is sent anywhere.", "STEP 1 OF 4")
+            _, say = self.progress()
+            say("One moment...")
+            self.buttons(("Cancel", self.leave))
+
+            def job() -> None:
+                self.found = computer.look(self.dest)
+                if self.cancelled.is_set():
+                    raise Cancelled
+            self.work(job, self.computer, self.failed)
+            return
+        wrong = computer.blocked(self.found)
+        self.page("This has to be solved first" if wrong else "What your computer has", mark="STEP 1 OF 4")
+        table = ttk.Frame(self.body)
+        table.pack(fill="x")
+        for n, line in enumerate(self.found):
+            style = "Tick.TLabel" if line["state"] == "ok" else "Cross.TLabel" if line["state"] == "problem" else "Plus.TLabel"
+            ttk.Label(table, text=computer.MARKS[line["state"]], style=style, width=2).grid(row=n, column=0, sticky="nw", pady=(0, self.px(7)))
+            ttk.Label(table, text=line["name"], font=("Segoe UI Semibold", 10)).grid(row=n, column=1, sticky="nw", padx=(0, self.px(14)), pady=(self.px(3), self.px(7)))
+            words = ttk.Frame(table)
+            words.grid(row=n, column=2, sticky="nw", pady=(self.px(3), self.px(7)))
+            ttk.Label(words, text=line["text"] + ".", wraplength=self.px(WIDTH - 300), justify="left").pack(anchor="w")
+            if line["url"]:
+                link = ttk.Label(words, text="Get it from its maker", style="Link.TLabel", cursor="hand2")
+                link.bind("<Button-1>", lambda _, url=line["url"]: webbrowser.open(url))
+                link.pack(anchor="w")
+        self.text("✓ is here    + comes now    ○ is up to you", "Soft.TLabel").pack_configure(pady=(self.px(8), 0))
+        look_again = ("Look again", lambda: self.computer(again=True))
+        if wrong:
+            self.buttons(look_again, ("Close", self.leave))
+        else:
+            self.buttons(("Next", self.license), ("Back", self.welcome), look_again, ("Cancel", self.leave))
 
     def license(self) -> None:
-        self.page("License", "CLI DAW is free, under the Apache License 2.0. In short: use it for anything, also in games you sell, and it comes without a warranty. What you make with it is yours.", "STEP 1 OF 3")
+        self.page("License", "CLI DAW is free, under the Apache License 2.0. In short: use it for anything, also in games you sell, and it comes without a warranty. What you make with it is yours.", "STEP 2 OF 4")
         path = self.source / "LICENSE"
         self.reader(path.read_text(encoding="utf-8") if path.is_file() else "Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0", 12)
         self.text("The licenses of the parts it is built from are in THIRD_PARTY_NOTICES.md and LIBRARIES.txt, next to the program.", "Soft.TLabel")
         box = self.tick("I accept the license", self.accepted, lambda: next_.configure(state="normal" if self.accepted.get() else "disabled"))
-        next_ = self.buttons(("Next", self.choices), ("Back", self.welcome), ("Cancel", self.leave))[0]
+        next_ = self.buttons(("Next", self.choices), ("Back", self.computer), ("Cancel", self.leave))[0]
         next_.configure(state="normal" if self.accepted.get() else "disabled")
         box.focus_set()
 
     def choices(self) -> None:
-        self.page("Your choices", mark="STEP 2 OF 3")
+        self.page("Your choices", mark="STEP 3 OF 4")
         if self.apps:
             self.text("Connect these AI apps, so that you can ask them for sounds. This adds one entry to the app's settings and keeps a copy of the old file.")
             for key, app in self.apps.items():
@@ -335,7 +375,7 @@ class Setup(Window):
 
     def run(self) -> None:
         apps, music = [k for k, v in self.wanted.items() if v.get()], self.music.get()
-        self.page("Installing", mark="STEP 3 OF 3")
+        self.page("Installing", mark="STEP 4 OF 4")
         names = ["Check and copy the program", "Make your sound folder and Start menu entries", *(["Connect your AI apps"] if apps else []), *(["Download the instruments for songs"] if music else [])]
         labels = [self.text(f"○  {n}") for n in names]
         step, say = self.progress()
@@ -400,6 +440,9 @@ class Setup(Window):
             button.pack(anchor="w", pady=(0, 14))
         else:
             self.text('Open “CLI DAW” in the Start menu, and write:\n\n    daw make "heavy footsteps on gravel"')
+        godot = next((line["text"] for line in self.found or [] if line["name"] == "Godot" and line["state"] == "ok"), "")
+        if godot:
+            self.text(f"For your game: Godot {godot.partition(' is here')[0]} is ready. Ask for “all the sounds and music” of your game, and copy the finished folder into your project.")
         self.text(f"Everything you make is saved in  {library.root()}")
         for note in self.notes:
             self.text(note)

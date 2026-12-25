@@ -208,13 +208,15 @@ def track_events(song: Song, track: Song) -> tuple[list[Song], list[Song]]:
     notes: list[Song] = []
     controllers: list[Song] = []
     playing = track.get("playing", {})
+    shaped = {name for name, p in song["patterns"].items() if p.get("origin", {}).get("category") == "generated"}
     for clip in track["clips"]:
         n, c = clip_events(song, clip)
         n.sort(key=lambda n: (n["tick"], n["channel"], n["pitch"]))
         notes += _join(n, song["timebase"]["ppq"] // 20 if playing.get("joins") else 0)
         if "wheel" in playing:
             c = [{**e, "value": e["value"] * playing["wheel"]} if e["number"] == 1 else e for e in c]
-        controllers += c
+        # Written for instruments that are known to answer. In others it may do nothing, or only turn the volume down.
+        controllers += c if playing.get("expression") or not clip["pattern"] in shaped else [e for e in c if e["number"] != 11]
     notes.sort(key=lambda n: (n["tick"], n["channel"], n["pitch"]))
     controllers.sort(key=lambda c: c["tick"])
     return notes, controllers

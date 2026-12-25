@@ -22,6 +22,7 @@ from pathlib import Path
 import jsonschema
 from dev import BUILD, ROOT, WORK
 from packaging.requirements import Requirement
+from tidy import tracked
 
 sys.path.insert(0, str(ROOT / "src"))
 from cli_daw import __version__, rights  # noqa: E402
@@ -80,6 +81,14 @@ def libraries(app: Path) -> list[str]:
     shutil.copyfile(BUILD / "bin" / "daw-engine.exe", site / "cli_daw" / "bin" / "daw-engine.exe")
     shutil.copytree(BUILD / "bin" / "VCSE.vst3", site / "cli_daw" / "bin" / "VCSE.vst3")
     return sorted(f"{d.metadata['Name']} {d.version}: {d.metadata.get('License-Expression') or d.metadata.get('License', 'see its folder')[:60]}" for d in found.values())
+
+
+def differs(package: Path, source: Path, files: list[str]) -> list[str]:
+    """How the program in a package differs from the program in the repository. Empty when it is the same, file by file."""
+    wanted = {f.removeprefix("src/cli_daw/") for f in files if f.startswith("src/cli_daw/")}
+    inside = {p.relative_to(package).as_posix() for p in package.rglob("*") if p.is_file() and p.relative_to(package).parts[0] != "bin"}
+    return [f"{n}: missing" for n in sorted(wanted - inside)] + [f"{n}: not in the repository" for n in sorted(inside - wanted)] + \
+        [f"{n}: not the same" for n in sorted(wanted & inside) if (package / n).read_bytes() != (source / n).read_bytes()]
 
 
 SOURCES = """Two free plugins that songs need. They are separate programs, unchanged, and each keeps its own license.
@@ -147,6 +156,9 @@ def main() -> None:
     (app / "cli-daw-app.json").write_text(json.dumps({"program": "cli-daw", "version": __version__}), encoding="utf-8")
     python(app)
     used = libraries(app)
+    if wrong := differs(app / "python/Lib/site-packages/cli_daw", ROOT / "src/cli_daw", tracked()):
+        sys.exit("The package is not what the repository holds:\n  " + "\n  ".join(wrong))
+    print("The program in the package is the one in the repository")
     count = recordings(app, args.recordings)
     plugins(app, args.plugins)
     for name in ("Install CLI DAW.cmd", "READ ME FIRST.txt"):

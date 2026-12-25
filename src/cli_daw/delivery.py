@@ -65,6 +65,12 @@ def _program(folder: Path) -> dict[str, bytes]:
     return found
 
 
+def available() -> bool:
+    """Whether smaller copies can be made here. Looks for the files, and does not check or start them."""
+    home = Path(os.environ.get("CLI_DAW_PRESSOR") or app_home() / "tools" / "pressor")
+    return (home / LIST).is_file() and all(os.environ.get(f"CLI_DAW_{n.upper()}") or shutil.which(n) for n in ("ffmpeg", "ffprobe"))
+
+
 def _tool(name: str) -> Path:
     path = os.environ.get(f"CLI_DAW_{name.upper()}") or shutil.which(name)
     if not path or not Path(path).is_file():

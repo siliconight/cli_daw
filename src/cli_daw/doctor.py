@@ -9,7 +9,7 @@ import sys
 import sysconfig
 from typing import Any
 
-from . import engine
+from . import computer, engine
 from .catalog import Catalog, standard_folders
 from .errors import DawError
 from .files import app_home
@@ -53,4 +53,7 @@ def run() -> list[dict[str, Any]]:
         add("Plugins", "problem", e.message, e.hint)
     folders = [str(f) for f in standard_folders() if f.is_dir()]
     add("Plugin folders", "ok", ", ".join(folders) or "No standard VST3 folder exists yet")
+    for line in computer.look():
+        if line["name"] in ("Godot", "AI apps", "Small sound files", "Instruments for songs"):
+            add(line["name"], "ok" if line["state"] == "ok" else "optional", line["text"], line["url"])
     return checks

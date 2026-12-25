@@ -15,7 +15,7 @@ from .compose import DRUMS, STEP, Note, Score, Section, chance
 # part: usual velocity, how much accents matter, random range, delay in ms, timing range in ms
 FAMILIES: dict[str, tuple[int, int, int, float, float]] = {
     "pad": (70, 14, 3, 0, 0), "texture": (62, 12, 4, 0, 6), "keys": (72, 34, 5, 0, 7), "lead": (82, 26, 4, 6, 6),
-    "counter": (68, 16, 4, 8, 6), "bass": (88, 26, 4, 2, 3), "kick": (96, 28, 3, 0, 1.5), "snare": (88, 40, 4, 2, 2),
+    "counter": (68, 16, 4, 8, 6), "bass": (88, 26, 4, 2, 5), "kick": (96, 28, 3, 0, 1.5), "snare": (88, 40, 4, 2, 2),
     "hat": (66, 44, 5, 0, 2.5), "perc": (66, 34, 6, 3, 5)}
 FEELS = {"straight": {}, "free": {"lead": 14, "keys": 6, "counter": 10},
          "behind": {"snare": 11, "lead": 10, "keys": 5, "hat": 3, "bass": 5, "perc": 6}}
@@ -37,6 +37,10 @@ def play(score: Score, part: str, section: Section, ahead: float = 0) -> list[di
     rng = chance(score.spec, "drums" if part in DRUMS else PARTS_SEED.get(part, "harmony"), "touch", part, section.id)
     human = how["humanize"] * 2
     result = []
+    chords: dict[float, list[int]] = {}
+    for n in written:
+        chords.setdefault(n.step, []).append(n.pitch)
+    waves = players.tide(score, section) if part in players.FOLLOW else []
     tied = players.slurs(written, section.character, score.meter.steps * 1.25) if part in ("lead", "counter") else set()
     for i, n in enumerate(written):
         weight = score.meter.weight(int(n.step))
@@ -44,11 +48,15 @@ def play(score: Score, part: str, section: Section, ahead: float = 0) -> list[di
         if part in ("lead", "counter", "keys", "bass"):
             # Each four-bar phrase swells toward its middle, like a breath.
             phase = n.step / score.meter.steps % 4 / 4
-            velocity += 7 * math.sin(math.pi * min(1, phase * 1.15))
+            velocity += (3 if waves else 7) * math.sin(math.pi * min(1, phase * 1.15))
+        if waves:  # who accompanies the melody grows and falls with it
+            velocity += 40 * players.FOLLOW[part] * waves[max(0, min(len(waves) - 1, int(n.step / score.meter.steps)))]
         if part in ("lead", "keys") and i and written[i - 1].pitch < n.pitch:
             velocity += 3
         if part == "hat" and i and written[i - 1].step == n.step - 1:
             velocity -= 6
+        if part in ("keys", "pad"):
+            velocity += 50 * players.voicing(n.pitch, chords[n.step])
         velocity += rng.uniform(-spread, spread) * human
         at, length = n.step * STEP, n.length * STEP
         step = int(n.step) % score.meter.steps
@@ -58,7 +66,7 @@ def play(score: Score, part: str, section: Section, ahead: float = 0) -> list[di
         if step == 0 and part in ("kick", "bass", "hat"):
             shift = min(shift, 2) if part != "kick" else 0
         at += shift * ms
-        length *= _touch(part, score, n, written, i)
+        length *= _touch(part, score, n, written, i) * (1 + 0.14 * human * rng.uniform(-1, 0.3) if part in ("bass", "keys") else 1)
         result.append((round(at), round(length), n.pitch, round(velocity), n.step in tied))
     if part == "pad":
         result = _spread_chords(result, 9 * ms * human, rng)
@@ -112,16 +120,23 @@ def _finish(notes: list[tuple[Any, ...]], size: int) -> list[dict[str, Any]]:
     return result
 
 
-def vibrato(notes: list[dict[str, Any]], size: int, depth: float = 0.45) -> list[dict[str, Any]]:
-    """Mod wheel that fades in on long notes, for sounds whose wheel was proven to add vibrato or to open the tone."""
+def vibrato(notes: list[dict[str, Any]], size: int, depth: float = 0.45, bearing: dict[int, float] | None = None) -> list[dict[str, Any]]:
+    """Mod wheel that fades in on long notes, for sounds whose wheel was proven to add vibrato or to open the tone.
+
+    The notes in `bearing` carry the message. They begin plain and then quiver, wider and wider but never evenly, up to their end.
+    Beside them, other long notes keep to a little more than half.
+    """
     points = [{"tick": 0, "number": 1, "value": 0.0}]
     for n in notes:
         if n["duration"] < 5 * STEP:
             continue
         end = min(size - 1, n["tick"] + n["duration"])
         begin = n["tick"] + n["duration"] // 3
-        for i in range(9):
-            points.append({"tick": begin + (end - begin) * i // 9, "number": 1, "value": round(depth * i / 8, 3)})
+        weight = (bearing or {}).get(n["tick"])
+        most, steps = depth * (0.6 if bearing and weight is None else 1), 9 if weight is None else 18
+        for i in range(steps):
+            uneven = 1 if weight is None else (0.55 + 0.45 * weight) * (1 - 0.22 * (0.5 + 0.5 * math.sin(2.1 * i)) * (1 - i / steps))
+            points.append({"tick": begin + (end - begin) * i // steps, "number": 1, "value": round(most * uneven * i / (steps - 1), 3)})
         points.append({"tick": end, "number": 1, "value": 0.0})
     points.sort(key=lambda p: p["tick"])
     return points

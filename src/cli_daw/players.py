@@ -386,6 +386,134 @@ def _phrases(onsets: list[tuple[float, float, int]], steps: int) -> dict[float, 
     return result
 
 
+FOLLOW = {"bass": 0.24, "keys": 0.2, "pad": 0.2, "horns": 0.14, "winds": 0.14}  # how far a part grows and falls with the melody
+
+
+def tide(score: Score, section: Section) -> list[float]:
+    """How high the melody's wave stands in each bar, from -1 to 1. Everybody who accompanies it listens to this.
+
+    A bar in which the melody rests lies between its neighbors. Without a melody there is nothing to follow.
+    """
+    steps, onsets = score.meter.steps, {}
+    for n in score.parts.get("lead", {}).get(section.id, []):
+        onsets.setdefault(n.step, []).append(n)
+    if len(onsets) < 3 or section.bars < 2:
+        return [0.0] * section.bars
+    sung = [(s, max(n.length for n in c), max(n.pitch for n in c)) for s, c in sorted(onsets.items())]
+    lean, middle = _phrases(sung, steps), sum(p for _, _, p in sung) / len(sung)
+    bars: list[list[float]] = [[] for _ in range(section.bars)]
+    for step, _, pitch in sung:
+        bars[max(0, min(section.bars - 1, int(step // steps)))].append(lean[step] + (pitch - middle) / 40)
+    known = {i: sum(b) / len(b) for i, b in enumerate(bars) if b}
+    if len(known) < 2:
+        return [0.0] * section.bars
+    heights = []
+    for i in range(section.bars):
+        before, after = max((k for k in known if k <= i), default=min(known)), min((k for k in known if k >= i), default=max(known))
+        heights.append(known[before] + (known[after] - known[before]) * ((i - before) / (after - before) if after > before else 0))
+    low, high = min(heights), max(heights)
+    return [0.0] * section.bars if high - low < 0.02 else [2 * (h - low) / (high - low) - 1 for h in heights]
+
+
+def _long_goals(score: Score, section: Section) -> dict[float, tuple[int, float]]:
+    """The long notes that a phrase of the melody was heading for: step, then pitch and length."""
+    onsets: dict[float, list[Note]] = {}
+    for n in score.parts.get("lead", {}).get(section.id, []):
+        onsets.setdefault(n.step, []).append(n)
+    sung = [(s, max(n.length for n in c), max(n.pitch for n in c)) for s, c in sorted(onsets.items())]
+    lean = _phrases(sung, score.meter.steps)
+    return {step: (pitch, length) for step, length, pitch in sung if length >= 5 and lean[step] >= 0.7}
+
+
+def bearers(score: Score, part: str, section: Section) -> dict[float, float]:
+    """The notes that carry the message, and how much rests on each, from 0 to 1.
+
+    Such a note trembles because it matters, and it grows while it trembles: it is handed on at its strongest, and does not fade.
+    A song that is listened to has one greatest moment. Everything else stays below it, or there would be none.
+    """
+    if part != "lead" or score.spec["performance"]["style"] == "rigid":
+        return {}
+    found = {step: 0.6 for step in _long_goals(score, section)}
+    if score.spec.get("purpose") == "listen" and not score.seamless:
+        all_of_them = [(s.energy, pitch, length, s.id, step) for s in score.sections for step, (pitch, length) in _long_goals(score, s).items()]
+        if all_of_them and (top := max(all_of_them, key=lambda g: g[:3]))[3] == section.id:
+            found[top[4]] = 1.0
+    return found
+
+
+def played(steps: dict[float, float], notes: list[dict[str, Any]]) -> dict[int, float]:
+    """The same notes as they were played: by tick instead of by written step."""
+    from .compose import STEP
+    result = {}
+    for step, weight in steps.items():
+        near = min((n["tick"] for n in notes), key=lambda t: abs(t - step * STEP), default=None)
+        if near is not None and abs(near - step * STEP) < STEP:
+            result[near] = weight
+    return result
+
+
+REST, STREAM = 0.74, ("pad", "lead", "counter", "bass", "texture")  # the usual expression, and the parts that a hand keeps shaping
+
+
+def current(score: Score, part: str, section: Section, notes: list[dict[str, Any]], size: int) -> list[dict[str, Any]]:
+    """The hand that goes on shaping a note after it was struck: a stream of expression for instruments that listen to it.
+
+    One line runs through the whole section and follows the melody, and each held note blooms and lets go on top of it. The line
+    returns to the same value at both ends, so sections join without a jump, and a note never begins with a leap in tone.
+    """
+    from .compose import STEP
+    if part not in STREAM or score.spec["performance"]["style"] == "rigid" or not notes:
+        return []
+    bar, waves = score.meter.steps * STEP, tide(score, section)
+    deep = 0.17 if part == "bass" else 0.2
+    held: list[tuple[int, int]] = []  # stretches in which something is held, chords counted once
+    for n in sorted(notes, key=lambda n: n["tick"]):
+        if n["duration"] < 4 * STEP:
+            continue
+        begin, end = n["tick"], min(size, n["tick"] + n["duration"])
+        if held and begin - held[-1][0] < STEP:
+            held[-1] = held[-1][0], max(held[-1][1], end)
+            continue
+        if held and begin < held[-1][1]:
+            held[-1] = held[-1][0], begin
+        held.append((begin, end))
+    bearing, second = played(bearers(score, part, section), notes), 960 * score.spec["bpm"] / 60
+    carried = [(n["tick"], min(size, n["tick"] + n["duration"]), bearing[n["tick"]]) for n in notes
+               if n["tick"] in bearing and n["duration"] >= 4 * STEP]
+    held = [h for h in held if h[0] not in {c[0] for c in carried}]
+    points: list[dict[str, Any]] = []
+    for tick in range(0, size, STEP // 4 if carried else STEP // 2):
+        at = tick / bar - 0.5
+        i, part_of = max(0, min(len(waves) - 1, math.floor(at))), max(0.0, min(1.0, at - math.floor(at)))
+        wave = waves[i] + (waves[min(len(waves) - 1, i + 1)] - waves[i]) * (part_of if at >= 0 else 0)
+        edge = min(1.0, tick / bar, (size - tick) / bar)
+        value = REST + 0.13 * wave * edge
+        for begin, end in held:
+            if begin <= tick < end:
+                gone = (tick - begin) / (end - begin)
+                value += deep * math.sin(math.pi * gone ** 0.8) ** 1.5  # it opens sooner than it closes
+        for begin, end, weight in carried:
+            if begin <= tick < end:  # nearly breaks, wavers, and grows through it until the last moment
+                gone, age = (tick - begin) / (end - begin), (tick - begin) / second
+                waver = 0.04 * math.sin(2 * math.pi * (2.3 * age + 0.4 * math.sin(1.7 * age))) * math.sin(math.pi * min(1, gone * 1.05))
+                go = max(0.18, min(0.5, 2.5 * STEP / (end - begin)))  # letting go takes a moment, also after a short note
+                grows = math.sin(math.pi / 2 * gone / (1 - go)) ** 2 if gone < 1 - go else math.cos(math.pi / 2 * (gone - 1 + go) / go) ** 2
+                value += weight * ((0.97 - value) * grows + waver - 0.17 * math.sin(math.pi * min(1, gone / 0.55)))
+        value = round(max(0.35, min(1.0, value)), 3)
+        if not points or abs(points[-1]["value"] - value) >= 0.012:
+            points.append({"tick": tick, "number": 11, "value": value})
+    return points
+
+
+def voicing(pitch: int, chord: list[int]) -> float:
+    """Two hands do not strike a chord as one block: the top note sings, the lowest carries, and the ones between step back."""
+    if len(chord) < 3:
+        return 0.0
+    return 0.07 if pitch == max(chord) else 0.0 if pitch == min(chord) else -0.06
+
+
+# Milliseconds a singer leans: into the beat when sure of the way, behind it in doubt.
+LEANS = {"determined": -16, "hesitant": 9, "fulfilled": 4, "": 0}
 JOINS = {"hesitant": 2, "determined": 0, "fulfilled": 7, "": 4}  # semitones: the widest step that is still one gesture
 
 
@@ -422,6 +550,8 @@ def perform(score: Score, part: str, section: Section, size: int, ahead: float =
     machine = score.base.get("exact") or part in DRUMS and not score.base.get("drummer")
     if machine:
         place, loose = 0, 0 if part in DRUMS or part == "keys" else 3
+    elif part == "lead" and score.spec.get("purpose") != "dance":
+        place += LEANS[section.character]
     held = _held(score, part)
     rng, drift, result = _random(score, "form", "touch", part, section.id), 0.0, []
     written, solo = score.parts[part][section.id], section.energy < 0.45 and not machine
@@ -433,7 +563,8 @@ def perform(score: Score, part: str, section: Section, size: int, ahead: float =
     more, longer, free = character.TOUCH[section.character if part in ("lead", "counter") else ""]
     single = sorted(written, key=lambda n: n.step) if part in ("lead", "counter") and all(len(c) == 1 for c in onsets.values()) else []
     tied = slurs(single, section.character, score.meter.steps * 1.25)
-    order = sorted(onsets)
+    great = {} if score.base.get("exact") or score.spec.get("purpose") == "dance" else bearers(score, part, section)
+    order, waves = sorted(onsets), tide(score, section) if part in FOLLOW and not lean else []
     after = dict(zip(order, [*order[1:], math.inf]))
     for step, chord in sorted(onsets.items()):
         drift = 0.75 * drift + rng.gauss(0, loose * 0.66)  # each player drifts, and is pulled back
@@ -444,11 +575,16 @@ def perform(score: Score, part: str, section: Section, size: int, ahead: float =
         shared = 0 if machine else _wander(score, section.start + bar)
         slower = 0 if machine else ease(score, section, bar) * min(1.0, human)
         at += (room - ahead + slower + place + (drift + shared) * human * free * (2.2 if solo else 1)) * ms
+        at += 40 * great.get(step, 0) ** 2 * min(1.0, human) * ms  # a breath before the note that matters
         breath = 0.17 * math.sin(math.pi * min(1, bar % 4 / 4 * 1.15)) + (0.2 if lean else 0.4) * (section.energy - 0.75)
+        if waves:
+            breath = 0.5 * breath + FOLLOW[part] * waves[max(0, min(len(waves) - 1, int(bar)))]
         together = rng.gauss(0, 0.045 if part not in DRUMS or not machine else 0.015) * human
         roll = 0 if machine else rng.uniform(5, 13) * (2.5 if solo else 1) * human  # ms between the fingers of a chord
         for i, n in enumerate(sorted(chord, key=lambda n: n.pitch)):
             weight = lean.get(step, 0.82 * n.accent) - (0.25 * (1 - n.accent) if n.pitch < max(c.pitch for c in chord) and lean else 0)
+            if part in ("keys", "pad"):
+                weight += voicing(n.pitch, [c.pitch for c in chord])
             if part == "snare" and n.accent > 0.8:  # everyone leans on the backbeat, so it stays put
                 together *= 0.4
             force = min(1, max(0.02, weight + more + breath * (n.accent if part == "snare" else 1) + together + rng.gauss(0, 0.025) * human))

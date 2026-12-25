@@ -24,6 +24,10 @@ def parts(x): return [p for c in x.winfo_children() for p in [c, *parts(c)]]
 def press(text): next(p for p in parts(w) if p.winfo_class() in ("TButton", "TCheckbutton") and p.cget("text") == text).invoke()
 def shown(): return " ".join(str(p.cget("text")) for p in parts(w) if p.winfo_class() == "TLabel")
 assert "Update CLI DAW" in shown(), shown()
+press("Next"); end = time.monotonic() + 60
+while "What your computer has" not in shown():
+    assert time.monotonic() < end and "solved first" not in shown(), shown()
+    w.update(); time.sleep(0.02)
 press("Next"); press("I accept the license"); press("Next"); assert "Your choices" in shown(), shown()
 press("Install"); end = time.monotonic() + 200
 while "CLI DAW is ready" not in shown():

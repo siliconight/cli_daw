@@ -4,7 +4,7 @@ import copy
 
 import pytest
 
-from cli_daw import assemble, brief, compose, originality, perform, voices
+from cli_daw import assemble, brief, compose, originality, perform, players, voices
 from cli_daw.compose import STEP, chance, complete, write, write_harmony
 from cli_daw.errors import DawError
 from cli_daw.theory import chord_scale, parse_chord, parse_key
@@ -125,7 +125,13 @@ def test_the_same_spec_gives_the_same_music_and_seeds_are_independent():
     assert first == second
     for layer, touched in compose.PARTS_OF.items():
         changed = assemble.patterns(write({**spec, "seeds": {layer: 77}}))
-        different = {next(p for p in reversed(k.split("-")) if p != "line" and p[:2] not in ("v0", "v1", "v2", "v3")) for k in first if changed.get(k, {}).get("notes") != first[k]["notes"]}
+        different, same_notes = set(), lambda p: [(n["tick"], n["pitch"]) for n in p.get("notes", [])]
+        for k in first:
+            if changed.get(k, {}).get("notes") != first[k]["notes"]:
+                part = next(p for p in reversed(k.split("-")) if p != "line" and p[:2] not in ("v0", "v1", "v2", "v3"))
+                if layer == "melody" and part in players.FOLLOW and same_notes(changed.get(k, {})) == same_notes(first[k]):
+                    continue  # the same notes, played with the wave of the new melody
+                different.add(part)
         assert different and different <= {*touched}, layer
     assert assemble.patterns(write({**spec, "seed": 6})) != first
 
@@ -398,3 +404,11 @@ def test_a_song_of_normal_length_and_a_short_loop_keep_their_form():
     assert compose.complete({"minutes": 1, "bpm": 100, "seed": 1})["shape"] != "sting"
     assert compose.complete({"minutes": 0.25, "shape": "seamless", "seed": 1})["shape"] == "seamless"
     assert "shape" in compose.complete({"bars": 8, "seed": 1}) and compose.complete({"bars": 8, "seed": 1})["shape"] != "sting"
+
+
+def test_a_chase_runs():
+    for words in ("tense electronic chase, 1 minute", "a car chase", "epic orchestral battle"):
+        made = complete({"seed": 5, **brief.read(words)[0]})
+        assert made["drums"] and made["bpm"] >= 115, words
+    assert complete({"seed": 5, **brief.read("ambient after the battle, 60 bpm")[0]})["bpm"] == 60
+    assert not complete({"seed": 5, **brief.read("a slow fight without drums")[0]})["drums"]

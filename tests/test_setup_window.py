@@ -9,11 +9,15 @@ from tkinter import ttk
 
 import pytest
 
-from cli_daw import connect, install, library, music_setup, recorded, rights, setup_window
+from cli_daw import computer, connect, install, library, music_setup, recorded, rights, setup_window
 from cli_daw.errors import DawError
 
 PLAN = {"download_bytes": 4_400_000_000, "plugins": {"items": [{"id": "synth", "name": "Synth", "version": "1", "publisher": "Someone", "license": "GPL-3.0", "license_summary": "Free.", "license_url": "https://example.org/l"}]},
         "recorded": {"sources": [{"title": "Strings", "maker": "Someone", "license": "CC0-1.0", "bytes": 5e8, "from": "github.com/someone/strings", "commit": "abc"}]}}
+
+
+FOUND = [{"state": "ok", "name": "Windows", "text": "11, 64-bit", "url": ""}, {"state": "add", "name": "CLI DAW", "text": "version 9", "url": ""},
+         {"state": "optional", "name": "Godot", "text": "3.5 is here", "url": "https://example.org/godot"}]
 
 
 @pytest.fixture
@@ -28,6 +32,7 @@ def seen(tmp_path, monkeypatch):
     monkeypatch.setattr(install, "shortcuts", lambda dest, folder: seen.append("menu"))
     monkeypatch.setattr(music_setup, "ready", lambda: False)
     monkeypatch.setattr(music_setup, "plan", lambda: PLAN)
+    monkeypatch.setattr(computer, "look", lambda dest=None: list(FOUND))
     return seen
 
 
@@ -68,6 +73,9 @@ def wait(window, text):
 def test_nothing_happens_before_the_license_and_the_choices(window, seen):
     assert str(window.dest) in shown(window) and str(library.root()) in shown(window)
     press(window, "Next")
+    wait(window, "What your computer has")
+    assert "3.5 is here." in shown(window) and "Get it from its maker" in shown(window)
+    press(window, "Next")
     with pytest.raises(AssertionError, match="cannot be pressed"):
         press(window, "Next")
     assert "Apache License" in parts(window, tk.Text)[0].get("1.0", "end")
@@ -88,6 +96,20 @@ def test_nothing_happens_before_the_license_and_the_choices(window, seen):
     wait(window, "CLI DAW is ready")
     assert seen == ["copied", "menu", ("connect", "claude")]
     assert "Claude Desktop completely" in shown(window) and "Other" not in shown(window)
+
+
+def test_a_computer_that_is_not_ready_stops_before_the_license(window, seen, monkeypatch):
+    lacking = {"state": "problem", "name": "Disk space", "text": "0 GB free", "url": ""}
+    monkeypatch.setattr(computer, "look", lambda dest=None: [*FOUND, lacking])
+    press(window, "Next")
+    wait(window, "This has to be solved first")
+    with pytest.raises(StopIteration):
+        press(window, "Next")
+    monkeypatch.setattr(computer, "look", lambda dest=None: list(FOUND))
+    press(window, "Look again")
+    wait(window, "What your computer has")
+    press(window, "Next")
+    assert "License" in shown(window) and not seen
 
 
 def test_the_download_shows_how_far_it_is_and_can_be_stopped(window, seen, tmp_path, monkeypatch):

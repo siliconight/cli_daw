@@ -233,6 +233,7 @@ def patterns(score: compose.Score, parts: list[str] | None = None, ahead: dict[s
             size = section.bars * score.meter.steps * compose.STEP
             notes = perform.play(score, part, section, (ahead or {}).get(part, 0))
             pedals = players.pedal(score, section, size) if part in score.base.get("pedal", ()) else []
+            pedals += players.current(score, part, section, notes, size)
             origin = {"category": "generated", "license": "Yours",
                       "source": f"cli-daw composer {compose.VERSION}, {score.spec['template']}, seed {score.spec['seed']}"
                                 + (f", changed {', '.join(f'{k} {v}' for k, v in sorted(seeds.items()))}" if seeds else "")}
@@ -305,11 +306,11 @@ def _variants(found: dict[str, dict[str, Any]], form: dict[str, Any], score: com
                 continue
             made = copy.deepcopy(found[wanted.removesuffix("-late").removesuffix("-sung").removesuffix("-hits").removesuffix("-struck").removesuffix("-dry")])
             if "-sung" in wanted:
-                made["controllers"] = perform.vibrato(made["notes"], made["length_ticks"])
+                made["controllers"] = _besides(made, 1) + perform.vibrato(made["notes"], made["length_ticks"], bearing=_bearing(score, wanted, made["notes"]))
             if "-hits" in wanted:
                 made["notes"] = _hits(made["notes"])
             if "-dry" in wanted:
-                made.pop("controllers", None)
+                made["controllers"] = _besides(made, 64)
             if "-struck" in wanted:
                 made["notes"] = _struck(made["notes"], next(s for s in score.sections if s.id == section["id"]), score.meter)
             if wanted.endswith("-late"):
@@ -320,6 +321,17 @@ def _variants(found: dict[str, dict[str, Any]], form: dict[str, Any], score: com
                         made[kind] = [{**e, "tick": e["tick"] - skip} for e in made[kind] if e["tick"] >= skip]
             result[wanted] = made
     return result
+
+
+def _bearing(score: compose.Score, pattern: str, notes: list[dict[str, Any]]) -> dict[int, float]:
+    """Which of these notes carry the message, by the time they are played at."""
+    section = next((s for s in score.sections if pattern.startswith(f"{s.id}-lead")), None)
+    return players.played(players.bearers(score, "lead", section), notes) if section else {}
+
+
+def _besides(pattern: dict[str, Any], number: int) -> list[dict[str, Any]]:
+    """A pattern's controllers, without one of them."""
+    return [c for c in pattern.get("controllers", []) if c["number"] != number]
 
 
 def _hits(notes: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -484,6 +496,8 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
                 track["playing"] = {"wheel": wheel}
             if part in ("lead", "counter") and sound.get("plays", {}).get("joins"):
                 track["playing"] = {**track.get("playing", {}), "joins": True}
+            if part in players.STREAM and sound["synth"] == "VCSE":  # ours: expression is loudness and brightness at once
+                track["playing"] = {**track.get("playing", {}), "expression": True}
         bus = {"id": f"{part}-bus", "name": f"{part.capitalize()} group", "output": "master",
                "gain_db": round(base["levels"][part] + 17.0, 1),
                "inserts": optional(lambda: _strip(project, part, layers, spec["mood"] or base["mood"],
@@ -1018,11 +1032,11 @@ def vary(project: Project, layer: str, seed: int | None = None) -> dict[str, Any
                     continue
                 new, before = copy.deepcopy(fresh[name]), song["patterns"][clip["pattern"]]
                 if base.endswith("-sung"):
-                    new["controllers"] = perform.vibrato(new["notes"], new["length_ticks"])
+                    new["controllers"] = _besides(new, 1) + perform.vibrato(new["notes"], new["length_ticks"], bearing=_bearing(score, clip["pattern"], new["notes"]))
                 if base.endswith("-hits"):
                     new["notes"] = _hits(new["notes"])
                 if base.endswith("-dry"):
-                    new.pop("controllers", None)
+                    new["controllers"] = _besides(new, 64)
                 if base.endswith("-struck"):
                     new["notes"] = _struck(new["notes"], next(s for s in score.sections if name == f"{s.id}-{part}"), score.meter)
                 skip = new["length_ticks"] - before["length_ticks"] if late else 0

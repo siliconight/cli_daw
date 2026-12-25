@@ -39,6 +39,7 @@ PURPOSES = {"background": "background|underscore|under(?:neath)? (?:a |the )?(?:
 PIANOS = {"Rhodes": "rhodes", "electric-piano": "electric pianos?|e-?pianos?|wurl(?:y|ie|i|itzer)s?|pianet", "earthy-piano": "(?:(?:earthy|warm|felt|real|upright|acoustic) )?pianos?"}
 WITHOUT = {"drums": ("kick", "snare", "hat", "perc"), "melody": ("lead", "counter"), "lead": ("lead", "counter"), "bass": ("bass",),
            "keys": ("keys",), "percussion": ("perc",)}
+ACTION = "chas(?:e|es|ing)|pursuit|rac(?:e|es|ing)|escap(?:e|es|ing)|battles?|fight(?:s|ing)?|combat|boss"  # scenes in which everybody runs
 SMALL = {"a", "an", "the", "and", "but", "with", "in", "of", "for", "to", "at", "piece", "song", "track", "music", "about", "long",
          "very", "make", "me", "some", "it", "is", "that", "feel", "feeling", "atmospheric", "not"}
 
@@ -106,6 +107,13 @@ def read(text: str) -> tuple[dict[str, Any], list[str]]:
     elif take(r"\b(?:electronic|all[ -]synths?|only synths|synths only)\b"):
         spec["sounds"] = {**spec.get("sounds", {}), "recorded": "none"}
     mood = [m for m, words in MOODS.items() if take(rf"\b(?:{words})\b")]
+    if take(rf"\b(?:{ACTION})\b"):
+        mood += [m for m in ("energetic",) if m not in mood]
+        spec.setdefault("drums", "drums" not in {n for n, p in WITHOUT.items() if set(p) <= set(without)})
+        if "band" not in spec:
+            spec.setdefault("template", "synthwave")
+        if "bpm" not in spec and not re.search(r"\bslow\b", rest):
+            rest += " fast "
     if take(r"\bslow\b") and "bpm" not in spec:
         spec["bpm"] = {"synthwave": 88, "ambient": 56}.get(spec.get("template", ""), 70)
     elif take(r"\bfast\b") and "bpm" not in spec:

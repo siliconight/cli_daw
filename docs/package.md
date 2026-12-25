@@ -10,13 +10,19 @@ container with no Python or developer tools. That container cannot start the aud
 Double-click **Install CLI DAW**. A window leads through it, on Windows 10 and 11:
 
 1. **Welcome**: what the installer changes, where, and what it does not do.
-2. **License**: the full text, and a box to accept it.
-3. **Your choices**: which AI apps to connect, and whether to add music now. The download is off until you choose it, shows each source
+2. **What your computer has**: Windows, disk space, an older CLI DAW, instruments, AI apps, and which versions of Godot are here. Only what is
+   missing is brought. If something stands in the way, it says so before anything is changed.
+3. **License**: the full text, and a box to accept it.
+4. **Your choices**: which AI apps to connect, and whether to add music now. The download is off until you choose it, shows each source
    with its license, and needs its own yes.
-4. **Installing**: each step, a progress bar and, for music, how many gigabytes are done. Cancel works at any time; a stopped download goes on later.
-5. **Ready**: the first sentence to try, with a button to copy it.
+5. **Installing**: each step, a progress bar and, for music, how many gigabytes are done. Cancel works at any time; a stopped download goes on later.
+6. **Ready**: the first sentence to try, with a button to copy it.
 
-In a terminal, `"Install CLI DAW.cmd" --quiet` installs without a window and without questions.
+In a terminal, `"Install CLI DAW.cmd" --quiet` installs without a window and without questions, and `--check` only
+looks at the computer and changes nothing. Later, `daw doctor` gives the same answers.
+
+The look reads names of files, the version that a program carries inside it, and a few of Windows' own lists. It starts no program that it
+finds, sends nothing, and may miss a Godot in an unusual folder. Godot itself is never downloaded or changed: the page links to its maker.
 
 ## What the installer changes
 

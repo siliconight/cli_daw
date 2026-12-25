@@ -275,7 +275,7 @@ void Synth::start(Voice& v, const Held& note, bool legato) {
         v.force = std::clamp(v.force + 0.07 * p.loose * touch, 0.0, 1.0);
         v.ownCut = 0.3 * p.loose * touch + 0.08 * p.loose * noise(v);
         v.ownDrive = 1.5 * p.loose * touch;
-        v.ownUp = std::pow(2.0, -0.5 * p.loose * touch);
+        v.ownUp = std::pow(2.0, -0.5 * p.loose * touch - 2.4 * p.loose * (v.force - 0.62)); // a firm touch speaks, a soft one blooms
         v.ownTime = std::pow(2.0, 0.22 * p.loose * noise(v));
         v.ownPitch = 0.025 * p.loose * noise(v);
         v.snap = 0.07 * p.loose * v.force * (1 + 0.5 * touch);

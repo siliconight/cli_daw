@@ -17,7 +17,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from . import __version__, connect, library, music_setup
+from . import __version__, computer, connect, library, music_setup
 from .errors import IO, DawError
 from .files import app_folder, sha256
 from .paths import is_link
@@ -148,7 +148,14 @@ def _install(args: argparse.Namespace) -> None:
     dest = Path(args.dest).absolute() if args.dest else target()
     if source.resolve() == dest.resolve():
         raise DawError("already_installed", "This copy is already installed.", "To update, run the installer from the newly unpacked folder.")
-    print(f"Installing CLI DAW {__version__}. This takes about a minute.")
+    print("Looking at what this computer has already...")
+    lines = computer.look(dest)
+    print("\n".join(computer.as_text(lines)))
+    if wrong := computer.blocked(lines):
+        raise DawError("computer_not_ready", "CLI DAW cannot be installed here yet.", " ".join(wrong), IO)
+    if args.check:
+        return
+    print(f"\nInstalling CLI DAW {__version__}. This takes about a minute.")
     install(source, dest)
     made = library.prepare()
     print(f"  The program: {dest}\n  Your sounds: {made}")
@@ -208,6 +215,7 @@ def main() -> int:
     parser.add_argument("--dest")
     parser.add_argument("--connect", action="store_true", help="connect every AI app that is found, without asking")
     parser.add_argument("--quiet", action="store_true", help="ask nothing")
+    parser.add_argument("--check", action="store_true", help="only look at what this computer has, and change nothing")
     parser.add_argument("--remove", metavar="FOLDER")
     args = parser.parse_args()
     try:
