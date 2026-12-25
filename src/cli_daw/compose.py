@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from . import bass, character, drummer, intent, orchestra, players, tune, voices
+from . import bass, character, drummer, intent, orchestra, players, restraint, tune, voices
 from .errors import DawError
 from .song import check_shape
 from .theory import Chord, Key, chord_at, chord_scale, nearest, parse_chord, parse_key, step_from
@@ -142,6 +142,7 @@ def complete(wishes: Spec) -> Spec:
         spec.setdefault("key_change", chance(spec, "form", "key change").random() < lifted)
     spec.setdefault("drums", True)
     spec.setdefault("density", base["density"])
+    spec.setdefault("restraint", restraint.usual(spec))
     spec["performance"] = {"schema_version": 1, "style": "expressive", "swing": base["swing"], "feel": base["feel"],
                            "humanize": 0.5, **spec.get("performance", {})}
     check_shape(spec, "composition_spec")
@@ -231,6 +232,7 @@ class Score:
     raised: bool = False  # the notes and chords after a key change have been moved up
     motifs: dict[str, list[tuple[int, int, int]]] = field(default_factory=dict)  # new ideas, by harmony letter
     history: list[dict[str, Any]] = field(default_factory=list)
+    left_out: list[dict[str, Any]] = field(default_factory=list)  # bars from which the tune was taken away again
     strokes: list[dict[str, Any]] = field(default_factory=list)  # where an inner voice leans or passes
     parts: dict[str, dict[str, list[Note]]] = field(default_factory=dict)  # part, section, notes
 
@@ -1021,6 +1023,7 @@ def write(spec: Spec) -> Score:
                 first = section.enters.get(part, 0) * meter.steps
                 sections[section.id] = [n for n in sections[section.id] if n.step >= first]
     intent.take_the_turn(score)
+    restraint.take_away(score)
     _rest_before_peak(score)
     players.open_hats(score)
     if base.get("seated"):

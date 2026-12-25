@@ -83,3 +83,16 @@ def test_other_changes(band, project):
     assert made.song["patterns"] == before["patterns"]
     with pytest.raises(DawError, match="daw compose"):
         revise.run(made, "a new melody")
+
+
+def test_a_wish_about_reverb_reaches_the_longer_space_of_the_tune_too(band, project):
+    band["buses"].insert(-1, {"id": "far", "name": "Longer space for the tune", "output": "master"})
+    lead = next(b for b in band["buses"] if b["id"] == "lead-bus")
+    lead["sends"] = [{"bus": "space", "level_db": -8}, {"bus": "far", "level_db": -13}]
+    made = project(band)
+    revise.run(made, "less reverb on the melody")
+    assert [s["level_db"] for b in made.song["buses"] if b["id"] == "lead-bus" for s in b["sends"]] == [-12, -17]
+    revise.run(made, "less reverb")
+    assert {b["id"]: b.get("gain_db") for b in made.song["buses"] if b["id"] in ("space", "far")} == {"space": -4, "far": -4}
+    revise.run(made, "no reverb")
+    assert all(b["mute"] for b in made.song["buses"] if b["id"] in ("space", "far"))

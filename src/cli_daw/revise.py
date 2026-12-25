@@ -234,27 +234,31 @@ def _send(song: Song, node: Song, change: Change, name: str) -> list[str]:
     ids = [b["id"] for b in song["buses"]]
     shared = next((b for b in (("space", "plate", "room", "reverb") if kind == "space" else ("echo", "delay")) if b in ids), None)
     label = "reverb" if kind == "space" else "echo"
+    longer = ["far"] if kind == "space" and "far" in ids and shared != "far" else []  # a synth tune has a longer one as well
     if shared is None:
         raise DawError("not_found", f"This song has no shared {label}.", "Add one with 'daw bus add' and 'daw effect'.")
     if node["id"] == MASTER:
-        bus = find(song, shared)
         if change.kind.startswith("no-"):
-            bus["mute"] = True
+            for reverb in (shared, *longer):
+                find(song, reverb)["mute"] = True
             return [f"All {label}: off"]
-        bus["gain_db"] = round(max(-60.0, min(24.0, bus.get("gain_db", 0) + change.amount)), 2)
+        for bus in (find(song, reverb) for reverb in (shared, *longer)):
+            bus["gain_db"] = round(max(-60.0, min(24.0, bus.get("gain_db", 0) + change.amount)), 2)
         return [f"All {label}: {change.amount:+.1f} dB"]
     if node["id"].startswith(f"{shared}-") or node["id"] == shared:
         return []
     sends = node.setdefault("sends", [])
     send = next((s for s in sends if s["bus"] == shared), None)
     if change.kind.startswith("no-"):
-        node["sends"] = [s for s in sends if s["bus"] != shared]
+        node["sends"] = [s for s in sends if s["bus"] not in (shared, *longer)]
         return [f"{name}: no {label}"]
     if send is None:
         if change.amount < 0:
             return [f"{name}: has no {label} already"]
         sends.append({"bus": shared, "level_db": -14.0})
         return [f"{name}: {label} added at -14 dB"]
+    for other in (s for s in sends if s["bus"] in longer):
+        other["level_db"] = round(max(-60.0, min(6.0, other["level_db"] + change.amount)), 2)
     old = send["level_db"]
     send["level_db"] = round(max(-60.0, min(6.0, old + change.amount)), 2)
     return [f"{name}: {send['level_db'] - old:+.1f} dB of {label}"]

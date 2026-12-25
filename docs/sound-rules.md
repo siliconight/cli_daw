@@ -63,6 +63,19 @@ quivers and nearly breaks, and then it carries through, because there is somethi
 - `test_expression.py` checks the growth, the late quiver and that there is a single greatest note. Whether it moves anyone is for
   people to say.
 
+### Play what is not there
+
+Miles Davis is said to have put it this way: don't play what's there, play what's not there. A tune that was heard once goes on in the
+listener's head. Filling every bar with it leaves nobody any room.
+
+| Rule | What gives a machine away | Checked by |
+|---|---|---|
+| The whole song is written first, and then the tune is taken out where nothing would miss it | A lead that never stops | `test_restraint.py`: it is heard in less than half of the bars |
+| What says something again goes first. The first telling, the peak's opening and its last word stay | A song that loses its story | `test_restraint.py`, with `problems` in `tune.py` |
+| After that nobody fills the silence, but somebody always holds it | A second voice in every gap, or a hole | `test_restraint.py` |
+| A piano with both hands is a whole song already. A tune on top of it speaks less, and stands inside the music | Decoration on top of something that was good | `guest` in `players.py`, `GUEST_MARGIN` in `assemble.py` |
+| A bare synth never stands dry over players in a room | A lead in front of the music, as if it came from somewhere else | `test_assemble.py`: it gets its full echo and a longer space, and the piano a little of the same |
+
 ### Smaller things
 
 - A singer who is sure presses a little ahead of the beat, and one who doubts stays a little behind it.

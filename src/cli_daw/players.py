@@ -93,6 +93,11 @@ def cast(base: dict[str, Any], spec: dict[str, Any], part: str) -> str:
     return chance(spec, "sounds", "cast", part).choice(names)
 
 
+def guest(base: dict[str, Any], spec: dict[str, Any]) -> bool:
+    """Whether the tune is played on top of a piano that already fills the song with both hands. When the pianist plays it, it is no guest."""
+    return base.get("keys") == "hands" and not cast(base, spec, "lead") == cast(base, spec, "keys") != ""
+
+
 # Two bars of chords for the right hand, as (step, length, weight). Taken over by the melody when it plays.
 COMPS = (
     (((0, 6, 0.6), (6, 5, 0.35), (11, 5, 0.45)), ((0, 10, 0.55), (14, 2, 0.4))),

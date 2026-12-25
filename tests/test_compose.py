@@ -109,7 +109,7 @@ def test_every_mode_shows_its_own_color(mode, steps):
 
 
 def test_the_melody_is_answered_and_the_peak_lands_in_a_gap():
-    s = score(seed=2, minutes=3, shape="verse-chorus")
+    s = score(seed=2, minutes=3, shape="verse-chorus", restraint=0)
     section = next(x for x in s.sections if x.theme in ("sparse", "fragment") and x.id in s.parts["lead"] and x.id in s.parts["counter"])
     lead, answers = s.parts["lead"][section.id], s.parts["counter"][section.id]
     spoken = {int(n.step // (2 * s.meter.steps)) for n in lead}

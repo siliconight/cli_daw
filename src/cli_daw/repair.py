@@ -23,7 +23,7 @@ LOWER, RAISE = 4.0, 3.0  # the most one fader may move, in dB
 DEEPEST = 18.0  # the most the master may be turned down
 HIDDEN = -4.0  # a melody this many dB under everything else in its range is hard to follow
 CEILING = -1.0  # dBTP
-NOT_RIVALS = ("kick", "snare", "hat", "perc", "drums", "space", "echo", "plate")
+NOT_RIVALS = ("kick", "snare", "hat", "perc", "drums", "space", "far", "echo", "plate")
 
 
 def _hear(project: Project) -> tuple[np.ndarray, dict[str, np.ndarray], dict[str, Any]]:

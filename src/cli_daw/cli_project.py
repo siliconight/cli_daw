@@ -349,11 +349,13 @@ def cmd_soundtrack(args: argparse.Namespace) -> Any:
 
 def show_plan(spec: dict[str, Any], plan: dict[str, Any]) -> list[str]:
     seconds = plan["bars"] * 240 / spec["bpm"] * int(spec["meter"].split("/")[0]) / int(spec["meter"].split("/")[1])
+    room = plan.get("restraint", {})
     return [f"{spec.get('title', 'Untitled')}: {spec['template']}, {spec['key']}, {spec['meter']}, {spec['bpm']:g} BPM, "
             f"{plan['bars']} bars, {int(seconds // 60)}:{int(seconds % 60):02}",
             "  " + ", ".join([*([f"Players: {spec['band']}"] if "band" in spec else []), *([f"Shape: {spec['shape']}"] if "shape" in spec else []), f"chords: {spec.get('chords', 'your own')}"]),
         f"  It says: {plan['intent']['says']} To feel: {plan['intent']['feel']}. Made for: {plan['intent']['for']}.",
-        *([f"  It holds still from bar {turn['holds_from_bar']}, and breaks in bar {turn['breaks_in_bar']}."] if (turn := plan["intent"].get("turn")) else [])] + [
+        *([f"  It holds still from bar {turn['holds_from_bar']}, and breaks in bar {turn['breaks_in_bar']}."] if (turn := plan["intent"].get("turn")) else []),
+        *([f"  The tune is heard in {room['bars_with_the_tune']} of {plan['bars']} bars. It was taken out where nothing would miss it."] if room.get("left_out") else [])] + [
         f"  Bar {s['start_bar']}: {s['name']}{' (raised key)' if s.get('raised') else ''}, {' '.join(c[2] for c in s['chords'][:8])}" for s in plan["sections"]]
 
 

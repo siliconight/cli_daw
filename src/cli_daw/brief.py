@@ -119,9 +119,13 @@ def read(text: str) -> tuple[dict[str, Any], list[str]]:
     elif take(r"\bfast\b") and "bpm" not in spec:
         spec["bpm"] = {"trip-hop": 98, "ambient": 84}.get(spec.get("template", ""), 124)
     if take(r"\b(?:sparse|minimal|simple)\b"):
-        spec["density"] = 0.25
+        spec["density"], spec["restraint"] = 0.25, 0.85
     elif take(r"\b(?:busy|dense|complex)\b"):
-        spec["density"] = 0.8
+        spec["density"], spec["restraint"] = 0.8, 0.3
+    if take(r"\b(?:(?:melody|tune|lead) (?:all the way|all the time|throughout)|(?:constant|nonstop|non-stop|lots of|a lot of) (?:melody|melodies)|melody[- ]driven)\b"):
+        spec["restraint"] = 0.0
+    elif take(r"\b(?:(?:very |quite )?(?:restrained|understated)|less is more|(?:little|hardly any|barely any|less) (?:melody|lead)|(?:lots of |more )?(?:room|space) to breathe)\b"):
+        spec["restraint"] = 0.85
     spec |= {"mood": mood} if mood else {}
     spec |= {"avoid": avoid} if avoid else {}
     spec |= {"without": sorted(set(without))} if without else {}

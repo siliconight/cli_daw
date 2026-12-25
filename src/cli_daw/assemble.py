@@ -11,7 +11,7 @@ from typing import Any
 
 import numpy as np
 
-from . import airwindows, bounce, character, compose, drummer, edit, engine, intent, meter, orchestra, originality, perform, players, production, pulse, sounds, tune
+from . import airwindows, bounce, character, compose, drummer, edit, engine, intent, meter, orchestra, originality, perform, players, production, pulse, restraint, sounds, tune
 from .errors import BLOCKED, DawError
 from .files import sha256
 from .project import Project
@@ -25,6 +25,9 @@ PANS = {"pad": (-0.35, 0.35, 0), "texture": (0, 0.2), "keys": (-0.4, 0.4), "lead
 SENDS = {"pad": -9, "texture": -5, "keys": -9, "lead": -8, "counter": -6, "bass": -20, "snare": -13, "hat": -19, "perc": -10}
 # How much of each part is echoed. Sounds as they come from a synth or a sample are too dry to live.
 ECHOES = {"lead": -7, "counter": -9, "keys": -9, "pad": -15}
+# Players in a small room bring their own air. A bare synth does not: over them it stands dry, in front of the music. So it gets all of its
+# echo and a longer space, and the piano a little of the same, which puts both in one place.
+FAR = {"lead": -13, "counter": -13, "keys": -23}  # that return gives back 6 dB more than it gets
 ENTRY = {"lead": (0, 0.5, 0.85), "kick": (0, 0.7), "snare": (0, 0.6)}  # energy a section needs for each layer
 NO_STRIP = "Airwindows Consolidated is not installed, so the parts are not driven."
 PIANO_DROP = 7  # a synth under a piano is a glow around it, not a second instrument
@@ -376,7 +379,7 @@ def _swells(song: Song, score: compose.Score, target: str, rise: float) -> list[
 def plan_of(score: compose.Score, chosen: dict[str, list[sounds.Sound]]) -> dict[str, Any]:
     """A readable record of the musical decisions."""
     return {
-        "composer": compose.VERSION, "intent": intent.described(score), "bars": score.bars, "motif": [[a / 4, n / 4, d] for a, n, d in score.motif], "motif_changes": score.history, "inner_voices": score.strokes,
+        "composer": compose.VERSION, "intent": intent.described(score), "bars": score.bars, "motif": [[a / 4, n / 4, d] for a, n, d in score.motif], "motif_changes": score.history, "inner_voices": score.strokes, "restraint": restraint.described(score),
         "told_as": {s.id: s.character for s in score.sections if s.character},
         **({"tune_told_by": {k: list(v) for k, v in orchestra.tellers(score).items()}} if score.base.get("seated") else {}),
         "sections": [{"id": s.id, "name": s.name, "start_bar": s.start + 1, "bars": s.bars, "energy": s.energy,
@@ -516,7 +519,13 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
         for bus in buses:
             bus["sends"] = [*bus.get("sends", []), {"bus": "plate", "level_db": 0}]
         buses.append({"id": "plate", "name": "Plate for the whole mix", "output": "master", "gain_db": base["plate"], "inserts": glue})
-    echoes = {b["id"]: ECHOES[p] - base.get("echo_less", 0) for b in buses if (p := b["id"].removesuffix("-bus")) in ECHOES}
+    bare = {p for p in ("lead", "counter") if p in chosen and "recorded" not in chosen[p][0]} if base.get("room") else set()
+    if bare and (far := optional(lambda: production.plate(project), NO_STRIP)):
+        for bus in buses:
+            if (p := bus["id"].removesuffix("-bus")) in bare | {"keys"}:
+                bus["sends"] = [*bus.get("sends", []), {"bus": "far", "level_db": FAR[p]}]
+        buses.append({"id": "far", "name": "Longer space for the tune", "output": "master", "gain_db": 0, "inserts": far})
+    echoes = {b["id"]: ECHOES[p] - (0 if p in bare else base.get("echo_less", 0)) for b in buses if (p := b["id"].removesuffix("-bus")) in ECHOES}
     if echoes and (repeats := optional(lambda: production.echo(project, spec["bpm"]), NO_STRIP)):
         for bus in buses:
             if bus["id"] in echoes:
@@ -751,7 +760,7 @@ def _drive(project: Project, song: Song, score: compose.Score, chosen: dict[str,
         for bus in short["buses"]:
             bus.update(inserts=[], gain_db=-24)
             bus.pop("sends", None)
-        short["buses"] = [b for b in short["buses"] if b["id"] not in ("space", "echo")]
+        short["buses"] = [b for b in short["buses"] if b["id"] not in ("space", "far", "echo")]
         heard = _listen(project, short, stems=True)
         for bus in song["buses"][:-1]:
             part = bus["id"].removesuffix("-bus")
@@ -817,7 +826,7 @@ def _balance(project: Project, song: Song, score: compose.Score) -> None:
         if not todo:
             break
     if score.spec.get("band", players.LAYERED) != players.LAYERED:
-        mix = _bring_out_melody(faders, levelled, mix)
+        mix = _bring_out_melody(faders, levelled, mix, GUEST_MARGIN if players.guest(score.base, score.spec) else LEAD_MARGIN)
     answers = [s for s in score.sections if s.theme in ("sparse", "fragment") and s.id in score.parts.get("counter", {})]
     if answers and "counter-bus" in faders and fullest.id in score.parts["counter"]:
         # Answers use other notes than the peak does, and many sounds are louder in another range.
@@ -983,16 +992,17 @@ def _stay_below(master: dict[str, Any], heard: Any) -> None:
 
 
 LEAD_MARGIN = -1.0  # dB, how far the melody stands above the sum of all other parts in its own range
+GUEST_MARGIN = -3.5  # the same beside a full piano: still easy to follow, and inside the music
 
 
-def _bring_out_melody(faders: dict[str, Any], parts: dict[str, Any], mix: Any) -> Any:
+def _bring_out_melody(faders: dict[str, Any], parts: dict[str, Any], mix: Any, wanted: float = LEAD_MARGIN) -> Any:
     """Loudness alone does not say what leads. Make room for the melody: the parts beside it give way, and it comes up."""
     if "lead" not in parts or len(parts) < 2:
         return mix
     beside = [p for p in ("keys", "pad", "texture", "counter") if p in parts]
     for _ in range(4):
         rest = sum(x for p, x in parts.items() if p != "lead")
-        missing = LEAD_MARGIN - meter.margin(parts["lead"], rest)
+        missing = wanted - meter.margin(parts["lead"], rest)
         if missing < 0.5:
             break
         up, down = min(1.5, missing / 2), min(1.5, missing / 2)

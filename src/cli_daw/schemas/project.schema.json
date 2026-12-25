@@ -1536,6 +1536,12 @@
      "minimum": 0,
      "maximum": 1
     },
+    "restraint": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1,
+     "description": "How much of the finished tune is taken away again, so that the song has room. 0 keeps every note"
+    },
     "drums": {
      "type": "boolean"
     },

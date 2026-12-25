@@ -134,7 +134,7 @@ def test_the_music_holds_still_and_then_something_falls_into_the_peak():
 def test_a_phrase_can_lean_and_let_go():
     leans = 0
     for template, seed in SONGS:
-        s = song(template, seed)
+        s = song(template, seed, restraint=0)  # all that was written, before the last step takes some of it away
         for x in s.sections:
             notes = s.parts["lead"].get(x.id, [])
             for a, b in zip(notes, notes[1:]):

@@ -333,6 +333,20 @@ def test_melodies_and_chords_are_echoed(song, studio, tmp_path, monkeypatch):
     assert "lead-bus" in fed and not fed & {"kick-bus", "bass-bus", "snare-bus", "echo", "master"}
 
 
+@pytest.mark.parametrize("band", ["electric", "machines"])
+def test_a_bare_synth_never_stands_dry_over_players_in_a_room(song, studio, tmp_path, monkeypatch, band):
+    monkeypatch.setattr(production, "echo", lambda project, bpm: [{"id": "tape-echo", "plugin": song.plugin("DawFixtureGain")}])
+    monkeypatch.setattr(production, "plate", lambda project: [{"id": "plate-reverb", "plugin": song.plugin("DawFixtureGain")}])
+    monkeypatch.setattr(production, "room", lambda project: [{"id": "room", "plugin": song.plugin("DawFixtureGain")}])
+    project, _ = assemble.build(tmp_path / "song", {**WISHES, "band": band, "sounds": {"recorded": "none"} if band == "machines" else {}}, balance=False)
+    buses = {b["id"]: {s["bus"]: s["level_db"] for s in b.get("sends", [])} for b in project.song["buses"]}
+    assert buses["lead-bus"]["echo"] == assemble.ECHOES["lead"]
+    if band == "electric":  # a small room that suits a piano, and one more place that both share
+        assert buses["lead-bus"]["far"] == assemble.FAR["lead"] > buses["keys-bus"]["far"] and buses["keys-bus"]["echo"] < assemble.ECHOES["keys"]
+    else:
+        assert "far" not in buses
+
+
 def test_swells_change_the_tone_and_keep_the_average(monkeypatch):
     monkeypatch.setattr(edit, "airwindows_spec", lambda project, effect, settings: {"effect": effect})
     curve = [{"tick": 0, "value": -5}, {"tick": 960, "value": 0}, {"tick": 1920, "value": 0}, {"tick": 2880, "value": -5}]
