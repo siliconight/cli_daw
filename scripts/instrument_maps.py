@@ -201,25 +201,29 @@ def guitars(folder: Path) -> dict[str, str]:
 
 
 def basses(folder: Path) -> dict[str, str]:
-    """Two bass guitars. Their makers name each note an octave above where it sounds. Up to a force of 40 a hand lies on the string."""
+    """Two bass guitars. Their makers name each note an octave above where it sounds. Up to a force of 40 a hand lies on the string.
+
+    On the roundwound bass the strings rattle on the frets as soon as they are plucked hard, and most of all in the staccato notes. So
+    only its two softest plucks are used, and a filter takes the rest of the buzz.
+    """
     def takes(place: Path, strength: str) -> dict[int, list[Path]]:
         found: dict[int, list[Path]] = defaultdict(list)
         for f in sorted(place.glob(f"*_{strength}_rr*.wav") if strength else place.glob("*.wav")):
             found[midi(f.name.split("_")[0]) - 12].append(f)
         return {n: fs for n, fs in found.items() if n <= 58}
-    cuts, result = (40, 60, 82, 104, 127), {}
+    result = {}
     about = "Force 1 to 40 is a damped string."
-    for name, root, place, kinds, title, maker, url in (
-            ("electric-bass-flatwound.sfz", folder / "pastabass", "samples/fetuccine", ("vl1", "vl2", "vl3", "vl4"), "Electric bass, flatwound strings, played with fingers",
+    for name, root, place, kinds, cuts, levels_at, tone, title, maker, url in (
+            ("electric-bass-flatwound.sfz", folder / "pastabass", "samples/fetuccine", ("vl1", "vl2", "vl3", "vl4"), (40, 60, 82, 104, 127), (-31, -31, -29, -28, -27), "", "Electric bass, flatwound strings, played with fingers",
              "spacecoyote and D. Smolken, Karoryfer Samples", "https://github.com/sfzinstruments/karoryfer.pastabass"),
-            ("electric-bass-roundwound.sfz", folder / "growlybass", "sustain", ("pp", "p", "f", "ff"), "Electric bass, roundwound strings",
+            ("electric-bass-roundwound.sfz", folder / "growlybass", "sustain", ("pp", "p"), (40, 92, 127), (-31, -30, -28.5), " fil_type=lpf_2p cutoff=650 resonance=0", "Electric bass, roundwound strings",
              "Karoryfer Samples", "https://github.com/sfzinstruments/karoryfer.growlybass")):
-        text = HEAD.format(title=title, maker=maker, url=url) + f"// {about}\n<global> ampeg_attack=0.0005 pitch_random=2 amp_random=1 amp_veltrack=45\n"
-        damped = takes(root / "staccato", "") if (root / "staccato").is_dir() else takes(root / place, kinds[0])
+        text = HEAD.format(title=title, maker=maker, url=url) + f"// {about}\n<global> ampeg_attack=0.0005 pitch_random=2 amp_random=1 amp_veltrack=45{tone}\n"
+        damped = takes(root / place, kinds[0])
         for step, files in enumerate((damped, *(takes(root / place, k) for k in kinds))):
             heard, where = {n: [load(f) for f in fs] for n, fs in files.items()}, zones(list(files), 24, 60)
             levels = {n: float(np.mean([loud(*h) for h in hs])) for n, hs in heard.items()}
-            gain = evened(levels, (-31, -31, -29, -28, -27)[step])
+            gain = evened(levels, levels_at[step])
             low, high = (1, *(c + 1 for c in cuts))[step], cuts[step]
             text += f"<group> lovel={low} hivel={high} " + ("ampeg_hold=0.02 ampeg_decay=0.09 ampeg_sustain=0 ampeg_release=0.04" if not step else "ampeg_release=0.09") + "\n"
             for n in sorted(files):

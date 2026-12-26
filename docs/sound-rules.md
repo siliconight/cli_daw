@@ -187,3 +187,4 @@ A rock song needs a bass that people would miss when it stops. `bassist.py` writ
 | It answers once | Where the tune rests for a bar, the bass has a line of its own, higher up |
 | Damped strings are strokes of their own | Our maps play a damped note up to a force of 40. A real note is never that soft |
 | A growling bass stays low | Roundwound strings speak best on the lowest six frets of the E string. On average three quarters of its notes are there, and the bassist asks for a key in which the chords allow it. Higher notes are rare |
+| A growling bass does not rattle | Hard plucks and staccato notes on roundwound strings buzz on the frets. The map uses only the two softest plucks, also for fast notes, with a filter at 650 Hz, and its mix strip leaves the top alone |

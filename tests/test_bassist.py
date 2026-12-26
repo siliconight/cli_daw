@@ -1,11 +1,13 @@
 """The rock bassist: a rhythm that knows the kick, notes that have a reason, jobs that change, and a growling bass that stays low."""
 
+import re
 import statistics
 from functools import lru_cache
+from importlib import resources
 
 import pytest
 
-from cli_daw import bassist, brief, perform, players
+from cli_daw import bassist, brief, perform, players, production
 from cli_daw.compose import base_of, complete, write
 from cli_daw.theory import chord_scale
 
@@ -144,3 +146,12 @@ def test_words_lead_to_a_rock_band():
         assert (spec["band"], spec["guitar"]) == ("folk", "rock"), text
     assert "guitar" not in brief.read("music for a cave of rocks")[0]
     assert base_of(complete({"seed": 1, **brief.read("garage rock")[0]}))["bass"] == "rock"
+
+
+def test_the_roundwound_bass_does_not_rattle():
+    """Asked for by ear: too much fret buzz. Only its softest plucks are used, the top is filtered, and the mix does not lift it again."""
+    text = (resources.files("cli_daw") / "recorded/maps/electric-bass-roundwound.sfz").read_text(encoding="utf-8")
+    samples = set(re.findall(r"sample=(\S+)", text))
+    assert samples and all(re.search(r"_(pp|p)_rr\d\.wav$", s) for s in samples)
+    assert float(re.search(r"cutoff=(\d+)", text)[1]) <= 800
+    assert production.ROLES["round-bass"] != production.ROLES["electric-bass"]

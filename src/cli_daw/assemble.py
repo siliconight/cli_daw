@@ -11,7 +11,7 @@ from typing import Any
 
 import numpy as np
 
-from . import airwindows, bounce, character, compose, drummer, edit, engine, guitar, intent, machine, meter, orchestra, originality, perform, players, production, progress, pulse, restraint, sounds, tune
+from . import airwindows, bassist, bounce, character, compose, drummer, edit, engine, guitar, intent, machine, meter, orchestra, originality, perform, players, production, progress, pulse, restraint, sounds, tune
 from .errors import BLOCKED, DawError
 from .files import sha256
 from .project import Project
@@ -543,7 +543,7 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
         bus = {"id": f"{part}-bus", "name": f"{part.capitalize()} group", "output": "master",
                "gain_db": round(base["levels"][part] + 17.0, 1),
                "inserts": optional(lambda: _strip(project, part, layers, spec["mood"] or base["mood"],
-                                                  None if part != "bass" else "sub" if shape == "pure" else "deep-bass" if shape == "split" and _deep(score) else "driving-bass" if machine.pushes(score) else "engine-bass" if score.base["bass"] == "engine" else "electric-bass" if score.base["bass"] == "rock" else None),
+                                                  None if part != "bass" else "sub" if shape == "pure" else "deep-bass" if shape == "split" and _deep(score) else "driving-bass" if machine.pushes(score) else "engine-bass" if score.base["bass"] == "engine" else ("round-bass" if layers[0]["name"] == bassist.DEEP else "electric-bass") if score.base["bass"] == "rock" else None),
                                    NO_STRIP)}
         buses.append(bus)
     sends = base.get("sends", SENDS)

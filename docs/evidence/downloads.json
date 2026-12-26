@@ -1,11 +1,11 @@
 {
  "checked": "2026-12-26",
- "files": 5061,
- "bytes": 5138306099,
+ "files": 4905,
+ "bytes": 5058071005,
  "scanned_with": [
   "Microsoft Defender",
-  "AVG, database 261225-4"
+  "AVG, database 261226-2"
  ],
  "found": "nothing",
- "list_sha256": "902338229bf01bbe3dc111920273298b35e76069688bafcb206c8b0cecb3c97a"
+ "list_sha256": "3b597d6d2e0c7af61ef40b1be4660e345d862e7052c7cc47fc90ed9d9f356954"
 }
