@@ -18,11 +18,11 @@ from pathlib import Path
 from tkinter import ttk
 from typing import Any
 
-from . import __version__, computer, connect, install, library, music_setup, problems
+from . import __version__, computer, connect, delivery, install, library, music_setup, problems, small_files
 from .errors import DawError
 
 
-WIDTH, HEIGHT = 720, 560
+WIDTH, HEIGHT = 720, 600
 INK, SOFT, PAPER, ACCENT, GOOD = "#1c1c1c", "#5c5c5c", "#ffffff", "#b4491f", "#2e7d32"
 TRY = "Use CLI DAW to make sword clashes and bow shots for a fight in a cave."
 
@@ -60,15 +60,18 @@ def proof_lines(plan: dict[str, Any]) -> list[tuple[str, str]]:
         ("Nobody can prove for certain that a maker told the truth. If a sound ever has to go, the rights sheet of each song shows whether that song uses it.", "")]
 
 
-def music_worker() -> int:
+def worker(small: bool = False) -> int:
     """Runs as a program of its own, and tells its progress as lines of JSON. Ending it is safe: the next run goes on from there."""
     def tell(**facts: Any) -> None:
         print(json.dumps(facts), flush=True)
     try:
-        music_setup.install(say=lambda text: tell(say=text), progress=lambda done, total: tell(done=done, total=total))
+        if small:
+            small_files.install(lambda done, total: tell(done=done, total=total))
+        else:
+            music_setup.install(say=lambda text: tell(say=text), progress=lambda done, total: tell(done=done, total=total))
         tell(ready=True)
     except (DawError, OSError) as e:
-        problems.note(e, "music")
+        problems.note(e, "small files" if small else "music")
         tell(error=getattr(e, "message", "") or str(e), hint=getattr(e, "hint", ""))
         return 1
     return 0
@@ -222,6 +225,11 @@ class Window(tk.Tk):
         size = plan["download_bytes"] / 1e9
         return f"Add more sounds now ({size:.1f} GB to download)"
 
+    def small_terms(self) -> str:
+        item = small_files.plan()
+        return (f"{item['name']} {item['version']} is free and open source, made by {item['publisher']}. Adding it means that you accept its license, the GPL. "
+                "It does not reach the sounds you make.")
+
     def terms(self, plan: dict[str, Any]) -> str:
         names = " and ".join(i["name"] for i in programs(plan))
         return f"Two free, open source programs play the sounds: {names}. Adding them means that you accept their license, the GPL. It does not reach the music you make."
@@ -250,8 +258,8 @@ class Window(tk.Tk):
         box.configure(state="disabled")
         self.buttons(("Back", back))
 
-    def download_music(self, python: Path, step: Callable[[int, int], None], say: Callable[[str], None]) -> None:
-        self.child = subprocess.Popen([str(python), "-m", "cli_daw.setup_window", "--music-worker"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL,
+    def download(self, python: Path, step: Callable[[int, int], None], say: Callable[[str], None], small: bool = False) -> None:
+        self.child = subprocess.Popen([str(python), "-m", "cli_daw.setup_window", "--small-worker" if small else "--music-worker"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL,
                                       text=True, encoding="utf-8", creationflags=subprocess.CREATE_NO_WINDOW)
         said, last = "", {}
         assert self.child.stdout
@@ -265,7 +273,7 @@ class Window(tk.Tk):
                     said = last["say"]
                 if "total" in last:
                     step(last["done"], last["total"])
-                    say(f"{said}  {last['done'] / 1e9:.2f} of {last['total'] / 1e9:.2f} GB")
+                    say(f"{last['done'] / 1e6:.0f} of {last['total'] / 1e6:.0f} MB" if small else f"{said}  {last['done'] / 1e9:.2f} of {last['total'] / 1e9:.2f} GB")
                 elif "say" in last:
                     say(said)
         finally:
@@ -275,7 +283,7 @@ class Window(tk.Tk):
         if self.cancelled.is_set():
             raise Cancelled
         if not last.get("ready"):
-            raise DawError("music_incomplete", last.get("error") or "The download stopped.", last.get("hint") or "Open 'Add more sounds' in the Start menu to go on where it stopped.")
+            raise DawError("download_incomplete", last.get("error") or "The download stopped.", last.get("hint") or "Open 'Add more sounds' in the Start menu to go on.")
 
 
 class Setup(Window):
@@ -287,7 +295,7 @@ class Setup(Window):
         self.update_of = install.is_app(dest)
         connect.entry = lambda: install._entry(dest)
         self.apps = connect.apps()
-        self.accepted, self.music = tk.BooleanVar(self), tk.BooleanVar(self)
+        self.accepted, self.music, self.small = tk.BooleanVar(self), tk.BooleanVar(self), tk.BooleanVar(self)
         self.wanted = {key: tk.BooleanVar(self, True) for key in self.apps}
         self.music_ready = music_setup.complete()
         self.plan = None if self.music_ready else music_setup.plan()
@@ -303,7 +311,7 @@ class Setup(Window):
         self.text(f"•  Copies the program to  {self.dest}\n•  Makes a folder for your sounds:  {library.root()}\n•  Adds “CLI DAW” to your Start menu\n"
                   "•  Connects the AI apps that you choose on a later page")
         self.text("What it does not do")
-        self.text("•  No account, no fees, no advertising, no tracking\n•  No administrator rights, and no changes to other programs\n•  Goes online only if you choose “Add more sounds”: clean downloads of additional\n    instruments, to add variety to your CLI DAW library")
+        self.text("•  No account, no fees, no advertising, no tracking\n•  No administrator rights, and no changes to other programs\n•  Goes online only for what you choose on a later page: “Add more sounds” (clean downloads\n    of additional instruments), and FFmpeg for small game files")
         self.text("Your earlier sounds stay as they are." if self.update_of else "You can remove it at any time from the Start menu. Your sounds stay.", "Soft.TLabel")
         self.buttons(("Next", self.computer), ("Cancel", self.leave))
 
@@ -371,12 +379,15 @@ class Setup(Window):
             self.text(self.terms(plan), "Soft.TLabel")
         else:
             self.text("The instruments for songs are already installed.")
+        if not delivery.available():
+            self.tick(f"Add FFmpeg, for small OGG files in games ({small_files.plan()['download_bytes'] / 1e6:.0f} MB to download)", self.small)
+            self.text(self.small_terms(), "Soft.TLabel")
         self.buttons(("Install", self.run), ("Back", self.license), ("Cancel", self.leave))
 
     def run(self) -> None:
-        apps, music = [k for k, v in self.wanted.items() if v.get()], self.music.get()
+        apps, music, small = [k for k, v in self.wanted.items() if v.get()], self.music.get(), self.small.get()
         self.page("Installing", mark="STEP 4 OF 4")
-        names = ["Check and copy the program", "Make your sound folder and Start menu entries", *(["Connect your AI apps"] if apps else []), *(["Download the instruments for songs"] if music else [])]
+        names = ["Check and copy the program", "Make your sound folder and Start menu entries", *(["Connect your AI apps"] if apps else []), *(["Download FFmpeg for small game files"] if small else []), *(["Download the instruments for songs"] if music else [])]
         labels = [self.text(f"○  {n}") for n in names]
         step, say = self.progress()
         self.buttons(("Cancel", self.leave))
@@ -404,11 +415,21 @@ class Setup(Window):
                         connect.add(key)
                     except DawError as e:
                         self.notes.append(f"{self.apps[key]['name']}: {e.message} {e.hint}")
+            if small:
+                begin()
+                try:
+                    step(0, 1)
+                    self.download(self.dest / "python" / "python.exe", step, say, small=True)
+                except Cancelled:
+                    self.notes.append("FFmpeg was not added. “Add more sounds” in the Start menu offers it again.")
+                    return
+                except DawError as e:
+                    self.notes.append(f"FFmpeg: {e.message} {e.hint}")
             if music:
                 begin()
                 try:
                     step(0, 1)
-                    self.download_music(self.dest / "python" / "python.exe", step, say)
+                    self.download(self.dest / "python" / "python.exe", step, say)
                 except Cancelled:
                     self.notes.append("The instruments for songs are not complete. “Add more sounds” in the Start menu goes on where it stopped.")
                 except DawError as e:
@@ -455,10 +476,18 @@ class Music(Window):
     def __init__(self) -> None:
         super().__init__("CLI DAW: Add more sounds")
         if music_setup.ready() and not music_setup.plan()["download_bytes"]:
-            self.page("Songs are ready", 'All instruments are installed. Ask your AI app for a song, or write:\n\n    daw song "tense battle music in a snowy fortress"')
-            self.buttons(("Close", self.destroy))
+            self.ready()
         else:
             self.offer()
+
+    def ready(self) -> None:
+        self.page("Songs are ready", 'All instruments are installed. Ask your AI app for a song, or write:\n\n    daw song "tense battle music in a snowy fortress"')
+        self.buttons(("Close", self.destroy), *([] if delivery.available() else [("Small game files", self.ffmpeg)]))
+
+    def ffmpeg(self) -> None:
+        self.page("Small files for games", f"With FFmpeg, CLI DAW can also make OGG files, which are much smaller than WAV files. It is one download of {small_files.plan()['download_bytes'] / 1e6:.0f} MB.")
+        self.text(self.small_terms())
+        self.buttons(("Download", lambda: self.run(small=True)), ("Not now", self.leave))
 
     def offer(self) -> None:
         plan = music_setup.plan()
@@ -471,26 +500,27 @@ class Music(Window):
                                                  "Anything unclear was left out, and a file that differs from the one we checked is refused.")
         self.promise("Your songs carry the proof", "Each finished song comes with a rights sheet: which sounds are in it, who made them, and what you may do.")
         self.text(self.terms(plan), "Soft.TLabel")
-        self.buttons(("Download", self.run), ("Not now", self.leave), ("See the proof", lambda: self.proof(plan, self.offer)))
+        self.buttons(("Download", self.run), ("Not now", self.leave), ("See the proof", lambda: self.proof(plan, self.offer)),
+                     *([] if delivery.available() else [("Only FFmpeg", self.ffmpeg)]))
 
-    def run(self) -> None:
-        self.page("Adding sounds", "You can go on using your computer. Closing this window stops the download, and “Add more sounds” goes on from there.")
+    def run(self, small: bool = False) -> None:
+        self.page("Adding FFmpeg" if small else "Adding sounds", "You can go on using your computer. Closing this window stops the download, and “Add more sounds” goes on from there.")
         step, say = self.progress()
         self.buttons(("Stop", self.leave))
 
-        def done() -> None:
-            self.page("Songs are ready", 'Ask your AI app for a song, or write:\n\n    daw song "tense battle music in a snowy fortress"')
+        def added() -> None:
+            self.page("FFmpeg is added", "Games now get small OGG files, and you can export any song or sound as OGG.")
             self.buttons(("Close", self.destroy))
 
         def failed(message: str, hint: str) -> None:
             self.page("The download stopped", f"{message}\n\n{hint}")
-            self.buttons(("Try again", self.offer), ("Close", self.destroy))
-        self.work(lambda: self.download_music(Path(sys.executable).with_name("python.exe"), step, say), done, failed)
+            self.buttons(("Try again", self.ready if music_setup.complete() else self.offer), ("Close", self.destroy))
+        self.work(lambda: self.download(Path(sys.executable).with_name("python.exe"), step, say, small), added if small else self.ready, failed)
 
 
 def main() -> int:
-    if "--music-worker" in sys.argv:
-        return music_worker()
+    if "--music-worker" in sys.argv or "--small-worker" in sys.argv:
+        return worker(small="--small-worker" in sys.argv)
     try:
         from ctypes import windll
         windll.shcore.SetProcessDpiAwareness(1)  # sharp text on large screens

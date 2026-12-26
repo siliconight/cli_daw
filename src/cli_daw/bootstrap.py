@@ -182,10 +182,14 @@ def _check_plugins(entry: dict[str, Any], folder: Path) -> None:
         if not path.exists() or fingerprint(path) != plugin["sha256"]:
             raise DawError("hash_mismatch", f"{path.name} is not the version that was reviewed.",
                            "Remove its folder and install it again.", BLOCKED)
+    for program in entry.get("programs", {}).values():
+        path = folder / program["path"]
+        if not path.is_file() or sha256(path) != program["sha256"]:
+            raise DawError("hash_mismatch", f"{path.name} is not the version that was reviewed.", "Remove its folder and install it again.", BLOCKED)
 
 
 def _approve(entry: dict[str, Any], folder: Path, action: str) -> dict[str, Any]:
-    catalog = Catalog()
+    catalog = Catalog() if entry["plugins"] else None
     plugins = []
     for plugin in entry["plugins"]:
         path = folder / plugin["path"]

@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from cli_daw import archive, bootstrap, catalog
+from cli_daw import archive, bootstrap, catalog, delivery, small_files
 from cli_daw.errors import DawError
 
 SYNTH = "DawFixtureSynth"
@@ -151,6 +151,31 @@ def make_zip(path: Path, names, content=b"x", mode=None) -> Path:
                 info.create_system, info.external_attr = 3, mode << 16
             z.writestr(info, content)
     return path
+
+
+def test_ffmpeg_is_checked_and_then_used(tmp_path, monkeypatch, daw):
+    """It has no plugins. What counts is that the two programs are the reviewed ones, and that OGG export finds them."""
+    monkeypatch.setattr(small_files, "app_home", lambda: tmp_path)
+    for name in ("CLI_DAW_FFMPEG", "CLI_DAW_FFPROBE"):
+        monkeypatch.delenv(name, raising=False)
+    content = json.loads(json.dumps(bootstrap.load_pack("small-files")))
+    entry = content["entries"][0]
+    assert len(entry["artifact"]["sha256"]) == 64 and all(len(p["sha256"]) == 64 for p in entry["programs"].values())
+    data = make_zip(tmp_path / "f.zip", [*(p["path"] for p in entry["programs"].values()), "ffmpeg-8.1.1-essentials_build/bin/ffplay.exe"]).read_bytes()
+    entry["artifact"].update(size=len(data), sha256=hashlib.sha256(data).hexdigest())
+    monkeypatch.setattr(bootstrap, "load_pack", lambda name: content)
+    monkeypatch.setattr(bootstrap, "_open", Server(data).open)
+    with pytest.raises(DawError, match="not the version"):
+        small_files.install()
+    assert small_files.program("ffmpeg") is None
+    for p in entry["programs"].values():
+        p["sha256"] = hashlib.sha256(b"x").hexdigest()
+    code, out = daw("small-files")
+    assert code == 4 and out["error"]["code"] == "needs_consent"
+    folder = Path(small_files.install())
+    assert delivery._tool("ffmpeg").is_relative_to(folder.resolve()) and not list(folder.rglob("ffplay.exe"))
+    small_files.remove()
+    assert not folder.exists()
 
 
 @pytest.mark.parametrize("names", [

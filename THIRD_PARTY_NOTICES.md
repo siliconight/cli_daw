@@ -13,6 +13,12 @@ Exact versions and hashes are pinned in `deps.json` and `pyproject.toml`.
 | NumPy | 2.5.5 | BSD-3-Clause | Audio import and stem checks | Python dependency |
 | Pressor | 3.13.5 | MIT, in `src/cli_daw/pressor/LICENSE` | Small OGG files | In this repository, unchanged: the files it needs to run |
 
+Downloaded only when the user ticks it in the installer, or with `daw small-files`. It is a program of its own, and is not part of CLI DAW:
+
+| Program | Version | License | Used for | Distributed |
+|---|---|---|---|---|
+| FFmpeg, built by gyan.dev | 8.1.1 essentials | GPL-3.0-or-later | Small OGG files | No |
+
 Downloaded only when the user asks, with `daw recorded install`:
 
 | Content | Version | License | Used for | Distributed |

@@ -9,7 +9,7 @@ from tkinter import ttk
 
 import pytest
 
-from cli_daw import computer, connect, install, library, music_setup, recorded, rights, setup_window
+from cli_daw import computer, connect, delivery, install, library, music_setup, recorded, rights, setup_window
 from cli_daw.errors import DawError
 
 PLAN = {"download_bytes": 4_400_000_000, "plugins": {"items": [{"id": "synth", "name": "Synth", "version": "1", "publisher": "Someone", "license": "GPL-3.0", "license_summary": "Free.", "license_url": "https://example.org/l"}]},
@@ -30,6 +30,7 @@ def seen(tmp_path, monkeypatch):
     monkeypatch.setattr(connect, "entry", connect.entry)
     monkeypatch.setattr(install, "install", lambda source, dest, progress: [progress(n, 10) for n in range(10)] and seen.append("copied"))
     monkeypatch.setattr(install, "shortcuts", lambda dest, folder: seen.append("menu"))
+    monkeypatch.setattr(delivery, "available", lambda: False)
     monkeypatch.setattr(music_setup, "ready", lambda: False)
     monkeypatch.setattr(music_setup, "plan", lambda: PLAN)
     monkeypatch.setattr(computer, "look", lambda dest=None: list(FOUND))
@@ -82,6 +83,9 @@ def test_nothing_happens_before_the_license_and_the_choices(window, seen):
     press(window, "I accept the license")
     press(window, "Next")
     assert not window.music.get(), "the large download must be the user's own choice"
+    assert not window.small.get() and "FFmpeg 8.1.1 is free and open source" in shown(window)
+    window.update_idletasks()
+    assert window.body.winfo_reqheight() + window.foot.winfo_reqheight() <= window.px(setup_window.HEIGHT), "the choices do not fit in the window"
     press(window, "Add more sounds now (4.4 GB")
     assert "Every sound is CC0" in shown(window) and "accept their license, the GPL" in shown(window)
     press(window, "See the proof")
@@ -125,6 +129,27 @@ def test_the_download_shows_how_far_it_is_and_can_be_stopped(window, seen, tmp_p
     assert window.child.poll() is not None and "goes on where it stopped" in shown(window)
 
 
+def test_ffmpeg_is_its_own_choice(window, seen, monkeypatch):
+    asked, real = [], setup_window.subprocess.Popen
+    script = "import json; print(json.dumps({'done': 5e7, 'total': 1e8})); print(json.dumps({'ready': True}))"
+    monkeypatch.setattr(setup_window.subprocess, "Popen", lambda command, **more: asked.append(command[-1]) or real([sys.executable, "-c", script], **more))
+    window.small.set(True)
+    window.run()
+    wait(window, "CLI DAW is ready")
+    assert asked == ["--small-worker"] and "FFmpeg" not in shown(window)
+
+
+def test_the_start_menu_offers_ffmpeg_alone(seen, monkeypatch):
+    try:
+        window = setup_window.Music()
+    except tk.TclError as e:
+        pytest.skip(f"no desktop here: {e}")
+    window.withdraw()
+    press(window, "Only FFmpeg")
+    assert "109 MB" in shown(window) and "accept its license" in shown(window)
+    window.destroy()
+
+
 def test_a_problem_is_explained_and_can_be_tried_again(window, monkeypatch):
     def busy(*_):
         raise DawError("in_use", "CLI DAW is running.", "Close your AI apps completely, and install again.")
@@ -158,7 +183,7 @@ def test_the_music_worker_reports_as_lines(monkeypatch, capsys):
         progress(1, 2)
         raise DawError("download_failed", "No connection.", "Try later.")
     monkeypatch.setattr(music_setup, "install", install_music)
-    assert setup_window.music_worker() == 1
+    assert setup_window.worker() == 1
     assert [json.loads(x) for x in capsys.readouterr().out.splitlines()] == [{"say": "Synths..."}, {"done": 1, "total": 2}, {"error": "No connection.", "hint": "Try later."}]
 
 

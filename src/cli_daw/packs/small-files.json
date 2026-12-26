@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "pack": "small-files",
+  "revision": "0.1-dev",
+  "signature": "unsigned development manifest",
+  "entries": [
+    {
+      "id": "ffmpeg",
+      "name": "FFmpeg",
+      "version": "8.1.1",
+      "roles": [
+        "small files"
+      ],
+      "publisher": "the FFmpeg project, built by gyan.dev",
+      "homepage": "https://ffmpeg.org/",
+      "acquisition_state": "approved",
+      "license": {
+        "code": "GPL-3.0-or-later",
+        "url": "https://github.com/FFmpeg/FFmpeg/blob/n8.1.1/LICENSE.md",
+        "summary": "Free and open source. The license is about copying the program. It does not reach the sounds made with it.",
+        "output_evidence": "https://www.gnu.org/licenses/gpl-faq.html#GPLOutput",
+        "reviewed": "2026-12-26"
+      },
+      "needs_account": false,
+      "needs_admin": false,
+      "artifact": {
+        "url": "https://github.com/GyanD/codexffmpeg/releases/download/8.1.1/ffmpeg-8.1.1-essentials_build.zip",
+        "redirect_hosts": [
+          "release-assets.githubusercontent.com",
+          "objects.githubusercontent.com"
+        ],
+        "size": 109282242,
+        "sha256": "6f58ce889f59c311410f7d2b18895b33c03456463486f3b1ebc93d97a0f54541",
+        "sha256_origin": "Listed by GitHub for the publisher's release, and computed by this project on 2026-12-26.",
+        "unpacked_size": 317268035
+      },
+      "skip": [
+        "ffplay.exe",
+        "*.html",
+        "*.css",
+        "*.ffpreset"
+      ],
+      "create_folders": [],
+      "plugins": [],
+      "programs": {
+        "ffmpeg": {
+          "path": "ffmpeg-8.1.1-essentials_build/bin/ffmpeg.exe",
+          "sha256": "228d7a8556258de907fdb55f36850078ebc7680b84ec30d84ea02e99bec1d1eb"
+        },
+        "ffprobe": {
+          "path": "ffmpeg-8.1.1-essentials_build/bin/ffprobe.exe",
+          "sha256": "0fde260f5abd35c9cafd96f594cc76365a780c1b73a90e35b6a3409ea1db1bf0"
+        }
+      }
+    }
+  ]
+}

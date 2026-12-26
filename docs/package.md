@@ -13,8 +13,8 @@ Double-click **Install CLI DAW**. A window leads through it, on Windows 10 and 1
 2. **What your computer has**: Windows, disk space, an older CLI DAW, instruments, AI apps, and which versions of Godot are here. Only what is
    missing is brought. If something stands in the way, it says so before anything is changed.
 3. **License**: the full text, and a box to accept it.
-4. **Your choices**: which AI apps to connect, and whether to download more sounds now. The download is off until you choose it, shows each source
-   with its license, and needs its own yes.
+4. **Your choices**: which AI apps to connect, whether to download more sounds now, and whether to add FFmpeg for small game files. Both downloads are off
+   until you choose them, and show their source and license.
 5. **Installing**: each step, a progress bar and, for music, how many gigabytes are done. Cancel works at any time; a stopped download goes on later.
 6. **Ready**: the first sentence to try, with a button to copy it.
 
@@ -64,7 +64,7 @@ music, a set of effects and background sounds. Victory and defeat are one phrase
 
 The result is one folder, `Documents\CLI DAW\Games\<name>`, made for Godot 4: copy the newest version's folder into your project, and
 `game_audio.gd` plays everything by name. Battle and exploring music of a world share a melody idea and a home note, and change at the next bar. With
-[FFmpeg](https://ffmpeg.org) installed, the files are small `.ogg` files; otherwise they are WAV files.
+[FFmpeg](https://ffmpeg.org), which the installer or `daw small-files` can add, the files are small `.ogg` files; otherwise they are WAV files.
 
 ## Picking instead of writing
 

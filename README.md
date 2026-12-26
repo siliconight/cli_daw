@@ -105,7 +105,7 @@ Everything is saved as a 24-bit WAV. Add `--export` for more, and join several w
 | `mp3` | Sending a song to someone. Not for loops: MP3 adds a short silence |
 | `flac` | Keeping or selling it: the same sound as the WAV, in a smaller file |
 | `wav16` | CDs and older programs |
-| `ogg` | Small files for games that loop cleanly. Pressor, which makes them, is built in. It needs [FFmpeg](https://ffmpeg.org), a free program that you install yourself |
+| `ogg` | Small files for games that loop cleanly. Pressor, which makes them, is built in. It needs [FFmpeg](https://ffmpeg.org), which the installer can add for you (109 MB) |
 | `stems` | Mixing it yourself: each group of instruments as its own WAV |
 | `midi` | Opening the notes in another music program |
 
@@ -164,7 +164,7 @@ If you add plugins, presets or recordings of your own, their terms apply to what
 1. [Download the ZIP file](https://github.com/siliconight/cli_daw/releases/latest) and unpack it. The download page shows how to check your copy.
 2. Double-click **Install CLI DAW**. It first shows what your computer already has, such as Godot, and then leads through the license and your choices.
    Sound effects work right away. Songs need one more download, "Add more sounds": clean, free-to-use instruments and synth
-   sounds that add variety to your CLI DAW library (about 4.8 GB). That is the only time CLI DAW goes online, and only if you choose it.
+   sounds that add variety to your CLI DAW library (about 4.8 GB). For small OGG files in games, tick FFmpeg as well (109 MB). CLI DAW only goes online for these two downloads, and only if you choose them.
 3. Ask your AI app:
 
 > Use CLI DAW to make sword clashes and bow shots for a fight in a cave.

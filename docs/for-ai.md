@@ -1,7 +1,7 @@
 # Using CLI DAW as an AI assistant
 
 CLI DAW makes original sound effects and songs on the user's own computer. You describe them in plain words; it designs, plays,
-mixes and exports finished WAV files, ready for Godot, with a rights sheet. It costs nothing, and goes online only when the user chooses to download more sounds.
+mixes and exports finished WAV files, ready for Godot, with a rights sheet. It costs nothing, and goes online only when the user chooses to download more sounds, or FFmpeg for small OGG files.
 
 ## If you can use MCP tools
 

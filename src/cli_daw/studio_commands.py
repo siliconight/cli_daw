@@ -9,7 +9,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from . import connect, exports, fix, game, jobs, library, mcp, music_setup, power, problems, progress, settings, studio
+from . import connect, exports, fix, game, jobs, library, mcp, music_setup, power, problems, progress, settings, small_files, studio
 from .errors import DawError
 
 
@@ -47,6 +47,18 @@ def cmd_music(args: argparse.Namespace) -> Any:
             raise DawError("license_not_accepted", "Nothing was downloaded.", "Run it again when you are ready.", 4)
     done = music_setup.install(say=lambda text: None if args.json else print(text, flush=True))
     return done, [f"Ready, with {done['sounds']} instruments and sounds. Try: daw song \"tense battle music in a snowy fortress\""]
+
+
+def cmd_small_files(args: argparse.Namespace) -> Any:
+    item = small_files.plan()
+    if not item["installed"] and not args.accept_license:
+        if args.json or not sys.stdin.isatty():
+            raise DawError("needs_consent", "Adding FFmpeg needs a person who agrees to the download.", "Run 'daw small-files' in a terminal, or use 'Add more sounds' in the Start menu.", 4)
+        print(f"Small OGG files for games need {item['name']} {item['version']}, by {item['publisher']}.\n  {item['license']}. {item['license_summary']}\n  {item['license_url']}\n"
+              f"\nDownload: {item['download_bytes'] / 1e6:.0f} MB from {item['download']}")
+        if input("Accept this license and download? [y/N] ").strip().lower() not in ("y", "yes"):
+            raise DawError("license_not_accepted", "Nothing was downloaded.", "Run it again when you are ready.", 4)
+    return {"folder": small_files.install()}, ["Ready. Try: daw export PROJECT ogg"]
 
 
 def cmd_make(args: argparse.Namespace) -> Any:
@@ -194,6 +206,7 @@ def add_commands(commands: Any, common: argparse.ArgumentParser) -> None:
     p.add_argument("--go-on", action="store_true", help="make what is still missing, and renew the folder")
     p.add_argument("--most", type=int, help="stop after so many pieces")
     add("music", cmd_music, "download the free instruments that songs need").add_argument("--accept-licenses", action="store_true", help="you have read them and agree")
+    add("small-files", cmd_small_files, "download FFmpeg, which small OGG files need").add_argument("--accept-license", action="store_true", help="you have read it and agree")
     p = add("change", cmd_remake, "change a sound or a song in plain words")
     p.add_argument("project")
     p.add_argument("text", help="such as \"heavier and further away\", or \"softer drums\"")

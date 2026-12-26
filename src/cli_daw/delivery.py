@@ -1,7 +1,7 @@
 """Smaller copies of finished audio, made by Pressor, a program that comes with this one and only runs when it is asked for.
 
 Pressor gets copies of finished WAV files in a folder of its own. What comes back is decoded and compared with the WAV before it
-is kept. The WAV files stay as they are, and every other export works without FFmpeg, which Pressor needs and which does not come with it.
+is kept. The WAV files stay as they are, and every other export works without FFmpeg, which Pressor needs and which the user can add with one choice.
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ from typing import Any
 
 import numpy as np
 
-from . import meter, power
+from . import meter, power, small_files
 from .errors import BLOCKED, DawError
 from .files import promote, sha256, staging_name
 from .paths import is_link
@@ -76,13 +76,18 @@ def _program(folder: Path) -> dict[str, bytes]:
 
 def available() -> bool:
     """Whether smaller copies can be made here. Looks for the files, and does not check or start them."""
-    return (_home() / LIST).is_file() and all(os.environ.get(f"CLI_DAW_{n.upper()}") or shutil.which(n) for n in ("ffmpeg", "ffprobe"))
+    return (_home() / LIST).is_file() and all(_found(n) for n in ("ffmpeg", "ffprobe"))
+
+
+def _found(name: str) -> str | Path | None:
+    """The one that the user named, then the one that we brought, then any other on this computer."""
+    return os.environ.get(f"CLI_DAW_{name.upper()}") or small_files.program(name) or shutil.which(name)
 
 
 def _tool(name: str) -> Path:
-    path = os.environ.get(f"CLI_DAW_{name.upper()}") or shutil.which(name)
+    path = _found(name)
     if not path or not Path(path).is_file():
-        raise DawError("ffmpeg_missing", f"Smaller files need {name}, which was not found.", "Install FFmpeg from https://ffmpeg.org and start CLI DAW again, or choose another file type.", BLOCKED)
+        raise DawError("ffmpeg_missing", f"Smaller files need {name}, which was not found.", small_files.HINT, BLOCKED)
     return Path(path).resolve()
 
 

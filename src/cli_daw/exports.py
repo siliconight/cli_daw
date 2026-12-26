@@ -16,7 +16,7 @@ from typing import Any
 
 import numpy as np
 
-from . import delivery
+from . import delivery, small_files
 from .errors import BLOCKED, DawError
 from .files import app_home, save_own_json, sha256
 from .wavefile import decode
@@ -60,7 +60,7 @@ def remember(kinds: list[str]) -> None:
 def check(kinds: list[str]) -> None:
     """Say what is missing before a song is made, not minutes later."""
     if "ogg" in kinds and not delivery.available():
-        raise DawError("ffmpeg_missing", "OGG files need FFmpeg, a free program that was not found here.", "Install it from https://ffmpeg.org and start CLI DAW again, or choose mp3 or flac, which work on every Windows 10 and 11.", BLOCKED)
+        raise DawError("ffmpeg_missing", "OGG files need FFmpeg, a free program that was not found here.", small_files.HINT + " Or choose mp3 or flac, which work on every Windows 10 and 11.", BLOCKED)
 
 
 def convert(wavs: list[Path], loops: list[bool], kinds: list[str]) -> tuple[list[Path], list[str]]:

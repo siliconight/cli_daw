@@ -4,7 +4,8 @@ CLI DAW: make sound effects and songs by describing them
 IS THIS SAFE?
   - Everything runs on your own computer. There is no account, no fee, no advertising and no tracking.
   - It goes online only when you choose "Add more sounds" and say yes: clean downloads of additional instruments and synth
-    sounds, to add variety to your CLI DAW library. Each file is checked before it is kept. Nothing about you or your sounds is sent anywhere.
+    sounds, to add variety to your CLI DAW library. It can also add FFmpeg, for small
+    game files, if you tick it. Each file is checked before it is kept. Nothing about you or your sounds is sent anywhere.
   - It installs for you alone, needs no administrator rights, and can be removed from the Start menu.
   - Your AI app can only ask it to make, change, undo, stop and list sounds. It cannot use CLI DAW to delete your files or run programs.
   - Sound effects are made from cleared CC0 recordings and sounds that CLI DAW makes itself. Songs are played by recorded
@@ -41,7 +42,7 @@ WHERE THINGS GO
 
 WHAT IT COSTS
   Nothing. It runs on your own computer, with no account, key, subscription or fee. It only goes online to download
-  more sounds, and only when you choose that.
+  more sounds, or FFmpeg for small game files, and only when you choose that.
   Your AI app has its own plan, and the messages you send it count toward that plan's limits as usual.
 
 YOUR RIGHTS

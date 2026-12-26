@@ -25,3 +25,4 @@ __pycache__/
 
 # Local demo renders
 /renders/
+src/cli_daw/pressor/logs/

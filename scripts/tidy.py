@@ -40,6 +40,8 @@ def leftovers(root: Path = ROOT, files: list[str] | None = None) -> list[str]:
         name = Path(f)
         if f.startswith("docs/") and name.suffix == ".md":
             used = any(name.name in t for other, t in texts.items() if other != f and other.endswith(".md"))
+        elif f.startswith("src/cli_daw/pressor/"):  # another program, kept whole
+            continue
         elif f.startswith("src/cli_daw/") and name.suffix == ".py" and not name.stem.startswith("__"):
             used = any(re.search(rf"\b{name.stem}\b", t) for other, t in texts.items() if other != f and other.endswith((".py", ".toml", ".cmd")))
         elif f.startswith("src/cli_daw/packs/"):

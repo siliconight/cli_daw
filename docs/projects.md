@@ -90,7 +90,8 @@ compared with its WAV: length, level, tone and, for a loop, the seam. One that d
 losing more quality, the command says so. For Godot, loops keep looping and families keep varying.
 
 Pressor 3.13.5 makes the copies. It comes with CLI DAW, unchanged, and is checked against its own list of checksums each time it runs. It needs one other
-program, [FFmpeg](https://ffmpeg.org), which you install yourself. Everything else works without that.
+program, [FFmpeg](https://ffmpeg.org). The installer offers it, and so does `daw small-files`: 109 MB from its maker, checked against a fingerprint. An FFmpeg that is
+already on your computer works too. Everything else works without it.
 
 ## Sounds
 

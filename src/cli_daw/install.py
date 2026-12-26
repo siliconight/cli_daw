@@ -17,7 +17,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from . import __version__, computer, connect, library, music_setup
+from . import __version__, computer, connect, library, music_setup, small_files
 from .errors import IO, DawError
 from .files import app_folder, sha256
 from .paths import is_link
@@ -195,6 +195,7 @@ def _remove(args: argparse.Namespace) -> None:
         raise DawError("cancelled", "Cancelled.")
     if not args.quiet and input("Also remove the instruments that 'Add more sounds' downloaded? [y/N] ").strip().lower() in ("y", "yes"):
         print(f"  Freed {music_setup.remove():.1f} GB.")
+        small_files.remove()
     connect.entry = lambda: _entry(folder)
     for key in connect.apps():
         try:
