@@ -29,7 +29,11 @@ KICKS: dict[str, tuple[tuple[tuple[int, float], ...], tuple[int, int]]] = {
     "broken": (((0, 1.0), (3, 0.5), (6, 0.72), (12, 0.88)), (90, 126)),
 }
 SLIDE = 0.5  # steps that a note is held into the next one, so that the pitch bends there. A longer overlap is for two notes that rub
-SWELL = "Open Swell Bass"  # it breathes in, so its notes need nearly all of their time
+SWELL = "Open Swell Bass"  # it breathes in, so its notes need nearly all of their time. For slower, connected songs
+SQUELCH = "Squelch Pulse Bass"  # a wink at an old silver bass machine. For songs that drive
+DRIVING = 112  # beats per minute, from where the bass pushes
+SUB = "Pure Sub"  # under a driving bass: a wide sub would lose its weight on one speaker
+OCTAVE_DOWN = 36  # MIDI. From this root on, the sub has room for one more octave below; under it, speakers would only shake
 FRICTION = "Friction Saws"  # polyphonic: its notes last into each other and rub
 THREAT = "Threat Pluck"  # it holds two pitches, so it may only stand on the key note
 FILTER = 797433693  # the second control of an Airwindows effect: here the frequency of BiquadTriple
@@ -43,8 +47,9 @@ def settings(spec: dict[str, Any]) -> dict[str, Any]:
     """What the key changes in the lineup."""
     from .players import BANDS
     names = BANDS["cyberpunk"]["cast"]["lead"]
+    basses = [SQUELCH, SQUELCH, "Engine Pulse Bass"] if spec.get("bpm", DRIVING) >= DRIVING else [SWELL]
     phrygian = "key" not in spec or parse_key(spec["key"]).mode == "phrygian"
-    return {"cast": {**BANDS["cyberpunk"]["cast"], "lead": [n for n in names if n != THREAT or phrygian]}}
+    return {"cast": {**BANDS["cyberpunk"]["cast"], "bass": basses, "lead": [n for n in names if n != THREAT or phrygian]}}
 
 
 def _random(score: Score, layer: str, *where: object) -> random.Random:
@@ -113,10 +118,23 @@ def _riff(score: Score, section: Section, home: int) -> list[Note]:
     return notes
 
 
+def pushes(score: Score) -> bool:
+    """Whether this song has the driving bass: a sub in the center, a lift in the lows, and a body that moves above it."""
+    from .players import cast
+    return score.base["bass"] == "engine" and cast(score.base, score.spec, "bass") not in ("", SWELL)
+
+
+def sub_shift(score: Score) -> int:
+    """How far the sub goes below what is written. The harmony stays on one note, so one answer fits the whole song."""
+    low = min(n.pitch for notes in score.parts["bass"].values() for n in notes)
+    return -12 if pushes(score) and low >= OCTAVE_DOWN else 0
+
+
 def _bass(score: Score, section: Section, gaps: set[int]) -> list[Note]:
     from .compose import Note
     from .players import cast
-    bar, notes, swell = score.meter.steps, [], cast(score.base, score.spec, "bass") == SWELL
+    bar, notes, name = score.meter.steps, [], cast(score.base, score.spec, "bass")
+    swell = name == SWELL
     for b in range(section.bars):
         low = 28 + (section.chord(b)[0].low - 28) % 12
         for step in range(0, bar, 2):
@@ -125,6 +143,13 @@ def _bass(score: Score, section: Section, gaps: set[int]) -> list[Note]:
             strong = step in ACCENTS
             up = 12 if b % 8 == 7 and step == bar - 2 and section.energy >= 0.6 else 0
             notes.append(Note(b * bar + step, 1.9 if swell else 1.5 if strong else 1.15, low + up, 0.94 if not step else 0.82 if strong else 0.55))
+    if name == SQUELCH:  # it slides home from an octave above before every fourth bar, and once in between where the note stays
+        for a, b in zip(notes, notes[1:]):
+            at, near = divmod(round(a.step), bar), b.step - a.step <= 2
+            if near and (at[0] % 4 == 3 and at[1] == bar - 2 or at[0] % 2 == 1 and at[1] == ACCENTS[1]):
+                a.length, a.slide = b.step - a.step + SLIDE, True
+                if at[1] == bar - 2:
+                    a.pitch = low + 12 if a.pitch < low + 12 else a.pitch
     return notes
 
 

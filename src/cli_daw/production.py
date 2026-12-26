@@ -124,6 +124,9 @@ ROLES: dict[str, Chain] = {
     # An engine under a dark, slow harmony: nothing else plays between 100 Hz and 1 kHz, so its body stays whole.
     "engine-bass": [cut_below(32), ("VariMu", {"intensity": 0.25}), ("Mackity", {"input": 0.22}),
                     eq((280, 0), (900, 5), (3000, 0))],
+    # The same, for songs that push: a lift at 62 Hz with a small dip above it, as the old Pultec equalizers were used.
+    "driving-bass": [cut_below(26), ("VariMu", {"intensity": 0.25}), ("Mackity", {"input": 0.22}),
+                     eq((280, 0), (900, 5), (3000, 0)), eq((62, 5), (900, 0), (3000, 0)), eq((230, -2.5), (900, 0), (3000, 0))],
     # Slow styles: the weight is in the lowest octave, and the layer above it only hints at the tone.
     "deep-bass": [cut_below(28), ("VariMu", {"intensity": 0.2}), ("Mackity", {"input": 0.18}),
                   eq((280, -4), (900, -2), (3000, -6))],
@@ -222,8 +225,25 @@ def role_inserts(project: Project, target: str, role: str) -> list[dict[str, Any
     """The standard effects for one part, ready to add to a track or bus."""
     if role not in ROLES:
         raise DawError("role_unknown", f"There is no standard sound for '{role}'.", f"Choose from: {', '.join(ROLES)}.")
-    return [{"id": f"{target}-{effect.lower()}", **edit.airwindows_spec(project, effect, settings)}
-            for effect, settings in ROLES[role]]
+    return numbered(target, [(effect, edit.airwindows_spec(project, effect, settings)) for effect, settings in ROLES[role]])
+
+
+def numbered(target: str, chain: list[tuple[str, dict[str, Any]]]) -> list[dict[str, Any]]:
+    """Names for a chain. An effect that comes twice gets a number."""
+    names = [f"{target}-{effect.lower()}" for effect, _ in chain]
+    return [{"id": name + (f"-{names[:i].count(name) + 1}" if name in names[:i] else ""), **insert} for i, (name, (_, insert)) in enumerate(zip(names, chain))]
+
+
+# Surge XT's flanger, as control: value. Slow, low and light: at a higher mix it hollows out the low mids that it should move.
+FLANGER = {887087884: 0.4, 720135338: 0.0, 720135339: 0.0, 720135340: 0.3, 720135341: 0.35, 720135342: 0.33, 720135343: 0.2, 720135344: 0.3,
+           720135345: 0.3, 720135346: 0.2, 720135347: 0.53, 849359077: 0.1}
+
+
+def flanger(project: Project, track: str) -> list[dict[str, Any]]:
+    """Movement for the body of a bass. Never on the sub, which has to stand still in the center."""
+    return [{"id": f"{track}-flanger", **edit.plugin_spec(project, "Surge XT Effects", parameters=[{"id": k, "value": v} for k, v in FLANGER.items()])}]
+
+
 
 
 # One cycle of each shape as (position, level), both 0 to 1. Where each one fits:

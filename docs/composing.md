@@ -177,7 +177,7 @@ ask in words or with `--band`.
 | `electric` | Rhodes, synth bass, drummer, with synths and strings behind them | Trip-hop |
 | `machines` | Layered synths and a drum machine | Synthwave, trip-hop |
 | `folk` | A guitarist who strums, picks or plays wide open chords, a second plucked instrument, upright bass and hand drums. For old rites: a lyre, bagpipes, a drone, bass and frame drum | Folk |
-| `cyberpunk` | One kick, a low pulse, a drone that never leaves, and a short dark figure with its echoes. No cymbals | Cyberpunk |
+| `cyberpunk` | One kick, a low pulse (squelching from 112 BPM on, soft and swelling below that), a drone that never leaves, and a short dark figure with its echoes. No cymbals | Cyberpunk |
 | `chamber` | Piano, with string sections and synths around it | Ambient |
 | `drift` | Slow synth pads around one plucked instrument | Ambient |
 | `orchestra` | String sections, winds, horns, low brass and drums, with a quiet synth behind them | When you ask: "orchestral", "symphonic" |

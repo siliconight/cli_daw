@@ -77,7 +77,7 @@ def test_the_style_plays_its_own_sounds_and_nobody_else_gets_them():
     chosen = assemble.choose_sounds(SONGS[0], LIBRARY)
     names = {p: [x["name"] for x in v] for p, v in chosen.items()}
     assert names["pad"][0] == "Trapped Current" and names["bass"][0] in players.BANDS["cyberpunk"]["cast"]["bass"] and names["lead"][0] in players.BANDS["cyberpunk"]["cast"]["lead"]
-    new = {"Trapped Current", "Engine Pulse Bass", "Hollow Machine Pluck", *players.BANDS["cyberpunk"]["cast"]["lead"]}
+    new = {"Trapped Current", *players.BANDS["cyberpunk"]["cast"]["bass"], "Hollow Machine Pluck", *players.BANDS["cyberpunk"]["cast"]["lead"]}
     assert not any(s["name"] in new for role in ("pad", "bass", "keys", "lead", "texture") for s in sounds.rank(LIBRARY, role))
 
 
@@ -132,3 +132,23 @@ def test_a_figure_slides_where_it_leaves_the_root_and_only_there():
     assert slides and rubs
     notes = [{"tick": 0, "duration": 900, "pitch": 57, "channel": 1, "slur": True}, {"tick": 960, "duration": 960, "pitch": 64, "channel": 1}]
     assert songs._join(notes, 48)[0]["duration"] == 1008 and songs._join(notes, 0)[0]["duration"] == 960
+
+
+def test_a_driving_bass_has_its_depth_in_the_center_and_moves_above_it():
+    """A listener asked for "more low end like pultec style, octave down, and some flanger on the low mids part", and "a wink at the tb303"."""
+    seen, slides = set(), 0
+    for seed in range(12):
+        for bpm in (96, 128):
+            s = cue(seed, bpm=bpm)
+            name, layers = players.cast(s.base, s.spec, "bass"), [x["name"] for x in assemble.choose_sounds(s, LIBRARY)["bass"]]
+            assert machine.pushes(s) == (bpm == 128) == (name != machine.SWELL), "slower songs have the soft bass"
+            assert layers[0] == name and (layers[1] == machine.SUB) == machine.pushes(s)
+            root = min(n.pitch for v in s.parts["bass"].values() for n in v)
+            assert root + machine.sub_shift(s) >= 24, "speakers would only shake"
+            seen.add(name)
+            for a, b in ((a, b) for v in s.parts["bass"].values() for a, b in zip(v, v[1:])):
+                assert name == machine.SQUELCH or not a.slide
+                slides += bool(a.slide)
+                assert not a.slide or 0 < a.step + a.length - b.step <= machine.SLIDE
+    assert machine.SQUELCH in seen and slides
+    assert machine.sub_shift(cue(1, bpm=128, key="D phrygian")) == -12 and machine.sub_shift(cue(1, bpm=128, key="E phrygian")) == 0

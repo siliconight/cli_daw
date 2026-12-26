@@ -93,7 +93,8 @@ def _bass_filters(project: Project, score: compose.Score, i: int, sub: int) -> l
         cuts = {"sub": production.cut_above(hz, rate)}
     else:
         cuts = {"cut": production.cut_below(90), **({"soften": production.cut_above(DEEP_TONE, rate)} if _deep(score) else {})}
-    return [{"id": f"bass-{i + 1}-{name}", **edit.airwindows_spec(project, *cut)} for name, cut in cuts.items()]
+    return [*({"id": f"bass-{i + 1}-{name}", **edit.airwindows_spec(project, *cut)} for name, cut in cuts.items()),
+            *(production.flanger(project, f"bass-{i + 1}") if i != sub and machine.pushes(score) else [])]
 
 
 def _strip(project: Project, part: str, layers: list[sounds.Sound], mood: list[str], role: str | None = None) -> list[dict[str, Any]]:
@@ -116,8 +117,8 @@ def _strip(project: Project, part: str, layers: list[sounds.Sound], mood: list[s
             settings["treble"] = production._gain(air)
         if effect == "Mackity":
             settings["input"] = round(max(0.12, min(0.3, settings["input"] + drive)), 3)
-        chain.append({"id": f"{part}-{effect.lower()}", **edit.airwindows_spec(project, effect, settings)})
-    return chain
+        chain.append((effect, edit.airwindows_spec(project, effect, settings)))
+    return production.numbered(part, chain)
 
 
 def choose_sounds(score: compose.Score, library: dict[str, Any]) -> dict[str, list[sounds.Sound]]:
@@ -140,6 +141,8 @@ def choose_sounds(score: compose.Score, library: dict[str, Any]) -> dict[str, li
         cast = players.cast(base, spec, part)
         tone = int(part == "bass" and count > 1 and not _sub_layer(score, shape))  # which layer of a bass is not the sub
         like = {tone: cast} if cast else {0: piano} if part == "keys" and piano else {1: warm} if part == "pad" and warm and count > 1 else None
+        if part == "bass" and cast and machine.pushes(score) and (below := _sub_layer(score, shape)) is not None:
+            like[below] = machine.SUB
         if part == "bass" and not cast:  # a real bass is bowed under held notes, and plucked in a groove
             like = {i: f"Double bass, {'bowed' if base['bass'] == 'sustain' else 'plucked'}" for i, r in enumerate(real[part]) if r}
         pitches = {n.pitch for notes in score.parts[part].values() for n in notes}
@@ -153,7 +156,7 @@ def choose_sounds(score: compose.Score, library: dict[str, Any]) -> dict[str, li
             role, cast = next(((r, n) for n in names for r in dict.fromkeys((role, ROLE_OF.get(part, part)))
                                if (fits := sounds.rank(library, r, like=n, pitches=pitches, margin=margin, synths=wanted.get("synths")))
                                and (not folk or any(s["name"] == n for s in fits))), (role, cast))
-            like = {tone: cast}
+            like = {**(like or {}), tone: cast}
         result[part] = sounds.choose(library, role, count, f"{seed}/{part}", real=real[part],
                                      like=like, deep=_sub_layer(score, shape) if part == "bass" else None,
                                      pitches=pitches if part not in compose.DRUMS else None, margin=margin,
@@ -514,6 +517,8 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
                 seated[track["id"]] = sound["seat"]
                 if sound.get("octave"):
                     shifts[track["id"]] = sound["octave"]
+            if part == "bass" and i == sub and (down := machine.sub_shift(score)):
+                shifts[track["id"]] = down
             if part in ("lead", "counter", "texture", "keys") and not orchestra.tag(sound.get("seat")) and sounds.mono(sound):
                 single.add(track["id"])
             song["tracks"].append(track)
@@ -538,7 +543,7 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
         bus = {"id": f"{part}-bus", "name": f"{part.capitalize()} group", "output": "master",
                "gain_db": round(base["levels"][part] + 17.0, 1),
                "inserts": optional(lambda: _strip(project, part, layers, spec["mood"] or base["mood"],
-                                                  None if part != "bass" else "sub" if shape == "pure" else "deep-bass" if shape == "split" and _deep(score) else "engine-bass" if score.base["bass"] == "engine" else None),
+                                                  None if part != "bass" else "sub" if shape == "pure" else "deep-bass" if shape == "split" and _deep(score) else "driving-bass" if machine.pushes(score) else "engine-bass" if score.base["bass"] == "engine" else None),
                                    NO_STRIP)}
         buses.append(bus)
     sends = base.get("sends", SENDS)

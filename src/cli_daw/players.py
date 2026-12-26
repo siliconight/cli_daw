@@ -81,7 +81,7 @@ BANDS["cyberpunk"] = {  # a motor, a current and a figure of a few notes. machin
     "synthetic": True, "exact": True, "pump": True, "warm_chords": 0, "pianos": {}, "recorded": {}, "bass": "engine", "keys": "machine",
     "parts": {"pad": 0, "bass": 0.3, "lead": 0.55, "texture": 0.64, "keys": 0.64}, "drums": {"kick": 0.4},
     "layers": {"pad": 2, "texture": 1, "keys": 1, "lead": 1, "bass": 2, "kick": 1},
-    "cast": {"pad": ["Trapped Current"], "bass": ["Engine Pulse Bass", "Open Swell Bass"], "keys": ["Hollow Machine Pluck"], "texture": ["Evolving Texture"], "kick": ["Low Punch", "Warm Rounded Thump"],
+    "cast": {"pad": ["Trapped Current"], "bass": ["Squelch Pulse Bass", "Engine Pulse Bass", "Open Swell Bass"], "keys": ["Hollow Machine Pluck"], "texture": ["Evolving Texture"], "kick": ["Low Punch", "Warm Rounded Thump"],
              "lead": ["Twin Saw Pluck", "Octave Shadow Pluck", "Threat Pluck", "Friction Saws"]},
     "echoes": {"lead": -6}, "lead_margin": -3.0, "chord_styles": {"drone": 1}, "shapes": {"journey": 3, "build": 2}, "grooves": {"four": 1}}
 
