@@ -28,7 +28,7 @@ USE IT
      "Use CLI DAW to make sword clashes and bow shots for a fight in a cave."
   Then say what you want changed: "Make the swords heavier."
   For songs as well, choose "Add more sounds" while installing, or later in the Start menu folder "CLI DAW". It shows the licenses of the free
-  instruments, and downloads about 5.1 GB. Then: "Use CLI DAW to make tense battle music in a snowy fortress."
+  instruments, and downloads about 5.4 GB. Then: "Use CLI DAW to make tense battle music in a snowy fortress."
   Or without any AI app, from the Start menu: "CLI DAW", then   daw make "heavy footsteps on gravel"
 
   For a whole game at once: "Use CLI DAW to make all the sounds and music for a game about war in medieval, modern and futuristic worlds."

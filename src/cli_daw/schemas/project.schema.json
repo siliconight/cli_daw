@@ -1554,8 +1554,8 @@
      "description": "Who plays the song. layered stacks recordings and synths on every part"
     },
     "guitar": {
-     "enum": ["strum", "pick", "wide", "lyre", "rock"],
-     "description": "How the guitarist of the folk band plays: strum for dances, pick for quiet scenes, wide for open country, lyre for old rites over the drone of bagpipes"
+     "enum": ["strum", "pick", "wide", "lyre", "rock", "metal"],
+     "description": "How the guitarist of the folk band plays: strum for dances, pick for quiet scenes, wide for open country, lyre for old rites over the drone of bagpipes, rock for a band with electric guitars, metal for heavy riffs on a low string"
     },
     "purpose": {
      "enum": ["listen", "dance", "background"],

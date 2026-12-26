@@ -51,6 +51,38 @@ def seven(score: Score) -> Seven | None:
     return chance(score.spec, "groove", "seven").choice(options)
 
 
+# The bass drum of a rock song, in sixteenths. The snare is the backbone, and this gives the riff its weight. Short figures that settle are the point.
+FOUNDATIONS: dict[str, dict[str, tuple[int, ...]]] = {
+    "backbeat": {"plain": (0, 8), "shove": (0, 8, 10), "pull": (0, 6, 8)},
+    "four": {"stomp": (0, 4, 8, 12)},
+    "half-time": {"wide": (0, 12)},  # the snare comes once in a bar, on 3
+}
+LIFT = 14  # a last stroke that leads into something new
+
+
+def rocks(score: Score) -> bool:
+    return score.base["bass"] == "rock" and score.spec["groove"] in FOUNDATIONS
+
+
+def foundation(score: Score, section: Section | None = None) -> tuple[int, ...]:
+    """The song has one figure. A section that holds back plays the plain one, and a big one gets louder, not busier."""
+    from .compose import chance
+    options = FOUNDATIONS[score.spec["groove"]]
+    if section is not None and section.energy < 0.45:
+        return next(iter(options.values()))
+    return options[chance(score.spec, "groove", "foundation").choice(list(options))]
+
+
+def bass_drum(score: Score, section: Section) -> list[Note]:
+    from .compose import Note
+    steps, result = score.meter.steps, []
+    for bar in range(section.bars):
+        ends = bar == section.bars - 1 or bar % 8 == 7
+        hits = [*foundation(score, section), *([LIFT] if ends and section is not score.sections[-1] and section.energy >= 0.45 else [])]
+        result += [Note(bar * steps + s, 1, 36, 0.92 if s == 0 else 0.78 if s % 4 == 0 else 0.58) for s in hits]
+    return result
+
+
 def backbeats(score: Score, bar: int) -> list[int]:
     from .compose import GROOVES
     if beat := seven(score):
@@ -105,7 +137,7 @@ def snare(score: Score, section: Section, groove: list[list[int]], ghosting: flo
         at, last, beats = bar * steps, bar == section.bars - 1, backbeats(score, bar)
         end = meter.groups[-1] if last and following is not None and following.kind == "peak" else steps  # the peak lands in a gap
         filled = steps
-        if last or bar % 4 == 3 and not crossing:
+        if last or bar % 4 == 3 and not crossing and not (rocks(score) and bar % 8 != 7):  # a fill in every phrase explains nothing
             grows = last and following is not None and following.energy >= section.energy + 0.1
             how = rng.choices(("roll", "groups", "push", ""), (4, 2, 1, 0) if grows else (2, 2, 2, 1) if section.energy > 0.55 else (1, 0, 2, 2))[0]
             wide = 6 if grows or how == "groups" else 4

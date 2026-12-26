@@ -445,6 +445,20 @@ instruments and effects: strong when dry, alive under the fingers, and free to r
 
 S1 is built as a VST3 plugin and waits for a listening round. The owner chose on 2026-12-23 to build first and judge songs later.
 
+## Rock drums: a kit of its own
+
+The rock and metal styles play single drums from an orchestral library. There is no crash, no ride and no floor tom that could carry a song. Next:
+
+- A CC0 rock kit with close recordings, once the owner agrees to the download. Then choruses open their cymbals, and new sections can begin with a crash.
+- Grooves without any cymbal, as asked for on 2026-12-26: the floor tom keeps the time in strong and light strokes, the bass drum picks the heavy steps, and fills and
+  endings use the same drums. Straight, half-time and a rolling 6/8.
+- A stomp with the snare on 1 and 3, when the riff makes the first beat clear.
+
+## Audio analysis
+
+A calibrated way to say what is in a render, and what a change did to it. It comes in seven steps, and correct numbers come first:
+see [the analysis plan](analysis-plan.md).
+
 ## After the phases: one-button setup
 
 Requested by the project owner, 2026-12-22. Once every phase is done and the tool feels good to use,

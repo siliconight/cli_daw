@@ -79,7 +79,8 @@ def libraries(app: Path) -> list[str]:
     shutil.copytree(ROOT / "src" / "cli_daw", site / "cli_daw", ignore=shutil.ignore_patterns("__pycache__", "bin"))
     (site / "cli_daw" / "bin").mkdir()
     shutil.copyfile(BUILD / "bin" / "daw-engine.exe", site / "cli_daw" / "bin" / "daw-engine.exe")
-    shutil.copytree(BUILD / "bin" / "VCSE.vst3", site / "cli_daw" / "bin" / "VCSE.vst3")
+    for ours in ("VCSE.vst3", "Woodgrain.vst3"):
+        shutil.copytree(BUILD / "bin" / ours, site / "cli_daw" / "bin" / ours)
     return sorted(f"{d.metadata['Name']} {d.version}: {d.metadata.get('License-Expression') or d.metadata.get('License', 'see its folder')[:60]}" for d in found.values())
 
 

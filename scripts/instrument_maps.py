@@ -2,7 +2,7 @@
 
     python scripts/instrument_maps.py FOLDER
 
-FOLDER holds the sources as their makers publish them: shiny, martin, nylon and ganjo, or lyre and bagpipe, or zither, or pastabass and growlybass. Only what is there is written. Only text comes out of this. The recordings
+FOLDER holds the sources as their makers publish them: shiny, martin, nylon and ganjo, or lyre and bagpipe, or zither, or pastabass and growlybass, or emily and green-black. Only what is there is written. Only text comes out of this. The recordings
 are measured and never changed, and setup still downloads them from their makers.
 """
 
@@ -11,6 +11,7 @@ from __future__ import annotations
 import re
 import sys
 from collections import defaultdict
+from itertools import zip_longest
 from pathlib import Path
 
 import numpy as np
@@ -235,8 +236,81 @@ def basses(folder: Path) -> dict[str, str]:
     return result
 
 
+PALM = 60  # our maps keep a palm-muted note five octaves above the open one. riffs.py knows this too
+
+
+def electrics(folder: Path) -> dict[str, str]:
+    """Two electric guitars as they leave the pickup, for an amplifier that comes later. So force is kept as level, and no filter is used on open notes.
+
+    Neither maker recorded palm mutes. Ours are the hard plucks with a hand on them: the string fades by itself and loses
+    its top. It is never cut off, and takes of the neighboring strings are mixed in, because the same stroke twice in a row sounds like a machine.
+    The body is lifted before the amplifier, which would give a string that is only darker its edge back.
+    """
+    emily, green = folder / "emily", folder / "green-black/Samples/green"
+
+    def takes(place: Path, name: str, down: int, most: int = 9) -> dict[int, list[Path]]:
+        found: dict[int, list[Path]] = defaultdict(list)
+        for f in sorted(place.glob("*.wav")):
+            if (m := re.fullmatch(name, f.stem)) and int(m[2]) <= most:
+                found[midi(m[1]) - down].append(f)
+        return dict(found)
+
+    def written(root: Path, title: str, maker: str, url: str, layers: list[tuple[int, float, dict[int, list[Path]]]], palms: list[tuple[int, float, dict[int, list[Path]]]],
+                off: dict[int, list[Path]], dead: list[list[Path]], short: bool) -> str:
+        text = HEAD.format(title=title, maker=maker, url=url) + "// It is the bare signal of the pickup, and needs an amplifier. Keys 96 to 126 are palm mutes of the notes five octaves lower. 18 to 21 are damped strings.\n"
+        text += "<global> ampeg_attack=0.0005 pitch_random=2 amp_random=1 amp_veltrack=35\n"
+        for kind, sets in (("open", layers), ("palm", palms)):
+            begin = 1
+            for end, wanted, files in sets:
+                files = {n: fs for n, fs in files.items() if kind == "open" or n <= 68}
+                heard, where = {n: [load(f) for f in fs] for n, fs in files.items()}, zones(list(files), 36, 88 if kind == "open" else 66)
+                gain = evened({n: float(np.mean([loud(*h) for h in hs])) for n, hs in heard.items()}, wanted)
+                text += f"<group> lovel={begin} hivel={end} " + ("ampeg_release=0.06" if kind == "open" else
+                         f"ampeg_attack=0.003 ampeg_hold=0.03 ampeg_decay={0.7 if short else 0.55} ampeg_sustain=0 ampeg_release=0.16 fil_type=lpf_2p cutoff=420 fil_veltrack=1500 eq1_freq=115 eq1_bw=1.6 eq1_gain=7 eq2_freq=230 eq2_bw=1 eq2_gain=3 group_volume=2 fil_random=350 amp_random=2.5 pitch_random=7") + "\n"
+                if kind == "palm":
+                    for n in sorted(files):
+                        near = sorted(files, key=lambda k: (abs(k - n), k))[1:3]
+                        turns = [(n, f, h) for f, h in zip(files[n], heard[n])]
+                        turns = [t for pair in zip_longest(turns, [(k, files[k][-1], heard[k][-1]) for k in near if abs(k - n) <= 4]) for t in pair if t]
+                        for i, (k, f, h) in enumerate(turns):
+                            text += region(f.relative_to(root).as_posix(), seq_length=len(turns), seq_position=i + 1, lokey=where[n][0] + PALM, hikey=where[n][1] + PALM,
+                                           pitch_keycenter=k + PALM, volume=gain[k], offset=begins(*h) or "")
+                    begin = end + 1
+                    continue
+                for n in sorted(files):
+                    tuned = [cents(*h, n) for h in heard[n]]
+                    for i, (f, h) in enumerate(zip(files[n], heard[n])):
+                        text += region(f.relative_to(root).as_posix(), seq_length=len(files[n]), seq_position=i + 1, lokey=where[n][0], hikey=where[n][1],
+                                       pitch_keycenter=n, tune=round(-tuned[i]) if abs(tuned[i]) < 40 else "", volume=gain[n], offset=begins(*h) or "")
+                begin = end + 1
+        where = zones(list(off), 36, 88)
+        text += "<group> trigger=release rt_decay=4 amp_veltrack=30\n"
+        for n in sorted(off):
+            text += "".join(region(f.relative_to(root).as_posix(), seq_length=len(off[n]), seq_position=i + 1, lokey=where[n][0], hikey=where[n][1], pitch_keycenter=n, volume=-14)
+                            for i, f in enumerate(off[n]))
+        for i, files_ in enumerate(dead):
+            level = np.mean([loud(*load(f)) for f in files_])
+            text += f"<group> key={18 + i} amp_veltrack=60 volume={float(np.clip(-31 - level, -18, 20)):.1f}\n"
+            text += "".join(region(f.relative_to(root).as_posix(), seq_length=len(files_), seq_position=j + 1) for j, f in enumerate(files_))
+        return text
+
+    note = r"([a-g]b?\d)_{}_rr(\d)"
+    solid = [takes(emily / "notes", note.format(k), 0) for k in ("p", "mp", "mf", "f")]
+    hollow = [takes(green / "ord", "twang_" + note.format(k), 12, 3 if k != "p" else 2) for k in ("p", "mf", "f")]
+    stops = takes(green / "stac", r"staccato_([a-g]b?\d)_rr(\d)", 12)
+    noises = [sorted((emily / "noises").glob(f"muted{i}_rr*.wav")) for i in (1, 2, 3, 4)]
+    short = {n: stops[n] for n in sorted(stops) if n % 2 == 0 or n < 52}
+    return {
+        "electric-guitar-solid.sfz": written(emily, "Electric guitar, solid body, flatwound strings", "D. Smolken, Karoryfer Samples", "https://github.com/sfzinstruments/karoryfer.emilyguitar",
+                                             [(44, -34, solid[0]), (70, -31, solid[1]), (96, -28, solid[2]), (127, -26, solid[3])], [(84, -30, solid[2]), (127, -26, solid[3])],
+                                             takes(emily / "release", r"([a-g]b?\d)_release_rr(\d)", 0), noises, False),
+        "electric-guitar-hollow.sfz": written(folder / "green-black", "Electric guitar, hollow body", "Brian Wood, Karoryfer Samples", "https://github.com/sfzinstruments/karoryfer.black-and-green-guitars",
+                                              [(50, -33, hollow[0]), (86, -29, hollow[1]), (127, -26, hollow[2])], [(127, -26, short)],
+                                              takes(green / "rel", r"release_([a-g]b?\d)_rr(\d)", 12, 2), [], True)}
+
+
 def main(folder: Path) -> None:
-    maps = {**(basses(folder) if (folder / "pastabass").is_dir() else {}), **(guitars(folder) if (folder / "shiny").is_dir() else {}), **(folk(folder) if (folder / "lyre").is_dir() else {}), **(zither(folder) if (folder / "zither").is_dir() else {})}
+    maps = {**(electrics(folder) if (folder / "emily").is_dir() else {}), **(basses(folder) if (folder / "pastabass").is_dir() else {}), **(guitars(folder) if (folder / "shiny").is_dir() else {}), **(folk(folder) if (folder / "lyre").is_dir() else {}), **(zither(folder) if (folder / "zither").is_dir() else {})}
     OUT.mkdir(exist_ok=True)
     for name, text in maps.items():
         (OUT / name).write_text(text, encoding="utf-8", newline="\n")

@@ -121,6 +121,9 @@ ROLES: dict[str, Chain] = {
                eq((420, -2), (1500, -1), (7000, 0)), ("Wider", {"width": 0.58, "center": 0.5})],
     "bass": [cut_below(32), ("VariMu", {"intensity": 0.25}), ("Mackity", {"input": 0.22}),
              eq((280, -4), (900, 6), (3000, 2))],
+    # Electric guitars after their amplifier: out of the way of bass and cymbals, with the middle that a guitar is heard by.
+    "electric-guitar": [cut_below(70), ("VariMu", {"intensity": 0.15}), ("Mackity", {"input": 0.12}),
+                        eq((170, -1), (1600, 2), (7000, -2))],
     # An engine under a dark, slow harmony: nothing else plays between 100 Hz and 1 kHz, so its body stays whole.
     "engine-bass": [cut_below(32), ("VariMu", {"intensity": 0.25}), ("Mackity", {"input": 0.22}),
                     eq((280, 0), (900, 5), (3000, 0))],
@@ -201,6 +204,22 @@ def distant(project: Project, track: str) -> list[dict[str, Any]]:
     """Far back in a hall, for held strings: mostly room and little of the player. The beginning of every sampled note is what
     gives such strings away. From here it rises half as steeply, and the notes grow out of each other."""
     return [{"id": f"{track}-distance", **edit.airwindows_spec(project, "kWoodRoom", DISTANT)}]
+
+
+# Our own amplifier's knobs in the order of its parameters: input, channel, volume, tone, tremolo speed and intensity, cabinet, output, sag, bias
+AMP_KNOBS = ("input", "bright", "volume", "tone", "speed", "intensity", "cabinet", "output", "sag", "bias", "variation")
+AMP_REST = {"input": 0.5, "bright": 0, "volume": 0.5, "tone": 0.5, "speed": 0.4, "intensity": 0, "cabinet": 2 / 3, "output": 0.5, "sag": 0.5, "bias": 0.5, "variation": 0}
+AMPS = {  # light strokes stay clean in the first and only growl in the second. More gain would make all strokes alike
+    "edge": {"input": 0.6, "volume": 0.52, "tone": 0.55},
+    "driven": {"input": 0.75, "bright": 1, "volume": 0.72, "tone": 0.45, "sag": 0.3},
+}
+
+
+def amplifier(project: Project, track: str, sound: str, take: int = 0) -> list[dict[str, Any]]:
+    """An electric guitar needs one: the recordings are the bare signal of the pickup. The second guitar stands in front of another amplifier of
+    the same kind, with its microphone elsewhere, so that two of them are wide and not one twice."""
+    knobs = {**AMP_REST, **AMPS[sound], **({"variation": 4 / 7, "cabinet": 1 / 3} if take else {})}
+    return [{"id": f"{track}-amplifier", **edit.plugin_spec(project, "Woodgrain", parameters=[{"id": i + 1, "value": round(knobs[k], 6)} for i, k in enumerate(AMP_KNOBS)])}]
 
 
 SPRING = {887087884: 0.9333333, 720135338: 0.5, 720135339: 0.5, 720135340: 0.5, 720135341: 0.5, 720135342: 0.3, 720135343: 0.0, 720135344: 0.0, 720135345: 0.45}

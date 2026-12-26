@@ -11,7 +11,7 @@ from typing import Any
 
 import numpy as np
 
-from . import airwindows, bassist, bounce, character, compose, drummer, edit, engine, guitar, intent, machine, meter, orchestra, originality, perform, players, production, progress, pulse, restraint, sounds, tune
+from . import airwindows, bassist, bounce, character, compose, drummer, edit, engine, guitar, intent, machine, meter, orchestra, originality, perform, players, production, progress, pulse, restraint, riffs, sounds, tune
 from .errors import BLOCKED, DawError
 from .files import sha256
 from .project import Project
@@ -30,6 +30,7 @@ ECHOES = {"lead": -7, "counter": -9, "keys": -9, "pad": -15}
 FAR = {"lead": -13, "counter": -13, "keys": -23}  # that return gives back 6 dB more than it gets
 ENTRY = {"lead": (0, 0.5, 0.85), "kick": (0, 0.7), "snare": (0, 0.6)}  # energy a section needs for each layer
 STEEL_BACK, STEEL_TOUCH = 5, 0.75  # dB that a steel guitar with the tune steps back, and how firmly it is picked
+NO_AMP = "Our guitar amplifier is missing, so the electric guitar sounds bare. Install CLI DAW again to bring it back."
 NO_STRIP = "Airwindows Consolidated is not installed, so the parts are not driven."
 PIANO_DROP = 7  # a synth under a piano is a glow around it, not a second instrument
 LAYER_DROP = (0, 3, 4)  # how far the second and third layers sit under the first, in dB
@@ -99,9 +100,9 @@ def _bass_filters(project: Project, score: compose.Score, i: int, sub: int) -> l
 
 def _strip(project: Project, part: str, layers: list[sounds.Sound], mood: list[str], role: str | None = None) -> list[dict[str, Any]]:
     """The standard strip for the part, adjusted to these sounds and this mood."""
-    role = role or STRIP_OF.get(part, part)
+    asked, role = role, role or STRIP_OF.get(part, part)
     piano = sounds.piano_of(layers[0]) if role in ("keys", "lead") else None
-    played = not piano and part not in (*compose.DRUMS, "bass") and sum("recorded" in s for s in layers) * 2 > len(layers)
+    played = not asked and not piano and part not in (*compose.DRUMS, "bass") and sum("recorded" in s for s in layers) * 2 > len(layers)
     if played and part != "timpani":
         role = "played-lead" if part in ("lead", "counter") else "played"
     role = piano or role
@@ -152,7 +153,7 @@ def choose_sounds(score: compose.Score, library: dict[str, Any]) -> dict[str, li
         margin = 0 if folk and part != "bass" else 2
         role = "keys" if cast and part == "lead" else ROLE_OF.get(part, part)
         if cast and part not in compose.DRUMS:  # the first of the band's instruments that has all of these notes
-            names = [cast, *(n for n in base.get("cast", {}).get(part, []) if n != cast and folk)]
+            names = [cast, *(n for n in (*base.get("cast", {}).get(part, []), *base.get("spare", {}).get(part, [])) if n != cast and folk)]
             role, cast = next(((r, n) for n in names for r in dict.fromkeys((role, ROLE_OF.get(part, part)))
                                if (fits := sounds.rank(library, r, like=n, pitches=pitches, margin=margin, synths=wanted.get("synths")))
                                and (not folk or any(s["name"] == n for s in fits))), (role, cast))
@@ -168,7 +169,16 @@ def choose_sounds(score: compose.Score, library: dict[str, Any]) -> dict[str, li
     if {"keys", "lead"} <= set(result) and players.cast(base, spec, "lead") == players.cast(base, spec, "keys") != "":
         result["lead"] = [dict(result["keys"][0]), *result["lead"][1:]]  # both hands belong to one player, at one piano
     orchestra.lines_for_mono(result, ENTRY, PANS, LAYER_DROP)
+    if (part := base.get("double")) in result:  # a second guitarist on the other side, with the other guitar if there is one. Never a copy
+        first = result[part][0]
+        other = next((s for name in riffs.ELECTRIC if name != first["name"] and first["name"] in riffs.ELECTRIC
+                      for s in sounds.rank(library, "keys", like=name, pitches=pitches_of(score, part), margin=0)), first)
+        result[part] = [first, {**other, "shift": 0} if "shift" in other else dict(other)]
     return result
+
+
+def pitches_of(score: compose.Score, part: str) -> set[int]:
+    return {n.pitch for notes in score.parts[part].values() for n in notes} - set(guitar.MUTED)
 
 
 def _strangers(score: compose.Score, chosen: dict[str, list[sounds.Sound]]) -> list[str]:
@@ -262,6 +272,10 @@ def patterns(score: compose.Score, parts: list[str] | None = None, ahead: dict[s
                 continue
             size = section.bars * score.meter.steps * compose.STEP
             notes = perform.play(score, part, section, (ahead or {}).get(part, 0))
+            if part == score.base.get("double"):  # another take by the same player: the same notes, touched and timed a little differently
+                again = dataclasses.replace(score, spec={**score.spec, "seeds": {**seeds, "form": seeds.get("form", score.spec["seed"]) + 7919}})
+                result[f"{section.id}-{part}-again"] = {"name": f"{section.name}: {part}, second take", "length_ticks": size, "notes": perform.play(again, part, section, (ahead or {}).get(part, 0)),
+                                                        "origin": {"category": "user-authored", "source": f"cli-daw composer {compose.VERSION}, {score.spec['template']}, seed {score.spec['seed']}, second take"}}
             pedals = players.pedal(score, section, size) if part in score.base.get("pedal", ()) else []
             pedals += players.current(score, part, section, notes, size)
             if pedals and score.spec["performance"]["style"] != "rigid":
@@ -300,12 +314,12 @@ def arrangement(score: compose.Score, tracks: dict[str, list[str]], singing: set
                 continue
             for i, track in enumerate(ids):
                 seat = (seated or {}).get(track)
-                needed = seat["floor"] if seat else ENTRY.get(part, (0, 0.25, 0.6))[i]
+                needed = 0 if part == score.base.get("double") else seat["floor"] if seat else ENTRY.get(part, (0, 0.25, 0.6))[i]
                 if section.energy < needed or seat and section.id not in seat.get("only", [section.id]):
                     continue
                 if part == "lead" and i and not seat and section.character == "hesitant":
                     continue  # doubt has one voice
-                ending = "-line" if track in single else orchestra.tag(seat)
+                ending = "-again" if i and part == score.base.get("double") else "-line" if track in single else orchestra.tag(seat)
                 if ending.startswith("-v") and not orchestra.heard(score.parts[part][section.id], ending):
                     continue
                 suffix = "-sung" if track in singing else "-hits" if part == "perc" and track in (shifts or {}) or \
@@ -456,6 +470,7 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
         library = sounds.cc0(library)
     chosen = choose_sounds(score, library)
     strangers = _strangers(score, chosen)
+    riffs.equip(score, chosen.get("keys", []))
     spec, base = score.spec, score.base
     spec["title"] = spec.get("title") or root.name.replace("-", " ").replace("_", " ").title()
     song = edit.new_song(spec["title"], bpm=spec["bpm"], meter=spec["meter"], bars=score.bars, key=score.key.name)
@@ -511,6 +526,9 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
                 track["inserts"] = optional(lambda: production.distant(project, track["id"]), NO_STRIP)
             if part == "lead" and sounds.steel(sound):
                 track["inserts"], track["pan"] = optional(lambda: production.spring(project, track["id"]), NO_STRIP), 0.2
+            if sound["name"] in riffs.ELECTRIC:
+                track["inserts"] = optional(lambda: production.amplifier(project, track["id"], "driven" if base.get("riff") else "edge", i), NO_AMP)
+                track["pan"] = (-0.7, 0.7)[i] if part == base.get("double") else track["pan"]
             if part == "bass" and sub is not None:
                 track["inserts"] = optional(lambda: _bass_filters(project, score, i, sub), NO_STRIP)
             if "seat" in sound:
@@ -543,7 +561,7 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
         bus = {"id": f"{part}-bus", "name": f"{part.capitalize()} group", "output": "master",
                "gain_db": round(base["levels"][part] + 17.0, 1),
                "inserts": optional(lambda: _strip(project, part, layers, spec["mood"] or base["mood"],
-                                                  None if part != "bass" else "sub" if shape == "pure" else "deep-bass" if shape == "split" and _deep(score) else "driving-bass" if machine.pushes(score) else "engine-bass" if score.base["bass"] == "engine" else ("round-bass" if layers[0]["name"] == bassist.DEEP else "electric-bass") if score.base["bass"] == "rock" else None),
+                                                  ("electric-guitar" if layers[0]["name"] in riffs.ELECTRIC else None) if part != "bass" else "sub" if shape == "pure" else "deep-bass" if shape == "split" and _deep(score) else "driving-bass" if machine.pushes(score) else "engine-bass" if score.base["bass"] == "engine" else ("round-bass" if layers[0]["name"] == bassist.DEEP else "electric-bass") if score.base["bass"] == "rock" else None),
                                    NO_STRIP)}
         buses.append(bus)
     sends = base.get("sends", SENDS)
@@ -1142,6 +1160,7 @@ def vary(project: Project, layer: str, seed: int | None = None) -> dict[str, Any
     touched = [p for p in compose.PARTS_OF[layer] if any(t["id"] == f"{p}-1" for t in song["tracks"])]
     if any(p in score.parts for p in compose.PARTS_OF[layer]) and not touched:
         raise DawError("not_found", f"The project has no {layer} part.")
+    riffs.equip(score, made["plan"].get("sounds", {}).get("keys", []))
     fresh, count = patterns(score, touched, made["plan"].get("ahead_ms")), 0
     library = {s["recorded"]: s for s in sounds.load(required=False)["sounds"].values() if "recorded" in s}
     for part in touched:

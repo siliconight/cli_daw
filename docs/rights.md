@@ -74,10 +74,11 @@ fetches them without an account. Each one was played through sfizz and measured.
 | Warm small colors | freepats/hang-D-minor, freepats/button-accordion-HN |
 | Acoustic guitars | sfzinstruments/karoryfer.shinyguitar (an archtop, its microphone recordings only), the steel guitar of sfzinstruments/Discord-SFZ-GM-Bank, freepats/spanish-classical-guitar, sfzinstruments/ganjo (a guitar banjo) |
 | Electric basses | sfzinstruments/karoryfer.pastabass (a Squier Bass VI with flatwound strings, played with fingers), sfzinstruments/karoryfer.growlybass (a Squier Jazz Bass with roundwound strings) |
+| Electric guitars | sfzinstruments/karoryfer.emilyguitar (a solid body with flatwound strings), sfzinstruments/karoryfer.black-and-green-guitars (the hollow one of its two guitars) |
 | Old folk instruments | sfzinstruments/cithara-barbarica (a medieval lyre), freepats/bagpipe (melody pipe and two drones) |
 
 The maps that say which recording sounds for which key are ours where the maker's own did not fit. `python scripts/instrument_maps.py FOLDER`
-measures the recordings of the guitars, the basses, the lyre, the bagpipe and the zither, and writes those maps. It never changes a recording.
+measures the recordings of the acoustic and electric guitars, the basses, the lyre, the bagpipe and the zither, and writes those maps. It never changes a recording.
 
 The Discord bank mixes licenses, so only this one instrument is taken from it. Its file names the maker, Jeff Learman, and CC0.
 

@@ -187,4 +187,8 @@ A rock song needs a bass that people would miss when it stops. `bassist.py` writ
 | It answers once | Where the tune rests for a bar, the bass has a line of its own, higher up |
 | Damped strings are strokes of their own | Our maps play a damped note up to a force of 40. A real note is never that soft |
 | A growling bass stays low | Roundwound strings speak best on the lowest six frets of the E string. On average three quarters of its notes are there, and the bassist asks for a key in which the chords allow it. Higher notes are rare |
+| Palm mutes against open chords | A muted stroke is dark and short, but the string fades by itself. Cut off, it sounds like a machine. It is low, chunky and earthy: its body at 115 Hz is lifted before the amplifier. An open one rings. Two bars of a riff have both, and a gap where nobody plays |
+| The amplifier answers the hand | Its gain stays moderate, so that soft strokes are cleaner than hard ones. More gain makes every stroke alike |
+| The bass drum backs a riff, it does not copy it | At most three strokes in a bar. Doubling every guitar note crowds the low end and leaves nothing to lean on |
+| Two guitars are two performances | Another guitar, other timing, another microphone. A copied track is not wide, it is only louder |
 | A growling bass does not rattle | Hard plucks and staccato notes on roundwound strings buzz on the frets. The map uses only the two softest plucks, also for fast notes, with a filter at 650 Hz, and its mix strip leaves the top alone |

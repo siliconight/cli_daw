@@ -13,6 +13,8 @@ from typing import Any
 from .errors import BLOCKED, DawError
 
 PLUGIN_NAME, SUFFIX, MAX_BYTES = "VCSE", ".vcse", 64 * 1024
+AMPLIFIER = "Woodgrain"  # our own guitar amplifier, an effect
+OURS = (PLUGIN_NAME, AMPLIFIER)
 FOLDER = Path(__file__).parent / "instruments"
 LICENSE = "Our own instrument, free to use in anything"
 
@@ -59,13 +61,13 @@ def describe(path: Path) -> dict[str, Any] | None:
             "license": LICENSE if path.resolve().parent == FOLDER.resolve() else "Made by the user"}
 
 
-def ready() -> bool:
-    """Put our own plugin on the plugin list. It is built together with the engine and lies next to it,
+def ready(name: str = PLUGIN_NAME) -> bool:
+    """Put one of our own plugins on the plugin list. It is built together with the engine and lies next to it,
     so it is trusted exactly as much, and still runs confined."""
     from . import engine
     from .catalog import Catalog, fingerprint
     try:
-        path = (engine.engine_path().parent / f"{PLUGIN_NAME}.vst3").resolve()
+        path = (engine.engine_path().parent / f"{name}.vst3").resolve()
     except DawError:
         return False
     if not path.is_dir():
@@ -73,7 +75,7 @@ def ready() -> bool:
     catalog = Catalog()
     entry = catalog.plugins.get(str(path), {})
     others = [k for k, e in catalog.plugins.items()
-              if k != str(path) and any(c["name"] == PLUGIN_NAME for c in e.get("classes", []))]
+              if k != str(path) and any(c["name"] == name for c in e.get("classes", []))]
     if entry.get("fingerprint") != fingerprint(path) or others or entry["status"] in ("missing", "changed"):
         for key in others:  # a copy elsewhere, for use in another DAW
             del catalog.plugins[key]

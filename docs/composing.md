@@ -38,7 +38,8 @@ at most. When two scenes in one breath weigh the same and pull apart, such as "a
 |---|---|
 | Style | trip-hop, synthwave, ambient, folk, cyberpunk (also futuristic, dystopian, neon city) |
 | Guitar | `acoustic guitar`, campfire, fingerpicked, strummed, a jig, western |
-| Rock band | rock, alternative rock, indie, garage, grunge, electric bass |
+| Rock band | rock, alternative rock, indie, garage, grunge, electric guitar, electric bass |
+| Heavy band | metal song, heavy metal, doom, hard rock, drop D, heavy riff, distorted guitar |
 | Old rites | pagan, slavic, viking, tribal, a ritual, lyre, bagpipes |
 | Mood | melancholic, nostalgic, hopeful, serene, unsettling, tense, dark, warm, dreamy, energetic |
 | Time | `3 minutes`, `92 bpm`, slow, fast, `7/8` |
@@ -177,7 +178,7 @@ ask in words or with `--band`.
 | `trio` | Piano with both hands, upright bass, drummer, with pads and strings behind them | Trip-hop |
 | `electric` | Rhodes, synth bass, drummer, with synths and strings behind them | Trip-hop |
 | `machines` | Layered synths and a drum machine | Synthwave, trip-hop |
-| `folk` | A guitarist who strums, picks or plays wide open chords, a second plucked instrument, upright bass and hand drums. For rock: strummed guitar, a melody on Rhodes or piano, electric bass and a drum kit. For old rites: a lyre, bagpipes, a drone, bass and frame drum | Folk |
+| `folk` | A guitarist who strums, picks or plays wide open chords, a second plucked instrument, upright bass and hand drums. For rock: two electric guitars, a melody on Rhodes or piano, electric bass and a drum kit. For metal: the same guitars on one low string, with the bass in the riff. For old rites: a lyre, bagpipes, a drone, bass and frame drum | Folk |
 | `cyberpunk` | One kick, a low pulse (squelching from 112 BPM on, soft and swelling below that), a drone that never leaves, and a short dark figure with its echoes. No cymbals | Cyberpunk |
 | `chamber` | Piano, with string sections and synths around it | Ambient |
 | `drift` | Slow synth pads around one plucked instrument | Ambient |
@@ -340,7 +341,27 @@ Chords that you give with `progression` are played as written, without these che
 - **Real basses fit the notes.** A double bass is bowed under held notes and plucked in a groove. Calm orchestras can have both.
 - **A rock bass has a figure.** Two bars that the song would miss: with the kick where a phrase begins, silent where a stronger note comes, and driving
   eighths in the chorus. A roundwound bass stays on the lowest six frets, and unless you name a key, the song gets one that suits it.
+- **A heavy song has no tune on top.** The riff is what you remember.
+- **A heavy riff is one instrument.** In the metal style, the bass plays the guitar's riff. The bass drum backs only its two or three heaviest strokes. Under the open chords of a chorus it keeps the beat instead.
 - **Slow basses wait for slow music.** A bass that needs more than 150 ms to speak plays only where its notes are held.
+
+## Electric guitars play riffs
+
+- **A guitar is not a piano.** It plays power chords of three strings, single low strings, or a held shape that is picked. Never thick chords down low.
+- **Every section has a job.** In rock: palm mutes, stabs or picking in a verse, open chords in a chorus, and quiet picking in calm places.
+- **The groove stays, the ending changes.** A heavy riff is two bars: a low hit, a short push, a big answer, and a hole. Each phrase of four bars ends in a new way.
+- **The lowest string is home.** A metal song is in D unless you name a key. Frets 3 and 5 give the movement. Frets 1 and 6 are tense, so only endings use them.
+- **Two players, never a copy.** The second guitar is another performance, on the other guitar, through its own amplifier, on the other side.
+
+The amplifier is ours. It is called Woodgrain and comes with the program. Soft strokes stay clean and hard ones growl, so how a part is played decides
+how much it is driven. The recordings have no palm mutes of their own: ours are plucked notes that fade fast and lose their top, with several takes in turn.
+
+## Rock drums
+
+- **The snare is the backbone.** It falls on 2 and 4, or on 3 in half-time, and stays there.
+- **The bass drum has one short figure.** Plain, a shove into the second backbeat, a pull across the middle, a stomp on every beat, or a wide half-time.
+- **A chorus gets louder, not busier.** It keeps the figure of the verse. Quiet sections play the plain one.
+- **Fills are rare.** They come after eight bars or at the end of a section, with a last kick that leads into the next.
 
 ## Drums give a hit, not a note
 

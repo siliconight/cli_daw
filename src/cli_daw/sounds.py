@@ -20,7 +20,7 @@ from typing import Any
 import mido
 import numpy as np
 
-from . import brief, meter, obxf, recorded, sfizz, surge, uhe, vcse
+from . import brief, meter, obxf, recorded, riffs, sfizz, surge, uhe, vcse
 from .catalog import Catalog
 from .errors import BLOCKED, DawError
 from .files import app_home, save_own_json, sha256
@@ -694,6 +694,8 @@ def rank(library: dict[str, Any], role: str, *, mood: list[str] | None = None, s
             continue
         if poses(sound) and not like:
             continue
+        if sound["name"] in riffs.ELECTRIC and like != sound["name"]:
+            continue  # the bare signal of a pickup, for a band that brings an amplifier
         if role == "lead" and steel(sound) and not like:
             continue  # listeners did not like it with a tune. For strummed chords it is the best guitar here
         if role == "bass" and sound["m"]["attack_ms"] > SPEAKS and not slow:

@@ -92,7 +92,7 @@ Checked by calculation against the design and the schematics. None of this says 
 
 ## What exists now
 
-`VCSE.vst3` is built together with the engine. It needs no approval, because it comes with the program, and it runs confined
+`VCSE.vst3` and the guitar amplifier `Woodgrain.vst3` (`engine/amp`) are built together with the engine. They need no approval, because they come with the program, and they run confined
 like every other plugin. A recipe is also the plugin's saved state, so a new sound never needs a new build.
 
 - **Voice:** two band-limited sources that go from a soft to a hard form with effort, a sine that anchors the low end, breath

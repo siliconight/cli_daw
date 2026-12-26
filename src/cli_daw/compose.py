@@ -146,11 +146,11 @@ def complete(wishes: Spec) -> Spec:
     if "progression" not in spec:
         styles = {k: w for k, w in base["chord_styles"].items() if (k != "blues" or parse_key(spec["key"]).mode in BLUES)
                   and (k != "romantic" or parse_key(spec["key"]).mode in ROMANTIC)
-                  and (k != "drone" or spec.get("shape") in ("build", "journey") or base["keys"] == "machine")}
+                  and (k != "drone" or spec.get("shape") in ("build", "journey") or base["keys"] == "machine" or base.get("riff"))}
         spec.setdefault("chords", _lean(styles, CHORD_MOODS, spec["mood"], chance(spec, "harmony", "style")))
     if spec.get("shape") in ("verse-chorus", "aaba", "journey"):
         lifted = 0.3 if {"hopeful", "energetic", "bright"} & set(spec["mood"]) else 0.04
-        spec.setdefault("key_change", chance(spec, "form", "key change").random() < lifted)
+        spec.setdefault("key_change", chance(spec, "form", "key change").random() < lifted and not base.get("riff"))
     spec.setdefault("drums", True)
     spec.setdefault("density", base["density"])
     spec.setdefault("restraint", restraint.usual(spec))
@@ -158,7 +158,12 @@ def complete(wishes: Spec) -> Spec:
                            "humanize": 0.5, **spec.get("performance", {})}
     check_shape(spec, "composition_spec")
     parse_key(spec["key"])
-    if bassist.deep(base, spec) and "key" not in wishes and "progression" not in spec:
+    if base.get("riff"):  # a riff lives on one low string. It is tuned for the song, and stays there
+        if "motif" not in spec:
+            spec["without"] = sorted({*spec["without"], "lead"})  # the riff is the tune
+        if "key" not in wishes and "progression" not in spec:
+            spec["key"] = f"D {spec['key'].split(' ', 1)[1]}"
+    elif bassist.deep(base, spec) and "key" not in wishes and "progression" not in spec:
         spec["key"] = bassist.key_for(spec)
     return spec
 
@@ -207,6 +212,7 @@ class Note:
     accent: float = 0.5
     voice: int = -1  # which line of the harmony it belongs to, counted from the lowest
     stroke: int = 0  # part of a strum over the strings: 1 down, -1 up, 2 slowly down
+    palm: bool = False  # the picking hand lies on the string
     slide: bool | None = None  # True: it bends into the next note, however far that is. False: both are meant to sound together
 
 

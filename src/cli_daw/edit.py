@@ -46,8 +46,8 @@ def origin(category: str | None, source: str, license: str | None) -> dict[str, 
 def plugin_spec(project: Project, name: str, *, patch: Path | None = None, state: Path | None = None,
                 parameters: list[dict[str, Any]] | None = None, category: str | None = None,
                 license: str | None = None) -> dict[str, Any]:
-    if name.lower() == vcse.PLUGIN_NAME.lower():
-        vcse.ready()
+    if ours := next((n for n in vcse.OURS if n.lower() == name.lower()), None):
+        vcse.ready(ours)
     found = Catalog().lookup(name)[2]
     spec: dict[str, Any] = {"plugin": {k: found[k] for k in ("class_id", "name", "vendor", "version")}}
     if patch and state:

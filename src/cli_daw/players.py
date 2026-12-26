@@ -13,7 +13,7 @@ import math
 import random
 from typing import TYPE_CHECKING, Any
 
-from . import bassist, character, drummer, guitar, orchestra
+from . import bassist, character, drummer, guitar, orchestra, riffs
 from .theory import chord_scale, nearest
 
 if TYPE_CHECKING:
@@ -137,6 +137,7 @@ def write(score: Score) -> None:
         guitar.write(score)
         if base["bass"] == "rock" and score.spec["meter"] == "4/4":
             _drums(score)
+            riffs.kick(score)
         return
     if base["keys"] == "hands":
         _piano(score)
@@ -169,7 +170,7 @@ def _crowd(score: Score) -> list[str]:
 def _breathe(score: Score) -> None:
     """When too many parts play all the time, each takes a turn at resting in one of the quieter sections."""
     quiet = sorted(score.sections, key=lambda s: (s.energy, s.start))[:max(1, len(score.sections) - 1)]
-    for turn, part in enumerate(p for p in ("texture", "pad", "keys", "lead", "counter") if p in _crowd(score)):
+    for turn, part in enumerate(p for p in ("texture", "pad", "keys", "lead", "counter") if p in _crowd(score) and p != score.base.get("double")):
         if len(_crowd(score)) <= 3 or len(score.sections) < 2:
             break
         section = quiet[turn % len(quiet)]
@@ -193,7 +194,7 @@ def _contrast(score: Score) -> None:
             beside = [here(order[k]) for k in (at - 1, at + 1) if 0 <= k < len(order)]
             tunes = sum(bool(v) for v in score.parts.get("lead", {}).values())
             options = [p for p in (("perc", "pad", "texture", "hat", "keys") if big else ("perc", "snare", "pad", "texture", "hat", *(["lead"] if tunes > 3 else [])))
-                       if p in here(calm) and here(calm) - {p} not in beside]
+                       if p in here(calm) and here(calm) - {p} not in beside and p != score.base.get("double")]  # a rock band without its guitars is no band
             if options:
                 part = min(options, key=lambda p: (rested.count(p), options.index(p)))
                 rested.append(part)
@@ -328,6 +329,8 @@ def _drums(score: Score) -> None:
                 rows["hat"].append(Note(at + s, 1, 60, 0.7 if s % 8 == 0 else 0.5 if s % 4 == 0 else 0.25))
             if rng.random() < 0.3:
                 rows["hat"].append(Note(at + rng.choice((7, 15)), 1, 60, 0.12))
+        if drummer.rocks(score):
+            rows["kick"] = drummer.bass_drum(score, section)
         rows["snare"], busy = drummer.snare(score, section, [list(b) for b in groove.kick], max(0.55, groove.ghosts))
         rows["hat"] = [n for n in rows["hat"] if not any(a <= n.step < b for a, b in busy)]  # both hands are on the snare
         for drum, notes in rows.items():
@@ -661,15 +664,19 @@ def perform(score: Score, part: str, section: Section, size: int, ahead: float =
             force = min(1, max(0.02, weight + more + breath * (n.accent if part == "snare" else 1) + together + rng.gauss(0, 0.025) * human))
             late = (i * roll if part in ("keys", "lead", "pad") else 0) * ms
             length = n.length * STEP * (0.93 if part == "keys" else 0.97) * (1 if held or machine else rng.uniform(0.9, 1.04)) * longer - late
-            if part in ("bass", "keys") and not held and n.length <= 2 and part not in score.base.get("pedal", ()):
+            if part in ("bass", "keys") and not held and n.length <= 2 and not n.palm and part not in score.base.get("pedal", ()):
                 length *= 0.66 + 0.34 * min(1.0, n.accent / 0.8)  # light notes are let go early, and that is the groove
             if part == "bass" and held and after[step] - n.step - n.length < 1.5:
                 length = (min(after[step], size / STEP) - n.step) * STEP + 45 * ms  # tied to the next note, with no hole between
+            if n.palm:  # no two strokes of a resting hand are alike, and the string fades instead of being stopped
+                force = min(1, max(0.02, force + rng.gauss(0, 0.05) * human))
+                at += rng.gauss(0, 2.5) * human * ms
+                length = max(length, min(after[step] - n.step, 1.6) * STEP * rng.uniform(0.9, 1))
             key = round(low + (high - low) * force)
             if part == "bass" and score.base["bass"] == "rock":  # in our maps a hand lies on the string up to a force of 40
                 key = min(key, 38) if n.accent <= bassist.GHOST else max(key, 44)
             rim = 24 if part == "snare" and n.pitch == drummer.CROSS else 0  # wood on wood is quieter, so it is struck harder
-            result.append((round(at + late), round(max(length, STEP * 0.3)), n.pitch, key + rim, step in tied))
+            result.append((round(at + late), round(max(length, STEP * 0.3)), riffs.key_of(score, n), key + rim, step in tied))
     return _finish(result, size)
 
 
