@@ -13,6 +13,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -55,6 +56,20 @@ def run(*cmd: object, cwd: Path = ROOT) -> None:
     subprocess.run([str(c) for c in cmd], cwd=cwd, env=env(), check=True)
 
 
+def download(url: str) -> bytes:
+    """A server that is too busy for a moment is asked again, up to three times."""
+    for wait in (5, 20, 0):
+        try:
+            with urllib.request.urlopen(url, timeout=60) as response:
+                return response.read()
+        except OSError as e:  # also when the server answers with an error, or not at all
+            if not wait or getattr(e, "code", 500) < 500:
+                raise
+            print(f"{url}: {e}. Trying again in {wait} seconds", flush=True)
+            time.sleep(wait)
+    raise AssertionError
+
+
 def fetch() -> None:
     sdk = DEPS["vst3sdk"]
     if not (SDK / ".git").exists():
@@ -70,8 +85,7 @@ def fetch() -> None:
     for name, path in {"nlohmann_json": JSON_HPP, "miniaudio": MINIAUDIO_H}.items():
         dep = DEPS[name]
         if not path.exists():
-            with urllib.request.urlopen(dep["url"], timeout=60) as response:
-                data = response.read()
+            data = download(dep["url"])
             if hashlib.sha256(data).hexdigest() == dep["sha256"]:
                 path.write_bytes(data)
         if not path.exists() or hashlib.sha256(path.read_bytes()).hexdigest() != dep["sha256"]:
