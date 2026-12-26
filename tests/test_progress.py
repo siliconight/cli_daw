@@ -1,6 +1,7 @@
 """How far a request is, and the file types that a user can choose."""
 
 import json
+import threading
 import time
 
 import numpy as np
@@ -81,16 +82,23 @@ def test_another_window_sees_it_and_a_dead_program_is_forgotten(place, home, cap
 
 
 def test_an_ai_app_hears_the_percent(place, monkeypatch):
+    go_on = threading.Event()
+
     def slow(request):
         with progress.job("Song", [(progress.LOAD, 10), (progress.EXPORT, 10)]):
             progress.step(progress.EXPORT)
-            time.sleep(1)
+            assert go_on.wait(60)
         return {"done": request}
     monkeypatch.setattr(mcp, "PATIENCE", 0.3)
     monkeypatch.setitem(mcp.TOOLS["make_song"], "run", slow)
     now = mcp._call({"name": "make_song", "arguments": {"request": "x"}})["structuredContent"]
+    for _ in range(100):  # a busy computer may need longer than this to begin
+        if now.get("percent") == 50:
+            break
+        now = mcp._call({"name": "check_progress"})["structuredContent"]
     assert now["status"] == "still working" and now["percent"] == 50 and now["now"] == progress.EXPORT and "seconds_left" in now
-    monkeypatch.setattr(mcp, "PATIENCE", 10)
+    go_on.set()
+    monkeypatch.setattr(mcp, "PATIENCE", 60)
     assert mcp._call({"name": "check_progress"})["structuredContent"] == {"done": "x"}
 
 
