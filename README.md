@@ -12,6 +12,8 @@ real instruments, mixes it and hands you finished files, ready for Godot.
 
 There is no account, key or fee. It costs nothing, and once it is set up, it works without the internet. Only your AI app may need that.
 
+**Are you an AI, or setting one up?** Start with [Using CLI DAW as an AI](docs/for-ai.md): every tool and command, sorted by what you want to do.
+
 **[Download the newest version](https://github.com/siliconight/cli_daw/releases/latest)** for Windows 10 or 11: `CLI-DAW-0.5.0-windows.zip`, about 338 MB.
 
 ## What it is
@@ -28,8 +30,30 @@ It is not a model that generates audio. It works the way a studio does, and ever
 Sound effects have a route of their own: footsteps, weapons, explosions, creatures, water, weather, engines, magic and menu sounds, in families of
 variations, so that a game does not repeat the same step a hundred times. They are layered from recordings and placed in a room.
 
-Two hundred basic game sounds come along, finished: clicks, coins, steps, doors, lasers, explosions, rain, magic and more. A game has something to
-play on its first day, and every one can be changed or replaced later. All of them are made by CLI DAW itself.
+Two hundred basic game sounds come along as a fallback: clicks, coins, steps, doors, lasers, explosions, rain, magic and more. They are simple, and made by
+CLI DAW's own synthesizer. They fill the gaps of a prototype, or stand in when the recordings are missing. For anything that matters, ask for the sound: recordings are better.
+
+## Make it your own
+
+CLI DAW arrives with a taste of its own: that of the person who built it, turned into rules. Yours goes on top. Say once what you like, and everything new follows it:
+
+```powershell
+daw taste "softer drums, less reverb"
+daw taste "wider guitars" --for metal
+daw taste "darker, crunchy" --effects --for footsteps
+daw taste --set instruments=recorded --set speed=slow
+daw taste
+```
+
+The last line shows your rules. With an AI app, just say it: *"I always want softer drums."*
+
+- **Three layers, in this order:** the defaults of CLI DAW, then your taste, then what you ask for right now. A request for loud drums gets loud drums.
+- **It learns from what you do.** Change three different songs the same way, and it becomes a habit, at half strength. You are told each time. Change two the other way, and
+  the habit goes. A change that you take back does not count, and what you said yourself is never overruled.
+- **It stays yours.** Your taste is one readable file, `My Taste.json`, in the folder with your songs. Updates and uninstalling leave it alone. Copy it to another computer to bring it along.
+- **You can always go back.** `daw taste --forget drums` drops one part, `daw taste --back-to-default` drops everything. The old file is kept beside the new one.
+
+No AI model is trained, no music by others is used, and nothing leaves your computer. These are rules that you can read, change and delete.
 
 ## A studio without a window
 
@@ -73,7 +97,8 @@ daw make --set kind=footsteps --set material=gravel --set weight=heavy
 |---|---|
 | A song | `daw song "tense battle music in a snowy fortress"` |
 | Sound effects | `daw make "8 heavy footsteps on gravel"` |
-| 200 basic game sounds, ready to use | `daw fx basics` |
+| Every new song and sound to follow your taste | `daw taste "softer drums"` |
+| 200 simple sounds to fall back on | `daw fx basics` |
 | All audio of a game | `daw game "a war game in medieval, modern and futuristic worlds" --name "My Game"` shows the plan, then `daw game "My Game" --go-on` makes it |
 | Something different about it | `daw change "Tavern" "faster, less reverb"` |
 | The last change undone | `daw take-back "Tavern"` |
@@ -142,6 +167,17 @@ The last one sets what you get from then on. A whole game has its own fixed set 
 
 What it already is: **a great starting point** that gives your game a full set of music and sounds, played by real instruments and
 properly mixed, today. If something sounds wrong, [tell us](https://github.com/siliconight/cli_daw/issues). A note about one song usually becomes a rule for all of them.
+
+## Not trained on anyone's art
+
+The composer, the sound effects and the taste are **not trained on existing human art**. There is no machine learning in CLI DAW, and no songs for it to learn from. It works by rules:
+technique and style that belong to everyone, such as how a chord leads to the next or how a drummer leaves space, written down so that anyone can read them.
+
+- No artist, song, film or game is a model for it, and a request to sound like somebody is not followed.
+- New melodies are compared with a few old tunes, only to stay away from them.
+- What you make is never collected or used to teach anything to anybody.
+
+[The principle in full](docs/principles.md), with its guardrails, the tests that watch over it, and what we cannot promise.
 
 ## Rights: what you make is yours to release
 

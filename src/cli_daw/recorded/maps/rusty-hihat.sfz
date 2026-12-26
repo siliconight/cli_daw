@@ -2,7 +2,7 @@
 // Recorded by Karoryfer Samples: https://github.com/sfzinstruments/karoryfer.big-rusty-drums (CC0-1.0)
 // This map is ours: tuning and volume of each note were measured, and are evened out here. The recordings are as published.
 <global> loop_mode=one_shot amp_veltrack=12 pitch_keytrack=0
-<group> lovel=1 hivel=14 seq_length=4 key=42 group=1 off_by=1 off_mode=normal ampeg_release=0.05
+<group> lovel=1 hivel=14 seq_length=4 key=42 group=1 off_by=1 off_mode=normal ampeg_release=0.05 amp_veltrack=70
 <region> seq_position=1 volume=0 sample=Samples/hihat_14/tc/cl/ht_tc_vl1_rr1.flac
 <region> seq_position=1 volume=0 sample=Samples/hihat_14/tc/oh/ht_tc_vl1_rr1.flac
 <region> seq_position=2 volume=0 sample=Samples/hihat_14/tc/cl/ht_tc_vl1_rr2.flac
@@ -11,7 +11,7 @@
 <region> seq_position=3 volume=0 sample=Samples/hihat_14/tc/oh/ht_tc_vl1_rr3.flac
 <region> seq_position=4 volume=0 sample=Samples/hihat_14/tc/cl/ht_tc_vl1_rr4.flac
 <region> seq_position=4 volume=0 sample=Samples/hihat_14/tc/oh/ht_tc_vl1_rr4.flac
-<group> lovel=15 hivel=27 seq_length=4 key=42 group=1 off_by=1 off_mode=normal ampeg_release=0.05
+<group> lovel=15 hivel=27 seq_length=4 key=42 group=1 off_by=1 off_mode=normal ampeg_release=0.05 amp_veltrack=70
 <region> seq_position=1 volume=0 sample=Samples/hihat_14/tc/cl/ht_tc_vl2_rr1.flac
 <region> seq_position=1 volume=0 sample=Samples/hihat_14/tc/oh/ht_tc_vl2_rr1.flac
 <region> seq_position=2 volume=0 sample=Samples/hihat_14/tc/cl/ht_tc_vl2_rr2.flac
@@ -20,7 +20,7 @@
 <region> seq_position=3 volume=0 sample=Samples/hihat_14/tc/oh/ht_tc_vl2_rr3.flac
 <region> seq_position=4 volume=0 sample=Samples/hihat_14/tc/cl/ht_tc_vl2_rr4.flac
 <region> seq_position=4 volume=0 sample=Samples/hihat_14/tc/oh/ht_tc_vl2_rr4.flac
-<group> lovel=28 hivel=40 seq_length=4 key=42 group=1 off_by=1 off_mode=normal ampeg_release=0.05
+<group> lovel=28 hivel=40 seq_length=4 key=42 group=1 off_by=1 off_mode=normal ampeg_release=0.05 amp_veltrack=70
 <region> seq_position=1 volume=0 sample=Samples/hihat_14/tc/cl/ht_tc_vl3_rr1.flac
 <region> seq_position=1 volume=0 sample=Samples/hihat_14/tc/oh/ht_tc_vl3_rr1.flac
 <region> seq_position=2 volume=0 sample=Samples/hihat_14/tc/cl/ht_tc_vl3_rr2.flac
@@ -29,7 +29,7 @@
 <region> seq_position=3 volume=0 sample=Samples/hihat_14/tc/oh/ht_tc_vl3_rr3.flac
 <region> seq_position=4 volume=0 sample=Samples/hihat_14/tc/cl/ht_tc_vl3_rr4.flac
 <region> seq_position=4 volume=0 sample=Samples/hihat_14/tc/oh/ht_tc_vl3_rr4.flac
-<group> lovel=41 hivel=53 seq_length=4 key=42 group=1 off_by=1 off_mode=normal ampeg_release=0.05
+<group> lovel=41 hivel=53 seq_length=4 key=42 group=1 off_by=1 off_mode=normal ampeg_release=0.05 amp_veltrack=70
 <region> seq_position=1 volume=0 sample=Samples/hihat_14/tc/cl/ht_tc_vl4_rr1.flac
 <region> seq_position=1 volume=0 sample=Samples/hihat_14/tc/oh/ht_tc_vl4_rr1.flac
 <region> seq_position=2 volume=0 sample=Samples/hihat_14/tc/cl/ht_tc_vl4_rr2.flac
@@ -38,7 +38,7 @@
 <region> seq_position=3 volume=0 sample=Samples/hihat_14/tc/oh/ht_tc_vl4_rr3.flac
 <region> seq_position=4 volume=0 sample=Samples/hihat_14/tc/cl/ht_tc_vl4_rr4.flac
 <region> seq_position=4 volume=0 sample=Samples/hihat_14/tc/oh/ht_tc_vl4_rr4.flac
-<group> lovel=54 hivel=65 seq_length=4 key=42 group=1 off_by=1 off_mode=normal ampeg_release=0.05
+<group> lovel=54 hivel=65 seq_length=4 key=42 group=1 off_by=1 off_mode=normal ampeg_release=0.05 amp_veltrack=70
 <region> seq_position=1 volume=0 sample=Samples/hihat_14/tc/cl/ht_tc_vl5_rr1.flac
 <region> seq_position=1 volume=0 sample=Samples/hihat_14/tc/oh/ht_tc_vl5_rr1.flac
 <region> seq_position=2 volume=0 sample=Samples/hihat_14/tc/cl/ht_tc_vl5_rr2.flac
@@ -47,7 +47,7 @@
 <region> seq_position=3 volume=0 sample=Samples/hihat_14/tc/oh/ht_tc_vl5_rr3.flac
 <region> seq_position=4 volume=0 sample=Samples/hihat_14/tc/cl/ht_tc_vl5_rr4.flac
 <region> seq_position=4 volume=0 sample=Samples/hihat_14/tc/oh/ht_tc_vl5_rr4.flac
-<group> lovel=66 hivel=78 seq_length=4 key=42 group=1 off_by=1 off_mode=normal ampeg_release=0.05
+<group> lovel=66 hivel=78 seq_length=4 key=42 group=1 off_by=1 off_mode=normal ampeg_release=0.05 amp_veltrack=70
 <region> seq_position=1 volume=0 sample=Samples/hihat_14/tc/cl/ht_tc_vl6_rr1.flac
 <region> seq_position=1 volume=0 sample=Samples/hihat_14/tc/oh/ht_tc_vl6_rr1.flac
 <region> seq_position=2 volume=0 sample=Samples/hihat_14/tc/cl/ht_tc_vl6_rr2.flac
@@ -56,7 +56,7 @@
 <region> seq_position=3 volume=0 sample=Samples/hihat_14/tc/oh/ht_tc_vl6_rr3.flac
 <region> seq_position=4 volume=0 sample=Samples/hihat_14/tc/cl/ht_tc_vl6_rr4.flac
 <region> seq_position=4 volume=0 sample=Samples/hihat_14/tc/oh/ht_tc_vl6_rr4.flac
-<group> lovel=79 hivel=91 seq_length=4 key=42 group=1 off_by=1 off_mode=normal ampeg_release=0.05
+<group> lovel=79 hivel=91 seq_length=4 key=42 group=1 off_by=1 off_mode=normal ampeg_release=0.05 amp_veltrack=70
 <region> seq_position=1 volume=0 sample=Samples/hihat_14/tc/cl/ht_tc_vl7_rr1.flac
 <region> seq_position=1 volume=0 sample=Samples/hihat_14/tc/oh/ht_tc_vl7_rr1.flac
 <region> seq_position=2 volume=0 sample=Samples/hihat_14/tc/cl/ht_tc_vl7_rr2.flac
@@ -65,7 +65,7 @@
 <region> seq_position=3 volume=0 sample=Samples/hihat_14/tc/oh/ht_tc_vl7_rr3.flac
 <region> seq_position=4 volume=0 sample=Samples/hihat_14/tc/cl/ht_tc_vl7_rr4.flac
 <region> seq_position=4 volume=0 sample=Samples/hihat_14/tc/oh/ht_tc_vl7_rr4.flac
-<group> lovel=92 hivel=127 seq_length=4 key=42 group=1 off_by=1 off_mode=normal ampeg_release=0.05
+<group> lovel=92 hivel=127 seq_length=4 key=42 group=1 off_by=1 off_mode=normal ampeg_release=0.05 amp_veltrack=70
 <region> seq_position=1 volume=0 sample=Samples/hihat_14/tc/cl/ht_tc_vl8_rr1.flac
 <region> seq_position=1 volume=0 sample=Samples/hihat_14/tc/oh/ht_tc_vl8_rr1.flac
 <region> seq_position=2 volume=0 sample=Samples/hihat_14/tc/cl/ht_tc_vl8_rr2.flac
@@ -74,7 +74,7 @@
 <region> seq_position=3 volume=0 sample=Samples/hihat_14/tc/oh/ht_tc_vl8_rr3.flac
 <region> seq_position=4 volume=0 sample=Samples/hihat_14/tc/cl/ht_tc_vl8_rr4.flac
 <region> seq_position=4 volume=0 sample=Samples/hihat_14/tc/oh/ht_tc_vl8_rr4.flac
-<group> lovel=1 hivel=27 seq_length=4 key=44 group=1 off_by=1 off_mode=normal ampeg_release=0.05
+<group> lovel=1 hivel=27 seq_length=4 key=44 group=1 off_by=1 off_mode=normal ampeg_release=0.05 amp_veltrack=70
 <region> seq_position=1 volume=-3 sample=Samples/hihat_14/qo/cl/ht_qo_vl1_rr1.flac
 <region> seq_position=1 volume=-3 sample=Samples/hihat_14/qo/oh/ht_qo_vl1_rr1.flac
 <region> seq_position=2 volume=-3 sample=Samples/hihat_14/qo/cl/ht_qo_vl1_rr2.flac
@@ -83,7 +83,7 @@
 <region> seq_position=3 volume=-3 sample=Samples/hihat_14/qo/oh/ht_qo_vl1_rr3.flac
 <region> seq_position=4 volume=-3 sample=Samples/hihat_14/qo/cl/ht_qo_vl1_rr4.flac
 <region> seq_position=4 volume=-3 sample=Samples/hihat_14/qo/oh/ht_qo_vl1_rr4.flac
-<group> lovel=28 hivel=53 seq_length=4 key=44 group=1 off_by=1 off_mode=normal ampeg_release=0.05
+<group> lovel=28 hivel=53 seq_length=4 key=44 group=1 off_by=1 off_mode=normal ampeg_release=0.05 amp_veltrack=70
 <region> seq_position=1 volume=-3 sample=Samples/hihat_14/qo/cl/ht_qo_vl2_rr1.flac
 <region> seq_position=1 volume=-3 sample=Samples/hihat_14/qo/oh/ht_qo_vl2_rr1.flac
 <region> seq_position=2 volume=-3 sample=Samples/hihat_14/qo/cl/ht_qo_vl2_rr2.flac
@@ -92,7 +92,7 @@
 <region> seq_position=3 volume=-3 sample=Samples/hihat_14/qo/oh/ht_qo_vl2_rr3.flac
 <region> seq_position=4 volume=-3 sample=Samples/hihat_14/qo/cl/ht_qo_vl2_rr4.flac
 <region> seq_position=4 volume=-3 sample=Samples/hihat_14/qo/oh/ht_qo_vl2_rr4.flac
-<group> lovel=54 hivel=78 seq_length=4 key=44 group=1 off_by=1 off_mode=normal ampeg_release=0.05
+<group> lovel=54 hivel=78 seq_length=4 key=44 group=1 off_by=1 off_mode=normal ampeg_release=0.05 amp_veltrack=70
 <region> seq_position=1 volume=-3 sample=Samples/hihat_14/qo/cl/ht_qo_vl3_rr1.flac
 <region> seq_position=1 volume=-3 sample=Samples/hihat_14/qo/oh/ht_qo_vl3_rr1.flac
 <region> seq_position=2 volume=-3 sample=Samples/hihat_14/qo/cl/ht_qo_vl3_rr2.flac
@@ -101,7 +101,7 @@
 <region> seq_position=3 volume=-3 sample=Samples/hihat_14/qo/oh/ht_qo_vl3_rr3.flac
 <region> seq_position=4 volume=-3 sample=Samples/hihat_14/qo/cl/ht_qo_vl3_rr4.flac
 <region> seq_position=4 volume=-3 sample=Samples/hihat_14/qo/oh/ht_qo_vl3_rr4.flac
-<group> lovel=79 hivel=127 seq_length=4 key=44 group=1 off_by=1 off_mode=normal ampeg_release=0.05
+<group> lovel=79 hivel=127 seq_length=4 key=44 group=1 off_by=1 off_mode=normal ampeg_release=0.05 amp_veltrack=70
 <region> seq_position=1 volume=-3 sample=Samples/hihat_14/qo/cl/ht_qo_vl4_rr1.flac
 <region> seq_position=1 volume=-3 sample=Samples/hihat_14/qo/oh/ht_qo_vl4_rr1.flac
 <region> seq_position=2 volume=-3 sample=Samples/hihat_14/qo/cl/ht_qo_vl4_rr2.flac
@@ -110,7 +110,7 @@
 <region> seq_position=3 volume=-3 sample=Samples/hihat_14/qo/oh/ht_qo_vl4_rr3.flac
 <region> seq_position=4 volume=-3 sample=Samples/hihat_14/qo/cl/ht_qo_vl4_rr4.flac
 <region> seq_position=4 volume=-3 sample=Samples/hihat_14/qo/oh/ht_qo_vl4_rr4.flac
-<group> lovel=1 hivel=18 seq_length=4 key=45 group=1 off_by=1 off_mode=normal ampeg_release=0.05
+<group> lovel=1 hivel=18 seq_length=4 key=45 group=1 off_by=1 off_mode=normal ampeg_release=0.05 amp_veltrack=70
 <region> seq_position=1 volume=0 sample=Samples/hihat_14/open/cl/ht_open_vl1_rr1.flac
 <region> seq_position=1 volume=0 sample=Samples/hihat_14/open/oh/ht_open_vl1_rr1.flac
 <region> seq_position=2 volume=0 sample=Samples/hihat_14/open/cl/ht_open_vl1_rr2.flac
@@ -119,7 +119,7 @@
 <region> seq_position=3 volume=0 sample=Samples/hihat_14/open/oh/ht_open_vl1_rr3.flac
 <region> seq_position=4 volume=0 sample=Samples/hihat_14/open/cl/ht_open_vl1_rr4.flac
 <region> seq_position=4 volume=0 sample=Samples/hihat_14/open/oh/ht_open_vl1_rr4.flac
-<group> lovel=19 hivel=35 seq_length=4 key=45 group=1 off_by=1 off_mode=normal ampeg_release=0.05
+<group> lovel=19 hivel=35 seq_length=4 key=45 group=1 off_by=1 off_mode=normal ampeg_release=0.05 amp_veltrack=70
 <region> seq_position=1 volume=0 sample=Samples/hihat_14/open/cl/ht_open_vl2_rr1.flac
 <region> seq_position=1 volume=0 sample=Samples/hihat_14/open/oh/ht_open_vl2_rr1.flac
 <region> seq_position=2 volume=0 sample=Samples/hihat_14/open/cl/ht_open_vl2_rr2.flac
@@ -128,7 +128,7 @@
 <region> seq_position=3 volume=0 sample=Samples/hihat_14/open/oh/ht_open_vl2_rr3.flac
 <region> seq_position=4 volume=0 sample=Samples/hihat_14/open/cl/ht_open_vl2_rr4.flac
 <region> seq_position=4 volume=0 sample=Samples/hihat_14/open/oh/ht_open_vl2_rr4.flac
-<group> lovel=36 hivel=53 seq_length=4 key=45 group=1 off_by=1 off_mode=normal ampeg_release=0.05
+<group> lovel=36 hivel=53 seq_length=4 key=45 group=1 off_by=1 off_mode=normal ampeg_release=0.05 amp_veltrack=70
 <region> seq_position=1 volume=0 sample=Samples/hihat_14/open/cl/ht_open_vl3_rr1.flac
 <region> seq_position=1 volume=0 sample=Samples/hihat_14/open/oh/ht_open_vl3_rr1.flac
 <region> seq_position=2 volume=0 sample=Samples/hihat_14/open/cl/ht_open_vl3_rr2.flac
@@ -137,7 +137,7 @@
 <region> seq_position=3 volume=0 sample=Samples/hihat_14/open/oh/ht_open_vl3_rr3.flac
 <region> seq_position=4 volume=0 sample=Samples/hihat_14/open/cl/ht_open_vl3_rr4.flac
 <region> seq_position=4 volume=0 sample=Samples/hihat_14/open/oh/ht_open_vl3_rr4.flac
-<group> lovel=54 hivel=70 seq_length=4 key=45 group=1 off_by=1 off_mode=normal ampeg_release=0.05
+<group> lovel=54 hivel=70 seq_length=4 key=45 group=1 off_by=1 off_mode=normal ampeg_release=0.05 amp_veltrack=70
 <region> seq_position=1 volume=0 sample=Samples/hihat_14/open/cl/ht_open_vl4_rr1.flac
 <region> seq_position=1 volume=0 sample=Samples/hihat_14/open/oh/ht_open_vl4_rr1.flac
 <region> seq_position=2 volume=0 sample=Samples/hihat_14/open/cl/ht_open_vl4_rr2.flac
@@ -146,7 +146,7 @@
 <region> seq_position=3 volume=0 sample=Samples/hihat_14/open/oh/ht_open_vl4_rr3.flac
 <region> seq_position=4 volume=0 sample=Samples/hihat_14/open/cl/ht_open_vl4_rr4.flac
 <region> seq_position=4 volume=0 sample=Samples/hihat_14/open/oh/ht_open_vl4_rr4.flac
-<group> lovel=71 hivel=87 seq_length=4 key=45 group=1 off_by=1 off_mode=normal ampeg_release=0.05
+<group> lovel=71 hivel=87 seq_length=4 key=45 group=1 off_by=1 off_mode=normal ampeg_release=0.05 amp_veltrack=70
 <region> seq_position=1 volume=0 sample=Samples/hihat_14/open/cl/ht_open_vl5_rr1.flac
 <region> seq_position=1 volume=0 sample=Samples/hihat_14/open/oh/ht_open_vl5_rr1.flac
 <region> seq_position=2 volume=0 sample=Samples/hihat_14/open/cl/ht_open_vl5_rr2.flac
@@ -155,7 +155,7 @@
 <region> seq_position=3 volume=0 sample=Samples/hihat_14/open/oh/ht_open_vl5_rr3.flac
 <region> seq_position=4 volume=0 sample=Samples/hihat_14/open/cl/ht_open_vl5_rr4.flac
 <region> seq_position=4 volume=0 sample=Samples/hihat_14/open/oh/ht_open_vl5_rr4.flac
-<group> lovel=88 hivel=127 seq_length=4 key=45 group=1 off_by=1 off_mode=normal ampeg_release=0.05
+<group> lovel=88 hivel=127 seq_length=4 key=45 group=1 off_by=1 off_mode=normal ampeg_release=0.05 amp_veltrack=70
 <region> seq_position=1 volume=0 sample=Samples/hihat_14/open/cl/ht_open_vl6_rr1.flac
 <region> seq_position=1 volume=0 sample=Samples/hihat_14/open/oh/ht_open_vl6_rr1.flac
 <region> seq_position=2 volume=0 sample=Samples/hihat_14/open/cl/ht_open_vl6_rr2.flac

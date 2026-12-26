@@ -105,7 +105,7 @@ def test_palm_mutes_fade_instead_of_being_cut():
     section = next(s for s in score.sections if s.kind == "verse")
     riffs.equip(score, [{"name": riffs.ELECTRIC[0]}])
     made = [n for n in players.perform(score, "keys", section, section.bars * 16 * 240) if n["pitch"] == 38 + riffs.PALM]
-    assert min(n["duration"] for n in made) >= .75 * 240 and len({n["velocity"] for n in made}) > 8
+    assert len({n["velocity"] for n in made}) > 8  # how long they last is tested below. The map lets the string die away after that
     for name in ("solid", "hollow"):
         text = (resources.files("cli_daw") / f"recorded/maps/electric-guitar-{name}.sfz").read_text(encoding="utf-8")
         for group in (g for g in text.split("<group>") if "ampeg_sustain=0" in g):
@@ -178,3 +178,40 @@ def test_other_bands_never_get_a_bare_pickup():
 def test_a_heavy_song_is_carried_by_its_riff(seed):
     score = song("metal", seed)
     assert set(score.parts) <= {"keys", "bass", "kick", "snare", "hat", "perc"} and all(score.parts["keys"].get(s.id) for s in score.sections)
+
+
+@pytest.mark.parametrize("seed", range(1, 7))
+def test_a_muted_stroke_stops_and_leaves_a_hole(seed):
+    """Without real silence between them, palm mutes are only a quieter wall."""
+    score = song("metal", seed)
+    riffs.equip(score, [{"name": riffs.ELECTRIC[0]}])
+    tick = 60_000 / score.spec["bpm"] / 960
+    for section in score.sections:
+        made = players.perform(score, "keys", section, section.bars * 16 * 240)
+        mutes = [n for n in made if n["pitch"] >= 38 + riffs.PALM]
+        assert all(25 < n["duration"] * tick < 220 for n in mutes)
+        starts = sorted({n["tick"] for n in made})
+        assert all(n["tick"] + n["duration"] <= min([s for s in starts if s > n["tick"] + 60] or [1e9]) + 40 for n in mutes)
+
+
+def test_heavy_riffs_know_damped_strokes_and_the_bass_leaves_them_alone(monkeypatch):
+    monkeypatch.setattr(riffs, "riff", lambda _: "late answer")
+    score = write(complete({"template": "folk", "band": "folk", "guitar": "metal", "seed": 3, "minutes": 1.5}))
+    damped = {(s, n.step) for s, notes in score.parts["keys"].items() for n in notes if riffs.DEAD <= n.pitch < riffs.DEAD + 4}
+    assert damped and not damped & {(s, n.step) for s, notes in score.parts["bass"].items() for n in notes}
+
+
+@pytest.mark.parametrize("style, most", [("rock", 8), ("metal", 5)])
+def test_hats_lead_and_follow_and_stay_out_of_a_heavy_verse(style, most):
+    score = song(style, 2, bpm=100, groove="backbeat")
+    verse = next(s for s in score.sections if s.energy < 0.8 and score.parts["hat"].get(s.id))
+    notes = [n for n in score.parts["hat"][verse.id] if n.step % 2 == 0]
+    on = [n.accent for n in notes if n.step % 4 == 0]
+    off = [n.accent for n in notes if n.step % 4 == 2 and n.pitch == 60]
+    assert len(notes) <= most * verse.bars and min(on) > max(off, default=0) and len({round(a, 2) for a in on}) >= 3
+
+
+def test_heavy_guitars_stand_close():
+    """The balance brings the reverb to the level of its style, whatever is sent there. So a dry style needs a low level as well."""
+    heavy, rock = (song(s, 2).base for s in ("metal", "rock"))
+    assert heavy["reverb"]["level"] <= rock["reverb"]["level"] - 6 and heavy["sends"]["keys"] <= heavy["sends"]["snare"] - 9 and not heavy["echoes"]

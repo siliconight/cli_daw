@@ -3,22 +3,51 @@
 CLI DAW makes original sound effects and songs on the user's own computer. You describe them in plain words; it designs, plays,
 mixes and exports finished WAV files, ready for Godot, with a rights sheet. It costs nothing, and goes online only when the user chooses to download more sounds, or FFmpeg for small OGG files.
 
-## If you can use MCP tools
+## Find what you need
 
-Look for the `cli-daw` server. Its tools are `make_sound_effects`, `basic_sounds`, `change_sound_effects`, `make_song`, `change_song`, `measure_song`, `export_project`, `plan_game`, `make_game`, `show_game`,
-`undo_change`, `check_progress`, `stop_work`, `list_projects`, `show_project` and `sound_help`. If they are missing, the user can run `daw connect claude`, or add the entry that `daw connect`
-prints to your app's settings, and restart the app.
+Use the MCP tools of the `cli-daw` server if you have them. If not, run the commands: they do the same. An installed copy is at
+`%LOCALAPPDATA%\Programs\CLI DAW\daw.cmd`, and `--json` after any command gives output that is easy to read.
 
-## If you can run commands
+| The user wants | MCP tool | Command |
+|---|---|---|
+| One or several sound effects | `make_sound_effects` | `daw make "8 heavy footsteps on gravel"` |
+| A sound to be different | `change_sound_effects` | `daw change "Goblin Cave" "heavier" --sound sword_cave` |
+| A song | `make_song` | `daw song "tense battle music in a snowy fortress"` |
+| A song to be different | `change_song` | `daw change "Fortress" "softer drums, brighter melody"` |
+| All audio of a game | `plan_game`, their yes, then `make_game` | `daw game "a war game in three ages" --name "My Game"`, then `daw game "My Game" --go-on` |
+| What is still missing in a game | `show_game` | `daw game "My Game"` |
+| Everything new to follow their taste | `remember_taste` | `daw taste "softer drums"` |
+| To see, or give up, their taste | `show_taste`, `forget_taste` | `daw taste`, `daw taste --forget drums` |
+| To take the last change back | `undo_change` | `daw take-back "Fortress"` |
+| Another file type | `export_project` | `daw export "Fortress" mp3` |
+| To know why something sounds off | `measure_song` | `daw analyze FOLDER --picture`, on a project folder |
+| What they have made | `list_projects`, `show_project` | `daw library`, `daw library "Fortress"` |
+| To know how far it is, or to stop | `check_progress`, `stop_work` | `daw progress`, or Ctrl+C |
+| To know what it understands | `sound_help` | `daw words`, `daw settings` |
+| A quick placeholder | `basic_sounds`, only as a fallback | `daw fx basics laser` |
 
-An installed copy is at `%LOCALAPPDATA%\Programs\CLI DAW\daw.cmd`. Add `--json` to any command for output that is easy to read.
+If the tools are missing, the user can run `daw connect claude`, or add the entry that `daw connect` prints to your app's settings, and restart the app.
+
+More to read, when you need it:
+
+| About | Read |
+|---|---|
+| Building or editing a song note by note, with tracks, plugins and mixing | [projects.md](projects.md) |
+| How the composer works, and every wish it takes | [composing.md](composing.md) |
+| The rules behind the writing and the mix | [sound-rules.md](sound-rules.md) |
+| What CLI DAW is not trained on, and the guardrails | [principles.md](principles.md) |
+| Who owns what, and proof | [rights.md](rights.md) |
+| Building and testing the program itself | [package.md](package.md), and "For developers" in the [README](../README.md) |
+
+## Commands in detail
 
 | To | Run |
 |---|---|
 | Make sounds | `daw make "sword clashes and bow shots in a cave" --project "Goblin Cave"` |
 | Add to a project | the same, with the name of a project that exists |
 | Change a sound | `daw change "Goblin Cave" "heavier and further away" --sound sword_cave` |
-| Get 200 basic game sounds at once | `daw fx basics`, or `daw fx basics laser` to see the ones that fit |
+| Remember what the user likes | `daw taste "softer drums"`, with `--for metal` or `--effects` if it is only for some; `daw taste` shows it |
+| Get 200 simple sounds to fall back on | `daw fx basics`, or `daw fx basics laser` to see the ones that fit |
 | Change a basic sound | `daw make "a basic laser, darker and heavier"` |
 | Make a song | `daw song "tense battle music in a snowy fortress" --project "Fortress"`; takes several minutes |
 | Change a song | `daw change "Fortress" "softer drums, brighter melody"` |
@@ -38,12 +67,28 @@ An installed copy is at `%LOCALAPPDATA%\Programs\CLI DAW\daw.cmd`. Add `--json` 
 - Named echoes: slapback, tape echo, oil can echo, reverse echo.
 - When `not_understood` lists words, tell the user, and try simpler ones.
 
-## Basic sounds
+## Nobody's art is the model
 
-`basic_sounds` gives 200 finished sounds for the common things in a game, with several versions of everything that repeats: menus, rewards, footsteps,
+CLI DAW is not trained on existing music or sounds, and it imitates nobody ([principles](principles.md)). When a user names an artist, a song, a film or a game, do not pass the name on, and do
+not write that work's notes into a project. Ask for the feeling, or put it in plain words yourself: tempo, mood, instruments, place.
+
+## The user's own taste
+
+Three layers decide how something new sounds, and the later one wins: the defaults, the user's taste, and what they ask for right now.
+
+- When they say something about their taste in general, such as "I never like much reverb", call `remember_taste`. For one song, use `change_song` instead. If you are not sure, ask.
+- A song rule names a part and a direction, the same words as in `change_song`: "softer drums, less reverb on the melody", "no hats". An effects rule uses words of character:
+  "darker", "crunchy", "less echo". `only_for` keeps it to some, such as "metal" or "footsteps". `choices` holds speed, tone, fullness, scale, instruments or drums for every song.
+- `your_taste` in a result lists the rules that were used. `learned` says that a habit was found, because three songs were changed the same way. Tell the user, and offer to forget it.
+- Only call `forget_taste` when they ask. Everything at once means: back to the defaults. The old list stays in a file.
+- It is all in `My Taste.json`, in the user's CLI DAW folder. Updates never touch it.
+
+## Basic sounds, the fallback
+
+Use `make_sound_effects` first, because it plays real recordings. `basic_sounds` gives 200 finished sounds for the common things in a game, with several versions of everything that repeats: menus, rewards, footsteps,
 impacts, doors, melee, guns, explosions, lasers, machines, electricity, weather, water, magic, creatures and places. They land in the folder "Basic Sounds"
-beside the user's projects, with a list, the rights and what Godot needs. Offer them when a user starts a game or needs something at once. They are plain
-and dry on purpose; `make_sound_effects` makes richer ones, and also uses a basic sound when it knows nothing better for a thing.
+beside the user's projects, with a list, the rights and what Godot needs. They are synthesized, plain and dry: good for a placeholder, or when the recordings
+are missing. `make_sound_effects` uses one by itself when it knows nothing better for a thing.
 
 ## Songs
 

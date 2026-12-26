@@ -9,13 +9,15 @@ import time
 from pathlib import Path
 from typing import Any
 
-from . import connect, exports, fix, game, jobs, library, mcp, music_setup, power, problems, progress, revise, settings, small_files, studio
+from . import connect, exports, fix, game, jobs, library, mcp, music_setup, power, problems, progress, revise, settings, small_files, studio, taste
 from .errors import DawError
 
 
 def _files(result: dict[str, Any]) -> list[str]:
     lines = [f"  {name}: {len(found)} file{'s' if len(found) != 1 else ''}{', loops' if found[0]['loops'] else ''}" for name, found in result["sounds"].items()]
     clear = result["rights"]["clear_for_commercial_games"]
+    lines += [f"  Your taste: {', '.join(result['your_taste'])}"] if result.get("your_taste") else []
+    lines += [f"  Learned from your changes. {n}" for n in result.get("learned", [])]
     return [f"{result['project']}:", *lines, *(f"  {n}" for n in [*result.get("notes", []), *result.get("export_notes", [])]),
             *([f"Also as {', '.join(sorted({f.split('/')[0] for f in result['other_types']}))}, in folders beside the WAV files."] if result.get("other_types") else []),
             f"Rights: {'free to use in commercial games, no credit needed' if clear else 'NOT CLEAR, read the sheet'}. See RIGHTS.txt.", f"Saved in {result['folder']}"]
@@ -29,6 +31,7 @@ def cmd_song(args: argparse.Namespace) -> Any:
 
 def _song(s: dict[str, Any]) -> list[str]:
     return [f"{s['project']}: {progress.clock(s['seconds'])} long. Files: {', '.join(s['files'])}", *(f"  {n}" for n in s["export_notes"]), *(f"  Warning: {w}" for w in s["warnings"]),
+            *([f"Your taste: {', '.join(s['your_taste'])}"] if s.get("your_taste") else []), *(f"Learned from your changes. {n}" for n in s.get("learned", [])),
             f"Rights: {'free to use in commercial games, no credit needed' if s['rights']['clear_for_commercial_games'] else 'NOT FULLY CLEAR, read the sheet'}. See RIGHTS.txt.", f"Saved in {s['folder']}"]
 
 
@@ -135,6 +138,18 @@ def cmd_power(args: argparse.Namespace) -> Any:
     return {"mode": now, "processors": power.cores()}, [f"{'* ' if m == now else '  '}{m:<6} {about}" for m, about in power.MODES.items()] + ["Change it with: daw power light, or daw power full"]
 
 
+def cmd_taste(args: argparse.Namespace) -> Any:
+    if args.forget or args.back_to_default:
+        done = taste.forget(everything=True) if args.back_to_default else taste.forget(number=int(args.forget)) if args.forget.isdigit() else taste.forget(part=args.forget)
+        return done, [*(f"Forgotten: {f}" for f in done["forgotten"]), f"Your taste as it was is still in {done['old_file']}"]
+    if args.text or args.set:
+        done = taste.remember(args.text or "", "effects" if args.effects else "songs", args.only_for or "", settings.read(args.set, settings.SONG))
+        return done, [f"From now on: {done['remembered']}", *(f"Instead of: {r}" for r in done["replaced"])]
+    found = taste.show()
+    return found, [*(f"{r['number']:>3}  {r['kind']:<8} {r['rule']}   ({r['how']})" for r in found["rules"]), found["note"],
+                   *(["Try: daw taste \"softer drums\", or daw taste \"less reverb\" --for metal"] if not found["rules"] else []), f"File: {found['file']}"]
+
+
 def cmd_settings(args: argparse.Namespace) -> Any:
     result = studio.all_settings()
     return result, ["For songs, such as: daw song --set mood=sad --set speed=slow --set tone=dark", *settings.shown(result["songs"]), "",
@@ -229,6 +244,13 @@ def add_commands(commands: Any, common: argparse.ArgumentParser) -> None:
     p.add_argument("--every", type=float, default=5, metavar="SECONDS", help=argparse.SUPPRESS)
     p = add("power", cmd_power, "how much of the computer CLI DAW may take")
     p.add_argument("choice", nargs="?", choices=list(power.MODES))
+    p = add("taste", cmd_taste, "what you like: tell it once, and every new song or sound follows it")
+    p.add_argument("text", nargs="?", help="such as \"softer drums, darker keys\". Without it, your taste is shown")
+    p.add_argument("--effects", action="store_true", help="for sound effects instead of songs, such as \"darker, crunchy\"")
+    p.add_argument("--for", dest="only_for", metavar="WORDS", help="only for some, such as metal, or footsteps")
+    p.add_argument("--set", action="append", default=[], metavar="NAME=CHOICE", help=f"a choice for every song: {', '.join(taste.CHOICES)}. See 'daw settings'")
+    p.add_argument("--forget", metavar="WHAT", help="a number from the list, or a part such as drums")
+    p.add_argument("--back-to-default", action="store_true", help="forget all of it. The old file is kept beside the new one")
     add("settings", cmd_settings, "every choice for songs and sound effects, for those who would rather pick than write")
     add("words", cmd_words, "what can be asked for")
     p = add("connect", cmd_connect, "let an AI app on this computer use CLI DAW")

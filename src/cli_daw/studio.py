@@ -12,7 +12,7 @@ from argparse import Namespace
 from pathlib import Path
 from typing import Any
 
-from . import assemble, bounce, brief, evidence, exports, jobs, library, music_setup, progress, repair, revise, rights, sandbox, scenes, settings
+from . import assemble, bounce, brief, evidence, exports, jobs, library, music_setup, progress, repair, revise, rights, sandbox, scenes, settings, taste
 from .errors import DawError
 from .fx import commands
 from .fx import project as fx
@@ -99,11 +99,11 @@ def make_effects(request: str = "", project: str = "", count: int | None = None,
     exports.check(kinds := exports.read(export))
     with progress.job(folder.name, _steps(progress.EFFECTS, progress.SAVE)), jobs.whole("effects", folder):
         _say(progress.EFFECTS)
-        made, facts, lines = commands.make(Namespace(project=str(folder / library.WORKING), text=text, count=count, seconds=seconds, name=None, title=folder.name,
+        made, facts, lines = commands.make(Namespace(project=str(folder / library.WORKING), text=text, count=count, seconds=seconds, name=None, title=folder.name, flavor=taste.flavor,
                                                      seed=secrets.randbelow(10**6) + 1), MOST)  # so that two people never get the same sounds
         result = _deliver(made, folder, kinds)
     new = [f["family"] for f in facts["families"]]
-    return {**result, "new": new, "not_understood": facts["unknown"], "notes": [n.strip() for n in lines if "different enough" in n or "Not made" in n]}
+    return {**result, "new": new, "your_taste": facts["taste"], "not_understood": facts["unknown"], "notes": [n.strip() for n in lines if "different enough" in n or "Not made" in n]}
 
 
 def change_effects(project: str, sound: str, request: str, count: int | None = None, export: str | list[str] | None = None) -> dict[str, Any]:
@@ -122,7 +122,8 @@ def change_effects(project: str, sound: str, request: str, count: int | None = N
         _say(progress.EFFECTS)
         changed, _, lines = commands.change(Namespace(project=str(folder / library.WORKING), name=name, text=_text(request), count=count))
         result = _deliver(changed, folder, kinds)
-    return {**result, "changed": name, "notes": [n for n in lines if "different enough" in n]}
+        news = taste.notice("effects", f"{folder.name}/{name}", request, known[name]["kind"])
+    return {**result, "changed": name, "learned": news, "notes": [n for n in lines if "different enough" in n]}
 
 
 def undo_effects(project: str) -> dict[str, Any]:
@@ -133,6 +134,7 @@ def undo_effects(project: str) -> dict[str, Any]:
         action = _undo(opened, folder)
         if not opened.song["sounds"]:
             raise DawError("nothing_to_undo", "That was the first request of this project, so nothing would be left.", "Make a new project instead.")
+        taste.unnotice("effects", folder.name)
         return {**_deliver(opened, folder), "undone": action}
 
 
@@ -176,6 +178,7 @@ def make_song(request: str = "", project: str = "", minutes: float | None = None
         raise DawError("invalid_input", "A song can be 0.25 to 6 minutes long.")
     cues, unknown = scenes.read(text)
     cues = [{**c, **wanted, **({"sounds": {**c.get("sounds", {}), **wanted["sounds"]}} if "sounds" in wanted else {})} for c in cues]
+    cues = [taste.cue(c, text) for c in cues]
     if minutes is None:  # a fanfare is short, unless someone says how long
         cues = [{"minutes": 0.25, **c} if c.get("shape") == "sting" else c for c in cues]
     pieces = scenes.one_world(cues, secrets.randbelow(10**6) + 1, minutes or USUAL)
@@ -185,11 +188,11 @@ def make_song(request: str = "", project: str = "", minutes: float | None = None
     size = progress.size_of(sum(p.get("minutes") or minutes or USUAL for p in pieces) / len(pieces))
     types = (progress.TYPES,) if set(kinds) - {"wav", "stems"} else ()
     with progress.job(library.title(project or text), _steps(*(progress.SONG + types) * len(pieces), size=size), size):
-        songs = [_piece(cue, wishes, library.title(project or text), len(cues), kinds) for cue, wishes in zip(cues, pieces)]
+        songs = [_piece(cue, wishes, library.title(project or text), len(cues), kinds, text) for cue, wishes in zip(cues, pieces)]
     return {"songs": songs, "not_understood": unknown}
 
 
-def _piece(cue: dict[str, Any], wishes: dict[str, Any], title: str, many: int, kinds: list[str]) -> dict[str, Any]:
+def _piece(cue: dict[str, Any], wishes: dict[str, Any], title: str, many: int, kinds: list[str], text: str) -> dict[str, Any]:
     folder = library.new("music", title if many == 1 else f"{title[:library.LONGEST - 12].strip()} {cue['scene'].title()}")
     wishes = {**wishes, "title": folder.name}
     wishes["sounds"] = {**wishes.get("sounds", {}), "exclude": sorted(brief.recent_sounds()), "only": "cc0"}
@@ -197,11 +200,12 @@ def _piece(cue: dict[str, Any], wishes: dict[str, Any], title: str, many: int, k
         _say(progress.WRITE)
         made, about = assemble.build(folder / library.WORKING, wishes, say=_say)
         brief.remember_sounds([s["id"] for part in made.song["composition"]["plan"]["sounds"].values() for s in part])
+        liked = taste.season(made, text)
         _say(progress.CHECK)
         repair.run(made)
         _say(progress.EXPORT)
         done = _song(made, folder, kinds)
-    return {**done, "warnings": [*about["stand_ins"], *done["warnings"]]}
+    return {**done, "your_taste": liked, "warnings": [*about["stand_ins"], *done["warnings"]]}
 
 
 def change_song(project: str, request: str, export: str | list[str] | None = None) -> dict[str, Any]:
@@ -215,7 +219,8 @@ def change_song(project: str, request: str, export: str | list[str] | None = Non
         done = revise.prove(opened, _text(request))
         _say(progress.EXPORT)
         result = _song(opened, folder, kinds)
-    return {**result, "understood": done["understood"], "not_understood": done["not_understood"], "measured": done["proof"]}
+        news = taste.notice("songs", folder.name, request)
+    return {**result, "learned": news, "understood": done["understood"], "not_understood": done["not_understood"], "measured": done["proof"]}
 
 
 def measure(project: str, part: str = "", section: str = "") -> dict[str, Any]:
@@ -239,6 +244,7 @@ def undo(project: str) -> dict[str, Any]:
     opened = Project.open(folder / library.WORKING)
     with progress.job(folder.name, _steps(progress.EXPORT, progress.TYPES)), jobs.whole("music", folder):
         action = _undo(opened, folder)
+        taste.unnotice("songs", folder.name)
         return {**_song(opened, folder, exports.usual()), "undone": action}
 
 

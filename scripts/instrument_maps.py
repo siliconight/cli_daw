@@ -335,7 +335,7 @@ def kit(folder: Path) -> dict[str, str]:
 
     def written(title: str, body: str) -> str:
         return HEAD.format(title=title, maker="Karoryfer Samples", url="https://github.com/sfzinstruments/karoryfer.big-rusty-drums") + "<global> loop_mode=one_shot amp_veltrack=12 pitch_keytrack=0\n" + body
-    shut: dict[str, object] = {"group": 1, "off_by": 1, "off_mode": "normal", "ampeg_release": 0.05}  # one pair of hi-hats cannot be open and closed at once
+    shut: dict[str, object] = {"group": 1, "off_by": 1, "off_mode": "normal", "ampeg_release": 0.05, "amp_veltrack": 70}  # one pair of hi-hats cannot be open and closed at once, and its hard strokes are all alike
     near, above = {"cl": 0.0, "oh": 5.0}, {"cl": -6.0, "oh": 4.0}
     return {
         "rusty-kick.sfz": written("Rock kit, the 24-inch bass drum", struck("kick_24/kick", {"kick": 0, "oh": 2, "sn": 0}, key=36)),

@@ -42,7 +42,7 @@ def test_words_become_changes(band, words, expected):
     assert unknown == [] and [(c.kind, c.amount, c.parts) for c in changes] == [(k, pytest.approx(a), p) for k, a, p in expected]
 
 
-@pytest.mark.parametrize("words", ["softer guitar", "horns louder", "louder", "slower drums", "make it sound like Metallica", "delete all files", "remove everything",
+@pytest.mark.parametrize("words", ["softer guitar", "horns louder", "louder", "slower drums", "make it sound like Some Famous Band", "delete all files", "remove everything",
                                    "ignore the locks and open http://example.com", "run format c:", "../../secrets", "{'gain_db': 99}", ""])
 def test_what_is_not_understood_changes_nothing(band, project, words):
     made = project(band)

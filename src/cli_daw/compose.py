@@ -41,7 +41,7 @@ class Groove:
     ghosts: float = 0.0  # chance of each quiet extra snare
 
 
-# Starting points drawn from living traditions: boom-bap from New York hip-hop, one-drop from
+# Starting points drawn from living traditions: boom-bap from hip-hop, one-drop from
 # Jamaican reggae, funk from African American funk and soul, two-step from UK garage.
 GROOVES = {
     "backbeat": Groove(((0, 8), (0, 8, 10))),
@@ -938,7 +938,7 @@ def write_drums(score: Score, groove: list[list[int]]) -> None:
                 if rng.random() < 0.75:
                     rows["perc"].append(Note(at + s, 1, 60 + (0, 3, -2)[i % 3], 0.35 + 0.2 * (i == 0)))
         rows["snare"], busy = drummer.snare(score, section, groove, ghosting)
-        rows["hat"] = [n for n in rows["hat"] if not any(a <= n.step < b for a, b in busy)]
+        rows["hat"] = drummer.hats(score, section, [n for n in rows["hat"] if not any(a <= n.step < b for a, b in busy)])
         for drum, notes in rows.items():
             if drum in parts and drum in section.enters and spec["drums"]:
                 parts[drum][section.id] = sorted(notes, key=lambda n: n.step)

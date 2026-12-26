@@ -110,3 +110,23 @@ def test_every_force_has_a_recording():
             assert not covered.setdefault(key, set()) & here, "two recordings would sound at once"
             covered[key] |= here
         assert covered and all(v == set(range(1, 128)) for v in covered.values()), path.name
+
+
+def test_the_list_that_we_ship_knows_each_recorded_sound_once_and_as_it_is_now():
+    """A map that was changed is a new sound. Its old entry would be chosen as well, with measurements that are no longer true."""
+    import hashlib
+    import json
+    shipped = json.loads((MAPS.parents[1] / "packs/measured.json").read_text(encoding="utf-8"))["sounds"]
+    found = [(s["recorded"], s.get("note")) for s in shipped.values() if "recorded" in s]
+    assert len(found) == len(set(found))
+    for digest, sound in shipped.items():
+        if (path := MAPS / str(sound.get("recorded", "")).rpartition("/")[2]).is_file() and "note" in sound:
+            now = hashlib.sha256(path.read_bytes()).hexdigest()
+            assert digest == hashlib.sha256(f"{now}:{sound['note']}".encode()).hexdigest(), sound["name"]
+
+
+def test_a_hard_stroke_on_the_hats_is_much_louder_than_a_light_one():
+    import json
+    shipped = json.loads((MAPS.parents[1] / "packs/measured.json").read_text(encoding="utf-8"))["sounds"]
+    soft, _, hard = next(s for s in shipped.values() if s["name"] == "Rock hi-hat 1")["measured"]["hat"]["range"]["forces"]
+    assert hard - soft > 18

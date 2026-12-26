@@ -57,7 +57,9 @@ STYLES: dict[str, dict[str, Any]] = {
         "spare": {"keys": ["Archtop guitar"]}, "double": "keys",
         "levels": {"keys": -20, "lead": -20, "bass": -18.5, "pad": -26, "texture": -30, "kick": -19.5, "snare": -20.5, "hat": -30, "perc": -27}},
     "metal": {  # one low string, a few blunt chords, with the bass along and no tune on top. riffs.py plays it
-        "bpm": [74, 104], "modes": ["minor", "phrygian"], "density": 0.35, "bass": "rock", "riff": True, "drummer": True, "chord_styles": {"drone": 1},
+        "bpm": [74, 104], "modes": ["minor", "phrygian"], "density": 0.35,
+        # close and dry, so that a stop is a stop. The drums keep most of what little room there is
+        "reverb": {"level": -33, "decay": 0.3}, "sends": {"keys": -24, "snare": -12, "perc": -14, "hat": -20}, "echoes": {}, "bass": "rock", "riff": True, "drummer": True, "chord_styles": {"drone": 1},
         "shapes": {"verse-chorus": 4, "build": 1}, "grooves": {"half-time": 3, "backbeat": 1},
         "cast": {"keys": ["Electric guitar, solid body"], "bass": ["Electric bass, roundwound", "Electric bass, flatwound"],
                  "kick": ["Rock kick"], "snare": ["Rock snare 1"], "hat": ["Rock hi-hat 1"], "perc": [kit.CYMBALS_AND_TOMS]},

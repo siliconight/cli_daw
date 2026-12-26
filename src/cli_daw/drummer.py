@@ -91,6 +91,30 @@ def backbeats(score: Score, bar: int) -> list[int]:
     return list(named.snare) if named else list(score.meter.backbeats)
 
 
+# How hard each stroke on the hats is, over one bar in eighths, or in sixteenths. Some lead and others follow, and that is what moves.
+HATS = {"rock": (.9, .48, .8, .42, .95, .52, .76, .4), "lazy": (.68, .3, .55, .4, .76, .26, .62, .36),
+        "funk": (.92, .26, .5, .72, .85, .22, .58, .7, .97, .28, .48, .77, .84, .24, .62, .5)}
+
+
+def hats(score: Score, section: Section, notes: list[Note]) -> list[Note]:
+    """Give the time on the hats its shape. Behind a heavy riff there are fewer of them, because the space belongs to the guitar."""
+    style = "rock" if score.base["bass"] == "rock" else score.spec["groove"]
+    if score.spec["meter"] != "4/4" or style not in HATS:
+        return notes
+    shape = HATS[style]
+    wide, result = 16 // len(shape), []
+    for n in notes:
+        bar, step = divmod(int(n.step), 16)
+        if step % wide:
+            result.append(n)  # a light one between
+            continue
+        if score.spec.get("guitar") == "metal" and section.energy < 0.8 and step % 4 and not (bar % 2 and step == 14):
+            continue
+        n.accent = shape[step // wide]
+        result.append(n)
+    return result
+
+
 def pulse(score: Score, bar: int, step: int) -> bool:
     """Whether the hi-hat leans on this step."""
     if beat := seven(score):

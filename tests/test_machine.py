@@ -135,7 +135,7 @@ def test_a_figure_slides_where_it_leaves_the_root_and_only_there():
 
 
 def test_a_driving_bass_has_its_depth_in_the_center_and_moves_above_it():
-    """A listener asked for "more low end like pultec style, octave down, and some flanger on the low mids part", and "a wink at the tb303"."""
+    """A listener asked for "more low end and an octave down, and some flanger on the low mids part", and a squelch."""
     seen, slides = set(), 0
     for seed in range(12):
         for bpm in (96, 128):

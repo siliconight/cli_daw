@@ -37,6 +37,7 @@ FLIP = r"too|less|fewer|not (?:so|as|too)|reduce|lower|decrease|cut"
 SMALL = set("a an the and but of on in to for with it its is are be i want would like make please more some bit so that than still them they also "
             "can you could should just add give me my this song track music part parts sound sounds at more increase raise turn feel little lot "
             "too much less fewer not as reduce lower decrease cut have has get all everything whole bring put set instrument instruments up down".split())
+_WISH = re.compile("|".join(f"(?:{words})" for _, *both in WISHES.values() for words in both))  # "soft" in the name of a sound is no name
 MOST = {"level": 9.0, "bright": 9.0, "deep": 9.0, "wide": 0.35}  # how far repeated wishes may go
 SHELF = 50  # dB of treble over the whole way of the control, measured on noise
 
@@ -64,11 +65,16 @@ def _targets(text: str, song: Song) -> tuple[list[str], list[str], str]:
             here = [n for part in parts for n in node_of(part)]
             nodes += here or [f"?{role}"]
             layers += [LAYER[role]] if role in LAYER else []
-    for track in song["tracks"]:  # an instrument by its own name, such as piano or trombone
-        for word in re.findall(r"[a-z]{4,}", track["name"].lower()):
-            if word not in SMALL and re.search(rf"\b{word}s?\b", text):
-                nodes += [t["id"] for t in song["tracks"] if re.search(rf"\b{word}\b", t["name"].lower())]
-                text = re.sub(rf"\b{word}s?\b", " ", text)
+    # An instrument by its own name, such as piano or trombone. "Electric guitar" is the track that has both words, and not the electric bass as well.
+    names = {t["id"]: {w.removesuffix("s") for w in re.findall(r"[a-z]{4,}|sax", t["name"].lower()) if w not in SMALL and not _WISH.fullmatch(w)} for t in song["tracks"]}
+    said = {w for words in names.values() for w in words if re.search(rf"\b{w}s?\b", text)}
+    if said:
+        most = max(len(said & words) for words in names.values())
+        nodes += [i for i, words in names.items() if len(said & words) == most]
+        text = re.sub(rf"\b(?:{'|'.join(sorted(said))})s?\b", " ", text)
+    if re.search(r"\bstrings?\b", text) and (bowed := [i for i, words in names.items() if words & {"violin", "viola", "cello", "string"}]):
+        nodes += bowed
+        text = re.sub(r"\bstrings?\b", " ", text)
     return list(dict.fromkeys(nodes)), list(dict.fromkeys(layers)), text
 
 
@@ -296,6 +302,19 @@ def run(project: Project, words: str, *, save: bool = True, hear: bool = False) 
     if hear:
         result["compare"] = _compare(project, before, project.song if save else song)
     return result
+
+
+def carry_out(project: Project, changes: list[Change], why: str) -> list[str]:
+    """Changes that are known already, such as the user's taste. They are left out where a lock comes first."""
+    song = copy.deepcopy(project.song)
+    done = [line for c in changes if c.kind != "new" for line in _apply(project, song, c)]
+    if song != project.song:
+        try:
+            project.check(song)
+        except DawError:
+            return []
+        project.commit(song, why)
+    return done
 
 
 def _compare(project: Project, before: Song, after: Song) -> dict[str, Any]:

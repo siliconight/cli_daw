@@ -91,7 +91,7 @@ The Discord bank mixes licenses, so only this one instrument is taken from it. I
 
 Left out: the psaltery (its files are in the wrong place in that version of VCSL) and the small gong (partly MP3).
 Also left out: a plucked tagelharpa (CC0, sfzinstruments/Karoryfer.HorsePulse). Its pitch drifts by more than half a semitone within a note.
-Not found with terms that allow sharing: real church bells, a marxophone, a tape piano, TR-606/808/909 recordings.
+Not found with terms that allow sharing: real church bells, a marxophone, a tape piano, recordings of the classic drum machines.
 The G-Town Church project states no license in its repository, so it is left out.
 
 [Signature Sounds](https://signaturesounds.org) offers about 150 free packs. Its license file says CC0, and that the files may

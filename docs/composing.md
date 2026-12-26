@@ -49,7 +49,7 @@ at most. When two scenes in one breath weigh the same and pull apart, such as "a
 | Drum feel | boom-bap, half-time, one-drop, funk, two-step, backbeat, four on the floor (4/4 only), `floor tom beat` (4/4 or 6/8), `no cymbals` |
 | Instruments | `with real instruments`, acoustic, orchestral, electronic |
 | Keys | piano, `earthy piano`, electric piano, rhodes, wurly (all three give the nearest electric piano that is CC0) |
-| Bass | `sub bass`, `deep bass`, 808 |
+| Bass | `sub bass`, `deep bass` |
 | Room | `less is more`, `minimal`, `room to breathe`, or the other way: `melody-driven`, `lots of melody` |
 | Leave out | `no drums`, `without bass`, `not aggressive` |
 

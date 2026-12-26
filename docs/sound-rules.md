@@ -1,6 +1,6 @@
 # Sound rules
 
-What we have learned about sound that feels alive, in our own words, and what checks it. A rule that can be measured has a test.
+What we know about sound that feels alive, in our own words, and what checks it. It is technique that is free to all, and nothing here was trained on anyone's work ([principles](principles.md)). A rule that can be measured has a test.
 A rule that cannot be measured waits for a person's ears, and says so. Passing every test makes a sound free of known faults. It does
 not make it beautiful.
 
@@ -66,7 +66,7 @@ quivers and nearly breaks, and then it carries through, because there is somethi
 
 ### Play what is not there
 
-Miles Davis is said to have put it this way: don't play what's there, play what's not there. A tune that was heard once goes on in the
+An old saying among players: don't play what's there, play what's not there. A tune that was heard once goes on in the
 listener's head. Filling every bar with it leaves nobody any room.
 
 | Rule | What gives a machine away | Checked by |

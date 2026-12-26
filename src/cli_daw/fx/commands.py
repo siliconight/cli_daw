@@ -228,7 +228,7 @@ def make(args: argparse.Namespace, most: int = 500) -> tuple[fx.FxProject, dict[
         fx.FxProject.create(root, fx.empty(getattr(args, "title", "") or root.name))
     project = fx.FxProject.open(root)
     data, taken = copy.deepcopy(project.song), {*project.song["sounds"], *project.song.get("families", {})}
-    made, lines = [], []
+    made, lines, liked = [], [], []
     for phrase, asked in found:
         base = "_".join([asked["kind"], *own_words(asked), *([asked["place"]] if asked["place"] else [])])
         name = args.name or samples.slug(base)[:40]
@@ -238,6 +238,9 @@ def make(args: argparse.Namespace, most: int = 500) -> tuple[fx.FxProject, dict[
             name = samples.slug(f"{lead} {base}")[:40]
         name = next(n for i in range(1, 9999) if (n := name if i == 1 else f"{name}_take_{i}") not in taken)
         many = asked["many"] or len(found) > 1 or several
+        if flavor := getattr(args, "flavor", None):  # the user's own taste, where the request says nothing
+            phrase, mine = flavor(phrase, asked)
+            liked += mine
         count = _count(args.count or asked["count"] or each, 8 if many and asked["kind"] not in STEADY else 1)
         family = {"kind": asked["kind"], "words": phrase[:1000], "seed": args.seed, "count": count, **({"seconds": args.seconds} if args.seconds else {})}
         facts = vary.put(project, data, name, family)
@@ -252,7 +255,7 @@ def make(args: argparse.Namespace, most: int = 500) -> tuple[fx.FxProject, dict[
     if unknown:
         lines.insert(0, f"Not understood, and left out: {', '.join(unknown)}.")
     revision = project.commit(data, f"Make {', '.join(m['family'] for m in made)}"[:200])
-    return project, {"revision": revision, **made[0], "sounds": [s for m in made for s in m["sounds"]], "families": made, "unknown": unknown}, lines
+    return project, {"revision": revision, **made[0], "sounds": [s for m in made for s in m["sounds"]], "families": made, "unknown": unknown, "taste": list(dict.fromkeys(liked))}, lines
 
 
 def _basics(args: argparse.Namespace, chosen: list[tuple[basics.Basic, str]], library: dict[str, samples.Item], most: int) -> tuple[fx.FxProject, dict[str, Any], list[str]]:
@@ -282,7 +285,7 @@ def _basics(args: argparse.Namespace, chosen: list[tuple[basics.Basic, str]], li
     if unknown:
         lines.insert(0, f"Not understood, and left out: {', '.join(dict.fromkeys(unknown))}.")
     revision = project.commit(data, f"Make {', '.join(m['family'] for m in made)}"[:200])
-    return project, {"revision": revision, **made[0], "sounds": [s for m in made for s in m["sounds"]], "families": made, "unknown": list(dict.fromkeys(unknown))}, lines
+    return project, {"revision": revision, **made[0], "sounds": [s for m in made for s in m["sounds"]], "families": made, "unknown": list(dict.fromkeys(unknown)), "taste": []}, lines
 
 
 def cmd_basics(args: argparse.Namespace) -> Any:

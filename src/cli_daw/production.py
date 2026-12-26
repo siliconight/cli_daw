@@ -1,7 +1,7 @@
 """The standard sound: how each part of a song is driven, shaped and widened.
 
 A main part is two or three layered synths feeding one bus. The bus runs a channel strip in
-the order of a Manley VOXBOX (compressor, preamp, EQ), then width and movement. The EQ gives
+the order of a tube channel strip (compressor, preamp, EQ), then width and movement. The EQ gives
 each role its own space. Bass and kick stay in the center.
 """
 
@@ -130,7 +130,7 @@ ROLES: dict[str, Chain] = {
     # An engine under a dark, slow harmony: nothing else plays between 100 Hz and 1 kHz, so its body stays whole.
     "engine-bass": [cut_below(32), ("VariMu", {"intensity": 0.25}), ("Mackity", {"input": 0.22}),
                     eq((280, 0), (900, 5), (3000, 0))],
-    # The same, for songs that push: a lift at 62 Hz with a small dip above it, as the old Pultec equalizers were used.
+    # The same, for songs that push: a lift at 62 Hz with a small dip above it, the way passive tube equalizers were used.
     "driving-bass": [cut_below(26), ("VariMu", {"intensity": 0.25}), ("Mackity", {"input": 0.22}),
                      eq((280, 0), (900, 5), (3000, 0)), eq((62, 5), (900, 0), (3000, 0)), eq((230, -2.5), (900, 0), (3000, 0))],
     # A bass guitar under a band: firm lows, less of what clouds the kick, and enough middle and grit to be followed on small speakers.
@@ -156,6 +156,9 @@ ROLES: dict[str, Chain] = {
             eq((420, -4), (3500, 3), (9000, 0))],
     "hats": [cut_below(350), ("ButterComp2", {"compress": 0.2}), ("Mackity", {"input": 0.18}),
              eq((500, -3), (2500, -3), (10000, 3))],
+    # Behind heavy guitars: thick and dark. The fizz above belongs to nobody, and the stick is still heard.
+    "dark-hats": [cut_below(420), cut_above(9500, 48000), ("ButterComp2", {"compress": 0.2}), ("Mackity", {"input": 0.2}),
+                  eq((700, 0), (4200, -2), (10000, 0))],
 }
 
 
@@ -221,7 +224,7 @@ AMPS = {  # light strokes stay clean in the first and only growl in the second. 
 }
 # The high-gain one: input, channel (rhythm, crunch, lead), bright, pre, post, bass, middle, treble, presence, resonance, sag, gate, cabinet, output
 IRON_KNOBS = ("input", "channel", "bright", "pre", "post", "bass", "mid", "treble", "presence", "resonance", "sag", "gate", "cabinet", "output")
-TIGHT = {"input": 0.6, "channel": 1, "bright": 0, "pre": 0.35, "post": 0.3, "bass": 0.6, "mid": 0.6, "treble": 0.55, "presence": 0.45, "resonance": 0.55, "sag": 0.33,
+TIGHT = {"input": 0.6, "channel": 1, "bright": 0, "pre": 0.33, "post": 0.3, "bass": 0.58, "mid": 0.72, "treble": 0.52, "presence": 0.38, "resonance": 0.55, "sag": 0.33,
          "gate": 0.3, "cabinet": 2 / 3, "output": 0.54}
 
 

@@ -141,3 +141,15 @@ def test_the_installed_files_are_copied_and_never_replace_what_is_there(monkeypa
 
 def test_an_ai_app_can_ask_for_them():
     assert "basic_sounds" in mcp.TOOLS and mcp.TOOLS["basic_sounds"]["run"] is starter.basic_sounds
+
+
+@pytest.mark.parametrize("name", ["metal_clang", "shield_block", "metal_buckle"])
+def test_struck_metal_has_no_note(name):
+    """A few clear tones made these sound like a church bell. No spot may stand far above what is around it."""
+    for audio, _ in grown(name, count=2)[0]:
+        mono = np.pad(audio.mean(1), (0, max(0, RATE - len(audio))))
+        power, freq = np.abs(np.fft.rfft(mono)) ** 2, np.fft.rfftfreq(len(mono), 1 / RATE)
+        spots = np.geomspace(200, 8000, 220)
+        here = np.array([power[(freq > f / 1.012) & (freq < f * 1.012)].sum() for f in spots])
+        around = np.array([power[(freq > f / 1.4) & (freq < f * 1.4)].mean() * f * 0.024 for f in spots])
+        assert 10 * np.log10((here / around)[here > here.max() * 0.03].max()) < 10

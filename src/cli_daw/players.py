@@ -332,7 +332,7 @@ def _drums(score: Score) -> None:
         if drummer.rocks(score):
             rows["kick"] = drummer.bass_drum(score, section)
         rows["snare"], busy = drummer.snare(score, section, [list(b) for b in groove.kick], max(0.55, groove.ghosts))
-        rows["hat"] = [n for n in rows["hat"] if not any(a <= n.step < b for a, b in busy)]  # both hands are on the snare
+        rows["hat"] = drummer.hats(score, section, [n for n in rows["hat"] if not any(a <= n.step < b for a, b in busy)])  # both hands are on the snare
         for drum, notes in rows.items():
             if drum in section.enters and score.spec["drums"] and drum not in score.spec["without"]:
                 made[drum][section.id] = sorted(notes, key=lambda n: n.step)
@@ -365,7 +365,7 @@ def open_hats(score: Score) -> None:
 
 # player: softest and loudest key press, place in the beat in ms, how far it wanders in ms
 PLAYERS = {"keys": (36, 84, 4, 6), "guitar": (26, 116, 2, 5), "lead": (50, 104, 12, 8), "bass": (62, 104, 7, 4), "electric bass": (18, 120, 3, 3), "kick": (58, 104, 0, 3),
-           "snare": (22, 104, 14, 4), "hat": (34, 84, 3, 4), "perc": (34, 88, 5, 5), "pad": (48, 84, 0, 8),
+           "snare": (22, 104, 14, 4), "hat": (34, 84, 3, 4), "rock hat": (26, 104, 2, 5), "perc": (34, 88, 5, 5), "pad": (48, 84, 0, 8),
            "texture": (46, 78, 0, 10), "counter": (42, 94, 12, 8),
            "horns": (40, 104, 6, 7), "winds": (44, 88, 4, 8), "timpani": (30, 112, 0, 4)}
 # Slow sounds are played early, so that they speak on time. Everything starts this much later to make room, in ms.
@@ -614,7 +614,7 @@ def _held(score: Score, part: str) -> bool:
 def perform(score: Score, part: str, section: Section, size: int, ahead: float = 0) -> list[dict[str, Any]]:
     from .compose import STEP
     from .perform import _finish
-    low, high, place, loose = PLAYERS["guitar" if part == "keys" and score.base["keys"] == "guitar" else "electric bass" if part == "bass" and score.base["bass"] == "rock" else part]
+    low, high, place, loose = PLAYERS["guitar" if part == "keys" and score.base["keys"] == "guitar" else "electric bass" if part == "bass" and score.base["bass"] == "rock" else "rock hat" if part == "hat" and score.base["bass"] == "rock" else part]
     room = score.base.get("headroom", HEADROOM)
     steps, ms, how = score.meter.steps, 960 * score.spec["bpm"] / 60_000, score.spec["performance"]
     human = how["humanize"] * 2
@@ -671,7 +671,10 @@ def perform(score: Score, part: str, section: Section, size: int, ahead: float =
             if n.palm:  # no two strokes of a resting hand are alike, and the string fades instead of being stopped
                 force = min(1, max(0.02, force + rng.gauss(0, 0.05) * human))
                 at += rng.gauss(0, 2.5) * human * ms
-                length = max(length, min(after[step] - n.step, 1.6) * STEP * rng.uniform(0.9, 1))
+                if score.base.get("riff"):  # the hand stops it, and the silence after it belongs to the riff
+                    length = min((after[step] - n.step) * STEP, riffs.MUTED_FOR["firm" if n.accent >= riffs.FIRM else "light"] * ms) * rng.uniform(0.88, 1.06)
+                else:
+                    length = max(length, min(after[step] - n.step, 1.6) * STEP * rng.uniform(0.9, 1))
             key = round(low + (high - low) * force)
             if part == "bass" and score.base["bass"] == "rock":  # in our maps a hand lies on the string up to a force of 40
                 key = min(key, 38) if n.accent <= bassist.GHOST else max(key, 44)

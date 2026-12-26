@@ -1,0 +1,15 @@
+# CLI DAW
+
+> A recording studio for the command line, on the user's own Windows computer. One plain sentence gives a finished song, sound effects, or all audio of a game, ready for Godot. Free, offline, and clear for commercial use.
+
+An AI should start with the first file. It lists every tool and command by what the user wants.
+
+- [Using CLI DAW as an AI](docs/for-ai.md): what to call for which wish, how to get good results, rules
+- [README](README.md): what it is, how to install it, file types, taste, rights
+- [Principles](docs/principles.md): not trained on anyone's art, and the guardrails
+- [Projects](docs/projects.md): tracks, notes, plugins, mixing, versions and measuring, command by command
+- [Composing](docs/composing.md): how songs are written, and every value a wish can have
+- [Sound rules](docs/sound-rules.md): the rules behind the writing and the mix
+- [Rights](docs/rights.md): where sounds come from and what users may do with them
+- [Package](docs/package.md): how the download is built and tested
+- [Plan](docs/PLAN.md): what is done, what comes next, and why

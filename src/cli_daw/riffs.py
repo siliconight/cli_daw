@@ -41,7 +41,15 @@ HEAVY: dict[str, Bars] = {
                                    ((0, 1.6, "m", .95), (3, .9, "m", .56), (6, 1.4, "m", .82), (8, 5, "3", .96))),
     "two and a wall": (((0, 1.5, "m", .95), (3, 1.4, "m", .8), (8, 3.4, "5", .97), (14, .9, "m", .56)),
                        ((0, 1.5, "m", .95), (3, 1.4, "m", .8), (8, 1.7, "5", .95), (10, 3.4, "3", .95))),
+    # Fewer strokes, uneven groups, and holes that are as long as they are. The guitar is a tuned drum here.
+    "two, and a hole": (((0, 1.3, "m", .95), (2, 1.2, "m", .84), (9, .9, "m", .56), (10, 1.4, "m", .9)),
+                        ((0, 1.3, "m", .95), (2, 1.2, "m", .84), (10, 2.8, "3", .95))),
+    "one hard, two light": (((0, 1.6, "m", .97), (4, .9, "m", .56), (5, .9, "m", .62), (11, 1.4, "m", .88)),
+                            ((0, 1.6, "m", .97), (4, .9, "m", .56), (5, .9, "m", .62), (11, .8, "x", .5), (12, 2.4, "5", .94))),
+    "late answer": (((0, 1.4, "m", .95), (3, 1.3, "m", .84), (9, .8, "x", .46), (11, 1.6, "m", .9)),
+                    ((0, 1.4, "m", .95), (3, 1.3, "m", .84), (7, 3.2, "0", .96), (14, .9, "m", .56))),
 }
+MUTED_FOR = {"firm": 190, "light": 115}  # ms. A light stroke is stopped sooner, and then there is nothing until the next one
 # How a phrase of four bars may end. Each takes the place of everything from its first step on.
 ENDINGS: tuple[tuple[Stroke, ...], ...] = (
     ((8, 1.8, "1", .95), (10, 5, "0", .97)),  # a tense chord that falls home
@@ -153,6 +161,9 @@ def _metal(score: Score) -> None:
                 if step >= score.meter.steps:
                     continue
                 length = min(length, score.meter.steps - step)
+                if what == "x":  # damped strings, and the bass stays out of it
+                    mine.append(Note(at + step, .8, DEAD + bar % 4, weight))
+                    continue
                 if what == "m":
                     mine.append(Note(at + step, length, low, weight, palm=True))
                 else:

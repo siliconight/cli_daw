@@ -81,6 +81,16 @@ def struck(partials: list[tuple[float, float, float]], db: float = 0, at: float 
     return {"partials": [list(p) for p in partials], "db": db, "at": at, **more}
 
 
+def clatter(low: float, high: float, ms: float, db: float = 0, at: float = 0, *, power: float = 0.35, tilt: float = 2.0, first: int = 1, layers: int = 3, **more: Any) -> list[Layer]:
+    """Metal without a note. A few clear tones ring like a church bell, so here are many, at uneven distances and about equally strong, and none is heard as the pitch."""
+    found, step = [], np.log(high / low) / 32
+    for seed in range(first, first + layers):
+        rs = np.random.RandomState(seed)
+        found.append(struck([(round(low * np.exp(step * (i + rs.uniform(0, 1))), 1), round(ms * np.exp(-power * step * i) * rs.uniform(0.7, 1.2), 1),
+                              round(-tilt * step * i / np.log(2) + rs.uniform(-3, 0), 1)) for i in range(32)], db, at, **more))
+    return found
+
+
 def bed(color: str, db: float = 0, **more: Any) -> Layer:
     """Noise that goes on for as long as the sound."""
     return {"noise": color, "db": db, "at": 0, **more}
@@ -176,7 +186,7 @@ basic(48, "step_water", "step", "footstep step water puddle shallow splash", noi
 basic(49, "step_mud", "step", "footstep step mud swamp wet", noise("brown", (1.5, 90, 0, 10), lp=900, drive=0.2), noise("pink", (18, 120, 0, 15), -3, 40, bp=move((0, 250), (140, 650)), q=4, drive=0.25), grains(tone("sine", move((0, 320), (35, 620)), (1, 30, 0, 5), -13, 70), 5, 90, low=.7, high=1.7))
 basic(50, "step_carpet", "step", "footstep step carpet soft indoors", noise("brown", (1.5, 45, 0, 8), lp=650, hp=80), tone("sine", 85, (1, 40, 0, 8), -9, drive=0.2), noise("pink", (6, 40, 0, 8), -17, 25, bp=1800))
 
-basic(51, "jump", "move", "jump takeoff leap hop", thud(140, 80, 30, 60, -4), noise("pink", (0, 1, 1, 1), -3, bp=move((0, 500), (120, 1800)), q=1, swell=move((0, .2), (45, 1), (130, 0))))
+basic(51, "jump", "move", "jump takeoff leap hop", noise("pink", (0, 1, 1, 1), 0, bp=move((0, 750), (150, 2700), (210, 3000)), q=1.2, swell=move((0, .15), (55, 1), (130, .5), (210, 0))), tone("sine", move((0, 330), (60, 430), (160, 620)), (18, 150, 0, 20), -9), noise("pink", (.5, 18, 0, 4), -10, bp=1500, q=.8))
 basic(52, "land_light", "move", "land landing light jump", thud(140, 70, 35, 60), noise("pink", (0.4, 80, 0, 10), -4, bp=900, q=0.7), again(noise("white", (0.3, 8, 0, 2), -14, bp=2200), (0, 0, 1), (38, -4, 1.2)))
 basic(53, "land_heavy", "move", "land landing heavy fall ground", thud(100, 40, 70, 190, drive=0.5), noise("brown", (0.5, 250, 0, 25), -3, lp=1500), noise("pink", (0.3, 45, 0, 6), -5, bp=1500, q=0.8), grains(noise("white", (0.2, 7, 0, 2), -17, 40, bp=2600), 14, 230, fade=12))
 basic(54, "body_roll", "move", "roll dodge tumble body", again(noise("brown", (3, 85, 0, 15), lp=900), (0, 0, 1), (130, -2, .9), (265, -3, 1.1)), noise("pink", (30, 1, 1, 60), -8, hold=280, bp=1600, q=0.9, uneven=[45, 14]), again(thud(110, 70, 30, 60, -4), (0, 0, 1), (132, -2, 1), (268, -4, 1)))
@@ -194,17 +204,17 @@ basic(62, "wood_impact", "hit", "impact hit wood large log beam", struck([(95, 2
 basic(63, "stone_impact", "hit", "impact hit stone rock", noise("pink", (0.1, 60, 0, 8), bp=1000, q=0.9), tone("sine", fall(230, 180, 12), (0.4, 50, 0, 8), -5, drive=0.2), snap(-9, 5, 2800), grains(noise("white", (0.1, 5, 0, 2), -17, 30, bp=2800), 8, 110, fade=8))
 basic(64, "ceramic_impact", "hit", "impact hit ceramic pot plate", struck([(1100, 240, 0), (2300, 150, -3), (3800, 80, -7), (1720, 120, -8)]), snap(-9, 4, 3500), noise("pink", (0.2, 25, 0, 4), -9, bp=900))
 basic(65, "glass_impact", "hit", "impact hit glass bottle", struck([(2700, 330, 0), (4100, 270, -5), (6800, 160, -3), (3320, 180, -10)]), snap(-7, 4, 5000))
-basic(66, "metal_clang", "hit", "impact hit metal clang pipe", struck([(310, 1300, -3), (713, 950, 0), (1147, 620, -2), (1891, 380, -4), (2760, 240, -8), (4130, 150, -11)], drive=0.12), snap(-7, 5, 2500), noise("pink", (0.1, 30, 0, 5), -9, bp=900))
+basic(66, "metal_clang", "hit", "impact hit metal clang pipe", clatter(500, 10000, 300, power=.5, tilt=1.2), noise("white", (.1, 40, 0, 6), -1, bp=2600, q=.5, drive=.3), noise("pink", (3, 160, 0, 20), -11, bp=3200, q=.8, uneven=[12, 12]))
 basic(67, "rubber_bounce", "hit", "impact bounce rubber ball", again(tone("sine", fall(320, 150, 60), (0.8, 75, 0, 8), drive=0.2), (0, 0, 1), (260, -6, 1.06), (440, -12, 1.12)), again(noise("pink", (0.3, 10, 0, 2), -9, lp=2500), (0, 0, 1), (260, -7, 1), (440, -14, 1)))
 basic(68, "plastic_knock", "hit", "impact hit plastic toy", tone("triangle", 650, (0.3, 35, 0, 5)), noise("white", (0.2, 35, 0, 5), -4, bp=1800, q=1.5), hp=300)
-basic(69, "flesh_impact", "hit", "impact hit flesh body meat", noise("brown", (0.4, 75, 0, 10), lp=900, hp=70, drive=0.3), thud(150, 65, 30, 70), noise("pink", (0.4, 20, 0, 4), -8, bp=1100, q=0.9), noise("pink", (5, 50, 0, 8), -13, 12, bp=move((0, 500), (50, 900)), q=3.5))
+basic(69, "flesh_impact", "hit", "impact hit flesh body meat", noise("pink", (.2, 30, 0, 5), 0, bp=1100, q=.7, drive=.4), thud(150, 60, 40, 100, -1, drive=.5), noise("pink", (5, 90, 0, 12), -3, 12, bp=move((0, 700), (35, 2300), (95, 900)), q=2.2, uneven=[8, 14]), grains(noise("white", (.3, 7, 0, 2), -7, 30, bp=2100, q=1.8), 26, 330, low=.5, high=1.8, thin=1.5, fade=14), grains(tone("sine", move((0, 600), (18, 1300)), (.5, 14, 0, 3), -9, 50), 12, 330, low=.6, high=1.8, thin=1.4, fade=12))
 basic(70, "dirt_impact", "hit", "impact hit dirt earth ground", noise("brown", (0.4, 95, 0, 12), lp=1300), thud(130, 75, 30, 65, -3), grains(noise("white", (0.2, 7, 0, 2), -9, bp=2300, q=1), 22, 125, low=.5, high=2, spread=14, fade=8))
 
 basic(71, "wood_snap", "break", "break wood snap branch crack", noise("white", (0.1, 16, 0, 3), 0, 0, bp=700, q=1.3, drive=0.3), noise("white", (0.1, 13, 0, 3), -1, 17, bp=1800, q=1.4), noise("white", (0.1, 18, 0, 3), -2, 41, bp=3000, q=1.2), struck([(190, 110, 0), (420, 60, -4)], -5))
 basic(72, "crate_break", "break", "break crate box wood smash barrel", struck([(110, 220, 0), (240, 140, -2), (520, 80, -5)], -1, drive=0.4), noise("pink", (0.1, 60, 0, 8), -3, lp=5000), grains(noise("white", (0.1, 15, 0, 3), -2, 12, bp=1500, q=1.4, drive=0.3), 9, 250, low=.5, high=2, spread=8), grains(struck([(430, 45, 0), (980, 26, -4)], -11, 190), 14, 430, low=.6, high=1.8, thin=1.4, fade=12))
 basic(73, "glass_break", "break", "break glass window shatter", noise("white", (0.1, 45, 0, 6), hp=2500, drive=0.2), grains(struck([(3400, 90, 0), (5100, 55, -4), (7300, 35, -7)], -3, 8), 30, 700, low=.65, high=1.6, thin=1.7, fade=14, spread=10), grains(noise("white", (0.1, 9, 0, 2), -9, 5, hp=4000), 40, 500, thin=1.8, fade=14), noise("pink", (0.2, 35, 0, 5), -7, bp=900))
 basic(74, "ceramic_shatter", "break", "break ceramic pot vase plate shatter", struck([(900, 90, 0), (1500, 60, -4)]), snap(-4, 14, 1800), grains(struck([(2300, 75, 0), (3700, 45, -4)], -4, 10), 20, 400, low=.65, high=2, thin=1.6, fade=13), noise("pink", (0.2, 40, 0, 6), -6, bp=1100))
-basic(75, "metal_buckle", "break", "break metal bend buckle groan", tone("saw", move((0, 74), (180, 58), (330, 83), (520, 49)), (30, 1, 1, 80), hold=430, formants=[[move((0, 260), (260, 520), (520, 210)), 7, 0], [move((0, 640), (260, 900), (520, 520)), 8, -3], [move((0, 1500), (300, 2100), (520, 1300)), 9, -9]], uneven=[24, 14], drift=[60, 2], drive=0.3), grains(struck([(780, 70, 0), (1930, 40, -4)], -8), 9, 480, low=.6, high=1.7), noise("pink", (30, 1, 1, 80), -16, hold=420, bp=1600, uneven=[18, 16]))
+basic(75, "metal_buckle", "break", "break metal bend buckle groan", clatter(280, 5500, 140, drive=.2), noise("pink", (.1, 50, 0, 7), 2, bp=900, q=.5, drive=.4), thud(160, 75, 35, 90, -2, drive=.5), grains(clatter(700, 7000, 40, -5, 50, first=9, layers=1)[0], 18, 240, low=.7, high=1.4, fade=10), grains(noise("pink", (.2, 14, 0, 3), -5, 50, bp=1700, q=.7), 14, 240, fade=10))
 basic(76, "cable_snap", "break", "break cable rope wire snap", noise("white", (0.1, 14, 0, 3), bp=2000, q=1, drive=0.4), tone("triangle", fall(700, 100, 100), (0.5, 130, 0, 15), -3, drive=0.2), struck([(1330, 210, 0), (2870, 140, -4), (4210, 80, -8)], -15, 5))
 basic(77, "rock_crumble", "break", "break rock stone crumble cave rubble", grains(noise("brown", (1, 75, 0, 10), bp=380, q=0.8, drive=0.3), 7, 420, low=.6, high=1.7, spread=6), grains(noise("pink", (0.3, 28, 0, 4), -4, bp=1100, q=1), 16, 600, low=.6, high=1.8, thin=1.2, fade=8), grains(noise("white", (0.1, 7, 0, 2), -11, 120, bp=2600, q=1.2), 45, 800, low=.5, high=1.8, thin=1.4, fade=14))
 basic(78, "ice_crack", "break", "break ice crack frozen", again(noise("white", (0.1, 11, 0, 2), hp=2200, drive=0.2), (0, 0, 1), (64, -5, 1), (97, -2, 1), (238, -7, 1)), again(struck([(1800, 240, 0), (3100, 200, -4), (4630, 120, -9)], -5), (0, 0, 1), (97, -3, 1.13), (238, -6, .91)), thud(210, 120, 20, 50, -7))
@@ -228,7 +238,7 @@ basic(91, "swing_light", "melee", "swing swish whoosh light attack", noise("pink
 basic(92, "swing_heavy", "melee", "swing swish whoosh heavy attack", noise("brown", (0, 1, 1, 1), bp=move((0, 200), (150, 1500), (300, 300)), q=1.1, drive=0.2, swell=move((0, 0), (145, 1), (310, 0))), noise("pink", (0, 1, 1, 1), -4, bp=move((0, 260), (150, 2100), (300, 380)), q=1.3, swell=move((0, 0), (150, 1), (300, 0))))
 basic(93, "sword_swing", "melee", "sword swing blade slash", noise("pink", (0, 1, 1, 1), bp=move((0, 900), (65, 4200), (150, 1100)), q=1.7, swell=move((0, 0), (60, 1), (160, 0))), struck([(2500, 220, 0), (4040, 170, -3), (5660, 110, -8)], -17, 15))
 basic(94, "sword_clash", "melee", "sword clash clang blade metal", noise("white", (0.1, 6, 0, 2), hp=1500, drive=0.3), struck([(1180, 420, -2), (2210, 520, 0), (3170, 400, -1), (4380, 300, -3), (5830, 190, -5), (7300, 110, -8)], -1), struck([(560, 110, 0), (890, 90, -2)], -7))
-basic(95, "shield_block", "melee", "shield block metal guard", struck([(180, 300, 0), (430, 260, -2), (980, 150, -7), (1760, 90, -10)], drive=0.35), noise("white", (0.1, 34, 0, 5), -3, bp=1500, q=0.9), thud(140, 80, 25, 80, -4))
+basic(95, "shield_block", "melee", "shield block metal guard", noise("white", (.1, 14, 0, 3), 0, bp=2800, q=.6, drive=.3), clatter(900, 9000, 110, -3), noise("pink", (.1, 40, 0, 6), 1, bp=800, q=.6, drive=.35), thud(150, 85, 28, 70, -3, drive=.4), noise("white", (2, 80, 0, 12), -9, 8, bp=move((0, 4500), (85, 2300)), q=1.8, uneven=[6, 12]))
 basic(96, "punch", "melee", "punch hit fist body", noise("brown", (0.3, 60, 0, 8), lp=1000, hp=70, drive=0.4), thud(160, 70, 26, 55), noise("pink", (0.2, 15, 0, 3), -3, bp=1200, q=0.9, drive=0.3))
 basic(97, "heavy_blow", "melee", "hit heavy blunt hammer club", thud(120, 45, 60, 150, drive=0.6), noise("brown", (0.4, 180, 0, 20), -3, lp=1200), noise("white", (0.1, 20, 0, 3), -4, bp=1400, q=0.9, drive=0.4), grains(noise("white", (0.1, 6, 0, 2), -15, 10, bp=2200), 9, 90))
 basic(98, "blade_hit", "melee", "blade stab cut hit", struck([(2800, 45, 0), (4270, 28, -4)], -4), noise("brown", (0.3, 60, 0, 8), 0, 4, lp=1300, drive=0.3), noise("pink", (3, 55, 0, 8), -7, 14, bp=move((0, 1500), (55, 600)), q=2.4), snap(-9, 4, 3000))

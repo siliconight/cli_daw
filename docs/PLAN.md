@@ -11,6 +11,14 @@ mixes whole songs. Listening scores and a blind comparison were [skipped](eviden
 [FX route](fx-plan.md) for games: F1 to F8 are built and wait for a listener. Phase 4 comes after it. A third workstream has begun:
 [our own synth](synth-plan.md), a VST3 plugin with 86 presets. The owner has heard 78 of them and picked 36 for songs. The nine newest play only in the cyberpunk style. The owner has approved two of them, Friction Saws as its techno lead and Squelch Pulse Bass for songs that drive; the others wait to be judged. Its notes can now behave like living ones ([sound rules](sound-rules.md)), and the owner compared and chose the new versions of 21 of them.
 
+## Not trained on anyone's art
+
+A core rule of the owner, 2026-12-26: the composer and the taste are never trained on existing human art. Only technique and style that are free to all go in, as rules, with
+guardrails that are tested. See [principles.md](principles.md). It outranks every feature below.
+
+**The personal taste** is built (2026-12-26): defaults, then the user's own rules in `My Taste.json`, then the request. It learns only from what a user says and changes in CLI DAW. Next for quality:
+the full analysis as a gate on every new song and sound, and measuring single notes.
+
 ## The hypothesis
 
 **Most AI-made music and sound is flat, dull and all one flavor.** Fixing that is the reason for
@@ -168,7 +176,7 @@ Special techniques of single libraries stay optional.
 
 **Channel strip (3.5a), requested by the project owner.** The TDD treats saturation as an
 optional color. Here a full strip is a standard part of the sound, so synths do not come
-out thin. The model is the Manley VOXBOX, which compresses gently *before* its tube preamp,
+out thin. The order is that of a classic tube channel strip, which compresses gently *before* its preamp,
 then applies a broad passive EQ, then a de-esser or limiter. First candidate: several
 instances of Airwindows Consolidated (free), one per stage. The aim is that kind of sound,
 not an exact copy. Settings differ by instrument: drive that helps a bass can blur a pad.

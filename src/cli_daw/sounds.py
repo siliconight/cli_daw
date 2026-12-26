@@ -449,9 +449,9 @@ def scan(folders: list[Path], *, limit: int | None = None, workers: int = 6,
             jobs.append((path, digest, sound))
     if sfizz.PLUGIN_NAME in ready:
         found = _recorded_jobs()
-        offered = {sound["recorded"] for _, _, sound in found}
-        if found:  # instruments that left the pack are no longer chosen
-            library["sounds"] = {k: s for k, s in library["sounds"].items() if s.get("recorded") in {None, *offered}}
+        offered = {digest for _, digest, _ in found}
+        if found:  # instruments that left the pack, and maps as they were before a change, are no longer chosen
+            library["sounds"] = {k: s for k, s in library["sounds"].items() if "recorded" not in s or k in offered}
         for _, digest, sound in found:  # names and tags can be corrected without playing the sound again
             if digest in library["sounds"]:
                 library["sounds"][digest].update(sound)
