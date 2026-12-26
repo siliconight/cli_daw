@@ -96,3 +96,14 @@ def test_every_part_of_every_one_sentence_song_has_a_level():
             score = compose.write(compose.complete(scenes.one_world(scenes.read(words)[0], seed, 1.2)[0]))
             assert set(score.parts) <= set(score.base["levels"]), (words, seed)
             assert "metal" not in words or "lead" not in score.parts
+
+
+def test_a_place_changes_who_plays():
+    """The first sentence that new users are shown. "Snowy" and "fortress" were once not known, and it got a techno band."""
+    (battle,), unknown = scenes.read("tense battle music in a snowy fortress")
+    assert battle["band"] == "orchestra" and "cold" in battle["mood"] and unknown == []
+    (siege,), _ = scenes.read("the siege of a dungeon full of orcs, a battle")
+    assert siege["band"] == "orchestra"
+    (stars,), _ = scenes.read("battle for a space fortress")
+    assert stars["band"] == "machines"
+    assert scenes.read("a winter forest")[0][0]["mood"][-1] == "cold"

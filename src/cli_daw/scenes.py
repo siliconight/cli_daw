@@ -58,6 +58,8 @@ PLACES: dict[str, tuple[str, Wishes]] = {
     "city": (r"cit(?:y|ies)|streets?", {"mood": ["gritty"], "template": "synthwave"}),
     "neon": (r"neon(?: cit(?:y|ies)| streets?)?|cyber ?punk|dystopian?|dystopia|megacit(?:y|ies)|hackers?|androids?|futuristic", {"mood": ["cold"], "template": "cyberpunk"}),
     "past": (r"medieval|castles?|kingdoms?|ancient|fantasy|dragons?|knights?|swords?|taverns?|vikings?", {"mood": ["nostalgic"], "real": True}),
+    "stronghold": (r"fortress(?:es)?|strongholds?|citadels?|sieges?|besieged|dungeons?|warlords?|wizards?|sorcer(?:er|ers|y)|elves|elven|orcs?|dwarves|goblins?|trolls?", {"mood": [], "real": True}),
+    "snow": (r"snow(?:y|ed|ing|storms?|fall)?|winter|wintry|arctic|tundra|glaciers?|blizzards?|frost(?:y|ed|bitten)?", {"mood": ["cold"]}),
     "sea": (r"seas?|oceans?|underwater|pirates?|sail(?:s|ing)?|rain(?:y|ing)?", {"mood": ["dreamy"]})}
 COLORS_ONLY = ("spy", "horror")  # kinds of story: next to something that happens, they give it their color
 DRIVEN = ("battle", "chase", "storm", "stealth", "spy", "horror")  # scenes that a machine can drive
@@ -105,7 +107,10 @@ def read(text: str) -> tuple[list[Wishes], list[str]]:
             parts[-1] += " " + clause
         else:
             parts.append(clause)
-    places = [more for words, more in PLACES.values() if re.search(rf"\b(?:{words})\b", text)]
+    here = [name for name, (words, _) in PLACES.items() if re.search(rf"\b(?:{words})\b", text)]
+    if {"space", "neon"} & set(here):
+        here = [name for name in here if name != "stronghold"]  # a fortress between the stars has no old instruments
+    places = [PLACES[name][1] for name in here]
     mood = [m for more in places for m in more["mood"]]
     cues, ignored = [], []
     for part in parts:

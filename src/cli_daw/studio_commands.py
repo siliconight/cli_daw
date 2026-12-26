@@ -32,7 +32,8 @@ def _checked(result: dict[str, Any]) -> list[str]:
 def cmd_song(args: argparse.Namespace) -> Any:
     jobs.tidy()
     result = studio.make_song(args.text, args.project or "", args.minutes, settings.read(args.set, settings.SONG), args.export)
-    return result, [line for s in result["songs"] for line in _song(s)]
+    missed = [f"Not understood, and left out: {', '.join(result['not_understood'])}."] if result["not_understood"] else []
+    return result, [*(line for s in result["songs"] for line in _song(s)), *missed]
 
 
 def _song(s: dict[str, Any]) -> list[str]:
