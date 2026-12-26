@@ -13,7 +13,7 @@ from typing import Any
 
 import numpy as np
 
-from . import edit
+from . import edit, vcse
 from .errors import DawError
 from .project import Project
 from .song import Song, find, track_events
@@ -59,7 +59,10 @@ def cut_above(hz: float, rate: int) -> tuple[str, dict[str, float]]:
 
 
 def eq(low: tuple[float, float], high: tuple[float, float], treble: tuple[float, float]) -> tuple[str, dict[str, float]]:
-    """Three broad bands, each (Hz, dB): 20-2,220, 600-7,000 and 1,500-16,000 Hz."""
+    """Three bells, each (Hz, dB): 20-2,220, 600-7,000 and 1,500-16,000 Hz.
+
+    They are narrow: a cut at 6 kHz leaves 4 and 8 kHz as they are, half a dB louder even. For all the highs, use the shelf of Baxandall2.
+    """
     return "Parametric", {"low-freq": _cube(low[0], 20, 2200), "low": _gain(low[1]),
                           "high-freq": _cube(high[0], 600, 6400), "high": _gain(high[1]),
                           "treble-freq": _cube(treble[0], 1500, 14500), "treble": _gain(treble[1])}
@@ -216,13 +219,26 @@ AMPS = {  # light strokes stay clean in the first and only growl in the second. 
     "edge": {"input": 0.6, "volume": 0.52, "tone": 0.55},
     "driven": {"input": 0.75, "bright": 1, "volume": 0.72, "tone": 0.45, "sag": 0.3},
 }
+# The high-gain one: input, channel (rhythm, crunch, lead), bright, pre, post, bass, middle, treble, presence, resonance, sag, gate, cabinet, output
+IRON_KNOBS = ("input", "channel", "bright", "pre", "post", "bass", "mid", "treble", "presence", "resonance", "sag", "gate", "cabinet", "output")
+TIGHT = {"input": 0.6, "channel": 1, "bright": 0, "pre": 0.35, "post": 0.3, "bass": 0.6, "mid": 0.6, "treble": 0.55, "presence": 0.45, "resonance": 0.55, "sag": 0.33,
+         "gate": 0.3, "cabinet": 2 / 3, "output": 0.54}
+
+
+def _knobs(names: tuple[str, ...], values: dict[str, float]) -> list[dict[str, Any]]:
+    return [{"id": i + 1, "value": round(values[k], 6)} for i, k in enumerate(names)]
 
 
 def amplifier(project: Project, track: str, sound: str, take: int = 0) -> list[dict[str, Any]]:
     """An electric guitar needs one: the recordings are the bare signal of the pickup. The second guitar stands in front of another amplifier of
-    the same kind, with its microphone elsewhere, so that two of them are wide and not one twice."""
-    knobs = {**AMP_REST, **AMPS[sound], **({"variation": 4 / 7, "cabinet": 1 / 3} if take else {})}
-    return [{"id": f"{track}-amplifier", **edit.plugin_spec(project, "Woodgrain", parameters=[{"id": i + 1, "value": round(knobs[k], 6)} for i, k in enumerate(AMP_KNOBS)])}]
+    the same kind, with its microphone elsewhere, so that two of them are wide and not one twice.
+
+    A heavy song has two amplifiers that differ in everything: one is tight and has the bite, the other is loose and has the body. Neither
+    could carry the wall of guitars alone."""
+    if sound == "heavy" and not take:
+        return [{"id": f"{track}-amplifier", **edit.plugin_spec(project, vcse.HEAVY, parameters=_knobs(IRON_KNOBS, TIGHT))}]
+    knobs = {**AMP_REST, **AMPS["driven" if sound == "heavy" else sound], **({"variation": 4 / 7, "cabinet": 1 / 3} if take else {})}
+    return [{"id": f"{track}-amplifier", **edit.plugin_spec(project, vcse.AMPLIFIER, parameters=_knobs(AMP_KNOBS, knobs))}]
 
 
 SPRING = {887087884: 0.9333333, 720135338: 0.5, 720135339: 0.5, 720135340: 0.5, 720135341: 0.5, 720135342: 0.3, 720135343: 0.0, 720135344: 0.0, 720135345: 0.45}

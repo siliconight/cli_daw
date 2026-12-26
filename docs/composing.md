@@ -353,8 +353,11 @@ Chords that you give with `progression` are played as written, without these che
 - **The lowest string is home.** A metal song is in D unless you name a key. Frets 3 and 5 give the movement. Frets 1 and 6 are tense, so only endings use them.
 - **Two players, never a copy.** The second guitar is another performance, on the other guitar, through its own amplifier, on the other side.
 
-The amplifier is ours. It is called Woodgrain and comes with the program. Soft strokes stay clean and hard ones growl, so how a part is played decides
-how much it is driven. The recordings have no palm mutes of their own: ours are plucked notes that fade fast and lose their top, with several takes in turn.
+The amplifiers are ours and come with the program. Woodgrain is a small combo: soft strokes stay clean and hard ones growl, so how a part is played decides
+how much it is driven. Iron Current has much more gain, for low riffs that hit and stop. In a metal song one guitar plays through each, one on the left and one
+on the right, because two different amplifiers make a thicker wall than the same one twice.
+
+The recordings have no palm mutes of their own: ours are plucked notes that fade fast and lose their top, with several takes in turn.
 
 ## Rock drums
 

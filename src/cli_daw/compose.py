@@ -165,7 +165,7 @@ def complete(wishes: Spec) -> Spec:
     check_shape(spec, "composition_spec")
     parse_key(spec["key"])
     if base.get("riff"):  # a riff lives on one low string. It is tuned for the song, and stays there
-        if "motif" not in spec:
+        if "motif" not in spec or spec["guitar"] == "metal":  # a melody idea that a game shares does not bring the lead back into metal
             spec["without"] = sorted({*spec["without"], "lead"})  # the riff is the tune
         if "key" not in wishes and "progression" not in spec:
             spec["key"] = f"D {spec['key'].split(' ', 1)[1]}"

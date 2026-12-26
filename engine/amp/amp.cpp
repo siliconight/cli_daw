@@ -62,22 +62,6 @@ Curve clamped(double low, double high, double source, double ohms) {
     });
 }
 
-enum class Shape { peak, below, above }; // a bell, a cut below, a cut above
-Biquad filter(Shape shape, double hz, double q, double db, double rate) {
-    const double w = 2 * kPi * std::min(hz, 0.45 * rate) / rate, c = std::cos(w), alpha = std::sin(w) / (2 * q), a = std::pow(10, db / 40);
-    Biquad f;
-    double a0 = 1 + alpha;
-    if (shape == Shape::peak) {
-        a0 = 1 + alpha / a;
-        f.b0 = (1 + alpha * a) / a0, f.b1 = -2 * c / a0, f.b2 = (1 - alpha * a) / a0, f.a2 = (1 - alpha / a) / a0;
-    } else {
-        const double s = shape == Shape::below ? 1 + c : 1 - c;
-        f.b0 = f.b2 = s / 2 / a0, f.b1 = (shape == Shape::below ? -s : s) / a0, f.a2 = (1 - alpha) / a0;
-    }
-    f.a1 = -2 * c / a0;
-    return f;
-}
-
 // Component values. Typical of the kind, in ohms and farads.
 constexpr double kPlate = 100e3, kCathode = 1500, kBypass = 25e-6, kStop = 68e3, kPot = 1e6;
 constexpr double kPreamp = 250, kSupply = 345, kPlateOut = 38e3;
@@ -122,25 +106,9 @@ void Amp::build() {
 
 void Amp::prepare(double sampleRate) {
     rate_ = sampleRate;
-    factor_ = sampleRate < 80e3 ? 4 : sampleRate < 170e3 ? 2 : 1;
-    fast_ = rate_ * factor_;
+    over_.prepare(rate_);
+    fast_ = rate_ * over_.factor();
     dt_ = 1 / fast_;
-    // One steep filter on the way up and one on the way down. Together they delay by a whole number of samples.
-    const int half = 32 * factor_ / 2, count = 2 * half + 1;
-    taps_.assign(factor_ > 1 ? size_t(count) : 1, 1);
-    if (factor_ > 1) {
-        const double edge = 0.5 * 0.92 / factor_;
-        double sum = 0;
-        for (int i = 0; i < count; ++i) {
-            const double x = i - half, w = 0.42 + 0.5 * std::cos(kPi * x / (half + 1)) + 0.08 * std::cos(2 * kPi * x / (half + 1));
-            sum += taps_[size_t(i)] = w * (x == 0 ? 2 * edge : std::sin(2 * kPi * edge * x) / (kPi * x));
-        }
-        for (double& t : taps_)
-            t /= sum;
-    }
-    latency_ = factor_ > 1 ? 32 : 0;
-    up_.assign(taps_.size() * 2, 0);
-    down_.assign(taps_.size() * 2, 0);
     variation_ = std::clamp(settings.variation, 0, kVariations - 1);
     build();
 
@@ -167,9 +135,7 @@ void Amp::reset() {
     aim(true);
     for (auto& b : box_)
         b.s1 = b.s2 = 0;
-    std::fill(up_.begin(), up_.end(), 0.0);
-    std::fill(down_.begin(), down_.end(), 0.0);
-    upAt_ = downAt_ = 0;
+    over_.reset();
     until_ = 0;
     peak_ = 0;
 }
@@ -329,38 +295,19 @@ double Amp::cabinet(double x) {
 }
 
 void Amp::process(const float* in, float* out, int frames) {
-    const size_t count = taps_.size();
     const double fall = std::exp(-1 / (0.4 * rate_));
     for (int n = 0; n < frames; ++n) {
         const double x = std::isfinite(in[n]) ? std::clamp(double(in[n]), -64.0, 64.0) : 0;
-        double y = 0;
-        for (int f = 0; f < factor_; ++f) {
+        const double y = over_(x, [this](double raised) {
             if (--until_ <= 0) {
                 aim(false);
                 until_ = kKnobStep;
             }
-            double raised = x;
-            if (factor_ > 1) { // the samples between are zeros, so only every fourth tap has work
-                upAt_ = upAt_ ? upAt_ - 1 : count - 1;
-                up_[upAt_] = up_[upAt_ + count] = f ? 0 : x * factor_;
-                raised = 0;
-                for (size_t t = size_t(f); t < count; t += size_t(factor_))
-                    raised += taps_[t] * up_[upAt_ + t];
-            }
             const double volts = raised * gain_;
             peak_ = std::max(std::abs(volts), peak_);
-            y = step(volts);
-            if (factor_ > 1) {
-                downAt_ = downAt_ ? downAt_ - 1 : count - 1;
-                down_[downAt_] = down_[downAt_ + count] = y;
-            }
-        }
+            return step(volts);
+        });
         peak_ *= fall;
-        if (factor_ > 1) {
-            y = 0;
-            for (size_t t = 0; t < count; ++t)
-                y += taps_[t] * down_[downAt_ + t];
-        }
         out[n] = float(cabinet(y) * level_);
     }
 }

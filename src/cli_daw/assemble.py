@@ -527,7 +527,7 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
             if part == "lead" and sounds.steel(sound):
                 track["inserts"], track["pan"] = optional(lambda: production.spring(project, track["id"]), NO_STRIP), 0.2
             if sound["name"] in riffs.ELECTRIC:
-                track["inserts"] = optional(lambda: production.amplifier(project, track["id"], "driven" if base.get("riff") else "edge", i), NO_AMP)
+                track["inserts"] = optional(lambda: production.amplifier(project, track["id"], "heavy" if spec.get("guitar") == "metal" else "driven" if base.get("riff") else "edge", i), NO_AMP)
                 track["pan"] = (-0.7, 0.7)[i] if part == base.get("double") else track["pan"]
             if part == "bass" and sub is not None:
                 track["inserts"] = optional(lambda: _bass_filters(project, score, i, sub), NO_STRIP)

@@ -4,6 +4,7 @@
 // pair into a reactive speaker load, and a supply that sinks when the power tubes ask for much. The component values are typical of the kind.
 // They were not measured on an original, and the cabinet is a design of ours, not a recording.
 #pragma once
+#include "common.h"
 #include <array>
 #include <vector>
 
@@ -39,23 +40,13 @@ struct Curve {
     }
 };
 
-struct Biquad {
-    double b0 = 1, b1 = 0, b2 = 0, a1 = 0, a2 = 0, s1 = 0, s2 = 0;
-    double operator()(double x) {
-        const double y = b0 * x + s1;
-        s1 = b1 * x - a1 * y + s2;
-        s2 = b2 * x - a2 * y;
-        return y;
-    }
-};
-
 class Amp {
 public:
     Settings settings;
     void prepare(double sampleRate); // takes memory and time. Starts warmed up and silent
     void reset();                    // back to that silence, without taking memory
     void process(const float* in, float* out, int frames);
-    int latency() const { return latency_; }
+    int latency() const { return over_.latency(); }
     double inputPeak() const { return peak_; } // volts at the first grid, falling slowly
     double supply() const { return state_.supply; } // volts
 
@@ -76,7 +67,7 @@ private:
     double cabinet(double x);
 
     double rate_ = 0, fast_ = 0, dt_ = 0;
-    int factor_ = 4, latency_ = 0, variation_ = -1;
+    int variation_ = -1;
     double part_[12]{}; // how far each component is from its printed value
     Curve plate1_, plate2_, grid_, invertPlus_, invertMinus_, power_, powerGrid_;
     double rest1_ = 0, rest2_ = 0, restPlus_ = 0, restMinus_ = 0;
@@ -87,8 +78,7 @@ private:
     std::array<Biquad, 8> box_{};
     State state_, warm_;
     double peak_ = 0;
-    std::vector<double> taps_, up_, down_;
-    size_t upAt_ = 0, downAt_ = 0;
+    Oversampler over_;
     int until_ = 0;
 };
 

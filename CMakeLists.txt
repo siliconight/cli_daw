@@ -69,20 +69,28 @@ set_target_properties(VCSE PROPERTIES SUFFIX ".vst3"
     LIBRARY_OUTPUT_DIRECTORY "$<1:${OUT_BIN}/VCSE.vst3/Contents/x86_64-win>")
 add_test(NAME validator_VCSE COMMAND validator "${OUT_BIN}/VCSE.vst3")
 
-# Our own guitar amplifier, built the same way.
-add_library(amp_core STATIC engine/amp/amp.cpp)
+# Our own guitar amplifiers, built the same way.
+add_library(amp_core STATIC engine/amp/amp.cpp engine/amp/heavy.cpp)
 target_include_directories(amp_core PUBLIC engine/amp)
 target_compile_options(amp_core PRIVATE /W4 /WX)
 add_executable(amp_tests engine/tests/amp_tests.cpp)
 target_link_libraries(amp_tests PRIVATE amp_core)
 target_compile_options(amp_tests PRIVATE /W4 /WX)
 add_test(NAME amp_tests COMMAND amp_tests)
-add_library(Woodgrain MODULE engine/amp/plugin.cpp "${VST3_SDK_ROOT}/public.sdk/source/main/dllmain.cpp"
-    "${VST3_SDK_ROOT}/public.sdk/source/vst/vstsinglecomponenteffect.cpp")
-target_link_libraries(Woodgrain PRIVATE amp_core vst3_plugin)
-set_target_properties(Woodgrain PROPERTIES SUFFIX ".vst3"
-    LIBRARY_OUTPUT_DIRECTORY "$<1:${OUT_BIN}/Woodgrain.vst3/Contents/x86_64-win>")
-add_test(NAME validator_Woodgrain COMMAND validator "${OUT_BIN}/Woodgrain.vst3")
+add_executable(heavy_tests engine/tests/heavy_tests.cpp)
+target_link_libraries(heavy_tests PRIVATE amp_core)
+target_compile_options(heavy_tests PRIVATE /W4 /WX)
+add_test(NAME heavy_tests COMMAND heavy_tests)
+function(add_amplifier target name source)
+    add_library(${target} MODULE ${source} "${VST3_SDK_ROOT}/public.sdk/source/main/dllmain.cpp"
+        "${VST3_SDK_ROOT}/public.sdk/source/vst/vstsinglecomponenteffect.cpp")
+    target_link_libraries(${target} PRIVATE amp_core vst3_plugin)
+    set_target_properties(${target} PROPERTIES SUFFIX ".vst3" OUTPUT_NAME "${name}"
+        LIBRARY_OUTPUT_DIRECTORY "$<1:${OUT_BIN}/${name}.vst3/Contents/x86_64-win>")
+    add_test(NAME validator_${target} COMMAND validator "${OUT_BIN}/${name}.vst3")
+endfunction()
+add_amplifier(Woodgrain "Woodgrain" engine/amp/plugin.cpp)
+add_amplifier(IronCurrent "Iron Current" engine/amp/heavy_plugin.cpp)
 
 add_executable(engine_tests engine/tests/engine_tests.cpp)
 target_link_libraries(engine_tests PRIVATE daw_engine)

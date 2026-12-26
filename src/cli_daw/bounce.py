@@ -16,7 +16,7 @@ from typing import Any
 import mido
 import numpy as np
 
-from . import __version__, engine, meter, midi, progress, recorded, sfizz
+from . import __version__, engine, meter, midi, progress, recorded, sfizz, vcse
 from .catalog import Catalog
 from .errors import BLOCKED, IO, DawError
 from .files import app_home, promote, save_own_json, sha256
@@ -56,6 +56,10 @@ class _Builder:
 
     def __init__(self, project: Project, work: Path):
         self.project, self.work, self.song = project, work, project.song
+        nodes = [*self.song["tracks"], *self.song["buses"]]
+        used = {i["plugin"]["name"] for n in nodes for i in [*([n["instrument"]] if "instrument" in n else []), *n.get("inserts", [])]}
+        for name in used & set(vcse.OURS):  # an update of the program brings new ones, and older songs must still play
+            vcse.ready(name)
         self.catalog = Catalog()
         self.plugins: dict[str, dict[str, Any]] = {}
         self.warnings: list[str] = []

@@ -13,8 +13,8 @@ from typing import Any
 from .errors import BLOCKED, DawError
 
 PLUGIN_NAME, SUFFIX, MAX_BYTES = "VCSE", ".vcse", 64 * 1024
-AMPLIFIER = "Woodgrain"  # our own guitar amplifier, an effect
-OURS = (PLUGIN_NAME, AMPLIFIER)
+AMPLIFIER, HEAVY = "Woodgrain", "Iron Current"  # our own guitar amplifiers, which are effects: a small combo, and one with much gain
+OURS = (PLUGIN_NAME, AMPLIFIER, HEAVY)
 FOLDER = Path(__file__).parent / "instruments"
 LICENSE = "Our own instrument, free to use in anything"
 

@@ -87,3 +87,12 @@ def test_a_dark_scene_has_no_cozy_chords():
         s = compose.write(compose.complete({"template": "synthwave", "seed": seed, "mood": ["tense", "aggressive"], "key": "D minor", "chords": "loop"}))
         cozy += any(c.quality in ("69", "9") for x in s.sections for *_, c in x.chords)
     assert cozy <= 5
+
+
+def test_every_part_of_every_one_sentence_song_has_a_level():
+    """A song that is asked for in one sentence always shares a melody idea with its world. That once gave metal a lead that nobody had planned a level for."""
+    for words in ("heavy metal boss battle", "slow doom metal", "rock song for a car chase", "campfire song", "techno battle", "trip-hop", "a sad piano", "snowy fortress battle"):
+        for seed in (1, 2, 3):
+            score = compose.write(compose.complete(scenes.one_world(scenes.read(words)[0], seed, 1.2)[0]))
+            assert set(score.parts) <= set(score.base["levels"]), (words, seed)
+            assert "metal" not in words or "lead" not in score.parts
