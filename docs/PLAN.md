@@ -447,12 +447,11 @@ S1 is built as a VST3 plugin and waits for a listening round. The owner chose on
 
 ## Rock drums: a kit of its own
 
-The rock and metal styles play single drums from an orchestral library. There is no crash, no ride and no floor tom that could carry a song. Next:
+Built on 2026-12-26. The owner agreed to the download of Big Rusty Drums (CC0), and `kit.py` plays it.
 
-- A CC0 rock kit with close recordings, once the owner agrees to the download. Then choruses open their cymbals, and new sections can begin with a crash.
-- Grooves without any cymbal, as asked for on 2026-12-26: the floor tom keeps the time in strong and light strokes, the bass drum picks the heavy steps, and fills and
-  endings use the same drums. Straight, half-time and a rolling 6/8.
-- A stomp with the snare on 1 and 3, when the riff makes the first beat clear.
+- Rock and metal songs open their cymbals in the big sections, begin new ones with a crash, and walk down the toms in a long fill.
+- The groove `floor-tom` has no cymbals at all: straight, half-time and a rolling 6/8. A heavy song may turn it around, with the snare on 1 and 3.
+- Later: brushes and mallets from the same kit, for quiet songs.
 
 ## Audio analysis
 

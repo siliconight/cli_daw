@@ -651,19 +651,28 @@ def _suits(role: str, m: dict[str, Any]) -> float:
     return 0.8
 
 
+HATS = ("/Hi-Hat Cymbal.sfz", "/rusty-hihat.sfz")
+
+
 def can_open(sound: Sound) -> bool:
-    """The recorded hi-hat, struck closed: three keys higher it is struck open and then shut."""
-    return sound.get("recorded", "").endswith("/Hi-Hat Cymbal.sfz") and sound.get("note") == 42
+    """A recorded hi-hat, struck closed: three keys higher it is struck open. The rock kit also has a loose one between them."""
+    return sound.get("recorded", "").endswith(HATS) and sound.get("note") == 42
 
 
 def has_rim(sound: Sound) -> bool:
-    """The recorded snare that also has the stick laid across the rim, one key higher than its open stroke."""
-    return sound.get("recorded", "").endswith("/Snare Drum, Modern 2.sfz") and sound.get("note") == 61
+    """A recorded snare that also has the stick laid across the rim, one key higher than its open stroke."""
+    where, note = sound.get("recorded", ""), sound.get("note")
+    return where.endswith("/Snare Drum, Modern 2.sfz") and note == 61 or where.endswith("/rusty-snare.sfz") and note == 60
+
+
+def whole_kit(sound: Sound) -> bool:
+    """Toms and cymbals on one map, so each key that is written has a drum of its own."""
+    return sound.get("recorded", "").endswith("/rusty-toms-cymbals.sfz")
 
 
 def _rings(sound: Sound) -> bool:
     """A hi-hat that is open. Struck in quick time it blurs, or opens and shuts on every note, as no drummer would."""
-    if sound.get("recorded", "").endswith("/Hi-Hat Cymbal.sfz"):
+    if sound.get("recorded", "").endswith(HATS):
         return sound["note"] != 42
     return bool(re.search(r"\b(open|loose)\b", sound["name"], re.I))
 

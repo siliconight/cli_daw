@@ -55,7 +55,7 @@ def need() -> None:
         renew()
     if not ready():
         raise DawError("music_not_installed", "Songs need free instruments that are not installed yet.",
-                       "The user can add them once, from the Start menu: CLI DAW, then 'Add more sounds' (about 5.4 GB). In a terminal: daw music.", BLOCKED)
+                       "The user can add them once, from the Start menu: CLI DAW, then 'Add more sounds' (about 5.6 GB). In a terminal: daw music.", BLOCKED)
 
 
 def plan() -> dict[str, Any]:

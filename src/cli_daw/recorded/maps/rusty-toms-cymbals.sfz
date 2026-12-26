@@ -1,0 +1,452 @@
+// Rock kit: 41 and 43 are the floor toms, 45 and 48 the toms above them, 49 the crash, 51 the ride, 52 the china, 53 the bell of the ride
+// Recorded by Karoryfer Samples: https://github.com/sfzinstruments/karoryfer.big-rusty-drums (CC0-1.0)
+// This map is ours: tuning and volume of each note were measured, and are evened out here. The recordings are as published.
+<global> loop_mode=one_shot amp_veltrack=12 pitch_keytrack=0
+<group> lovel=1 hivel=16 seq_length=4 key=41
+<region> seq_position=1 volume=0.0 pan=45 sample=Samples/tom_22/center/cl/t22_vl1_rr1.flac
+<region> seq_position=1 volume=5.0 sample=Samples/tom_22/center/oh/t22_vl1_rr1.flac
+<region> seq_position=2 volume=0.0 pan=45 sample=Samples/tom_22/center/cl/t22_vl1_rr2.flac
+<region> seq_position=2 volume=5.0 sample=Samples/tom_22/center/oh/t22_vl1_rr2.flac
+<region> seq_position=3 volume=0.0 pan=45 sample=Samples/tom_22/center/cl/t22_vl1_rr3.flac
+<region> seq_position=3 volume=5.0 sample=Samples/tom_22/center/oh/t22_vl1_rr3.flac
+<region> seq_position=4 volume=0.0 pan=45 sample=Samples/tom_22/center/cl/t22_vl1_rr4.flac
+<region> seq_position=4 volume=5.0 sample=Samples/tom_22/center/oh/t22_vl1_rr4.flac
+<group> lovel=17 hivel=30 seq_length=4 key=41
+<region> seq_position=1 volume=0.0 pan=45 sample=Samples/tom_22/center/cl/t22_vl2_rr1.flac
+<region> seq_position=1 volume=5.0 sample=Samples/tom_22/center/oh/t22_vl2_rr1.flac
+<region> seq_position=2 volume=0.0 pan=45 sample=Samples/tom_22/center/cl/t22_vl2_rr2.flac
+<region> seq_position=2 volume=5.0 sample=Samples/tom_22/center/oh/t22_vl2_rr2.flac
+<region> seq_position=3 volume=0.0 pan=45 sample=Samples/tom_22/center/cl/t22_vl2_rr3.flac
+<region> seq_position=3 volume=5.0 sample=Samples/tom_22/center/oh/t22_vl2_rr3.flac
+<region> seq_position=4 volume=0.0 pan=45 sample=Samples/tom_22/center/cl/t22_vl2_rr4.flac
+<region> seq_position=4 volume=5.0 sample=Samples/tom_22/center/oh/t22_vl2_rr4.flac
+<group> lovel=31 hivel=45 seq_length=4 key=41
+<region> seq_position=1 volume=0.0 pan=45 sample=Samples/tom_22/center/cl/t22_vl3_rr1.flac
+<region> seq_position=1 volume=5.0 sample=Samples/tom_22/center/oh/t22_vl3_rr1.flac
+<region> seq_position=2 volume=0.0 pan=45 sample=Samples/tom_22/center/cl/t22_vl3_rr2.flac
+<region> seq_position=2 volume=5.0 sample=Samples/tom_22/center/oh/t22_vl3_rr2.flac
+<region> seq_position=3 volume=0.0 pan=45 sample=Samples/tom_22/center/cl/t22_vl3_rr3.flac
+<region> seq_position=3 volume=5.0 sample=Samples/tom_22/center/oh/t22_vl3_rr3.flac
+<region> seq_position=4 volume=0.0 pan=45 sample=Samples/tom_22/center/cl/t22_vl3_rr4.flac
+<region> seq_position=4 volume=5.0 sample=Samples/tom_22/center/oh/t22_vl3_rr4.flac
+<group> lovel=46 hivel=60 seq_length=4 key=41
+<region> seq_position=1 volume=0.0 pan=45 sample=Samples/tom_22/center/cl/t22_vl4_rr1.flac
+<region> seq_position=1 volume=5.0 sample=Samples/tom_22/center/oh/t22_vl4_rr1.flac
+<region> seq_position=2 volume=0.0 pan=45 sample=Samples/tom_22/center/cl/t22_vl4_rr2.flac
+<region> seq_position=2 volume=5.0 sample=Samples/tom_22/center/oh/t22_vl4_rr2.flac
+<region> seq_position=3 volume=0.0 pan=45 sample=Samples/tom_22/center/cl/t22_vl4_rr3.flac
+<region> seq_position=3 volume=5.0 sample=Samples/tom_22/center/oh/t22_vl4_rr3.flac
+<region> seq_position=4 volume=0.0 pan=45 sample=Samples/tom_22/center/cl/t22_vl4_rr4.flac
+<region> seq_position=4 volume=5.0 sample=Samples/tom_22/center/oh/t22_vl4_rr4.flac
+<group> lovel=61 hivel=75 seq_length=4 key=41
+<region> seq_position=1 volume=0.0 pan=45 sample=Samples/tom_22/center/cl/t22_vl5_rr1.flac
+<region> seq_position=1 volume=5.0 sample=Samples/tom_22/center/oh/t22_vl5_rr1.flac
+<region> seq_position=2 volume=0.0 pan=45 sample=Samples/tom_22/center/cl/t22_vl5_rr2.flac
+<region> seq_position=2 volume=5.0 sample=Samples/tom_22/center/oh/t22_vl5_rr2.flac
+<region> seq_position=3 volume=0.0 pan=45 sample=Samples/tom_22/center/cl/t22_vl5_rr3.flac
+<region> seq_position=3 volume=5.0 sample=Samples/tom_22/center/oh/t22_vl5_rr3.flac
+<region> seq_position=4 volume=0.0 pan=45 sample=Samples/tom_22/center/cl/t22_vl5_rr4.flac
+<region> seq_position=4 volume=5.0 sample=Samples/tom_22/center/oh/t22_vl5_rr4.flac
+<group> lovel=76 hivel=89 seq_length=4 key=41
+<region> seq_position=1 volume=0.0 pan=45 sample=Samples/tom_22/center/cl/t22_vl6_rr1.flac
+<region> seq_position=1 volume=5.0 sample=Samples/tom_22/center/oh/t22_vl6_rr1.flac
+<region> seq_position=2 volume=0.0 pan=45 sample=Samples/tom_22/center/cl/t22_vl6_rr2.flac
+<region> seq_position=2 volume=5.0 sample=Samples/tom_22/center/oh/t22_vl6_rr2.flac
+<region> seq_position=3 volume=0.0 pan=45 sample=Samples/tom_22/center/cl/t22_vl6_rr3.flac
+<region> seq_position=3 volume=5.0 sample=Samples/tom_22/center/oh/t22_vl6_rr3.flac
+<region> seq_position=4 volume=0.0 pan=45 sample=Samples/tom_22/center/cl/t22_vl6_rr4.flac
+<region> seq_position=4 volume=5.0 sample=Samples/tom_22/center/oh/t22_vl6_rr4.flac
+<group> lovel=90 hivel=127 seq_length=4 key=41
+<region> seq_position=1 volume=0.0 pan=45 sample=Samples/tom_22/center/cl/t22_vl7_rr1.flac
+<region> seq_position=1 volume=5.0 sample=Samples/tom_22/center/oh/t22_vl7_rr1.flac
+<region> seq_position=2 volume=0.0 pan=45 sample=Samples/tom_22/center/cl/t22_vl7_rr2.flac
+<region> seq_position=2 volume=5.0 sample=Samples/tom_22/center/oh/t22_vl7_rr2.flac
+<region> seq_position=3 volume=0.0 pan=45 sample=Samples/tom_22/center/cl/t22_vl7_rr3.flac
+<region> seq_position=3 volume=5.0 sample=Samples/tom_22/center/oh/t22_vl7_rr3.flac
+<region> seq_position=4 volume=0.0 pan=45 sample=Samples/tom_22/center/cl/t22_vl7_rr4.flac
+<region> seq_position=4 volume=5.0 sample=Samples/tom_22/center/oh/t22_vl7_rr4.flac
+<group> lovel=1 hivel=14 seq_length=4 key=43
+<region> seq_position=1 volume=0.0 pan=25 sample=Samples/tom_18/center/cl/t18_vl1_rr1.flac
+<region> seq_position=1 volume=5.0 sample=Samples/tom_18/center/oh/t18_vl1_rr1.flac
+<region> seq_position=2 volume=0.0 pan=25 sample=Samples/tom_18/center/cl/t18_vl1_rr2.flac
+<region> seq_position=2 volume=5.0 sample=Samples/tom_18/center/oh/t18_vl1_rr2.flac
+<region> seq_position=3 volume=0.0 pan=25 sample=Samples/tom_18/center/cl/t18_vl1_rr3.flac
+<region> seq_position=3 volume=5.0 sample=Samples/tom_18/center/oh/t18_vl1_rr3.flac
+<region> seq_position=4 volume=0.0 pan=25 sample=Samples/tom_18/center/cl/t18_vl1_rr4.flac
+<region> seq_position=4 volume=5.0 sample=Samples/tom_18/center/oh/t18_vl1_rr4.flac
+<group> lovel=15 hivel=27 seq_length=4 key=43
+<region> seq_position=1 volume=0.0 pan=25 sample=Samples/tom_18/center/cl/t18_vl2_rr1.flac
+<region> seq_position=1 volume=5.0 sample=Samples/tom_18/center/oh/t18_vl2_rr1.flac
+<region> seq_position=2 volume=0.0 pan=25 sample=Samples/tom_18/center/cl/t18_vl2_rr2.flac
+<region> seq_position=2 volume=5.0 sample=Samples/tom_18/center/oh/t18_vl2_rr2.flac
+<region> seq_position=3 volume=0.0 pan=25 sample=Samples/tom_18/center/cl/t18_vl2_rr3.flac
+<region> seq_position=3 volume=5.0 sample=Samples/tom_18/center/oh/t18_vl2_rr3.flac
+<region> seq_position=4 volume=0.0 pan=25 sample=Samples/tom_18/center/cl/t18_vl2_rr4.flac
+<region> seq_position=4 volume=5.0 sample=Samples/tom_18/center/oh/t18_vl2_rr4.flac
+<group> lovel=28 hivel=40 seq_length=4 key=43
+<region> seq_position=1 volume=0.0 pan=25 sample=Samples/tom_18/center/cl/t18_vl3_rr1.flac
+<region> seq_position=1 volume=5.0 sample=Samples/tom_18/center/oh/t18_vl3_rr1.flac
+<region> seq_position=2 volume=0.0 pan=25 sample=Samples/tom_18/center/cl/t18_vl3_rr2.flac
+<region> seq_position=2 volume=5.0 sample=Samples/tom_18/center/oh/t18_vl3_rr2.flac
+<region> seq_position=3 volume=0.0 pan=25 sample=Samples/tom_18/center/cl/t18_vl3_rr3.flac
+<region> seq_position=3 volume=5.0 sample=Samples/tom_18/center/oh/t18_vl3_rr3.flac
+<region> seq_position=4 volume=0.0 pan=25 sample=Samples/tom_18/center/cl/t18_vl3_rr4.flac
+<region> seq_position=4 volume=5.0 sample=Samples/tom_18/center/oh/t18_vl3_rr4.flac
+<group> lovel=41 hivel=53 seq_length=4 key=43
+<region> seq_position=1 volume=0.0 pan=25 sample=Samples/tom_18/center/cl/t18_vl4_rr1.flac
+<region> seq_position=1 volume=5.0 sample=Samples/tom_18/center/oh/t18_vl4_rr1.flac
+<region> seq_position=2 volume=0.0 pan=25 sample=Samples/tom_18/center/cl/t18_vl4_rr2.flac
+<region> seq_position=2 volume=5.0 sample=Samples/tom_18/center/oh/t18_vl4_rr2.flac
+<region> seq_position=3 volume=0.0 pan=25 sample=Samples/tom_18/center/cl/t18_vl4_rr3.flac
+<region> seq_position=3 volume=5.0 sample=Samples/tom_18/center/oh/t18_vl4_rr3.flac
+<region> seq_position=4 volume=0.0 pan=25 sample=Samples/tom_18/center/cl/t18_vl4_rr4.flac
+<region> seq_position=4 volume=5.0 sample=Samples/tom_18/center/oh/t18_vl4_rr4.flac
+<group> lovel=54 hivel=65 seq_length=4 key=43
+<region> seq_position=1 volume=0.0 pan=25 sample=Samples/tom_18/center/cl/t18_vl5_rr1.flac
+<region> seq_position=1 volume=5.0 sample=Samples/tom_18/center/oh/t18_vl5_rr1.flac
+<region> seq_position=2 volume=0.0 pan=25 sample=Samples/tom_18/center/cl/t18_vl5_rr2.flac
+<region> seq_position=2 volume=5.0 sample=Samples/tom_18/center/oh/t18_vl5_rr2.flac
+<region> seq_position=3 volume=0.0 pan=25 sample=Samples/tom_18/center/cl/t18_vl5_rr3.flac
+<region> seq_position=3 volume=5.0 sample=Samples/tom_18/center/oh/t18_vl5_rr3.flac
+<region> seq_position=4 volume=0.0 pan=25 sample=Samples/tom_18/center/cl/t18_vl5_rr4.flac
+<region> seq_position=4 volume=5.0 sample=Samples/tom_18/center/oh/t18_vl5_rr4.flac
+<group> lovel=66 hivel=78 seq_length=4 key=43
+<region> seq_position=1 volume=0.0 pan=25 sample=Samples/tom_18/center/cl/t18_vl6_rr1.flac
+<region> seq_position=1 volume=5.0 sample=Samples/tom_18/center/oh/t18_vl6_rr1.flac
+<region> seq_position=2 volume=0.0 pan=25 sample=Samples/tom_18/center/cl/t18_vl6_rr2.flac
+<region> seq_position=2 volume=5.0 sample=Samples/tom_18/center/oh/t18_vl6_rr2.flac
+<region> seq_position=3 volume=0.0 pan=25 sample=Samples/tom_18/center/cl/t18_vl6_rr3.flac
+<region> seq_position=3 volume=5.0 sample=Samples/tom_18/center/oh/t18_vl6_rr3.flac
+<region> seq_position=4 volume=0.0 pan=25 sample=Samples/tom_18/center/cl/t18_vl6_rr4.flac
+<region> seq_position=4 volume=5.0 sample=Samples/tom_18/center/oh/t18_vl6_rr4.flac
+<group> lovel=79 hivel=91 seq_length=4 key=43
+<region> seq_position=1 volume=0.0 pan=25 sample=Samples/tom_18/center/cl/t18_vl7_rr1.flac
+<region> seq_position=1 volume=5.0 sample=Samples/tom_18/center/oh/t18_vl7_rr1.flac
+<region> seq_position=2 volume=0.0 pan=25 sample=Samples/tom_18/center/cl/t18_vl7_rr2.flac
+<region> seq_position=2 volume=5.0 sample=Samples/tom_18/center/oh/t18_vl7_rr2.flac
+<region> seq_position=3 volume=0.0 pan=25 sample=Samples/tom_18/center/cl/t18_vl7_rr3.flac
+<region> seq_position=3 volume=5.0 sample=Samples/tom_18/center/oh/t18_vl7_rr3.flac
+<region> seq_position=4 volume=0.0 pan=25 sample=Samples/tom_18/center/cl/t18_vl7_rr4.flac
+<region> seq_position=4 volume=5.0 sample=Samples/tom_18/center/oh/t18_vl7_rr4.flac
+<group> lovel=92 hivel=127 seq_length=4 key=43
+<region> seq_position=1 volume=0.0 pan=25 sample=Samples/tom_18/center/cl/t18_vl8_rr1.flac
+<region> seq_position=1 volume=5.0 sample=Samples/tom_18/center/oh/t18_vl8_rr1.flac
+<region> seq_position=2 volume=0.0 pan=25 sample=Samples/tom_18/center/cl/t18_vl8_rr2.flac
+<region> seq_position=2 volume=5.0 sample=Samples/tom_18/center/oh/t18_vl8_rr2.flac
+<region> seq_position=3 volume=0.0 pan=25 sample=Samples/tom_18/center/cl/t18_vl8_rr3.flac
+<region> seq_position=3 volume=5.0 sample=Samples/tom_18/center/oh/t18_vl8_rr3.flac
+<region> seq_position=4 volume=0.0 pan=25 sample=Samples/tom_18/center/cl/t18_vl8_rr4.flac
+<region> seq_position=4 volume=5.0 sample=Samples/tom_18/center/oh/t18_vl8_rr4.flac
+<group> lovel=1 hivel=16 seq_length=4 key=45
+<region> seq_position=1 volume=0.0 pan=-10 sample=Samples/tom_15/center/cl/t15_vl1_rr1.flac
+<region> seq_position=1 volume=5.0 sample=Samples/tom_15/center/oh/t15_vl1_rr1.flac
+<region> seq_position=2 volume=0.0 pan=-10 sample=Samples/tom_15/center/cl/t15_vl1_rr2.flac
+<region> seq_position=2 volume=5.0 sample=Samples/tom_15/center/oh/t15_vl1_rr2.flac
+<region> seq_position=3 volume=0.0 pan=-10 sample=Samples/tom_15/center/cl/t15_vl1_rr3.flac
+<region> seq_position=3 volume=5.0 sample=Samples/tom_15/center/oh/t15_vl1_rr3.flac
+<region> seq_position=4 volume=0.0 pan=-10 sample=Samples/tom_15/center/cl/t15_vl1_rr4.flac
+<region> seq_position=4 volume=5.0 sample=Samples/tom_15/center/oh/t15_vl1_rr4.flac
+<group> lovel=17 hivel=30 seq_length=4 key=45
+<region> seq_position=1 volume=0.0 pan=-10 sample=Samples/tom_15/center/cl/t15_vl2_rr1.flac
+<region> seq_position=1 volume=5.0 sample=Samples/tom_15/center/oh/t15_vl2_rr1.flac
+<region> seq_position=2 volume=0.0 pan=-10 sample=Samples/tom_15/center/cl/t15_vl2_rr2.flac
+<region> seq_position=2 volume=5.0 sample=Samples/tom_15/center/oh/t15_vl2_rr2.flac
+<region> seq_position=3 volume=0.0 pan=-10 sample=Samples/tom_15/center/cl/t15_vl2_rr3.flac
+<region> seq_position=3 volume=5.0 sample=Samples/tom_15/center/oh/t15_vl2_rr3.flac
+<region> seq_position=4 volume=0.0 pan=-10 sample=Samples/tom_15/center/cl/t15_vl2_rr4.flac
+<region> seq_position=4 volume=5.0 sample=Samples/tom_15/center/oh/t15_vl2_rr4.flac
+<group> lovel=31 hivel=45 seq_length=4 key=45
+<region> seq_position=1 volume=0.0 pan=-10 sample=Samples/tom_15/center/cl/t15_vl3_rr1.flac
+<region> seq_position=1 volume=5.0 sample=Samples/tom_15/center/oh/t15_vl3_rr1.flac
+<region> seq_position=2 volume=0.0 pan=-10 sample=Samples/tom_15/center/cl/t15_vl3_rr2.flac
+<region> seq_position=2 volume=5.0 sample=Samples/tom_15/center/oh/t15_vl3_rr2.flac
+<region> seq_position=3 volume=0.0 pan=-10 sample=Samples/tom_15/center/cl/t15_vl3_rr3.flac
+<region> seq_position=3 volume=5.0 sample=Samples/tom_15/center/oh/t15_vl3_rr3.flac
+<region> seq_position=4 volume=0.0 pan=-10 sample=Samples/tom_15/center/cl/t15_vl3_rr4.flac
+<region> seq_position=4 volume=5.0 sample=Samples/tom_15/center/oh/t15_vl3_rr4.flac
+<group> lovel=46 hivel=60 seq_length=4 key=45
+<region> seq_position=1 volume=0.0 pan=-10 sample=Samples/tom_15/center/cl/t15_vl4_rr1.flac
+<region> seq_position=1 volume=5.0 sample=Samples/tom_15/center/oh/t15_vl4_rr1.flac
+<region> seq_position=2 volume=0.0 pan=-10 sample=Samples/tom_15/center/cl/t15_vl4_rr2.flac
+<region> seq_position=2 volume=5.0 sample=Samples/tom_15/center/oh/t15_vl4_rr2.flac
+<region> seq_position=3 volume=0.0 pan=-10 sample=Samples/tom_15/center/cl/t15_vl4_rr3.flac
+<region> seq_position=3 volume=5.0 sample=Samples/tom_15/center/oh/t15_vl4_rr3.flac
+<region> seq_position=4 volume=0.0 pan=-10 sample=Samples/tom_15/center/cl/t15_vl4_rr4.flac
+<region> seq_position=4 volume=5.0 sample=Samples/tom_15/center/oh/t15_vl4_rr4.flac
+<group> lovel=61 hivel=75 seq_length=4 key=45
+<region> seq_position=1 volume=0.0 pan=-10 sample=Samples/tom_15/center/cl/t15_vl5_rr1.flac
+<region> seq_position=1 volume=5.0 sample=Samples/tom_15/center/oh/t15_vl5_rr1.flac
+<region> seq_position=2 volume=0.0 pan=-10 sample=Samples/tom_15/center/cl/t15_vl5_rr2.flac
+<region> seq_position=2 volume=5.0 sample=Samples/tom_15/center/oh/t15_vl5_rr2.flac
+<region> seq_position=3 volume=0.0 pan=-10 sample=Samples/tom_15/center/cl/t15_vl5_rr3.flac
+<region> seq_position=3 volume=5.0 sample=Samples/tom_15/center/oh/t15_vl5_rr3.flac
+<region> seq_position=4 volume=0.0 pan=-10 sample=Samples/tom_15/center/cl/t15_vl5_rr4.flac
+<region> seq_position=4 volume=5.0 sample=Samples/tom_15/center/oh/t15_vl5_rr4.flac
+<group> lovel=76 hivel=89 seq_length=4 key=45
+<region> seq_position=1 volume=0.0 pan=-10 sample=Samples/tom_15/center/cl/t15_vl6_rr1.flac
+<region> seq_position=1 volume=5.0 sample=Samples/tom_15/center/oh/t15_vl6_rr1.flac
+<region> seq_position=2 volume=0.0 pan=-10 sample=Samples/tom_15/center/cl/t15_vl6_rr2.flac
+<region> seq_position=2 volume=5.0 sample=Samples/tom_15/center/oh/t15_vl6_rr2.flac
+<region> seq_position=3 volume=0.0 pan=-10 sample=Samples/tom_15/center/cl/t15_vl6_rr3.flac
+<region> seq_position=3 volume=5.0 sample=Samples/tom_15/center/oh/t15_vl6_rr3.flac
+<region> seq_position=4 volume=0.0 pan=-10 sample=Samples/tom_15/center/cl/t15_vl6_rr4.flac
+<region> seq_position=4 volume=5.0 sample=Samples/tom_15/center/oh/t15_vl6_rr4.flac
+<group> lovel=90 hivel=127 seq_length=4 key=45
+<region> seq_position=1 volume=0.0 pan=-10 sample=Samples/tom_15/center/cl/t15_vl7_rr1.flac
+<region> seq_position=1 volume=5.0 sample=Samples/tom_15/center/oh/t15_vl7_rr1.flac
+<region> seq_position=2 volume=0.0 pan=-10 sample=Samples/tom_15/center/cl/t15_vl7_rr2.flac
+<region> seq_position=2 volume=5.0 sample=Samples/tom_15/center/oh/t15_vl7_rr2.flac
+<region> seq_position=3 volume=0.0 pan=-10 sample=Samples/tom_15/center/cl/t15_vl7_rr3.flac
+<region> seq_position=3 volume=5.0 sample=Samples/tom_15/center/oh/t15_vl7_rr3.flac
+<region> seq_position=4 volume=0.0 pan=-10 sample=Samples/tom_15/center/cl/t15_vl7_rr4.flac
+<region> seq_position=4 volume=5.0 sample=Samples/tom_15/center/oh/t15_vl7_rr4.flac
+<group> lovel=1 hivel=18 seq_length=4 key=48
+<region> seq_position=1 volume=0.0 pan=-30 sample=Samples/tom_14/center/cl/t14_vl1_rr1.flac
+<region> seq_position=1 volume=5.0 sample=Samples/tom_14/center/oh/t14_vl1_rr1.flac
+<region> seq_position=2 volume=0.0 pan=-30 sample=Samples/tom_14/center/cl/t14_vl1_rr2.flac
+<region> seq_position=2 volume=5.0 sample=Samples/tom_14/center/oh/t14_vl1_rr2.flac
+<region> seq_position=3 volume=0.0 pan=-30 sample=Samples/tom_14/center/cl/t14_vl1_rr3.flac
+<region> seq_position=3 volume=5.0 sample=Samples/tom_14/center/oh/t14_vl1_rr3.flac
+<region> seq_position=4 volume=0.0 pan=-30 sample=Samples/tom_14/center/cl/t14_vl1_rr4.flac
+<region> seq_position=4 volume=5.0 sample=Samples/tom_14/center/oh/t14_vl1_rr4.flac
+<group> lovel=19 hivel=35 seq_length=4 key=48
+<region> seq_position=1 volume=0.0 pan=-30 sample=Samples/tom_14/center/cl/t14_vl2_rr1.flac
+<region> seq_position=1 volume=5.0 sample=Samples/tom_14/center/oh/t14_vl2_rr1.flac
+<region> seq_position=2 volume=0.0 pan=-30 sample=Samples/tom_14/center/cl/t14_vl2_rr2.flac
+<region> seq_position=2 volume=5.0 sample=Samples/tom_14/center/oh/t14_vl2_rr2.flac
+<region> seq_position=3 volume=0.0 pan=-30 sample=Samples/tom_14/center/cl/t14_vl2_rr3.flac
+<region> seq_position=3 volume=5.0 sample=Samples/tom_14/center/oh/t14_vl2_rr3.flac
+<region> seq_position=4 volume=0.0 pan=-30 sample=Samples/tom_14/center/cl/t14_vl2_rr4.flac
+<region> seq_position=4 volume=5.0 sample=Samples/tom_14/center/oh/t14_vl2_rr4.flac
+<group> lovel=36 hivel=53 seq_length=4 key=48
+<region> seq_position=1 volume=0.0 pan=-30 sample=Samples/tom_14/center/cl/t14_vl3_rr1.flac
+<region> seq_position=1 volume=5.0 sample=Samples/tom_14/center/oh/t14_vl3_rr1.flac
+<region> seq_position=2 volume=0.0 pan=-30 sample=Samples/tom_14/center/cl/t14_vl3_rr2.flac
+<region> seq_position=2 volume=5.0 sample=Samples/tom_14/center/oh/t14_vl3_rr2.flac
+<region> seq_position=3 volume=0.0 pan=-30 sample=Samples/tom_14/center/cl/t14_vl3_rr3.flac
+<region> seq_position=3 volume=5.0 sample=Samples/tom_14/center/oh/t14_vl3_rr3.flac
+<region> seq_position=4 volume=0.0 pan=-30 sample=Samples/tom_14/center/cl/t14_vl3_rr4.flac
+<region> seq_position=4 volume=5.0 sample=Samples/tom_14/center/oh/t14_vl3_rr4.flac
+<group> lovel=54 hivel=70 seq_length=4 key=48
+<region> seq_position=1 volume=0.0 pan=-30 sample=Samples/tom_14/center/cl/t14_vl4_rr1.flac
+<region> seq_position=1 volume=5.0 sample=Samples/tom_14/center/oh/t14_vl4_rr1.flac
+<region> seq_position=2 volume=0.0 pan=-30 sample=Samples/tom_14/center/cl/t14_vl4_rr2.flac
+<region> seq_position=2 volume=5.0 sample=Samples/tom_14/center/oh/t14_vl4_rr2.flac
+<region> seq_position=3 volume=0.0 pan=-30 sample=Samples/tom_14/center/cl/t14_vl4_rr3.flac
+<region> seq_position=3 volume=5.0 sample=Samples/tom_14/center/oh/t14_vl4_rr3.flac
+<region> seq_position=4 volume=0.0 pan=-30 sample=Samples/tom_14/center/cl/t14_vl4_rr4.flac
+<region> seq_position=4 volume=5.0 sample=Samples/tom_14/center/oh/t14_vl4_rr4.flac
+<group> lovel=71 hivel=87 seq_length=4 key=48
+<region> seq_position=1 volume=0.0 pan=-30 sample=Samples/tom_14/center/cl/t14_vl5_rr1.flac
+<region> seq_position=1 volume=5.0 sample=Samples/tom_14/center/oh/t14_vl5_rr1.flac
+<region> seq_position=2 volume=0.0 pan=-30 sample=Samples/tom_14/center/cl/t14_vl5_rr2.flac
+<region> seq_position=2 volume=5.0 sample=Samples/tom_14/center/oh/t14_vl5_rr2.flac
+<region> seq_position=3 volume=0.0 pan=-30 sample=Samples/tom_14/center/cl/t14_vl5_rr3.flac
+<region> seq_position=3 volume=5.0 sample=Samples/tom_14/center/oh/t14_vl5_rr3.flac
+<region> seq_position=4 volume=0.0 pan=-30 sample=Samples/tom_14/center/cl/t14_vl5_rr4.flac
+<region> seq_position=4 volume=5.0 sample=Samples/tom_14/center/oh/t14_vl5_rr4.flac
+<group> lovel=88 hivel=127 seq_length=4 key=48
+<region> seq_position=1 volume=0.0 pan=-30 sample=Samples/tom_14/center/cl/t14_vl6_rr1.flac
+<region> seq_position=1 volume=5.0 sample=Samples/tom_14/center/oh/t14_vl6_rr1.flac
+<region> seq_position=2 volume=0.0 pan=-30 sample=Samples/tom_14/center/cl/t14_vl6_rr2.flac
+<region> seq_position=2 volume=5.0 sample=Samples/tom_14/center/oh/t14_vl6_rr2.flac
+<region> seq_position=3 volume=0.0 pan=-30 sample=Samples/tom_14/center/cl/t14_vl6_rr3.flac
+<region> seq_position=3 volume=5.0 sample=Samples/tom_14/center/oh/t14_vl6_rr3.flac
+<region> seq_position=4 volume=0.0 pan=-30 sample=Samples/tom_14/center/cl/t14_vl6_rr4.flac
+<region> seq_position=4 volume=5.0 sample=Samples/tom_14/center/oh/t14_vl6_rr4.flac
+<group> lovel=1 hivel=22 seq_length=4 key=49
+<region> seq_position=1 volume=-6.0 pan=-35 sample=Samples/crash_17/cr/cl/cr_vl1_rr1.flac
+<region> seq_position=1 volume=4.0 sample=Samples/crash_17/cr/oh/cr_vl1_rr1.flac
+<region> seq_position=2 volume=-6.0 pan=-35 sample=Samples/crash_17/cr/cl/cr_vl1_rr2.flac
+<region> seq_position=2 volume=4.0 sample=Samples/crash_17/cr/oh/cr_vl1_rr2.flac
+<region> seq_position=3 volume=-6.0 pan=-35 sample=Samples/crash_17/cr/cl/cr_vl1_rr3.flac
+<region> seq_position=3 volume=4.0 sample=Samples/crash_17/cr/oh/cr_vl1_rr3.flac
+<region> seq_position=4 volume=-6.0 pan=-35 sample=Samples/crash_17/cr/cl/cr_vl1_rr4.flac
+<region> seq_position=4 volume=4.0 sample=Samples/crash_17/cr/oh/cr_vl1_rr4.flac
+<group> lovel=23 hivel=42 seq_length=4 key=49
+<region> seq_position=1 volume=-6.0 pan=-35 sample=Samples/crash_17/cr/cl/cr_vl2_rr1.flac
+<region> seq_position=1 volume=4.0 sample=Samples/crash_17/cr/oh/cr_vl2_rr1.flac
+<region> seq_position=2 volume=-6.0 pan=-35 sample=Samples/crash_17/cr/cl/cr_vl2_rr2.flac
+<region> seq_position=2 volume=4.0 sample=Samples/crash_17/cr/oh/cr_vl2_rr2.flac
+<region> seq_position=3 volume=-6.0 pan=-35 sample=Samples/crash_17/cr/cl/cr_vl2_rr3.flac
+<region> seq_position=3 volume=4.0 sample=Samples/crash_17/cr/oh/cr_vl2_rr3.flac
+<region> seq_position=4 volume=-6.0 pan=-35 sample=Samples/crash_17/cr/cl/cr_vl2_rr4.flac
+<region> seq_position=4 volume=4.0 sample=Samples/crash_17/cr/oh/cr_vl2_rr4.flac
+<group> lovel=43 hivel=63 seq_length=4 key=49
+<region> seq_position=1 volume=-6.0 pan=-35 sample=Samples/crash_17/cr/cl/cr_vl3_rr1.flac
+<region> seq_position=1 volume=4.0 sample=Samples/crash_17/cr/oh/cr_vl3_rr1.flac
+<region> seq_position=2 volume=-6.0 pan=-35 sample=Samples/crash_17/cr/cl/cr_vl3_rr2.flac
+<region> seq_position=2 volume=4.0 sample=Samples/crash_17/cr/oh/cr_vl3_rr2.flac
+<region> seq_position=3 volume=-6.0 pan=-35 sample=Samples/crash_17/cr/cl/cr_vl3_rr3.flac
+<region> seq_position=3 volume=4.0 sample=Samples/crash_17/cr/oh/cr_vl3_rr3.flac
+<region> seq_position=4 volume=-6.0 pan=-35 sample=Samples/crash_17/cr/cl/cr_vl3_rr4.flac
+<region> seq_position=4 volume=4.0 sample=Samples/crash_17/cr/oh/cr_vl3_rr4.flac
+<group> lovel=64 hivel=83 seq_length=4 key=49
+<region> seq_position=1 volume=-6.0 pan=-35 sample=Samples/crash_17/cr/cl/cr_vl4_rr1.flac
+<region> seq_position=1 volume=4.0 sample=Samples/crash_17/cr/oh/cr_vl4_rr1.flac
+<region> seq_position=2 volume=-6.0 pan=-35 sample=Samples/crash_17/cr/cl/cr_vl4_rr2.flac
+<region> seq_position=2 volume=4.0 sample=Samples/crash_17/cr/oh/cr_vl4_rr2.flac
+<region> seq_position=3 volume=-6.0 pan=-35 sample=Samples/crash_17/cr/cl/cr_vl4_rr3.flac
+<region> seq_position=3 volume=4.0 sample=Samples/crash_17/cr/oh/cr_vl4_rr3.flac
+<region> seq_position=4 volume=-6.0 pan=-35 sample=Samples/crash_17/cr/cl/cr_vl4_rr4.flac
+<region> seq_position=4 volume=4.0 sample=Samples/crash_17/cr/oh/cr_vl4_rr4.flac
+<group> lovel=84 hivel=127 seq_length=4 key=49
+<region> seq_position=1 volume=-6.0 pan=-35 sample=Samples/crash_17/cr/cl/cr_vl5_rr1.flac
+<region> seq_position=1 volume=4.0 sample=Samples/crash_17/cr/oh/cr_vl5_rr1.flac
+<region> seq_position=2 volume=-6.0 pan=-35 sample=Samples/crash_17/cr/cl/cr_vl5_rr2.flac
+<region> seq_position=2 volume=4.0 sample=Samples/crash_17/cr/oh/cr_vl5_rr2.flac
+<region> seq_position=3 volume=-6.0 pan=-35 sample=Samples/crash_17/cr/cl/cr_vl5_rr3.flac
+<region> seq_position=3 volume=4.0 sample=Samples/crash_17/cr/oh/cr_vl5_rr3.flac
+<region> seq_position=4 volume=-6.0 pan=-35 sample=Samples/crash_17/cr/cl/cr_vl5_rr4.flac
+<region> seq_position=4 volume=4.0 sample=Samples/crash_17/cr/oh/cr_vl5_rr4.flac
+<group> lovel=1 hivel=11 seq_length=3 key=51
+<region> seq_position=1 volume=-8.0 pan=40 sample=Samples/ride_22/rd/cl/rd_vl1_rr1.flac
+<region> seq_position=1 volume=-2.0 sample=Samples/ride_22/rd/oh/rd_vl1_rr1.flac
+<region> seq_position=2 volume=-8.0 pan=40 sample=Samples/ride_22/rd/cl/rd_vl1_rr2.flac
+<region> seq_position=2 volume=-2.0 sample=Samples/ride_22/rd/oh/rd_vl1_rr2.flac
+<region> seq_position=3 volume=-8.0 pan=40 sample=Samples/ride_22/rd/cl/rd_vl1_rr3.flac
+<region> seq_position=3 volume=-2.0 sample=Samples/ride_22/rd/oh/rd_vl1_rr3.flac
+<group> lovel=12 hivel=22 seq_length=3 key=51
+<region> seq_position=1 volume=-8.0 pan=40 sample=Samples/ride_22/rd/cl/rd_vl2_rr1.flac
+<region> seq_position=1 volume=-2.0 sample=Samples/ride_22/rd/oh/rd_vl2_rr1.flac
+<region> seq_position=2 volume=-8.0 pan=40 sample=Samples/ride_22/rd/cl/rd_vl2_rr2.flac
+<region> seq_position=2 volume=-2.0 sample=Samples/ride_22/rd/oh/rd_vl2_rr2.flac
+<region> seq_position=3 volume=-8.0 pan=40 sample=Samples/ride_22/rd/cl/rd_vl2_rr3.flac
+<region> seq_position=3 volume=-2.0 sample=Samples/ride_22/rd/oh/rd_vl2_rr3.flac
+<group> lovel=23 hivel=32 seq_length=3 key=51
+<region> seq_position=1 volume=-8.0 pan=40 sample=Samples/ride_22/rd/cl/rd_vl3_rr1.flac
+<region> seq_position=1 volume=-2.0 sample=Samples/ride_22/rd/oh/rd_vl3_rr1.flac
+<region> seq_position=2 volume=-8.0 pan=40 sample=Samples/ride_22/rd/cl/rd_vl3_rr2.flac
+<region> seq_position=2 volume=-2.0 sample=Samples/ride_22/rd/oh/rd_vl3_rr2.flac
+<region> seq_position=3 volume=-8.0 pan=40 sample=Samples/ride_22/rd/cl/rd_vl3_rr3.flac
+<region> seq_position=3 volume=-2.0 sample=Samples/ride_22/rd/oh/rd_vl3_rr3.flac
+<group> lovel=33 hivel=42 seq_length=3 key=51
+<region> seq_position=1 volume=-8.0 pan=40 sample=Samples/ride_22/rd/cl/rd_vl4_rr1.flac
+<region> seq_position=1 volume=-2.0 sample=Samples/ride_22/rd/oh/rd_vl4_rr1.flac
+<region> seq_position=2 volume=-8.0 pan=40 sample=Samples/ride_22/rd/cl/rd_vl4_rr2.flac
+<region> seq_position=2 volume=-2.0 sample=Samples/ride_22/rd/oh/rd_vl4_rr2.flac
+<region> seq_position=3 volume=-8.0 pan=40 sample=Samples/ride_22/rd/cl/rd_vl4_rr3.flac
+<region> seq_position=3 volume=-2.0 sample=Samples/ride_22/rd/oh/rd_vl4_rr3.flac
+<group> lovel=43 hivel=53 seq_length=3 key=51
+<region> seq_position=1 volume=-8.0 pan=40 sample=Samples/ride_22/rd/cl/rd_vl5_rr1.flac
+<region> seq_position=1 volume=-2.0 sample=Samples/ride_22/rd/oh/rd_vl5_rr1.flac
+<region> seq_position=2 volume=-8.0 pan=40 sample=Samples/ride_22/rd/cl/rd_vl5_rr2.flac
+<region> seq_position=2 volume=-2.0 sample=Samples/ride_22/rd/oh/rd_vl5_rr2.flac
+<region> seq_position=3 volume=-8.0 pan=40 sample=Samples/ride_22/rd/cl/rd_vl5_rr3.flac
+<region> seq_position=3 volume=-2.0 sample=Samples/ride_22/rd/oh/rd_vl5_rr3.flac
+<group> lovel=54 hivel=63 seq_length=3 key=51
+<region> seq_position=1 volume=-8.0 pan=40 sample=Samples/ride_22/rd/cl/rd_vl6_rr1.flac
+<region> seq_position=1 volume=-2.0 sample=Samples/ride_22/rd/oh/rd_vl6_rr1.flac
+<region> seq_position=2 volume=-8.0 pan=40 sample=Samples/ride_22/rd/cl/rd_vl6_rr2.flac
+<region> seq_position=2 volume=-2.0 sample=Samples/ride_22/rd/oh/rd_vl6_rr2.flac
+<region> seq_position=3 volume=-8.0 pan=40 sample=Samples/ride_22/rd/cl/rd_vl6_rr3.flac
+<region> seq_position=3 volume=-2.0 sample=Samples/ride_22/rd/oh/rd_vl6_rr3.flac
+<group> lovel=64 hivel=73 seq_length=3 key=51
+<region> seq_position=1 volume=-8.0 pan=40 sample=Samples/ride_22/rd/cl/rd_vl7_rr1.flac
+<region> seq_position=1 volume=-2.0 sample=Samples/ride_22/rd/oh/rd_vl7_rr1.flac
+<region> seq_position=2 volume=-8.0 pan=40 sample=Samples/ride_22/rd/cl/rd_vl7_rr2.flac
+<region> seq_position=2 volume=-2.0 sample=Samples/ride_22/rd/oh/rd_vl7_rr2.flac
+<region> seq_position=3 volume=-8.0 pan=40 sample=Samples/ride_22/rd/cl/rd_vl7_rr3.flac
+<region> seq_position=3 volume=-2.0 sample=Samples/ride_22/rd/oh/rd_vl7_rr3.flac
+<group> lovel=74 hivel=83 seq_length=3 key=51
+<region> seq_position=1 volume=-8.0 pan=40 sample=Samples/ride_22/rd/cl/rd_vl8_rr1.flac
+<region> seq_position=1 volume=-2.0 sample=Samples/ride_22/rd/oh/rd_vl8_rr1.flac
+<region> seq_position=2 volume=-8.0 pan=40 sample=Samples/ride_22/rd/cl/rd_vl8_rr2.flac
+<region> seq_position=2 volume=-2.0 sample=Samples/ride_22/rd/oh/rd_vl8_rr2.flac
+<region> seq_position=3 volume=-8.0 pan=40 sample=Samples/ride_22/rd/cl/rd_vl8_rr3.flac
+<region> seq_position=3 volume=-2.0 sample=Samples/ride_22/rd/oh/rd_vl8_rr3.flac
+<group> lovel=84 hivel=94 seq_length=3 key=51
+<region> seq_position=1 volume=-8.0 pan=40 sample=Samples/ride_22/rd/cl/rd_vl9_rr1.flac
+<region> seq_position=1 volume=-2.0 sample=Samples/ride_22/rd/oh/rd_vl9_rr1.flac
+<region> seq_position=2 volume=-8.0 pan=40 sample=Samples/ride_22/rd/cl/rd_vl9_rr2.flac
+<region> seq_position=2 volume=-2.0 sample=Samples/ride_22/rd/oh/rd_vl9_rr2.flac
+<region> seq_position=3 volume=-8.0 pan=40 sample=Samples/ride_22/rd/cl/rd_vl9_rr3.flac
+<region> seq_position=3 volume=-2.0 sample=Samples/ride_22/rd/oh/rd_vl9_rr3.flac
+<group> lovel=95 hivel=127 seq_length=3 key=51
+<region> seq_position=1 volume=-8.0 pan=40 sample=Samples/ride_22/rd/cl/rd_vl10_rr1.flac
+<region> seq_position=1 volume=-2.0 sample=Samples/ride_22/rd/oh/rd_vl10_rr1.flac
+<region> seq_position=2 volume=-8.0 pan=40 sample=Samples/ride_22/rd/cl/rd_vl10_rr2.flac
+<region> seq_position=2 volume=-2.0 sample=Samples/ride_22/rd/oh/rd_vl10_rr2.flac
+<region> seq_position=3 volume=-8.0 pan=40 sample=Samples/ride_22/rd/cl/rd_vl10_rr3.flac
+<region> seq_position=3 volume=-2.0 sample=Samples/ride_22/rd/oh/rd_vl10_rr3.flac
+<group> lovel=1 hivel=22 seq_length=4 key=52
+<region> seq_position=1 volume=-6.0 pan=45 sample=Samples/china_18/cn/cl/cn_vl1_rr1.flac
+<region> seq_position=1 volume=4.0 sample=Samples/china_18/cn/oh/cn_vl1_rr1.flac
+<region> seq_position=2 volume=-6.0 pan=45 sample=Samples/china_18/cn/cl/cn_vl1_rr2.flac
+<region> seq_position=2 volume=4.0 sample=Samples/china_18/cn/oh/cn_vl1_rr2.flac
+<region> seq_position=3 volume=-6.0 pan=45 sample=Samples/china_18/cn/cl/cn_vl1_rr3.flac
+<region> seq_position=3 volume=4.0 sample=Samples/china_18/cn/oh/cn_vl1_rr3.flac
+<region> seq_position=4 volume=-6.0 pan=45 sample=Samples/china_18/cn/cl/cn_vl1_rr4.flac
+<region> seq_position=4 volume=4.0 sample=Samples/china_18/cn/oh/cn_vl1_rr4.flac
+<group> lovel=23 hivel=42 seq_length=4 key=52
+<region> seq_position=1 volume=-6.0 pan=45 sample=Samples/china_18/cn/cl/cn_vl2_rr1.flac
+<region> seq_position=1 volume=4.0 sample=Samples/china_18/cn/oh/cn_vl2_rr1.flac
+<region> seq_position=2 volume=-6.0 pan=45 sample=Samples/china_18/cn/cl/cn_vl2_rr2.flac
+<region> seq_position=2 volume=4.0 sample=Samples/china_18/cn/oh/cn_vl2_rr2.flac
+<region> seq_position=3 volume=-6.0 pan=45 sample=Samples/china_18/cn/cl/cn_vl2_rr3.flac
+<region> seq_position=3 volume=4.0 sample=Samples/china_18/cn/oh/cn_vl2_rr3.flac
+<region> seq_position=4 volume=-6.0 pan=45 sample=Samples/china_18/cn/cl/cn_vl2_rr4.flac
+<region> seq_position=4 volume=4.0 sample=Samples/china_18/cn/oh/cn_vl2_rr4.flac
+<group> lovel=43 hivel=63 seq_length=4 key=52
+<region> seq_position=1 volume=-6.0 pan=45 sample=Samples/china_18/cn/cl/cn_vl3_rr1.flac
+<region> seq_position=1 volume=4.0 sample=Samples/china_18/cn/oh/cn_vl3_rr1.flac
+<region> seq_position=2 volume=-6.0 pan=45 sample=Samples/china_18/cn/cl/cn_vl3_rr2.flac
+<region> seq_position=2 volume=4.0 sample=Samples/china_18/cn/oh/cn_vl3_rr2.flac
+<region> seq_position=3 volume=-6.0 pan=45 sample=Samples/china_18/cn/cl/cn_vl3_rr3.flac
+<region> seq_position=3 volume=4.0 sample=Samples/china_18/cn/oh/cn_vl3_rr3.flac
+<region> seq_position=4 volume=-6.0 pan=45 sample=Samples/china_18/cn/cl/cn_vl3_rr4.flac
+<region> seq_position=4 volume=4.0 sample=Samples/china_18/cn/oh/cn_vl3_rr4.flac
+<group> lovel=64 hivel=83 seq_length=4 key=52
+<region> seq_position=1 volume=-6.0 pan=45 sample=Samples/china_18/cn/cl/cn_vl4_rr1.flac
+<region> seq_position=1 volume=4.0 sample=Samples/china_18/cn/oh/cn_vl4_rr1.flac
+<region> seq_position=2 volume=-6.0 pan=45 sample=Samples/china_18/cn/cl/cn_vl4_rr2.flac
+<region> seq_position=2 volume=4.0 sample=Samples/china_18/cn/oh/cn_vl4_rr2.flac
+<region> seq_position=3 volume=-6.0 pan=45 sample=Samples/china_18/cn/cl/cn_vl4_rr3.flac
+<region> seq_position=3 volume=4.0 sample=Samples/china_18/cn/oh/cn_vl4_rr3.flac
+<region> seq_position=4 volume=-6.0 pan=45 sample=Samples/china_18/cn/cl/cn_vl4_rr4.flac
+<region> seq_position=4 volume=4.0 sample=Samples/china_18/cn/oh/cn_vl4_rr4.flac
+<group> lovel=84 hivel=127 seq_length=4 key=52
+<region> seq_position=1 volume=-6.0 pan=45 sample=Samples/china_18/cn/cl/cn_vl5_rr1.flac
+<region> seq_position=1 volume=4.0 sample=Samples/china_18/cn/oh/cn_vl5_rr1.flac
+<region> seq_position=2 volume=-6.0 pan=45 sample=Samples/china_18/cn/cl/cn_vl5_rr2.flac
+<region> seq_position=2 volume=4.0 sample=Samples/china_18/cn/oh/cn_vl5_rr2.flac
+<region> seq_position=3 volume=-6.0 pan=45 sample=Samples/china_18/cn/cl/cn_vl5_rr3.flac
+<region> seq_position=3 volume=4.0 sample=Samples/china_18/cn/oh/cn_vl5_rr3.flac
+<region> seq_position=4 volume=-6.0 pan=45 sample=Samples/china_18/cn/cl/cn_vl5_rr4.flac
+<region> seq_position=4 volume=4.0 sample=Samples/china_18/cn/oh/cn_vl5_rr4.flac
+<group> lovel=1 hivel=27 seq_length=4 key=53
+<region> seq_position=1 volume=-6.0 pan=40 sample=Samples/ride_22/bl/cl/rd_bl_vl1_rr1.flac
+<region> seq_position=1 volume=4.0 sample=Samples/ride_22/bl/oh/rd_bl_vl1_rr1.flac
+<region> seq_position=2 volume=-6.0 pan=40 sample=Samples/ride_22/bl/cl/rd_bl_vl1_rr2.flac
+<region> seq_position=2 volume=4.0 sample=Samples/ride_22/bl/oh/rd_bl_vl1_rr2.flac
+<region> seq_position=3 volume=-6.0 pan=40 sample=Samples/ride_22/bl/cl/rd_bl_vl1_rr3.flac
+<region> seq_position=3 volume=4.0 sample=Samples/ride_22/bl/oh/rd_bl_vl1_rr3.flac
+<region> seq_position=4 volume=-6.0 pan=40 sample=Samples/ride_22/bl/cl/rd_bl_vl1_rr4.flac
+<region> seq_position=4 volume=4.0 sample=Samples/ride_22/bl/oh/rd_bl_vl1_rr4.flac
+<group> lovel=28 hivel=53 seq_length=4 key=53
+<region> seq_position=1 volume=-6.0 pan=40 sample=Samples/ride_22/bl/cl/rd_bl_vl2_rr1.flac
+<region> seq_position=1 volume=4.0 sample=Samples/ride_22/bl/oh/rd_bl_vl2_rr1.flac
+<region> seq_position=2 volume=-6.0 pan=40 sample=Samples/ride_22/bl/cl/rd_bl_vl2_rr2.flac
+<region> seq_position=2 volume=4.0 sample=Samples/ride_22/bl/oh/rd_bl_vl2_rr2.flac
+<region> seq_position=3 volume=-6.0 pan=40 sample=Samples/ride_22/bl/cl/rd_bl_vl2_rr3.flac
+<region> seq_position=3 volume=4.0 sample=Samples/ride_22/bl/oh/rd_bl_vl2_rr3.flac
+<region> seq_position=4 volume=-6.0 pan=40 sample=Samples/ride_22/bl/cl/rd_bl_vl2_rr4.flac
+<region> seq_position=4 volume=4.0 sample=Samples/ride_22/bl/oh/rd_bl_vl2_rr4.flac
+<group> lovel=54 hivel=78 seq_length=4 key=53
+<region> seq_position=1 volume=-6.0 pan=40 sample=Samples/ride_22/bl/cl/rd_bl_vl3_rr1.flac
+<region> seq_position=1 volume=4.0 sample=Samples/ride_22/bl/oh/rd_bl_vl3_rr1.flac
+<region> seq_position=2 volume=-6.0 pan=40 sample=Samples/ride_22/bl/cl/rd_bl_vl3_rr2.flac
+<region> seq_position=2 volume=4.0 sample=Samples/ride_22/bl/oh/rd_bl_vl3_rr2.flac
+<region> seq_position=3 volume=-6.0 pan=40 sample=Samples/ride_22/bl/cl/rd_bl_vl3_rr3.flac
+<region> seq_position=3 volume=4.0 sample=Samples/ride_22/bl/oh/rd_bl_vl3_rr3.flac
+<region> seq_position=4 volume=-6.0 pan=40 sample=Samples/ride_22/bl/cl/rd_bl_vl3_rr4.flac
+<region> seq_position=4 volume=4.0 sample=Samples/ride_22/bl/oh/rd_bl_vl3_rr4.flac
+<group> lovel=79 hivel=127 seq_length=4 key=53
+<region> seq_position=1 volume=-6.0 pan=40 sample=Samples/ride_22/bl/cl/rd_bl_vl4_rr1.flac
+<region> seq_position=1 volume=4.0 sample=Samples/ride_22/bl/oh/rd_bl_vl4_rr1.flac
+<region> seq_position=2 volume=-6.0 pan=40 sample=Samples/ride_22/bl/cl/rd_bl_vl4_rr2.flac
+<region> seq_position=2 volume=4.0 sample=Samples/ride_22/bl/oh/rd_bl_vl4_rr2.flac
+<region> seq_position=3 volume=-6.0 pan=40 sample=Samples/ride_22/bl/cl/rd_bl_vl4_rr3.flac
+<region> seq_position=3 volume=4.0 sample=Samples/ride_22/bl/oh/rd_bl_vl4_rr3.flac
+<region> seq_position=4 volume=-6.0 pan=40 sample=Samples/ride_22/bl/cl/rd_bl_vl4_rr4.flac
+<region> seq_position=4 volume=4.0 sample=Samples/ride_22/bl/oh/rd_bl_vl4_rr4.flac

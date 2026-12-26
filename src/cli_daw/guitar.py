@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from typing import TYPE_CHECKING, Any
 
-from . import riffs
+from . import kit, riffs
 from .theory import chord_at, chord_scale, nearest
 
 if TYPE_CHECKING:
@@ -51,20 +51,20 @@ STYLES: dict[str, dict[str, Any]] = {
         "bpm": [112, 140], "modes": ["minor", "dorian", "mixolydian", "major"], "density": 0.5, "bass": "rock", "drummer": True, "chord_styles": {"loop": 4, "long": 2, "vamp": 1, "descent": 1},
         "shapes": {"verse-chorus": 5, "build": 1}, "grooves": {"backbeat": 5, "four": 1, "half-time": 1},
         "cast": {"keys": ["Electric guitar, hollow body", "Electric guitar, solid body"], "lead": ["Rhodes", "Knight upright piano"], "bass": ["Electric bass, roundwound", "Electric bass, flatwound"],
-                 "kick": ["Bass Drum 1"], "snare": ["Snare Drum, Modern 1 2", "Snare Drum, Modern 2 2"], "hat": ["Hi-Hat Cymbal 1"]},
+                 "kick": ["Rock kick"], "snare": ["Rock snare 1"], "hat": ["Rock hi-hat 1"], "perc": [kit.CYMBALS_AND_TOMS]},
         "parts": {"bass": 0.2, "keys": 0.25, "lead": 0.5, "pad": 2, "texture": 2}, "drums": {"kick": 0.4, "snare": 0.45, "hat": 0.42, "perc": 2},
-        "recorded": {p: [1] for p in ("keys", "lead", "bass", "kick", "snare", "hat")},
+        "recorded": {p: [1] for p in ("keys", "lead", "bass", "kick", "snare", "hat", "perc")},
         "spare": {"keys": ["Archtop guitar"]}, "double": "keys",
-        "levels": {"keys": -20, "lead": -20, "bass": -18.5, "pad": -26, "texture": -30, "kick": -19.5, "snare": -20.5, "hat": -30, "perc": -31}},
+        "levels": {"keys": -20, "lead": -20, "bass": -18.5, "pad": -26, "texture": -30, "kick": -19.5, "snare": -20.5, "hat": -30, "perc": -27}},
     "metal": {  # one low string, a few blunt chords, with the bass along and no tune on top. riffs.py plays it
         "bpm": [74, 104], "modes": ["minor", "phrygian"], "density": 0.35, "bass": "rock", "riff": True, "drummer": True, "chord_styles": {"drone": 1},
         "shapes": {"verse-chorus": 4, "build": 1}, "grooves": {"half-time": 3, "backbeat": 1},
         "cast": {"keys": ["Electric guitar, solid body"], "bass": ["Electric bass, roundwound", "Electric bass, flatwound"],
-                 "kick": ["Bass Drum 1"], "snare": ["Snare Drum, Modern 1 2", "Snare Drum, Modern 2 2"], "hat": ["Hi-Hat Cymbal 1"]},
+                 "kick": ["Rock kick"], "snare": ["Rock snare 1"], "hat": ["Rock hi-hat 1"], "perc": [kit.CYMBALS_AND_TOMS]},
         "spare": {"keys": ["Archtop guitar"]}, "double": "keys",
         "parts": {"keys": 0, "bass": 0.4, "lead": 2, "pad": 2, "texture": 2}, "drums": {"kick": 0.45, "snare": 0.45, "hat": 0.5, "perc": 2},
-        "recorded": {p: [1] for p in ("keys", "bass", "kick", "snare", "hat")},
-        "levels": {"keys": -17.5, "bass": -18.5, "pad": -26, "texture": -30, "kick": -18.5, "snare": -19.5, "hat": -30, "perc": -31}},
+        "recorded": {p: [1] for p in ("keys", "bass", "kick", "snare", "hat", "perc")},
+        "levels": {"keys": -17.5, "bass": -18.5, "pad": -26, "texture": -30, "kick": -18.5, "snare": -19.5, "hat": -30, "perc": -27}},
 }
 
 # b1 and b2: the thumb on its two bass strings. 1, 2 and 3: a finger on the highest strings, counted from the top. 1+ is thumb and

@@ -148,6 +148,9 @@ ROLES: dict[str, Chain] = {
              eq((330, -7), (3500, 6), (7000, 0))],
     "snare": [cut_below(110), ("ButterComp2", {"compress": 0.3}), ("Mackity", {"input": 0.25}),
               eq((210, 4), (800, -4), (5500, 5))],
+    # Toms and cymbals on one bus: the skin keeps its weight, and the wool between tom and guitar goes.
+    "kit": [cut_below(42), ("ButterComp2", {"compress": 0.2}), ("Mackity", {"input": 0.2}),
+            eq((420, -4), (3500, 3), (9000, 0))],
     "hats": [cut_below(350), ("ButterComp2", {"compress": 0.2}), ("Mackity", {"input": 0.18}),
              eq((500, -3), (2500, -3), (10000, 3))],
 }

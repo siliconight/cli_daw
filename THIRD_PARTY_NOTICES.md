@@ -34,6 +34,7 @@ Downloaded only when the user asks, with `daw recorded install`:
 | Growlybass, Karoryfer Samples | commit 4f48326 | CC0-1.0 | Electric bass, roundwound | No |
 | Emilyguitar, D. Smolken, Karoryfer Samples | commit b4920dc | CC0-1.0 | Electric guitar, solid body | No |
 | Black And Green Guitars, Brian Wood and Karoryfer Samples | commit b3b3249 | CC0-1.0 | Electric guitar, hollow body | No |
+| Big Rusty Drums, Karoryfer Samples | commit f07ce00 | CC0-1.0 | Rock kick, snare, hi-hat, toms and cymbals | No |
 | Cithara Barbarica, D. Smolken, Karoryfer Samples | commit a47c10d | CC0-1.0 | Medieval lyre | No |
 | Bagpipe in G, Gilles Sadowski, FreePats | commit 496f2f6 | CC0-1.0 | Bagpipe and its drones | No |
 

@@ -75,6 +75,7 @@ fetches them without an account. Each one was played through sfizz and measured.
 | Acoustic guitars | sfzinstruments/karoryfer.shinyguitar (an archtop, its microphone recordings only), the steel guitar of sfzinstruments/Discord-SFZ-GM-Bank, freepats/spanish-classical-guitar, sfzinstruments/ganjo (a guitar banjo) |
 | Electric basses | sfzinstruments/karoryfer.pastabass (a Squier Bass VI with flatwound strings, played with fingers), sfzinstruments/karoryfer.growlybass (a Squier Jazz Bass with roundwound strings) |
 | Electric guitars | sfzinstruments/karoryfer.emilyguitar (a solid body with flatwound strings), sfzinstruments/karoryfer.black-and-green-guitars (the hollow one of its two guitars) |
+| Rock drums | sfzinstruments/karoryfer.big-rusty-drums (a full kit; we use its stick strokes, not its brushes and mallets) |
 | Old folk instruments | sfzinstruments/cithara-barbarica (a medieval lyre), freepats/bagpipe (melody pipe and two drones) |
 
 The maps that say which recording sounds for which key are ours where the maker's own did not fit. `python scripts/instrument_maps.py FOLDER`

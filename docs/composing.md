@@ -46,7 +46,7 @@ at most. When two scenes in one breath weigh the same and pull apart, such as "a
 | Key | `D minor`, `F# dorian` |
 | Shape | verse and chorus, slow build, aaba, through-composed, game loop, `key change` |
 | Chords | two-chord vamp, held bass note, 12-bar blues, descending bass, eight-chord progression |
-| Drum feel | boom-bap, half-time, one-drop, funk, two-step, backbeat, four on the floor (4/4 only) |
+| Drum feel | boom-bap, half-time, one-drop, funk, two-step, backbeat, four on the floor (4/4 only), `floor tom beat` (4/4 or 6/8), `no cymbals` |
 | Instruments | `with real instruments`, acoustic, orchestral, electronic |
 | Keys | piano, `earthy piano`, electric piano, rhodes, wurly (all three give the nearest electric piano that is CC0) |
 | Bass | `sub bass`, `deep bass`, 808 |
@@ -361,7 +361,21 @@ how much it is driven. The recordings have no palm mutes of their own: ours are 
 - **The snare is the backbone.** It falls on 2 and 4, or on 3 in half-time, and stays there.
 - **The bass drum has one short figure.** Plain, a shove into the second backbeat, a pull across the middle, a stomp on every beat, or a wide half-time.
 - **A chorus gets louder, not busier.** It keeps the figure of the verse. Quiet sections play the plain one.
-- **Fills are rare.** They come after eight bars or at the end of a section, with a last kick that leads into the next.
+- **Fills are rare.** They come after eight bars or at the end of a section, with a last kick that leads into the next. A long one leaves the snare and walks down the toms.
+- **Choruses open up.** The hats are closed in a verse. In the big sections they hang loose, or the hand moves to the ride or the crash. Each song has its own way.
+- **A crash marks a beginning.** It falls on the first beat of something new, and the hand that strikes it cannot play the hats at the same time.
+
+The drums are a real rock kit, recorded close and from above, with four takes of each stroke and up to 16 levels of force.
+
+### Beats without cymbals
+
+Ask for a `floor tom beat`, or for a rock song with `no cymbals`. Then the floor tom keeps the time, and nothing made of metal is struck, not even at the end.
+
+- **Strong and light strokes tell the beat.** The light ones only connect the strong ones.
+- **The bass drum chooses.** It takes one or two heavy steps in a bar and leaves the rest to the tom.
+- **Three figures for a song.** One for calm places, one for verses and one with a snare for the big sections. They stay, so you can feel them.
+- **Bigger means harder.** A chorus gets stronger strokes and a snare, and hardly ever more notes.
+- **Short turns.** A phrase ends with a few strokes on the same drums, or with a rest that everybody hears. The song ends on one low stroke.
 
 ## Drums give a hit, not a note
 

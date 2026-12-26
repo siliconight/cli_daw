@@ -190,5 +190,8 @@ A rock song needs a bass that people would miss when it stops. `bassist.py` writ
 | Palm mutes against open chords | A muted stroke is dark and short, but the string fades by itself. Cut off, it sounds like a machine. It is low, chunky and earthy: its body at 115 Hz is lifted before the amplifier. An open one rings. Two bars of a riff have both, and a gap where nobody plays |
 | The amplifier answers the hand | Its gain stays moderate, so that soft strokes are cleaner than hard ones. More gain makes every stroke alike |
 | The bass drum backs a riff, it does not copy it | At most three strokes in a bar. Doubling every guitar note crowds the low end and leaves nothing to lean on |
+| Choruses open their cymbals | Loose hats, the ride or the crash carry the big sections, and a crash marks what is new. A hand on a cymbal is not on the hats (`kit.py`, held by `tests/test_kit.py`) |
+| A floor tom can keep the time | Then no cymbal is struck anywhere, fills and endings included. Strong and light strokes tell the beat, the bass drum takes at most two steps in a bar, and a chorus grows by force and a snare |
+| A drum sounds by itself | Toms and cymbals ring out as they were recorded, near and from above together. No gates, which cut tails off in a way that no drum does |
 | Two guitars are two performances | Another guitar, other timing, another microphone. A copied track is not wide, it is only louder |
 | A growling bass does not rattle | Hard plucks and staccato notes on roundwound strings buzz on the frets. The map uses only the two softest plucks, also for fast notes, with a filter at 650 Hz, and its mix strip leaves the top alone |

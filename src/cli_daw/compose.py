@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from . import bass, bassist, character, drummer, guitar, intent, machine, orchestra, players, restraint, tune, voices
+from . import bass, bassist, character, drummer, guitar, intent, kit, machine, orchestra, players, restraint, tune, voices
 from .errors import DawError
 from .song import check_shape
 from .theory import Chord, Key, chord_at, chord_scale, nearest, parse_chord, parse_key, step_from
@@ -70,6 +70,8 @@ def base_of(spec: Spec) -> dict[str, Any]:
         if spec["band"] == "cyberpunk":
             base.update(machine.settings(spec))
         base["bpm"] = [round(b * base.get("bpm_scale", 1)) for b in base["bpm"]]
+    if kit.floor(spec):
+        base.update(kit.settings(base))
     return base
 
 
@@ -117,6 +119,10 @@ def complete(wishes: Spec) -> Spec:
     spec.setdefault("groove", chance(spec, "groove", "style").choices(list(options), list(options.values()))[0])
     if spec["groove"] in GROOVES and spec["meter"] != "4/4":
         raise DawError("invalid_music", f"The {spec['groove']} groove needs 4/4.", "Leave out the groove or the meter.")
+    if kit.floor(spec) and base["keys"] == "machine":
+        raise DawError("invalid_music", "This style keeps the beat of its machines.", "Leave out the groove or the style.")
+    if kit.floor(spec) and spec["meter"] not in kit.METERS:
+        raise DawError("invalid_music", f"The floor tom grooves need {' or '.join(kit.METERS)}.", "Leave out the groove or the meter.")
     if spec["meter"] in ("5/8", "7/8"):  # where the long pulse falls
         shapes = ([2, 3], [3, 2]) if spec["meter"] == "5/8" else ([2, 2, 3], [3, 2, 2], [2, 3, 2])
         spec.setdefault("grouping", chance(spec, "form", "grouping").choice(shapes))
@@ -1034,6 +1040,7 @@ def write(spec: Spec) -> Score:
         players.write(score)
     if spec.get("band", players.LAYERED) != players.LAYERED:
         players.arrange(score)
+    kit.write(score)
     bass.refine(score)
     _land(score)
     if score.base["keys"] == "guitar":

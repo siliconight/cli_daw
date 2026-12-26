@@ -11,6 +11,7 @@ import re
 from collections.abc import Iterable
 from typing import Any
 
+from . import kit, riffs
 from .files import app_home, save_own_json
 
 TEMPLATES = {"trip-hop": "trip-hop|trip hop|triphop|downtempo|lo-?fi", "synthwave": "synthwave|retrowave|outrun|80s",
@@ -46,7 +47,8 @@ GUITARS = {"strum": "strum\\w*|jigs?|reels?|bluegrass", "pick": "finger ?pick\\w
                     "(?:heavy|distorted|crushing|chunky) (?:guitars?|riffs?)",
            "rock": "(?:(?:alternative|alt|indie|garage|post)[ -]?)?rock(?: (?:band|song))?|grunge|electric guitars?|(?:electric )?bass guitar|electric bass"}
 WITHOUT = {"drums": ("kick", "snare", "hat", "perc"), "melody": ("lead", "counter"), "lead": ("lead", "counter"), "bass": ("bass",),
-           "keys": ("keys",), "percussion": ("perc",)}
+           "keys": ("keys",), "percussion": ("perc",), "(?:hi-?hats?|cymbals)(?: or cymbals)?": ("hat",)}
+FLOOR_TOM = "(?:heavy |low |deep )?(?:floor[ -]?|tribal )toms?(?:[ -](?:beats?|grooves?|pulse|stomp|drums|drumming))?|tom[ -](?:heavy|driven)|low drums"
 ACTION = "chas(?:e|es|ing)|pursuit|rac(?:e|es|ing)|escap(?:e|es|ing)|battles?|fight(?:s|ing)?|combat|boss"  # scenes in which everybody runs
 SMALL = {"a", "an", "the", "and", "but", "with", "in", "of", "for", "to", "at", "piece", "song", "track", "music", "about", "long",
          "very", "make", "me", "some", "it", "is", "that", "feel", "feeling", "atmospheric", "not"}
@@ -99,6 +101,8 @@ def read(text: str) -> tuple[dict[str, Any], list[str]]:
         for name, words in choices.items():
             if field not in spec and take(rf"\b(?:{words})\b"):
                 spec[field] = name
+    if take(rf"\b(?:{FLOOR_TOM})\b"):
+        spec["groove"] = kit.FLOOR
     for name, words in GROOVES.items():
         if "groove" not in spec and take(rf"\b(?:{words})\b"):
             spec["groove"] = name
@@ -109,6 +113,10 @@ def read(text: str) -> tuple[dict[str, Any], list[str]]:
                 spec["meter"] = "6/8"
             if name != "wide" or "western" not in rest:
                 take(rf"\b(?:{words})\b")
+    if "hat" in without and spec.get("guitar") in riffs.STYLES and "groove" not in spec:
+        spec["groove"] = kit.FLOOR  # somebody else has to keep the time
+    if kit.floor(spec) and not {"guitar", "band"} & set(spec) and not any(re.search(rf"\b(?:{w})\b", rest) for w in TEMPLATES.values()):
+        spec |= {"guitar": "rock", "template": "folk", "band": "folk"}  # it is a rock drummer's beat
     for name, words in TEMPLATES.items():
         if "template" not in spec and take(rf"\b(?:{words})\b"):
             spec["template"] = name

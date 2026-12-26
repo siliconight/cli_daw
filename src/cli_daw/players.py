@@ -13,7 +13,7 @@ import math
 import random
 from typing import TYPE_CHECKING, Any
 
-from . import bassist, character, drummer, guitar, orchestra, riffs
+from . import bassist, character, drummer, guitar, kit, orchestra, riffs
 from .theory import chord_scale, nearest
 
 if TYPE_CHECKING:
@@ -194,7 +194,7 @@ def _contrast(score: Score) -> None:
             beside = [here(order[k]) for k in (at - 1, at + 1) if 0 <= k < len(order)]
             tunes = sum(bool(v) for v in score.parts.get("lead", {}).values())
             options = [p for p in (("perc", "pad", "texture", "hat", "keys") if big else ("perc", "snare", "pad", "texture", "hat", *(["lead"] if tunes > 3 else [])))
-                       if p in here(calm) and here(calm) - {p} not in beside and p != score.base.get("double")]  # a rock band without its guitars is no band
+                       if p in here(calm) and here(calm) - {p} not in beside and p != score.base.get("double") and not (p == "perc" and kit.floor(score.spec))]  # no rock band without its guitars, and no beat without who keeps it
             if options:
                 part = min(options, key=lambda p: (rested.count(p), options.index(p)))
                 rested.append(part)

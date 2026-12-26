@@ -77,8 +77,10 @@ def key_for(spec: dict[str, Any]) -> str:
 
 
 def kicks_of(score: Score) -> tuple[tuple[int, ...], ...]:
-    from . import drummer
+    from . import drummer, kit
     from .compose import GROOVES
+    if kit.floor(score.spec):
+        return (kit.kicks(score),) * 2
     if drummer.rocks(score):
         return (drummer.foundation(score),) * 2
     return GROOVES.get(score.spec["groove"], GROOVES["backbeat"]).kick

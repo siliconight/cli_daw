@@ -2,7 +2,7 @@
 
     python scripts/instrument_maps.py FOLDER
 
-FOLDER holds the sources as their makers publish them: shiny, martin, nylon and ganjo, or lyre and bagpipe, or zither, or pastabass and growlybass, or emily and green-black. Only what is there is written. Only text comes out of this. The recordings
+FOLDER holds the sources as their makers publish them: shiny, martin, nylon and ganjo, or lyre and bagpipe, or zither, or pastabass and growlybass, or emily and green-black, or big-rusty. Only what is there is written. Only text comes out of this. The recordings
 are measured and never changed, and setup still downloads them from their makers.
 """
 
@@ -309,8 +309,49 @@ def electrics(folder: Path) -> dict[str, str]:
                                               takes(green / "rel", r"release_([a-g]b?\d)_rr(\d)", 12, 2), [], True)}
 
 
+def kit(folder: Path) -> dict[str, str]:
+    """A rock drum kit. Every hit was recorded by several microphones at once, and they sound together here: near for the body, above for the room.
+
+    How loud a hit is was recorded too, so force picks a recording and does little else. The hardest ones are reached from 104 on.
+    """
+    root = folder / "big-rusty"
+
+    def struck(place: str, mics: dict[str, float], low: int = 1, high: int = 127, least: int = 1, **settings: object) -> str:
+        layers: dict[int, dict[int, dict[str, Path]]] = defaultdict(lambda: defaultdict(dict))
+        for mic in mics:
+            for f in sorted((root / "Samples" / place / mic).glob("*.flac")):
+                force, turn = re.search(r"_vl(\d+)_rr(\d)", f.stem).groups()  # type: ignore[union-attr]
+                if int(force) >= least:
+                    layers[int(force)][int(turn)][mic] = f
+        top, text = min(high, 104), ""
+        ends = [low + round((top - low) * (i + 1) / len(layers)) for i in range(len(layers))]
+        for i, force in enumerate(sorted(layers)):
+            begin, end = (low if i == 0 else ends[i - 1] + 1), (high if i == len(ends) - 1 else ends[i])
+            text += f"<group> lovel={begin} hivel={end} seq_length={len(layers[force])} " + " ".join(f"{k}={v}" for k, v in settings.items() if k != "pan") + "\n"
+            for turn, files in sorted(layers[force].items()):
+                for mic, f in files.items():
+                    text += region(f.relative_to(root).as_posix(), seq_position=turn, volume=mics[mic], pan=settings.get("pan", "") if mic == "cl" else "")
+        return text
+
+    def written(title: str, body: str) -> str:
+        return HEAD.format(title=title, maker="Karoryfer Samples", url="https://github.com/sfzinstruments/karoryfer.big-rusty-drums") + "<global> loop_mode=one_shot amp_veltrack=12 pitch_keytrack=0\n" + body
+    shut: dict[str, object] = {"group": 1, "off_by": 1, "off_mode": "normal", "ampeg_release": 0.05}  # one pair of hi-hats cannot be open and closed at once
+    near, above = {"cl": 0.0, "oh": 5.0}, {"cl": -6.0, "oh": 4.0}
+    return {
+        "rusty-kick.sfz": written("Rock kit, the 24-inch bass drum", struck("kick_24/kick", {"kick": 0, "oh": 2, "sn": 0}, key=36)),
+        "rusty-snare.sfz": written("Rock kit, the snare: 60 is struck in the middle and with the rim when it is hard, 61 is the stick across the rim",
+                                   struck("snare_14/center", {"top": 0, "btm": -7, "oh": 3}, 1, 95, key=60) + struck("snare_14/rimshot", {"top": 0, "btm": -6, "oh": 4}, 96, 127, 4, key=60)
+                                   + struck("snare_14/sidestick", {"top": 5, "btm": -2, "oh": 7}, key=61)),
+        "rusty-hihat.sfz": written("Rock kit, the hi-hat: 42 closed, 44 a little open, 45 open",
+                                   struck("hihat_14/tc", {"cl": 0, "oh": 0}, key=42, **shut) + struck("hihat_14/qo", {"cl": -3, "oh": -3}, key=44, **shut) + struck("hihat_14/open", {"cl": 0, "oh": 0}, key=45, **shut)),
+        "rusty-toms-cymbals.sfz": written("Rock kit: 41 and 43 are the floor toms, 45 and 48 the toms above them, 49 the crash, 51 the ride, 52 the china, 53 the bell of the ride",
+                                          struck("tom_22/center", near, key=41, pan=45) + struck("tom_18/center", near, key=43, pan=25) + struck("tom_15/center", near, key=45, pan=-10)
+                                          + struck("tom_14/center", near, key=48, pan=-30) + struck("crash_17/cr", above, key=49, pan=-35) + struck("ride_22/rd", {"cl": -8.0, "oh": -2.0}, key=51, pan=40)
+                                          + struck("china_18/cn", above, key=52, pan=45) + struck("ride_22/bl", above, key=53, pan=40))}
+
+
 def main(folder: Path) -> None:
-    maps = {**(electrics(folder) if (folder / "emily").is_dir() else {}), **(basses(folder) if (folder / "pastabass").is_dir() else {}), **(guitars(folder) if (folder / "shiny").is_dir() else {}), **(folk(folder) if (folder / "lyre").is_dir() else {}), **(zither(folder) if (folder / "zither").is_dir() else {})}
+    maps = {**(kit(folder) if (folder / "big-rusty").is_dir() else {}), **(electrics(folder) if (folder / "emily").is_dir() else {}), **(basses(folder) if (folder / "pastabass").is_dir() else {}), **(guitars(folder) if (folder / "shiny").is_dir() else {}), **(folk(folder) if (folder / "lyre").is_dir() else {}), **(zither(folder) if (folder / "zither").is_dir() else {})}
     OUT.mkdir(exist_ok=True)
     for name, text in maps.items():
         (OUT / name).write_text(text, encoding="utf-8", newline="\n")

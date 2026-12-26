@@ -177,4 +177,4 @@ def test_other_bands_never_get_a_bare_pickup():
 @pytest.mark.parametrize("seed", SEEDS)
 def test_a_heavy_song_is_carried_by_its_riff(seed):
     score = song("metal", seed)
-    assert set(score.parts) <= {"keys", "bass", "kick", "snare", "hat"} and all(score.parts["keys"].get(s.id) for s in score.sections)
+    assert set(score.parts) <= {"keys", "bass", "kick", "snare", "hat", "perc"} and all(score.parts["keys"].get(s.id) for s in score.sections)

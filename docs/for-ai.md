@@ -40,7 +40,7 @@ An installed copy is at `%LOCALAPPDATA%\Programs\CLI DAW\daw.cmd`. Add `--json` 
 
 - One sentence about the scene and the mood is enough: "a quiet village theme that feels like home, with piano".
 - To change one, name a part and a direction: softer drums, brighter melody, less reverb, faster, new melody.
-- Songs need free instruments that the user adds once: Start menu, CLI DAW, "Add more sounds" (about 5.4 GB). You cannot do that for them.
+- Songs need free instruments that the user adds once: Start menu, CLI DAW, "Add more sounds" (about 5.6 GB). You cannot do that for them.
 
 ## Progress and file types
 

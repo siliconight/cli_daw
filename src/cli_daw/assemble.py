@@ -322,9 +322,9 @@ def arrangement(score: compose.Score, tracks: dict[str, list[str]], singing: set
                 ending = "-again" if i and part == score.base.get("double") else "-line" if track in single else orchestra.tag(seat)
                 if ending.startswith("-v") and not orchestra.heard(score.parts[part][section.id], ending):
                     continue
-                suffix = "-sung" if track in singing else "-hits" if part == "perc" and track in (shifts or {}) or \
+                suffix = "-sung" if track in singing else "-hits" if part == "perc" and track in (shifts or {}) and track not in opens or \
                     part in ("hat", "snare") and track not in opens and \
-                    any(n.pitch in (players.OPEN_HAT, drummer.CROSS) for n in score.parts[part][section.id]) else \
+                    any(n.pitch != sounds.WRITTEN[part] for n in score.parts[part][section.id]) else \
                     "-struck" if track in struck else "-dry" if track in dry else ""
                 layer: dict[str, Any] = {"track": track, "pattern": f"{section.id}-{part}{ending}{suffix}"}
                 if section.enters.get(part):
@@ -543,7 +543,7 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
             tracks[part].append(track["id"])
             if "note" in sound:
                 shifts[track["id"]] = sound["note"] - sounds.WRITTEN[part]
-                if part == "hat" and sounds.can_open(sound) or part == "snare" and sounds.has_rim(sound):
+                if part == "hat" and sounds.can_open(sound) or part == "snare" and sounds.has_rim(sound) or sounds.whole_kit(sound):
                     opens.add(track["id"])
             elif "keys" in sound:
                 shifts[track["id"]] = sound["shift"]
@@ -561,7 +561,7 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
         bus = {"id": f"{part}-bus", "name": f"{part.capitalize()} group", "output": "master",
                "gain_db": round(base["levels"][part] + 17.0, 1),
                "inserts": optional(lambda: _strip(project, part, layers, spec["mood"] or base["mood"],
-                                                  ("electric-guitar" if layers[0]["name"] in riffs.ELECTRIC else None) if part != "bass" else "sub" if shape == "pure" else "deep-bass" if shape == "split" and _deep(score) else "driving-bass" if machine.pushes(score) else "engine-bass" if score.base["bass"] == "engine" else ("round-bass" if layers[0]["name"] == bassist.DEEP else "electric-bass") if score.base["bass"] == "rock" else None),
+                                                  ("electric-guitar" if layers[0]["name"] in riffs.ELECTRIC else None) if part not in ("bass", "perc") else ("kit" if sounds.whole_kit(layers[0]) else None) if part == "perc" else "sub" if shape == "pure" else "deep-bass" if shape == "split" and _deep(score) else "driving-bass" if machine.pushes(score) else "engine-bass" if score.base["bass"] == "engine" else ("round-bass" if layers[0]["name"] == bassist.DEEP else "electric-bass") if score.base["bass"] == "rock" else None),
                                    NO_STRIP)}
         buses.append(bus)
     sends = base.get("sends", SENDS)
