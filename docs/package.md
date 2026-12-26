@@ -1,7 +1,8 @@
 # The package for users
 
 `python scripts/package.py --recordings FOLDER --plugins FOLDER` builds one ZIP file with the program, its own Python, the audio engine, two small
-free plugins and the CC0 recordings. It downloads nothing. `python scripts/try_package.py PACKAGE.zip NEW_FOLDER` installs it in an empty user profile, uses it
+free plugins and the CC0 recordings. It downloads nothing. The 200 basic sounds come from `python scripts/basic_sounds.py`, which makes them from the program's own tables and presses them with
+Pressor; run it again after a change to `fx/basics.py`. `python scripts/try_package.py PACKAGE.zip NEW_FOLDER` installs it in an empty user profile, uses it
 through its MCP server, updates it and removes it. CI does the same on every push, without recordings, in a bare Windows
 container with no Python or developer tools. That container cannot start the audio engine, so songs are only tested on normal Windows.
 

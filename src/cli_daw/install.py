@@ -7,6 +7,7 @@ and the settings of AI apps that the user agrees to connect. Every file is check
 from __future__ import annotations
 
 import argparse
+import contextlib
 import ctypes
 import json
 import os
@@ -17,7 +18,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from . import __version__, computer, connect, library, music_setup, small_files
+from . import __version__, computer, connect, library, music_setup, small_files, starter
 from .errors import IO, DawError
 from .files import app_folder, sha256
 from .paths import is_link
@@ -159,6 +160,7 @@ def _install(args: argparse.Namespace) -> None:
     print(f"\nInstalling CLI DAW {__version__}. This takes about a minute.")
     install(source, dest)
     made = library.prepare()
+    basics()
     print(f"  The program: {dest}\n  Your sounds: {made}")
     try:
         shortcuts(dest, start_menu())
@@ -208,6 +210,12 @@ def _remove(args: argparse.Namespace) -> None:
     if menu.is_dir() and not any(menu.iterdir()):
         menu.rmdir()
     print(f"CLI DAW is being removed. Your sounds are still in {library.root()}")
+
+
+def basics() -> None:
+    """Put the finished basic sounds beside the user's own. They are an extra that can be asked for later, so nothing stops when this fails."""
+    with contextlib.suppress(DawError, OSError):
+        starter.place(make=False)
 
 
 def main() -> int:

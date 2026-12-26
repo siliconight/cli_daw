@@ -9,7 +9,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from . import connect, exports, fix, game, jobs, library, mcp, music_setup, power, problems, progress, settings, small_files, studio
+from . import connect, exports, fix, game, jobs, library, mcp, music_setup, power, problems, progress, revise, settings, small_files, studio
 from .errors import DawError
 
 
@@ -76,7 +76,7 @@ def cmd_remake(args: argparse.Namespace) -> Any:
         result = studio.change_song(args.project, args.text, args.export)
     else:
         result = studio.change_effects(args.project, args.sound, args.text, args.count, args.export)
-    return result, _files(result) if "sounds" in result else [*result.get("understood", []), *(f"Not understood: {w}." for w in result.get("not_understood", [])), *_song(result)]
+    return result, _files(result) if "sounds" in result else [*result.get("understood", []), *(f"Not understood: {w}." for w in result.get("not_understood", [])), *(revise.said(result["measured"]) if "measured" in result else []), *_song(result)]
 
 
 def cmd_library(args: argparse.Namespace) -> Any:

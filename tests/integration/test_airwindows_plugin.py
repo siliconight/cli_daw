@@ -81,11 +81,11 @@ def test_brighter_and_deeper_do_what_they_say(daw, approve, tmp_path, midi_file)
         audio = measure.load(Path(daw("bounce", root)[1]["result"]["folder"]) / "master.wav").samples
         power = np.abs(np.fft.rfft(audio[:, 0])) ** 2
         freq = np.fft.rfftfreq(len(audio), 1 / 48000)
-        return {hz: 10 * np.log10(power[(freq > hz / 1.12) & (freq < hz * 1.12)].mean()) for hz in (130, 900, 6000)}
+        return {hz: 10 * np.log10(power[(freq > hz / 1.12) & (freq < hz * 1.12)].mean()) for hz in (130, 500, 6000, 9000, 14000)}
     plain = heard()
     revise.run(Project.open(root), "brighter pad")
     bright = heard()
-    assert 2 < bright[6000] - plain[6000] < 5 and abs(bright[130] - plain[130]) < 0.5
+    assert all(2.5 < bright[hz] - plain[hz] < 5 for hz in (6000, 9000, 14000)) and all(abs(bright[hz] - plain[hz]) < 0.7 for hz in (130, 500))  # all the highs, not one spot
     revise.run(Project.open(root), "deeper pads")
     deep = heard()
     assert 2 < deep[130] - bright[130] < 5 and abs(deep[6000] - bright[6000]) < 0.7

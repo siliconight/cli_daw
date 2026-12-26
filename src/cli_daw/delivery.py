@@ -30,6 +30,7 @@ LIST, LIST_SHA256 = "RELEASE_MANIFEST_SHA256.txt", "a36aa573190d2900980cd75f1710
 NEEDED = re.compile(r"(?:pressor|encoder|app)\.py|pressor\.(?:profiles|routing|wwise)\.json|VERSION\.txt|LICENSE|pressor/.+\.py")
 ROLES = {"music": "Music", "sfx": "SFX"}  # Pressor's own rules choose how careful it is by the name of the folder
 SHORTER = 256  # samples that the format may leave off the silent end of a sound
+LONGER = 2048  # nearly silent samples that it may leave behind a short sound, because it works in blocks
 
 
 # The Python of an installed copy does not look beside a script for its modules, so it is told where they are.
@@ -115,10 +116,18 @@ def _decoded(path: Path, probe: Path, mpeg: Path, work: Path) -> tuple[np.ndarra
 def compare(before: np.ndarray, after: np.ndarray, loop: bool) -> dict[str, Any]:
     """How a smaller copy differs from the original. Raises ValueError when it is not good enough to keep."""
     lost = len(before) - len(after)
+    if not loop and 0 < -lost <= LONGER and np.abs(after[len(before):]).max() < 0.03 * np.abs(after).max():
+        after = after[:len(before)]
+        lost = 0
     if lost < 0 or lost > (0 if loop else SHORTER):
         raise ValueError(f"its length changed by {-lost} samples")
     power = [10 * np.log10(float((x**2).mean()) + 1e-12) for x in (before, after)]
-    old, new = (meter.bands(np.repeat(x, 2, 1) if x.shape[1] == 1 else x) for x in (before, after))
+    if len(before) < 48000:  # the meter hears the middle best, and a click is over long before that
+        edge = np.zeros((24000, before.shape[1]))
+        heard = [np.vstack([edge, x, edge]) for x in (before, after)]
+    else:
+        heard = [before, after]
+    old, new = (meter.bands(np.repeat(x, 2, 1) if x.shape[1] == 1 else x) for x in heard)
     tone = max((abs(a - b) for a, b in zip(old, new) if a > -30), default=0.0)
     if abs(power[1] - power[0]) > 1.5 or tone > 3:
         raise ValueError(f"its level changed by {power[1] - power[0]:.1f} dB and its tone by {tone:.1f} dB")

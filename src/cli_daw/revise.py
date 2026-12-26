@@ -8,11 +8,11 @@ from __future__ import annotations
 
 import copy
 import re
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
-from . import airwindows, assemble, bounce, compose, edit, meter, production
+from . import airwindows, assemble, bounce, compose, edit, evidence, meter, production
 from .errors import DawError
 from .project import Project
 from .song import MASTER, Song, find
@@ -38,6 +38,7 @@ SMALL = set("a an the and but of on in to for with it its is are be i want would
             "can you could should just add give me my this song track music part parts sound sounds at more increase raise turn feel little lot "
             "too much less fewer not as reduce lower decrease cut have has get all everything whole bring put set instrument instruments up down".split())
 MOST = {"level": 9.0, "bright": 9.0, "deep": 9.0, "wide": 0.35}  # how far repeated wishes may go
+SHELF = 50  # dB of treble over the whole way of the control, measured on noise
 
 
 @dataclass(frozen=True)
@@ -209,14 +210,20 @@ def _apply(project: Project, song: Song, change: Change) -> list[str]:
             old = node.get("gain_db", 0.0)
             node["gain_db"] = round(max(-60.0, min(24.0, old + by)), 2)
             done.append(f"{name}: {node['gain_db'] - old:+.1f} dB")
-        elif change.kind in ("bright", "deep"):
+        elif change.kind == "bright":  # a shelf, so that everything up there moves. The Parametric only has narrow bands
+            item, now = _setting(project, node, "Baxandall2")
+            before = (now["treble"] - 0.5) * SHELF
+            after = max(-MOST["bright"], min(MOST["bright"], before + by))
+            now["treble"] = 0.5 + after / SHELF
+            item |= edit.airwindows_spec(project, "Baxandall2", now)
+            done.append(f"{name}: {after - before:+.1f} dB above 4 kHz")
+        elif change.kind == "deep":
             item, now = _setting(project, node, "Parametric")
-            band, place = ("treble", production.eq((80, 0), (3500, 0), (6000, 0))) if change.kind == "bright" else ("low", production.eq((130, 0), (3500, 0), (6000, 0)))
-            before = production.eq_db(now[band])
-            after = max(-MOST[change.kind], min(MOST[change.kind], before + by))
-            now |= {f"{band}-freq": place[1][f"{band}-freq"], band: production.eq_gain(after)}
+            before = production.eq_db(now["low"])
+            after = max(-MOST["deep"], min(MOST["deep"], before + by))
+            now |= {"low-freq": production.eq((130, 0), (3500, 0), (6000, 0))[1]["low-freq"], "low": production.eq_gain(after)}
             item |= edit.airwindows_spec(project, "Parametric", now)
-            done.append(f"{name}: {after - before:+.1f} dB {'above 6 kHz' if band == 'treble' else 'around 130 Hz'}")
+            done.append(f"{name}: {after - before:+.1f} dB around 130 Hz")
         elif change.kind == "wide":
             item, now = _setting(project, node, "Wider")
             before = now["width"]
@@ -277,7 +284,7 @@ def run(project: Project, words: str, *, save: bool = True, hear: bool = False) 
     if layers and "composition" not in song:
         raise DawError("not_composed", "Only songs from 'daw compose' can get newly written parts.", "Nothing was changed.")
     project.check(song)
-    result: dict[str, Any] = {"understood": done + [f"{layer.capitalize()}: written anew" for layer in layers], "not_understood": unknown,
+    result: dict[str, Any] = {"changes": [asdict(c) for c in changes], "understood": done + [f"{layer.capitalize()}: written anew" for layer in layers], "not_understood": unknown,
                               "saved": save, "revision": project.head["revision"]}
     before = copy.deepcopy(project.song)
     if save:
@@ -308,3 +315,111 @@ def _compare(project: Project, before: Song, after: Song) -> dict[str, Any]:
         if a is None or b is None or len(a) != len(b) or abs(a - b).max() > 1e-4:
             changed.append(name)
     return {"before": f"{heard[0][0]['folder']}/master.wav", "after": f"{heard[1][0]['folder']}/master.wav", "parts_that_changed": changed}
+
+
+CORRECTIONS = 2  # how often a change is taken further when the render does not show it
+ENOUGH = 0.4  # the part of a wished step that must be there
+
+
+def measured(project: Project) -> dict[str, Any]:
+    """A report about every part of the song as it is now."""
+    return evidence.kept(project) or evidence.analyze(project, Path(bounce.run(project, stems=True)["folder"]).name, ["all"], "quick")
+
+
+def _exported(song: Song, parts: tuple[str, ...]) -> list[str]:
+    """The stems that hold the parts of a wish. Tracks are not exported on their own, but a group is, once all of its tracks were named."""
+    group = {t["id"]: t["output"] for t in song["tracks"] if t.get("output", MASTER) != MASTER}
+    complete = {b for b in group.values() if all(t in parts for t, out in group.items() if out == b)}
+    return list(dict.fromkeys(group[p] if group.get(p) in complete else p for p in parts))
+
+
+def _shown(change: Change, before: dict[str, Any], after: dict[str, Any]) -> list[dict[str, Any]]:
+    """What the audio says about one wish: the value that should have moved, where it was and where it is."""
+    found = []
+    for part in change.parts or ("master",):
+        old = new = None
+        step = 0.0
+        a, b = (r["sources"].get(part) for r in (before, after))
+        said: dict[str, Any] = {"part": part.removesuffix("-bus"), "wish": change.kind, "as_asked": None}
+        if a and b and change.kind == "level":
+            old, new = a["loudness"]["average_lufs"], b["loudness"]["average_lufs"]
+            said |= {"value": "loudness.average_lufs", "before": old, "after": new}
+            step = change.amount
+        elif a and b and change.kind in ("bright", "deep"):
+            band = "air" if change.kind == "bright" else "bass"
+            old, new = a["bands"][band]["level_db"], b["bands"][band]["level_db"]
+            said |= {"value": f"bands.{band}.level_db", "before": old, "after": new}
+            step = change.amount
+            if max(a["bands"][band]["share"] or 0, b["bands"][band]["share"] or 0) < 1e-4:
+                said["note"] = f"This part has almost nothing {'above 6 kHz' if band == 'air' else 'around 100 Hz'}, so the change can hardly be heard."
+        elif a and b and change.kind == "wide":
+            old, new = (sum((v["share"] or 0) * (v["side"] or 0) for v in s["bands"].values()) for s in (a, b))
+            said |= {"value": "bands.side", "before": round(old, 4), "after": round(new, 4)}
+            step = 0.01 if change.amount > 0 else -0.01
+        elif change.kind == "speed":
+            old, new = (r["sources"]["master"]["samples"][1] / r["sources"]["master"]["sample_rate"] for r in (before, after))
+            said |= {"value": "seconds", "before": round(old, 1), "after": round(new, 1)}
+            step = -0.02 * old if change.amount > 0 else 0.02 * old
+        elif change.kind in MOST:
+            said["note"] = "It is not exported on its own, so this change was not measured."
+        else:  # a reverb is heard in the part that carries it, and a new tune cannot be judged by numbers
+            continue
+        if old is not None and new is not None and "note" not in said:
+            said["as_asked"] = (new - old) * (1 if step > 0 else -1) >= ENOUGH * abs(step)
+        found.append(said)
+    return found
+
+
+def prove(project: Project, words: str) -> dict[str, Any]:
+    """Change the song, listen to the result by measuring it, and go a little further where the change does not show.
+
+    At most two corrections, only to the parts that were named, and to the master when it became too loud for a clean file.
+    """
+    before = evidence.kept(project)
+    done = run(project, words)
+    changes = [Change(c["kind"], c["amount"], tuple(_exported(project.song, tuple(c["parts"])))) for c in done["changes"]]
+    corrected: list[str] = []
+    after = measured(project)
+    if before is None:
+        return {**done, "proof": {"compared": False, "why": "The version before this one was never measured.", "warnings": after["warnings"]}}
+    for _ in range(CORRECTIONS):
+        song = copy.deepcopy(project.song)
+        weak = [Change(c.kind, c.amount, tuple(p for p in c.parts if any(s["part"] == p.removesuffix("-bus") and s["as_asked"] is False for s in _shown(c, before, after))))
+                for c in changes if c.kind in MOST and c.parts]
+        steps = [line for c in weak if c.parts for line in _apply(project, song, c)]
+        peak, earlier = (r["sources"]["master"]["loudness"]["true_peak_dbtp"] for r in (after, before))
+        if peak is not None and peak > -0.5 and peak > (earlier if earlier is not None else -99) + 0.1:
+            find(song, MASTER)["gain_db"] = round(find(song, MASTER).get("gain_db", 0.0) - peak - 1.0, 2)
+            steps.append(f"The whole song: {-peak - 1:+.1f} dB, because it had become too loud for a clean file")
+        if not steps or song == project.song:
+            break
+        try:
+            project.check(song)
+        except DawError:  # a lock comes first
+            break
+        project.commit(song, f"Correct: {words}"[:200])
+        corrected += steps
+        after = measured(project)
+    against = evidence.compare(before, after)
+    others = [n.removesuffix("-bus") for n in before["sources"] if n in after["sources"] and n not in ("master", "mix") and not any(n in c.parts for c in changes)
+              and any(d["what"] == "loudness" for d in evidence.compare(before, after, n)["changed"])]
+    return {**done, "revision": project.head["revision"], "proof": {
+        "compared": True, "wishes": [s for c in changes for s in _shown(c, before, after)], "corrections": corrected, "whole_song": against["changed"][:12], "got_worse": against["worse"],
+        "parts_that_also_changed": others if all(c.kind != "speed" for c in changes) else []}}
+
+
+def said(proof: dict[str, Any]) -> list[str]:
+    """The proof for a person."""
+    if not proof["compared"]:
+        return [proof["why"], *(f"Warning: {w}" for w in proof["warnings"])]
+    answer = {True: "as asked", False: "NOT as asked", None: "cannot be judged"}
+    named = {"level": ("loudness", 1, " LUFS"), "bright": ("highs", 1, " dB"), "deep": ("lows", 1, " dB"), "wide": ("share of sound at the sides", 100, "%"), "speed": ("length", 1, " s")}
+    lines = []
+    for s in proof["wishes"]:
+        words = []
+        if "value" in s and s["before"] is not None and s["after"] is not None:
+            what, times, unit = named[s["wish"]]
+            words.append(f"{what} {s['before'] * times:.1f}{unit} to {s['after'] * times:.1f}{unit}, {answer[s['as_asked']]}.")
+        lines.append(f"Checked, {s['part']}: {' '.join([*words, *([s['note']] if 'note' in s else [])]) or 'it was too quiet to measure.'}")
+    lines += [f"Went further. {c}" for c in proof["corrections"]] + [f"Worse: {w}" for w in proof["got_worse"]]
+    return lines + ([f"These changed as well: {', '.join(proof['parts_that_also_changed'])}"] if proof["parts_that_also_changed"] else [])

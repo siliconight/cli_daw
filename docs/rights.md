@@ -38,6 +38,12 @@ writes "all cc0 license" on their profile, but does not say of each file who rec
 sheets repeat this. `python scripts/license_proof.py FOLDER` keeps dated copies of every license page and reports any that changed. Run it
 before each release. On 2026-12-24, every page said what we rely on.
 
+## The 200 basic sounds
+
+They hold no recording at all. `fx/patch.py`, a synthesizer of our own, plays them from the numbers in `fx/basics.py`, so nobody else has a say in them.
+Their ideas are common sound design practice: a click is a short tone with a little noise, a step is a thud with grit. Users may use, change and sell them
+with their work, without credit.
+
 ## Considered, not used yet
 
 | Source | What we know | Still open |

@@ -17,6 +17,17 @@ confirm it. There is no single score for quality: a brighter attack never hides 
 | Renders with stems | `bounce` keeps each one in a folder of its own, tied to a revision | Reports have to name the render, the tap and the hash of each file |
 | Before and after | `revise`, with undo | The two versions are never compared |
 
+## Where it stands
+
+A1 to A6 are built (2026-12-26): `analysis.py` measures, `evidence.py` writes and compares reports, `revise.prove` uses them, and `picture.py` draws an overview.
+Pictures of single attacks belong to A7, which is open. Three choices differ from the
+design document:
+
+- The second implementation in A1 is the transform written out as a plain sum, in the tests. SciPy turned out not to be needed for that.
+- Comparing is `daw analyze PROJECT --render NEW --against OLD`, so one command holds everything.
+- Two versions are compared by loudness **without** the gate of the standard. The gate leaves quiet passages out. A quiet verse that gets a little louder then
+  starts to count, and the louder version seems to be 2 dB softer. A test with a known answer showed it. The loudness for delivery keeps the gate.
+
 ## Steps
 
 Each step ends with something usable. The order puts correct numbers first and pictures later.

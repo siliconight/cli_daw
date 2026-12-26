@@ -38,6 +38,7 @@ WELCOME = """This folder holds everything that CLI DAW makes for you.
   Effects    sound effects, one folder for each project
   Music      songs, one folder for each project
   Games      everything for a whole game, sorted for a game engine
+  Basic Sounds    200 simple game sounds, ready to use, once they are there
 
 Inside a project, "Version 1", "Version 2" and so on hold the finished files. The highest number is the newest. Each has
 a RIGHTS.txt that says where every sound came from and what you may do with it.

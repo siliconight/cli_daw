@@ -23,10 +23,13 @@ It is not a model that generates audio. It works the way a studio does, and ever
 - **Real instruments play them.** Recorded pianos, strings, drums and more, and real VST3 plugins: OB-Xf, sfizz, and our own synth, VCSE.
 - **It mixes them.** Levels, EQ, compression, reverb and echo on real tracks and buses, with Surge XT and Airwindows among the effects.
 - **You get a project, not only a file.** A song comes as a finished master with separate stems, and as MP3, FLAC or MIDI if you like. "Softer drums, brighter melody"
-  changes that and leaves the rest alone. Every change can be undone.
+  changes that and leaves the rest alone. It then measures the new audio, and tells you if a change is not really there. Every change can be undone.
 
 Sound effects have a route of their own: footsteps, weapons, explosions, creatures, water, weather, engines, magic and menu sounds, in families of
 variations, so that a game does not repeat the same step a hundred times. They are layered from recordings and placed in a room.
+
+Two hundred basic game sounds come along, finished: clicks, coins, steps, doors, lasers, explosions, rain, magic and more. A game has something to
+play on its first day, and every one can be changed or replaced later. All of them are made by CLI DAW itself.
 
 ## A studio without a window
 
@@ -70,6 +73,7 @@ daw make --set kind=footsteps --set material=gravel --set weight=heavy
 |---|---|
 | A song | `daw song "tense battle music in a snowy fortress"` |
 | Sound effects | `daw make "8 heavy footsteps on gravel"` |
+| 200 basic game sounds, ready to use | `daw fx basics` |
 | All audio of a game | `daw game "a war game in medieval, modern and futuristic worlds" --name "My Game"` shows the plan, then `daw game "My Game" --go-on` makes it |
 | Something different about it | `daw change "Tavern" "faster, less reverb"` |
 | The last change undone | `daw take-back "Tavern"` |

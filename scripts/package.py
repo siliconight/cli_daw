@@ -25,7 +25,8 @@ from packaging.requirements import Requirement
 from tidy import tracked
 
 sys.path.insert(0, str(ROOT / "src"))
-from cli_daw import __version__, rights  # noqa: E402
+from cli_daw import __version__, rights, starter  # noqa: E402
+from cli_daw.fx import basics  # noqa: E402
 from cli_daw.fx.samples import FREE  # noqa: E402
 from cli_daw.music_setup import CARRIED  # noqa: E402
 
@@ -79,7 +80,7 @@ def libraries(app: Path) -> list[str]:
     shutil.copytree(ROOT / "src" / "cli_daw", site / "cli_daw", ignore=shutil.ignore_patterns("__pycache__", "bin"))
     (site / "cli_daw" / "bin").mkdir()
     shutil.copyfile(BUILD / "bin" / "daw-engine.exe", site / "cli_daw" / "bin" / "daw-engine.exe")
-    for ours in ("VCSE.vst3", "Woodgrain.vst3"):
+    for ours in ("VCSE.vst3", "Woodgrain.vst3", "Iron Current.vst3"):
         shutil.copytree(BUILD / "bin" / ours, site / "cli_daw" / "bin" / ours)
     return sorted(f"{d.metadata['Name']} {d.version}: {d.metadata.get('License-Expression') or d.metadata.get('License', 'see its folder')[:60]}" for d in found.values())
 
@@ -136,6 +137,22 @@ def recordings(app: Path, source: Path | None) -> int:
     return len(kept)
 
 
+def basic_sounds(app: Path, source: Path) -> None:
+    """The finished basic sounds, made with scripts/basic_sounds.py. Each must be what its list says, and be made from today's tables."""
+    if not source.is_dir():
+        print("NO basic sounds: scripts/basic_sounds.py has not made them. The program can still make them itself")
+        return
+    index = json.loads((source / starter.INDEX).read_text(encoding="utf-8"))["sounds"]
+    if [s["name"] for s in index] != list(basics.BASICS):
+        sys.exit(f"{source} does not hold today's basic sounds. Make them again with scripts/basic_sounds.py")
+    for s in index:
+        for file, digest in zip(s["files"], s["sha256"], strict=True):
+            if hashlib.sha256((source / s["folder"] / file).read_bytes()).hexdigest() != digest:
+                sys.exit(f"{file} was changed")
+    shutil.copytree(source, app / starter.CARRIED)
+    print(f"{sum(len(s['files']) for s in index)} files of {len(index)} basic sounds")
+
+
 def place(source: Path, target: Path) -> None:
     """Copy a text file with the line ends that Windows programs expect."""
     target.write_bytes(source.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
@@ -145,6 +162,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--recordings", type=Path)
     parser.add_argument("--plugins", type=Path, help="folder with sfizz.vst3, Airwindows Consolidated.vst3 and their licenses")
+    parser.add_argument("--basics", type=Path, default=WORK / "basic-sounds", help="folder made by scripts/basic_sounds.py")
     parser.add_argument("--out", type=Path, default=WORK / "package")
     args = parser.parse_args()
     top = args.out / f"CLI-DAW-{__version__}"
@@ -162,6 +180,9 @@ def main() -> None:
     print("The program in the package is the one in the repository")
     count = recordings(app, args.recordings)
     plugins(app, args.plugins)
+    if args.recordings and not args.basics.is_dir():
+        sys.exit("A package with recordings is for people, so it needs the basic sounds too. Make them with scripts/basic_sounds.py")
+    basic_sounds(app, args.basics)
     for name in ("Install CLI DAW.cmd", "READ ME FIRST.txt"):
         place(ROOT / "packaging" / name, top / name)
     for name in ("daw.cmd", "Uninstall CLI DAW.cmd"):

@@ -133,3 +133,12 @@ def test_an_export_without_pressor_keeps_the_wav_files(daw, tmp_path, monkeypatc
     code, out = daw("fx", "export", root, "--optimize")
     assert code != 0 and out["error"]["code"] == "pressor_missing"
     assert len(list((root / "renders").glob("*/click.wav"))) == 2
+
+
+def test_a_silent_block_behind_a_short_sound_is_no_fault_but_a_loud_one_is():
+    before = tone()[:9000, :1] if tone().ndim == 2 else tone()[:9000, None]
+    silent, loud = (np.vstack([before, x]) for x in (np.zeros((928, 1)), before[:928]))
+    assert delivery.compare(before, silent, False)["samples_lost"] == 0
+    for wrong, loop in ((loud, False), (silent, True), (np.vstack([before, np.zeros((5000, 1))]), False)):
+        with pytest.raises(ValueError, match="length"):
+            delivery.compare(before, wrong, loop)

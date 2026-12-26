@@ -15,7 +15,7 @@ from .. import meter
 from ..errors import DawError
 from ..wavefile import decode
 from . import project as fx
-from . import repeats, samples
+from . import basics, repeats, samples
 from .make import make
 from .recipes import RECIPES, TONE, Bench, flavor, put_in, season, understand
 
@@ -25,6 +25,7 @@ SPIKE = 16.0  # dB from the loudest moment up to the peak
 TORN = {"gunshot": 12.5, "bow": 13.0}  # kinds that should sound overloaded are pushed further
 LOUDEST = -16.0  # LUFS, for one-shots
 AMBIENT = -24.0  # LUFS, for loops
+SMALL = -9.0  # dB: the least that a basic sound has above 200 Hz, against the whole
 _EDGES = np.round(np.array([0, 0.008, 0.02, 0.045, 0.09, 0.18, 0.35, 0.7, 1.4]) * RATE).astype(int)
 _BANDS = np.geomspace(60, 16000, 17)
 
@@ -106,9 +107,29 @@ def settle(sound: dict[str, Any], shelf: Shelf) -> tuple[dict[str, Any], dict[st
     return sound, ready
 
 
+def asked_for(family: dict[str, Any], library: dict[str, samples.Item]) -> dict[str, Any]:
+    """What the words of a family mean. A basic sound is named first, and only what follows says how it should differ."""
+    return understand(family["words"].partition(",")[2] if family["kind"] == basics.KIND else family["words"], library)
+
+
+def _basic(family: dict[str, Any], asked: dict[str, Any], number: int) -> dict[str, Any]:
+    sound = basics.build(family["words"].partition(",")[0], family["seed"], number)
+    if sound.get("loop") and "seconds" in family:
+        raise DawError("invalid_input", "A basic loop has a fixed length.", "Leave the length out. It repeats for as long as the game plays it.")
+    sound = flavor(sound, asked["traits"], family["kind"])
+    if sound.get("loop"):  # its layers fit the circle exactly
+        for layer in sound["layers"]:
+            layer.pop("speed", None)
+    if "seconds" in family:
+        sound["seconds"] = family["seconds"]
+    return put_in(sound, asked["place"], family["kind"]) if asked["place"] else sound
+
+
 def plan(family: dict[str, Any], library: dict[str, samples.Item], number: int, shelf: Shelf) -> tuple[dict[str, Any], dict[str, np.ndarray]]:
     """One candidate for a family. Only the family's words, its seed and the number decide what it is."""
-    asked = understand(family["words"], library)
+    asked = asked_for(family, library)
+    if family["kind"] == basics.KIND:
+        return settle(_basic(family, asked, number), shelf)
     rs = np.random.RandomState([family["seed"], zlib.crc32(family["kind"].encode()), number])
     bench = Bench(library, rs, asked["details"], family.get("from", ""), asked["traits"])
     sound = RECIPES[family["kind"]][0](bench)
@@ -163,12 +184,28 @@ def balance(sound: dict[str, Any], ready: dict[str, np.ndarray], kind: str, trai
     return audio, facts
 
 
+def _heard(sound: dict[str, Any], ready: dict[str, np.ndarray]) -> tuple[np.ndarray, dict[str, Any]]:
+    """Mix a basic sound. When nearly all of it lies below 200 Hz, a telephone or a small speaker would play nothing, so it gets less bass."""
+    audio, facts = fx.mix(sound, lambda layer: ready[layer["id"]])
+    for _ in range(3):
+        power = np.abs(np.fft.rfft(audio.mean(1))) ** 2
+        above = 10 * np.log10(power[round(200 * len(audio) / RATE):].sum() / power.sum() + 1e-9)
+        if above > SMALL - 0.5:
+            break
+        sound["low_db"] = round(max(-14, sound.get("low_db", 0) - 1.3 * (SMALL - above)), 2)
+        audio, facts = fx.mix(sound, lambda layer: ready[layer["id"]])
+    return audio, facts
+
+
 def complete(sound: dict[str, Any], ready: dict[str, np.ndarray], kind: str, traits: dict[str, int]) -> tuple[np.ndarray, dict[str, Any], np.ndarray]:
     """Balance a sound, and only then put it in its place, so that the place may be as dark or bright as it is.
 
     The last result is for comparing sounds: two of them are not alike because they share a room.
     """
     room = sound.get("room")
+    if kind == basics.KIND:
+        audio, facts = _heard(sound, ready)
+        return audio, facts, fingerprint(audio)
     if not room or "place" not in room:
         audio, facts = balance(sound, ready, kind, traits)
         return audio, facts, fingerprint(audio)
@@ -183,24 +220,26 @@ def grow(family: dict[str, Any], library: dict[str, samples.Item], shelf: Shelf 
     shelf, count = shelf or Shelf(library), family["count"]
     chosen: list[tuple[dict[str, Any], np.ndarray, float]] = []
     dropped, tried, aim = 0, 0, None
-    traits = understand(family["words"], library)["traits"]
+    traits = asked_for(family, library)["traits"]
+    plain = basics.BASICS.get(family["words"].partition(",")[0]) if family["kind"] == basics.KIND else None
+    alike, ceiling = (0.8, basics.PEAKS.get(plain.group, fx.CEILING)) if plain else (ALIKE, fx.CEILING)
 
     def attempt(number: int) -> tuple[dict[str, Any], np.ndarray, float, float]:
         sound, ready = plan(family, library, number, shelf)
         audio, facts, looks = complete(sound, ready, family["kind"], traits)
         # its loudness, and the loudest it could be without going over the ceiling
-        return sound, looks, facts["loudness"] + facts["lowered_db"], facts["loudness"] + fx.CEILING - facts["peak_db"]
+        return sound, looks, facts["loudness"] + facts["lowered_db"], facts["loudness"] + ceiling - facts["peak_db"]
     while len(chosen) < count and tried < 24 + 5 * count:
         size = min(24, max(1, count - len(chosen) + (count > 1) * 2)) if tried or count < 12 else 24
         made = fx.each(attempt, range(tried, tried + size))
         tried += size
         if aim is None:
             loop = made[0][0].get("loop")
-            aim = min(AMBIENT if loop else LOUDEST, float(np.percentile([m[3] for m in made], 10 if len(made) > 3 else 0)))
+            aim = min(plain.level if plain else AMBIENT if loop else LOUDEST, float(np.percentile([m[3] for m in made], 10 if len(made) > 3 else 0)))
         for sound, print_, loud, reach in made:
             if len(chosen) == count:
                 break
-            if (count > 1 and reach < aim - 0.05) or any(distance(print_, other) < ALIKE for _, other, _ in chosen):
+            if (count > 1 and reach < aim - 0.05) or any(distance(print_, other) < alike for _, other, _ in chosen):
                 dropped += 1
                 continue
             chosen.append((sound, print_, loud))

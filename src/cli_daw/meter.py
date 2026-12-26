@@ -65,6 +65,12 @@ def loudness(audio: np.ndarray, rate: int = 48000) -> float:
     return float(-0.691 + 10 * np.log10(heard[-0.691 + 10 * np.log10(heard) > gate].mean()))
 
 
+def average(audio: np.ndarray, rate: int = 48000) -> float:
+    """Loudness over everything, quiet passages included. Only this one compares two versions fairly: with the gate, a quiet verse that
+    gets a little louder starts to count, and the louder version seems to be the softer one."""
+    return max(SILENCE, float(-0.691 + 10 * np.log10(_blocks(audio, rate).mean() + 1e-15)))
+
+
 def short_term(audio: np.ndarray, rate: int = 48000) -> np.ndarray:
     """Loudness of each 3 seconds in LUFS, every 100 ms."""
     return np.maximum(SILENCE, -0.691 + 10 * np.log10(_blocks(audio, rate, 3.0) + 1e-15))

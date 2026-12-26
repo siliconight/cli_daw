@@ -5,7 +5,7 @@ mixes and exports finished WAV files, ready for Godot, with a rights sheet. It c
 
 ## If you can use MCP tools
 
-Look for the `cli-daw` server. Its tools are `make_sound_effects`, `change_sound_effects`, `make_song`, `change_song`, `export_project`, `plan_game`, `make_game`, `show_game`,
+Look for the `cli-daw` server. Its tools are `make_sound_effects`, `basic_sounds`, `change_sound_effects`, `make_song`, `change_song`, `measure_song`, `export_project`, `plan_game`, `make_game`, `show_game`,
 `undo_change`, `check_progress`, `stop_work`, `list_projects`, `show_project` and `sound_help`. If they are missing, the user can run `daw connect claude`, or add the entry that `daw connect`
 prints to your app's settings, and restart the app.
 
@@ -18,6 +18,8 @@ An installed copy is at `%LOCALAPPDATA%\Programs\CLI DAW\daw.cmd`. Add `--json` 
 | Make sounds | `daw make "sword clashes and bow shots in a cave" --project "Goblin Cave"` |
 | Add to a project | the same, with the name of a project that exists |
 | Change a sound | `daw change "Goblin Cave" "heavier and further away" --sound sword_cave` |
+| Get 200 basic game sounds at once | `daw fx basics`, or `daw fx basics laser` to see the ones that fit |
+| Change a basic sound | `daw make "a basic laser, darker and heavier"` |
 | Make a song | `daw song "tense battle music in a snowy fortress" --project "Fortress"`; takes several minutes |
 | Change a song | `daw change "Fortress" "softer drums, brighter melody"` |
 | Plan a whole game's audio | `daw game "a war game in medieval, modern and futuristic worlds" --name "My Game"`, then `daw game "My Game" --go-on` |
@@ -36,6 +38,13 @@ An installed copy is at `%LOCALAPPDATA%\Programs\CLI DAW\daw.cmd`. Add `--json` 
 - Named echoes: slapback, tape echo, oil can echo, reverse echo.
 - When `not_understood` lists words, tell the user, and try simpler ones.
 
+## Basic sounds
+
+`basic_sounds` gives 200 finished sounds for the common things in a game, with several versions of everything that repeats: menus, rewards, footsteps,
+impacts, doors, melee, guns, explosions, lasers, machines, electricity, weather, water, magic, creatures and places. They land in the folder "Basic Sounds"
+beside the user's projects, with a list, the rights and what Godot needs. Offer them when a user starts a game or needs something at once. They are plain
+and dry on purpose; `make_sound_effects` makes richer ones, and also uses a basic sound when it knows nothing better for a thing.
+
 ## Songs
 
 - One sentence about the scene and the mood is enough: "a quiet village theme that feels like home, with piano".
@@ -53,6 +62,13 @@ When the user asks for all sounds and music of a game, use `plan_game` first and
 `make_game`, and go on until `show_game` says that nothing is missing. Do not make the pieces one by one with the other tools: they would not
 share a melody idea, a home note, a folder or matched levels. In the game folder, songs are only turned down: battles are the
 loudest, and calm music is about 2 dB under them. The songs in their own projects are unchanged.
+
+## Facts about a finished song
+
+You cannot hear a song, but you can ask what is in it. `change_song` answers with `measured`: for each wish the value before and after, whether it is `as_asked`,
+what was corrected, and what got worse. Tell the user what did not work. `measure_song` gives loudness, bands, brightness and what is lost in mono, for the mix or for
+one part, and for one section if you name it. Use it to find where something is off, such as "the chorus is muddy". A value of null means that the signal was too quiet
+or too short to say. Never turn these numbers into praise: they do not say whether music sounds good.
 
 ## Choices instead of a sentence
 

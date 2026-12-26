@@ -52,7 +52,7 @@
       "additionalProperties": false,
       "required": ["kind", "seconds"],
       "properties": {
-        "kind": {"enum": ["noise", "wind", "drops", "bubbles", "thump", "ring", "tone", "whoosh", "engine", "scrape", "throat", "spring", "knock"]},
+        "kind": {"enum": ["noise", "wind", "drops", "bubbles", "thump", "ring", "tone", "whoosh", "engine", "scrape", "throat", "spring", "knock", "patch"]},
         "seconds": {"type": "number", "minimum": 0.01, "maximum": 120},
         "seed": {"type": "integer", "minimum": 0, "maximum": 4294967295},
         "hz": {"type": "number", "minimum": 0.5, "maximum": 20000},
@@ -62,7 +62,59 @@
         "density": {"type": "number", "minimum": 0.1, "maximum": 20000},
         "color": {"type": "number", "minimum": -12, "maximum": 6},
         "rough": {"type": "number", "minimum": 0, "maximum": 1},
-        "material": {"enum": ["metal", "glass", "wood", "stone", "crystal", "plastic", "string", "bar", "blade"]}
+        "material": {"enum": ["metal", "glass", "wood", "stone", "crystal", "plastic", "string", "bar", "blade"]},
+        "patch": {"$ref": "#/$defs/patch"}
+      },
+      "if": {"properties": {"kind": {"const": "patch"}}},
+      "then": {"required": ["patch"]},
+      "else": {"properties": {"patch": false}}
+    },
+    "ms": {"type": "number", "minimum": 0, "maximum": 120000},
+    "level": {"type": "number", "minimum": -90, "maximum": 24},
+    "line": {
+      "oneOf": [
+        {"type": "number", "minimum": 0.5, "maximum": 24000},
+        {"type": "array", "minItems": 2, "maxItems": 64, "items": {"type": "array", "prefixItems": [{"$ref": "#/$defs/ms"}, {"type": "number", "minimum": 0.5, "maximum": 24000}], "minItems": 2, "maxItems": 2}}
+      ]
+    },
+    "pair": {"type": "array", "prefixItems": [{"type": "number", "minimum": 0.05, "maximum": 20000}, {"type": "number", "minimum": 0, "maximum": 60}], "minItems": 2, "maxItems": 2},
+    "patch": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "osc": {"enum": ["sine", "triangle", "saw", "square", "pulse"]},
+        "noise": {"enum": ["white", "pink", "brown"]},
+        "partials": {"type": "array", "minItems": 1, "maxItems": 32, "items": {"type": "array", "prefixItems": [{"$ref": "#/$defs/hertz"}, {"type": "number", "minimum": 1, "maximum": 60000}, {"$ref": "#/$defs/level"}], "minItems": 3, "maxItems": 3}},
+        "hz": {"$ref": "#/$defs/line"},
+        "bp": {"$ref": "#/$defs/line"},
+        "lp": {"$ref": "#/$defs/line"},
+        "hp": {"$ref": "#/$defs/line"},
+        "q": {"type": "number", "minimum": 0.1, "maximum": 60},
+        "width": {"type": "number", "minimum": 0.02, "maximum": 0.98},
+        "env": {"type": "array", "prefixItems": [{"$ref": "#/$defs/ms"}, {"$ref": "#/$defs/ms"}, {"type": "number", "minimum": 0, "maximum": 1}, {"$ref": "#/$defs/ms"}], "minItems": 4, "maxItems": 4},
+        "hold": {"$ref": "#/$defs/ms"},
+        "swell": {"type": "array", "minItems": 2, "maxItems": 64, "items": {"type": "array", "prefixItems": [{"$ref": "#/$defs/ms"}, {"type": "number", "minimum": 0, "maximum": 1}], "minItems": 2, "maxItems": 2}},
+        "fm": {"type": "array", "prefixItems": [{"type": "number", "minimum": 0.05, "maximum": 20}, {"type": "number", "minimum": 0, "maximum": 30}, {"$ref": "#/$defs/ms"}], "minItems": 3, "maxItems": 3},
+        "ring": {"type": "number", "minimum": 0.5, "maximum": 20000},
+        "drive": {"type": "number", "minimum": 0, "maximum": 1},
+        "am": {"type": "array", "prefixItems": [{"type": "number", "minimum": 0.05, "maximum": 2000}, {"type": "number", "minimum": 0, "maximum": 1}], "minItems": 2, "maxItems": 2},
+        "vib": {"$ref": "#/$defs/pair"},
+        "drift": {"type": "array", "prefixItems": [{"type": "number", "minimum": 5, "maximum": 60000}, {"type": "number", "minimum": 0, "maximum": 24}], "minItems": 2, "maxItems": 2},
+        "flow": {"type": "array", "prefixItems": [{"type": "number", "minimum": 5, "maximum": 60000}, {"type": "number", "minimum": 0, "maximum": 4}], "minItems": 2, "maxItems": 2},
+        "uneven": {"type": "array", "prefixItems": [{"type": "number", "minimum": 5, "maximum": 60000}, {"type": "number", "minimum": 0, "maximum": 60}], "minItems": 2, "maxItems": 2},
+        "gate": {"type": "array", "prefixItems": [{"type": "number", "minimum": 1, "maximum": 60000}, {"type": "number", "minimum": 1, "maximum": 60000}], "minItems": 2, "maxItems": 2},
+        "formants": {"type": "array", "minItems": 1, "maxItems": 8, "items": {"type": "array", "prefixItems": [{"$ref": "#/$defs/line"}, {"type": "number", "minimum": 0.1, "maximum": 60}, {"$ref": "#/$defs/level"}], "minItems": 3, "maxItems": 3}},
+        "repeat": {"type": "array", "minItems": 1, "maxItems": 64, "items": {"type": "array", "prefixItems": [{"$ref": "#/$defs/ms"}, {"$ref": "#/$defs/level"}, {"type": "number", "minimum": 0.1, "maximum": 10}], "minItems": 3, "maxItems": 3}},
+        "grains": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["count", "over"],
+          "properties": {"count": {"type": "integer", "minimum": 1, "maximum": 6000}, "over": {"type": "number", "minimum": 1, "maximum": 120000}, "low": {"type": "number", "minimum": 0.1, "maximum": 10},
+            "high": {"type": "number", "minimum": 0.1, "maximum": 10}, "thin": {"type": "number", "minimum": 0.2, "maximum": 5}, "fade": {"type": "number", "minimum": 0, "maximum": 90},
+            "spread": {"type": "number", "minimum": 0, "maximum": 60}, "loose": {"enum": [0, 1]}}
+        },
+        "wide": {"type": "number", "minimum": 0, "maximum": 1},
+        "round": {"type": "boolean"}
       }
     },
     "sound": {

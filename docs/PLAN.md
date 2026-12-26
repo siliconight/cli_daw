@@ -453,10 +453,33 @@ Built on 2026-12-26. The owner agreed to the download of Big Rusty Drums (CC0), 
 - The groove `floor-tom` has no cymbals at all: straight, half-time and a rolling 6/8. A heavy song may turn it around, with the snare on 1 and 3.
 - Later: brushes and mallets from the same kit, for quiet songs.
 
+## Two hundred basic sounds
+
+Asked for by the owner on 2026-12-26 and built the same day: sounds that come with the program, made by our own synthesizer and pressed with Pressor.
+
+- `fx/patch.py` plays a patch: oscillators, struck partials, noise, moving filters, FM, grains, repeats, vowels, and loops without a seam.
+- `fx/basics.py` lists 20 groups of ten. Steps, hits and shots come in 3 to 6 versions. Checks: start, end, seam, level, and enough above 200 Hz for small speakers.
+- `daw fx basics` and the tool `basic_sounds` hand over the finished files. `make_sound_effects` falls back to them, and "a basic laser, darker" changes one.
+- They wait for the owner's ears. A machine can measure a sound, but not say whether it is recognized.
+
 ## Audio analysis
 
 A calibrated way to say what is in a render, and what a change did to it. It comes in seven steps, and correct numbers come first:
 see [the analysis plan](analysis-plan.md).
+
+## A high-gain amplifier, and two guitars at once
+
+Wanted by the owner on 2026-12-26, after the audio analysis. Heavy rock and metal need a thicker wall than one amplifier gives.
+
+Built on 2026-12-26 as **Iron Current** (`engine/amp/heavy.cpp`), with the plugin base we already had, so no other toolkit and no new license came in.
+
+- Five gain stages with a low cut before each, which lean for a moment after a hard stroke. Bass, middle and treble are one network, solved as a whole. Presence and
+  resonance act through the correction of the power section. A gate listens to the clean guitar. The closed cabinet is computed by us, with three microphone places.
+- Tests prove that a palm mute hits and stops, that the sixth mute hits as hard as the first, that soft playing is clean in the rhythm channel, that every corner of
+  the knobs is stable, and that nothing folds back above -90 dB. Ten seconds take 0.7 seconds to compute.
+- A metal song sends one guitar through it and the other through Woodgrain, left and right. Rock keeps Woodgrain on both sides.
+- Left out for now: loading cabinet recordings of your own, 8 and 16 times oversampling, separate knobs for each channel, and a window with knobs.
+- Not proven: whether it sounds good. That is for ears. There are no claims about any brand or about matching a real amplifier.
 
 ## After the phases: one-button setup
 

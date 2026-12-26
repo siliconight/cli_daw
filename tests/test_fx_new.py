@@ -52,7 +52,7 @@ def finished(kind, words=None, library=None, number=0, **more):
 
 @pytest.mark.parametrize("kind", KINDS)
 def test_made_sounds_repeat_exactly_and_a_new_seed_differs(kind):
-    spec = {"kind": kind, "seconds": 0.6, "seed": 5}
+    spec = {"kind": kind, "seconds": 0.6, "seed": 5, **({"patch": {"noise": "pink", "env": [1, 200, 0, 1]}} if kind == "patch" else {})}
     one = make(spec)
     assert np.array_equal(one, make(spec)) and one.shape == (28800, 2) and np.isfinite(one).all()
     assert abs(np.abs(one).max() - 1) < 1e-9

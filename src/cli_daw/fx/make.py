@@ -10,6 +10,7 @@ from typing import Any
 
 import numpy as np
 
+from .patch import play
 from .shape import RATE, fast, filtered
 
 # How a struck thing rings: its partials, how long it rings, and how much sooner the high ones stop.
@@ -290,7 +291,8 @@ def _throat(rs: np.random.RandomState, s: Spec, n: int) -> np.ndarray:
 
 
 KINDS = {"noise": _noise, "wind": _wind, "drops": _drops, "bubbles": _bubbles, "thump": _thump, "ring": _ring, "tone": _tone,
-         "whoosh": _whoosh, "engine": _engine, "scrape": _scrape, "throat": _throat, "spring": _spring, "knock": _knock}
+         "whoosh": _whoosh, "engine": _engine, "scrape": _scrape, "throat": _throat, "spring": _spring, "knock": _knock,
+         "patch": lambda rs, s, n: play(s["patch"], n, rs)}
 
 
 def make(spec: Spec) -> np.ndarray:

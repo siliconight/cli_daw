@@ -30,6 +30,7 @@ def home(tmp_path, monkeypatch) -> Path:
     """Every test gets its own application folder, away from the real one."""
     folder = tmp_path / "home"
     monkeypatch.setenv("CLI_DAW_HOME", str(folder))
+    monkeypatch.setenv("CLI_DAW_LIBRARY", str(tmp_path / "CLI DAW"))  # never the Documents of whoever runs the tests
     monkeypatch.setenv("CLI_DAW_POWER", "full")  # the limits hold for the whole process, which is all the tests here
     return folder
 

@@ -404,6 +404,7 @@ class Setup(Window):
             install.install(self.source, self.dest, step)  # from here on the program is there, so the short steps are finished even after "Cancel"
             begin()
             library.prepare()
+            install.basics()
             try:
                 install.shortcuts(self.dest, install.start_menu())
             except (OSError, subprocess.SubprocessError):

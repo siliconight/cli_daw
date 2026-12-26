@@ -78,6 +78,28 @@ daw reused song.wav --in my-samples
 `cut` makes an exact loop that repeats without a gap. It finds the tempo when the pulse is clear; otherwise give `--bpm`.
 `reused` looks for known recordings inside a finished file, even under other sounds. It cannot find copies at another speed or pitch.
 
+### What is in the audio
+
+```powershell
+daw analyze midnight --picture
+daw analyze midnight --source all --section "Chorus 1"
+daw analyze midnight --render NEW --against OLD
+daw revise midnight "louder bass" --check
+```
+
+`analyze` measures a finished export: level, loudness, seven bands, brightness, and what is lost in mono, for the whole song and for each section. It only reads.
+The report lies in the project's `analysis` folder and names the fingerprint of every file it measured, so a changed file is refused. Where a signal is too quiet
+or too short to say something, the report says that and gives no number. `--source all` needs an export with `--stems`.
+`--picture` adds a page that shows loudness and frequencies over time, with the same scale for every song.
+
+`--against` says what changed since an earlier export: levels as they are, and tone at equal loudness. New faults, such as samples over full scale, stand in a list
+of their own, so nothing that got better hides them.
+
+`revise --check` exports the song before and after, and measures whether the change is really there. If it is not, it goes further, at most twice, and only in the
+parts that you named. AI apps get the same check with every `change_song`. Numbers say what is in the audio. Whether it sounds good is for you to hear.
+
+Loudness and true peak follow ITU-R BS.1770, but were never compared with a certified meter.
+
 ### Smaller copies
 
 ```powershell

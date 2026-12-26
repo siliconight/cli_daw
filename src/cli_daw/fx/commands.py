@@ -10,7 +10,7 @@ from typing import Any
 
 from .. import delivery
 from ..errors import DawError
-from . import godot, samples, vary
+from . import basics, godot, samples, vary
 from . import project as fx
 from .recipes import RECIPES, STEADY, _leads, own_words, requests, understand
 
@@ -210,8 +210,12 @@ def make(args: argparse.Namespace, most: int = 500) -> tuple[fx.FxProject, dict[
     root, library = Path(args.project), samples.load()
     phrases, each = requests(args.text, library)
     found = [(phrase, understand(phrase, library)) for phrase in phrases]
-    if not found[0][1]["kind"]:
-        raise _nothing(args.text)
+    named = re.search(r"\bbasic\b", args.text.lower()) is not None
+    if named or not found[0][1]["kind"]:
+        if chosen := basics.asked(args.text, strict=not named):
+            return _basics(args, chosen, library, most)
+        if not found[0][1]["kind"]:
+            raise _nothing(args.text)
     total = sum(asked["count"] or args.count or each or 1 for _, asked in found)
     if most < 500 and total * (args.seconds or 0) > 900:
         raise DawError("too_many", "That asks for more than 15 minutes of sound at once.", "Ask for fewer or shorter sounds.")
@@ -249,6 +253,47 @@ def make(args: argparse.Namespace, most: int = 500) -> tuple[fx.FxProject, dict[
         lines.insert(0, f"Not understood, and left out: {', '.join(unknown)}.")
     revision = project.commit(data, f"Make {', '.join(m['family'] for m in made)}"[:200])
     return project, {"revision": revision, **made[0], "sounds": [s for m in made for s in m["sounds"]], "families": made, "unknown": unknown}, lines
+
+
+def _basics(args: argparse.Namespace, chosen: list[tuple[basics.Basic, str]], library: dict[str, samples.Item], most: int) -> tuple[fx.FxProject, dict[str, Any], list[str]]:
+    """Basic sounds, made fresh so that they can be changed later: asked for by that name, or because no recipe knows the thing."""
+    root = Path(args.project)
+    if sum(args.count or b.versions for b, _ in chosen) > most:
+        raise DawError("too_many", f"That asks for more than {most} sounds at once.", "Ask for fewer, or take the finished files with 'daw fx basics'.")
+    if args.name and len(chosen) > 1:
+        raise DawError("invalid_input", f"That asks for {len(chosen)} different sounds, so one name does not fit.", "Leave --name out, or ask for one sound.")
+    if not root.exists():
+        fx.FxProject.create(root, fx.empty(getattr(args, "title", "") or root.name))
+    project = fx.FxProject.open(root)
+    data = copy.deepcopy(project.song)
+    made, lines, unknown = [], [], []
+    for b, more in chosen:
+        wish = understand(more, library) if more else {"unknown": [], "place": None, "count": None}
+        unknown += wish["unknown"]
+        taken = {*data["sounds"], *data.get("families", {})}
+        name = args.name or next(n for i in range(1, 9999) if (n := b.name if i == 1 else f"{b.name}_take_{i}") not in taken)
+        if name in taken:
+            raise DawError("invalid_input", f"There is already a sound called '{name}'.", "Choose another name, or use 'daw fx change'.")
+        family = {"kind": basics.KIND, "words": f"{b.name}, {more}"[:1000] if more else b.name, "seed": args.seed, "count": _count(args.count or wish["count"], b.versions),
+                  **({"seconds": args.seconds} if args.seconds else {})}
+        facts = vary.put(project, data, name, family)
+        made.append({"family": name, "kind": basics.KIND, "words": family["words"], "place": wish["place"], **facts})
+        lines.append(f"{name}: {facts['count']} made from the basic sound '{b.name}'")
+    if unknown:
+        lines.insert(0, f"Not understood, and left out: {', '.join(dict.fromkeys(unknown))}.")
+    revision = project.commit(data, f"Make {', '.join(m['family'] for m in made)}"[:200])
+    return project, {"revision": revision, **made[0], "sounds": [s for m in made for s in m["sounds"]], "families": made, "unknown": list(dict.fromkeys(unknown))}, lines
+
+
+def cmd_basics(args: argparse.Namespace) -> Any:
+    """List the basic sounds, and put the finished files beside the user's work."""
+    from .. import starter
+    if args.list:
+        found = basics.find(args.words or "")
+        return [{"number": b.number, "name": b.name, "group": b.group, "versions": b.versions, "loops": b.loop, "words": b.words} for b in found], \
+            [f"{b.number:>3}  {b.name:<24}{basics.GROUPS[b.group][0]}" for b in found] or ["Nothing found."]
+    done = starter.basic_sounds(args.words or "")
+    return done, [f"{done['count']} basic sounds are in {done['folder']}", "  LIST.txt names them all, and RIGHTS.txt says what you may do with them."]
 
 
 def cmd_vary(args: argparse.Namespace) -> Any:
@@ -368,6 +413,10 @@ def add_commands(commands: Any, common: argparse.ArgumentParser) -> None:
     p.add_argument("--count", type=int)
     add("undo", cmd_history, "undo the last change")
     add("redo", cmd_history, "redo what was undone")
+    p = steps.add_parser("basics", parents=[common], help="200 basic game sounds, ready to use")
+    p.add_argument("words", nargs="?", help="a name, a group or plain words; all of them if left out")
+    p.add_argument("--list", action="store_true", help="only show their names")
+    p.set_defaults(project_run=cmd_basics)
     library = steps.add_parser("samples", help="your library of recordings").add_subparsers(dest="step", required=True)
     p = library.add_parser("add", parents=[common], help="import a WAV file or a folder; recordings of many hits are cut apart")
     p.add_argument("source")

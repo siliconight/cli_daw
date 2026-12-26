@@ -9,7 +9,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from . import assemble, audition, bounce, brief, compose, delivery, edit, intent, listen, measure, originality, playback, players, production, progress, pulse, recorded, render_test, repair, reuse, revise, scenes, sfizz, sounds, vcse
+from . import assemble, audition, bounce, brief, compose, delivery, edit, evidence, intent, listen, measure, originality, picture, playback, players, production, progress, pulse, recorded, render_test, repair, reuse, revise, scenes, sfizz, sounds, vcse
 from .catalog import Catalog
 from .errors import BLOCKED, DawError
 from .files import sha256
@@ -520,6 +520,27 @@ def cmd_loop(args: argparse.Namespace) -> Any:
     return saved(project, song, f"Define loop {loop['id']}", loop=pulse.loop_frames(song, loop))
 
 
+def cmd_analyze(args: argparse.Namespace) -> Any:
+    """Measure a render, or say what another one has that it does not."""
+    project = Project.open(Path(args.project))
+    span = None
+    if args.range:
+        try:
+            begin, end = (number(x) for x in args.range.split(":"))
+        except ValueError:
+            raise DawError("invalid_input", f"'{args.range}' is not a stretch of time.", "Write it in seconds, such as 12.4:13.1.") from None
+        span = begin, end
+    wanted = args.source or ["master"]
+    asked = {"wanted": wanted, "profile": args.profile, "section": args.section or "", "span": span}
+    report = evidence.analyze(project, args.render, **asked)
+    if not args.against:
+        pages = [str(picture.draw(project, report, name)) for name in report["sources"]] if args.picture else []
+        return {**report, "pictures": pages}, evidence.lines(report) + [f"Picture: {p}" for p in pages]
+    other = evidence.analyze(project, args.against, **asked)
+    found = [evidence.compare(other, report, name) for name in report["sources"]]
+    return {"comparisons": found, "before": other["folder"], "after": report["folder"]}, [line for f in found for line in evidence.compared(f)]
+
+
 def cmd_bounce(args: argparse.Namespace) -> Any:
     small = delivery.size(args.max_size) if getattr(args, "max_size", None) else None
     project = Project.open(Path(args.project))
@@ -584,9 +605,16 @@ def cmd_listen(args: argparse.Namespace) -> Any:
 
 
 def cmd_revise(args: argparse.Namespace) -> Any:
-    done = revise.run(Project.open(Path(args.project)), args.words, save=not args.dry_run, hear=args.compare)
+    project = Project.open(Path(args.project))
+    if args.check:
+        revise.measured(project)
+        done = revise.prove(project, args.words)
+    else:
+        done = revise.run(project, args.words, save=not args.dry_run, hear=args.compare)
     lines = [*done["understood"], *(f"Not understood: {w}." for w in done["not_understood"])]
     lines.append(f"Saved as version {done['revision']}. 'daw undo' goes back." if done["saved"] else "Nothing was saved.")
+    if proof := done.get("proof"):
+        lines += revise.said(proof)
     if heard := done.get("compare"):
         lines += [f"Before: {heard['before']}", f"After:  {heard['after']}", f"Parts that sound different: {', '.join(heard['parts_that_changed']) or 'none'}"]
     return done, lines
@@ -883,8 +911,10 @@ def add_commands(commands: Any, common: argparse.ArgumentParser) -> None:
     p.add_argument("--against", metavar="PROJECT", help="save this song and another as blind clips at the same loudness")
     p = add("revise", cmd_revise, "change a song with plain words")
     p.add_argument("words", help='such as "softer drums, brighter melody"')
-    p.add_argument("--dry-run", action="store_true", help="show what would change, and save nothing")
-    p.add_argument("--compare", action="store_true", help="also save the same bars before and after")
+    how = p.add_mutually_exclusive_group()
+    how.add_argument("--dry-run", action="store_true", help="show what would change, and save nothing")
+    how.add_argument("--compare", action="store_true", help="also save the same bars before and after")
+    how.add_argument("--check", action="store_true", help="export the song, measure whether the change is really there, and correct it if not")
     p = add("repair", cmd_repair, "find clipping and a covered melody, and fix them with small fader moves")
     p.add_argument("--focus", metavar="PART", help="the part that must be heard; the melody if none is named")
     p.add_argument("--dry-run", action="store_true", help="show what would change, and save nothing")
@@ -907,6 +937,16 @@ def add_commands(commands: Any, common: argparse.ArgumentParser) -> None:
     p.set_defaults(project_run=cmd_reused)
     p.add_argument("file")
     p.add_argument("--in", dest="folder", required=True, help="folder with the recordings to look for")
+    p = add("analyze", cmd_analyze, "measure a finished render: levels, loudness, tone and stereo, section by section")
+    p.add_argument("--render", default="latest", help="the name of its folder; the newest if left out")
+    p.add_argument("--source", action="append", metavar="NAME", help="master, mix, the ID of a stem, or all; can be given again")
+    where = p.add_mutually_exclusive_group()
+    where.add_argument("--section", help="only this section")
+    where.add_argument("--range", metavar="FROM:TO", help="only these seconds, such as 12.4:13.1")
+    p.add_argument("--profile", choices=list(evidence.PROFILES), default="standard", help="quick is about three times faster")
+    how = p.add_mutually_exclusive_group()
+    how.add_argument("--picture", action="store_true", help="also save a page that shows loudness and frequencies over time")
+    how.add_argument("--against", metavar="RENDER", help="an earlier render: say what changed since then")
     p = add("bounce", cmd_bounce, "export the finished song")
     p.add_argument("--stems", action="store_true", help="also one file per track and return, plus the mix")
     p.add_argument("--mix", action="store_true", help="also the mix before the master bus")

@@ -12,7 +12,7 @@ from argparse import Namespace
 from pathlib import Path
 from typing import Any
 
-from . import assemble, bounce, brief, exports, jobs, library, music_setup, progress, repair, revise, rights, sandbox, scenes, settings
+from . import assemble, bounce, brief, evidence, exports, jobs, library, music_setup, progress, repair, revise, rights, sandbox, scenes, settings
 from .errors import DawError
 from .fx import commands
 from .fx import project as fx
@@ -139,6 +139,8 @@ def undo_effects(project: str) -> dict[str, Any]:
 def _song(project: Project, folder: Path, kinds: list[str]) -> dict[str, Any]:
     done = bounce.run(project, stems=True)  # the check of the mix has just made one with stems, and that one is used again
     where = Path(done["folder"])
+    if evidence.kept(project) is None:  # while every part is still here. The next change is compared with it
+        evidence.analyze(project, where.name, ["all"], "quick")
     (where / "master.wav").rename(where / f"{folder.name}.wav")
     (where / "mix.wav").unlink(missing_ok=True)
     if "stems" in kinds:
@@ -210,10 +212,23 @@ def change_song(project: str, request: str, export: str | list[str] | None = Non
     size = progress.size_of(opened.song["length_ticks"] / opened.song["timebase"]["ppq"] / opened.song["tempo_map"][0]["bpm"])
     with progress.job(folder.name, _steps(progress.CHANGE, progress.EXPORT, progress.TYPES, size=size), size), jobs.whole("music", folder):
         _say(progress.CHANGE)
-        done = revise.run(opened, _text(request))
+        done = revise.prove(opened, _text(request))
         _say(progress.EXPORT)
         result = _song(opened, folder, kinds)
-    return {**result, "understood": done["understood"], "not_understood": done["not_understood"]}
+    return {**result, "understood": done["understood"], "not_understood": done["not_understood"], "measured": done["proof"]}
+
+
+def measure(project: str, part: str = "", section: str = "") -> dict[str, Any]:
+    """What is in a finished song, in numbers. A song from before reports existed has to be played once more."""
+    folder = library.find("music", project)
+    opened = Project.open(folder / library.WORKING)
+    if (report := evidence.kept(opened)) is None:
+        music_setup.need()
+        size = progress.size_of(opened.song["length_ticks"] / opened.song["timebase"]["ppq"] / opened.song["tempo_map"][0]["bpm"])
+        with progress.job(folder.name, _steps(progress.EXPORT, size=size), size):
+            _say(progress.EXPORT)
+            report = revise.measured(opened)
+    return {"project": folder.name, **evidence.brief(report, part, section)}
 
 
 def undo(project: str) -> dict[str, Any]:
