@@ -16,8 +16,10 @@ mixes whole songs. Listening scores and a blind comparison were [skipped](eviden
 A core rule of the owner, 2026-12-26: the composer and the taste are never trained on existing human art. Only technique and style that are free to all go in, as rules, with
 guardrails that are tested. See [principles.md](principles.md). It outranks every feature below.
 
-**The personal taste** is built (2026-12-26): defaults, then the user's own rules in `My Taste.json`, then the request. It learns only from what a user says and changes in CLI DAW. Next for quality:
-the full analysis as a gate on every new song and sound, and measuring single notes.
+**The personal taste** is built (2026-12-26): defaults, then the user's own rules in `My Taste.json`, then the request. It learns only from what a user says and changes in CLI DAW. 
+
+**The check of everything new** is built (2026-12-26, `quality.py`). A new song is judged after its mix: a covered melody, clipping and parts that stand apart are corrected if a second export
+proves it, and the rest is reported. A take of a sound effect with a fault is replaced while it is made. Over 31 finished songs it found something in 4, and over 77 new effects in 1. Next: measuring single notes.
 
 ## The hypothesis
 

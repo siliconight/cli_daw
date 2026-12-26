@@ -11,7 +11,7 @@ from typing import Any
 
 import numpy as np
 
-from .. import meter
+from .. import meter, quality
 from ..errors import DawError
 from ..wavefile import decode
 from . import project as fx
@@ -216,39 +216,46 @@ def complete(sound: dict[str, Any], ready: dict[str, np.ndarray], kind: str, tra
 
 
 def grow(family: dict[str, Any], library: dict[str, samples.Item], shelf: Shelf | None = None) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    """The sounds of a family. Those that come out too alike are replaced, and all are equally loud."""
+    """The sounds of a family. Those that come out too alike or with a fault are replaced, and all are equally loud."""
     shelf, count = shelf or Shelf(library), family["count"]
     chosen: list[tuple[dict[str, Any], np.ndarray, float]] = []
+    faulty: list[tuple[list[str], tuple[dict[str, Any], np.ndarray, float]]] = []
     dropped, tried, aim = 0, 0, None
     traits = asked_for(family, library)["traits"]
     plain = basics.BASICS.get(family["words"].partition(",")[0]) if family["kind"] == basics.KIND else None
     alike, ceiling = (0.8, basics.PEAKS.get(plain.group, fx.CEILING)) if plain else (ALIKE, fx.CEILING)
 
-    def attempt(number: int) -> tuple[dict[str, Any], np.ndarray, float, float]:
+    def attempt(number: int) -> tuple[dict[str, Any], np.ndarray, float, float, list[str]]:
         sound, ready = plan(family, library, number, shelf)
         audio, facts, looks = complete(sound, ready, family["kind"], traits)
         # its loudness, and the loudest it could be without going over the ceiling
-        return sound, looks, facts["loudness"] + facts["lowered_db"], facts["loudness"] + ceiling - facts["peak_db"]
-    while len(chosen) < count and tried < 24 + 5 * count:
+        faults = [] if plain else quality.effect(audio, bool(facts["loop"]), RATE)  # people have judged the basic sounds, and they stay as they are
+        return sound, looks, facts["loudness"] + facts["lowered_db"], facts["loudness"] + ceiling - facts["peak_db"], faults
+    while len(chosen) < count and tried < 24 + 5 * count and len(faulty) < 6 + count:  # when it is the nature of the thing, more of it does not help
         size = min(24, max(1, count - len(chosen) + (count > 1) * 2)) if tried or count < 12 else 24
         made = fx.each(attempt, range(tried, tried + size))
         tried += size
         if aim is None:
             loop = made[0][0].get("loop")
             aim = min(plain.level if plain else AMBIENT if loop else LOUDEST, float(np.percentile([m[3] for m in made], 10 if len(made) > 3 else 0)))
-        for sound, print_, loud, reach in made:
+        for sound, print_, loud, reach, faults in made:
             if len(chosen) == count:
                 break
             if (count > 1 and reach < aim - 0.05) or any(distance(print_, other) < alike for _, other, _ in chosen):
                 dropped += 1
                 continue
+            if faults:
+                faulty.append((faults, (sound, print_, loud)))
+                continue
             chosen.append((sound, print_, loud))
+    left = sorted(faulty, key=lambda f: len(f[0]))[:count - len(chosen)]  # better one with a small fault, and saying so, than none
+    chosen += [f[1] for f in left]
     if not chosen:
         raise DawError("sound_empty", "No sound could be made.", "Try other words.")
     for sound, _, loud in chosen:
         sound["gain_db"] = round(max(-90, min(40, aim - loud - 0.02)), 2)
     closest = min((distance(a[1], b[1]) for i, a in enumerate(chosen) for b in chosen[:i]), default=None)
-    return [c[0] for c in chosen], {"count": len(chosen), "tried": tried, "dropped": dropped, "loudness": round(aim, 1),
+    return [c[0] for c in chosen], {"count": len(chosen), "tried": tried, "dropped": dropped, "replaced_faults": len(faulty) - len(left), "faults": sorted({w for f in left for w in f[0]}), "loudness": round(aim, 1),
                                     "closest_db": None if closest is None else round(closest, 1)}
 
 

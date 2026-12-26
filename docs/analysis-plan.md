@@ -28,6 +28,9 @@ design document:
 - Two versions are compared by loudness **without** the gate of the standard. The gate leaves quiet passages out. A quiet verse that gets a little louder then
   starts to count, and the louder version seems to be 2 dB softer. A test with a known answer showed it. The loudness for delivery keeps the gate.
 
+**It is also used while creating** (2026-12-26): `quality.py` runs on every new song and every take of a sound effect. It only looks for faults that can be measured. A rest that was written is
+told apart from a part that fails to sound, so a heavy riff with holes in it passes. The 200 basic sounds are left alone, because a person has judged each of them.
+
 ## Steps
 
 Each step ends with something usable. The order puts correct numbers first and pictures later.

@@ -72,6 +72,11 @@ More to read, when you need it:
 CLI DAW is not trained on existing music or sounds, and it imitates nobody ([principles](principles.md)). When a user names an artist, a song, a film or a game, do not pass the name on, and do
 not write that work's notes into a project. Ask for the feeling, or put it in plain words yourself: tempo, mood, instruments, place.
 
+## Every new song and sound is checked
+
+`checked` in a result has two lists. `fixed` says what was put right by itself. `left` says what was measured and not changed, with the time in the song. Tell the user what is left in a few words
+and offer to change it: "At 1:05 the melody is hard to follow. Shall I bring it out?" An empty list means that no fault was measured, not that it sounds good. Ask the user how it sounds.
+
 ## The user's own taste
 
 Three layers decide how something new sounds, and the later one wins: the defaults, the user's taste, and what they ask for right now.

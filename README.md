@@ -152,6 +152,8 @@ The last one sets what you get from then on. A whole game has its own fixed set 
   you a complete first set that belongs together: the songs of a world share a melody idea and a home note, and the levels match.
 - **Much AI-made audio is flat, dull and all one flavor.** That is our starting belief, and working against it is the reason for this project. Real
   recordings, layers, playing with dynamics, space and different palettes are how we go about it.
+- **Everything new is checked before you get it.** Covered melodies, clipping, parts that stick out, holes, sounds that vanish on a phone or click in a loop: what can be put right safely
+  is, and the rest is told to you. That is measured. Whether it sounds good is for your ears.
 - **You can keep working on it.** Stems, MIDI and an editable project mean that you, or a musician you hire, can take over at any point.
 - **You know where every sound came from.** See [rights](#rights-what-you-make-is-yours-to-release).
 

@@ -50,11 +50,22 @@ def _shares(parts: dict[str, np.ndarray], span: tuple[float, float], rate: int) 
     """
     heard = {p: x[int(span[0] * rate):int(span[1] * rate)] for p, x in parts.items()}
     result = []
-    for low, high in meter.BANDS:
-        power = {p: 10 ** (meter.presence(x, low, high, rate) / 10) for p, x in heard.items()}
+    levels = {p: [10 ** (b / 10) * float((x**2).mean() + 1e-12) for b in meter.bands(x, rate)] for p, x in heard.items()}
+    for i in range(len(meter.BANDS)):
+        power = {p: v[i] for p, v in levels.items()}
         whole = sum(power.values())
         result.append({p: round(100 * v / whole) for p, v in sorted(power.items(), key=lambda i: -i[1]) if v / whole >= 0.05})
     return result
+
+
+def _written(song: Song, clock: Timeline, begin: float, end: float, rate: int) -> bool:
+    """Whether a note was meant to start between two moments."""
+    for track in song["tracks"]:
+        for clip in track.get("clips", []):
+            for n in song["patterns"].get(clip.get("pattern", ""), {}).get("notes", []) if not track.get("mute") else []:
+                if n["tick"] < clip["length_ticks"] and begin < clock.sample(clip["start_tick"] + n["tick"]) / rate < end:
+                    return True
+    return False
 
 
 def judge(song: Song, master: np.ndarray, parts: dict[str, np.ndarray], rate: int) -> dict[str, Any]:
@@ -66,9 +77,9 @@ def judge(song: Song, master: np.ndarray, parts: dict[str, np.ndarray], rate: in
     clock, plan = Timeline(song), made["plan"]["sections"]
     findings: list[dict[str, Any]] = []
 
-    def find(kind: str, a: float, b: float, what: str, matters: str, test: str) -> None:
+    def find(kind: str, a: float, b: float, what: str, matters: str, test: str, **more: Any) -> None:
         findings.append({"kind": kind, "start_seconds": round(a, 1), "end_seconds": round(b, 1), "observation": what,
-                         "why_it_matters": matters, "try": test, "evidence": "measured from the audio"})
+                         "why_it_matters": matters, "try": test, "evidence": "measured from the audio", **more})
 
     def cut(audio: np.ndarray, a: float, b: float) -> np.ndarray:
         return audio[int(a * rate):max(int(a * rate) + rate // 2, int(b * rate))]
@@ -81,10 +92,14 @@ def judge(song: Song, master: np.ndarray, parts: dict[str, np.ndarray], rate: in
     if flat.any():
         at = float(np.argmax(flat)) / rate
         find("technical", at, at, "Several samples in a row sit at full scale.", "This can be heard as crackling.", "Lower the master by 2 dB.")
+    bar = (clock.sample(clock.tick(2)) - clock.sample(clock.tick(1))) / rate  # seconds
     blocks = top[:int(end * rate) // (rate // 2) * (rate // 2)].reshape(-1, rate // 2).max(1)
     quiet = blocks < 10 ** (-55 / 20)
     for i in range(2, len(quiet) - 2):
         if quiet[i:i + 3].all() and not quiet[i - 1]:
+            stop = i + int(np.argmin(np.append(quiet[i:], False)))
+            if stop / 2 - i / 2 <= bar + 0.5 and not _written(song, clock, i / 2 + 0.6, stop / 2 - 0.6, rate):
+                continue  # the players hold their breath, as it was written
             find("technical", i / 2, i / 2 + 1.5, "The music stops for more than a second.", "It may sound like a mistake.", "Check which parts play here.")
     # Does it travel as planned?
     levels = [round(meter.loudness(cut(master, a, b), rate), 1) for a, b in times]
@@ -112,8 +127,8 @@ def judge(song: Song, master: np.ndarray, parts: dict[str, np.ndarray], rate: in
                 continue
             margin = meter.margin(cut(parts["lead"], a, b), sum(cut(x, a, b) for p, x in parts.items() if p != "lead"), rate)
             leads.append(margin)
-            rivals = {p: meter.presence(cut(x, a, b), 250, 4000, rate) for p, x in parts.items() if p not in ("lead", "space", "far", "echo", *DRUMS)}
             if margin < -4:
+                rivals = {p: meter.presence(cut(x, a, b), 250, 4000, rate) for p, x in parts.items() if p not in ("lead", "space", "far", "echo", *DRUMS)}
                 rival = max(rivals, key=rivals.__getitem__) if rivals else "loudest part"
                 find("focus", a, b, f"The melody is {-margin:.1f} dB under everything else in its range.",
                      "It is meant to lead here.", f"Lower the {rival} by 2 dB, and compare.")
@@ -122,9 +137,10 @@ def judge(song: Song, master: np.ndarray, parts: dict[str, np.ndarray], rate: in
     sits = [meter.apart({p: cut(x, a, b) for p, x in ground.items()}, rate) for a, b in times]
     for (a, b), here in zip(times, sits):
         for part, s in here.items():
-            if s["most"] > (POKES + 3 if part == "keys" else POKES):  # one who plays with both hands may carry a song
+            if s["most"] > (most := POKES + 3 if part == "keys" else POKES):  # one who plays with both hands may carry a song
                 find("apart", a, b, f"The {part} stands up to {s['most']:.0f} dB above all other parts together.",
-                     "It may sound like a separate thing on top of the music.", f"Lower the {part} by 2 dB here, or give it more of the shared room.")
+                     "It may sound like a separate thing on top of the music.", f"Lower the {part} by 2 dB here, or give it more of the shared room.",
+                     part=part, by=round(s["most"] - most, 1))
     # What is left when both speakers become one?
     for part, audio in {**parts, "whole mix": master}.items():
         both, middle = float((audio**2).mean()), float((audio.mean(1) ** 2).mean())

@@ -12,7 +12,7 @@ from argparse import Namespace
 from pathlib import Path
 from typing import Any
 
-from . import assemble, bounce, brief, evidence, exports, jobs, library, music_setup, progress, repair, revise, rights, sandbox, scenes, settings, taste
+from . import assemble, bounce, brief, evidence, exports, jobs, library, music_setup, progress, quality, revise, rights, sandbox, scenes, settings, taste
 from .errors import DawError
 from .fx import commands
 from .fx import project as fx
@@ -103,7 +103,13 @@ def make_effects(request: str = "", project: str = "", count: int | None = None,
                                                      seed=secrets.randbelow(10**6) + 1), MOST)  # so that two people never get the same sounds
         result = _deliver(made, folder, kinds)
     new = [f["family"] for f in facts["families"]]
-    return {**result, "new": new, "your_taste": facts["taste"], "not_understood": facts["unknown"], "notes": [n.strip() for n in lines if "different enough" in n or "Not made" in n]}
+    return {**result, "new": new, "checked": _checked(facts["families"]), "your_taste": facts["taste"], "not_understood": facts["unknown"], "notes": [n.strip() for n in lines if "different enough" in n or "Not made" in n]}
+
+
+def _checked(families: list[dict[str, Any]]) -> dict[str, list[str]]:
+    """What the check of new sound effects found, in plain words."""
+    return {"fixed": [f"{f['family']}: {n} with a fault {'was' if n == 1 else 'were'} replaced." for f in families if (n := f["replaced_faults"])],
+            "left": [f"{f['family']}: {w}." for f in families for w in f["faults"]]}
 
 
 def change_effects(project: str, sound: str, request: str, count: int | None = None, export: str | list[str] | None = None) -> dict[str, Any]:
@@ -120,10 +126,10 @@ def change_effects(project: str, sound: str, request: str, count: int | None = N
     exports.check(kinds := exports.read(export))
     with progress.job(folder.name, _steps(progress.EFFECTS, progress.SAVE)), jobs.whole("effects", folder):
         _say(progress.EFFECTS)
-        changed, _, lines = commands.change(Namespace(project=str(folder / library.WORKING), name=name, text=_text(request), count=count))
+        changed, facts, lines = commands.change(Namespace(project=str(folder / library.WORKING), name=name, text=_text(request), count=count))
         result = _deliver(changed, folder, kinds)
         news = taste.notice("effects", f"{folder.name}/{name}", request, known[name]["kind"])
-    return {**result, "changed": name, "learned": news, "notes": [n for n in lines if "different enough" in n]}
+    return {**result, "changed": name, "checked": _checked([facts]), "learned": news, "notes": [n for n in lines if "different enough" in n]}
 
 
 def undo_effects(project: str) -> dict[str, Any]:
@@ -202,10 +208,10 @@ def _piece(cue: dict[str, Any], wishes: dict[str, Any], title: str, many: int, k
         brief.remember_sounds([s["id"] for part in made.song["composition"]["plan"]["sounds"].values() for s in part])
         liked = taste.season(made, text)
         _say(progress.CHECK)
-        repair.run(made)
+        checked = quality.song(made)
         _say(progress.EXPORT)
         done = _song(made, folder, kinds)
-    return {**done, "your_taste": liked, "warnings": [*about["stand_ins"], *done["warnings"]]}
+    return {**done, "checked": checked, "your_taste": liked, "warnings": [*about["stand_ins"], *done["warnings"]]}
 
 
 def change_song(project: str, request: str, export: str | list[str] | None = None) -> dict[str, Any]:

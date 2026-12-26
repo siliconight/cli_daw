@@ -321,10 +321,11 @@ def test_an_update_replaces_the_map_of_an_instrument(tmp_path, home, monkeypatch
 def test_a_stand_in_is_named_in_the_answer(home, monkeypatch):
     """After an update, a piano played the part of a guitar that was not downloaded yet, and nobody was told."""
     from types import SimpleNamespace as Fake
-    from cli_daw import assemble, music_setup, repair, studio
+    from cli_daw import assemble, music_setup, quality, studio
     made = Fake(song={"composition": {"plan": {"sounds": {"keys": [{"id": "a"}]}}}})
     monkeypatch.setattr(music_setup, "need", lambda: None)
     monkeypatch.setattr(assemble, "build", lambda root, wishes, say: (made, {"warnings": [], "stand_ins": ["a piano plays the guitar"]}))
-    monkeypatch.setattr(repair, "run", lambda p: None)
+    monkeypatch.setattr(quality, "song", lambda p: {"fixed": [], "left": ["At 0:05: The music stops."]})
     monkeypatch.setattr(studio, "_song", lambda p, folder, stems: {"project": folder.name, "warnings": ["other"]})
-    assert studio.make_song("a tavern dance")["songs"][0]["warnings"] == ["a piano plays the guitar", "other"]
+    song = studio.make_song("a tavern dance")["songs"][0]
+    assert song["warnings"] == ["a piano plays the guitar", "other"] and song["checked"]["left"] == ["At 0:05: The music stops."]

@@ -18,9 +18,15 @@ def _files(result: dict[str, Any]) -> list[str]:
     clear = result["rights"]["clear_for_commercial_games"]
     lines += [f"  Your taste: {', '.join(result['your_taste'])}"] if result.get("your_taste") else []
     lines += [f"  Learned from your changes. {n}" for n in result.get("learned", [])]
+    lines += _checked(result)
     return [f"{result['project']}:", *lines, *(f"  {n}" for n in [*result.get("notes", []), *result.get("export_notes", [])]),
             *([f"Also as {', '.join(sorted({f.split('/')[0] for f in result['other_types']}))}, in folders beside the WAV files."] if result.get("other_types") else []),
             f"Rights: {'free to use in commercial games, no credit needed' if clear else 'NOT CLEAR, read the sheet'}. See RIGHTS.txt.", f"Saved in {result['folder']}"]
+
+
+def _checked(result: dict[str, Any]) -> list[str]:
+    found = result.get("checked", {"fixed": [], "left": []})
+    return [*(f"  Checked and put right: {n}" for n in found["fixed"]), *(f"  Checked, please listen: {n}" for n in found["left"])]
 
 
 def cmd_song(args: argparse.Namespace) -> Any:
@@ -30,7 +36,7 @@ def cmd_song(args: argparse.Namespace) -> Any:
 
 
 def _song(s: dict[str, Any]) -> list[str]:
-    return [f"{s['project']}: {progress.clock(s['seconds'])} long. Files: {', '.join(s['files'])}", *(f"  {n}" for n in s["export_notes"]), *(f"  Warning: {w}" for w in s["warnings"]),
+    return [f"{s['project']}: {progress.clock(s['seconds'])} long. Files: {', '.join(s['files'])}", *(f"  {n}" for n in s["export_notes"]), *(f"  Warning: {w}" for w in s["warnings"]), *_checked(s),
             *([f"Your taste: {', '.join(s['your_taste'])}"] if s.get("your_taste") else []), *(f"Learned from your changes. {n}" for n in s.get("learned", [])),
             f"Rights: {'free to use in commercial games, no credit needed' if s['rights']['clear_for_commercial_games'] else 'NOT FULLY CLEAR, read the sheet'}. See RIGHTS.txt.", f"Saved in {s['folder']}"]
 

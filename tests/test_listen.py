@@ -17,6 +17,9 @@ def piece():
     song = edit.new_song("x", bpm=120, bars=4)
     song["composition"] = {"plan": {"sections": [
         {"id": "a", "name": "Start", "start_bar": 1, "bars": 2, "energy": 0.3}, {"id": "b", "name": "Peak", "start_bar": 3, "bars": 2, "energy": 1}]}}
+    beats = [{"tick": 960 * i, "duration": 900, "pitch": 69, "velocity": 90} for i in range(16)]  # so that no silence is a written rest
+    song["patterns"] = {"beats": {"length_ticks": 15360, "notes": beats}}
+    song["tracks"] = [{"id": "keys", "clips": [{"id": "keys-1", "start_tick": 0, "length_ticks": 15360, "pattern": "beats"}]}]
     t = np.arange(8 * RATE) / RATE
 
     def tone(hz, level):
@@ -97,3 +100,17 @@ def test_a_part_far_above_the_others_is_reported(piece):
     assert "apart" not in kinds(song, ground)
     found = [f for f in listen.judge(song, sum(ground.values()), {**ground, "pad": ground["pad"] * 6}, RATE)["findings"] if f["kind"] == "apart"]
     assert len(found) == 2 and all("pad" in f["observation"] for f in found)
+
+
+def test_a_rest_that_was_written_is_no_fault(piece):
+    """A heavy intro may leave most of a bar empty. A part that should play there and does not is something else."""
+    song, parts = piece
+    hole = {p: x.copy() for p, x in parts.items()}
+    for x in hole.values():
+        x[5 * RATE:7 * RATE] = 0
+    assert "technical" in kinds(song, hole)
+    song["patterns"]["beats"]["notes"] = [n for n in song["patterns"]["beats"]["notes"] if not 5 <= n["tick"] / 1920 < 7]
+    assert "technical" not in kinds(song, hole)
+    song["patterns"]["beats"]["notes"] = []
+    long = {p: np.concatenate([x[:RATE], np.zeros((5 * RATE, 2)), x[4 * RATE:6 * RATE]]) for p, x in piece[1].items()}
+    assert "technical" in kinds(song, long)  # longer than a bar is no rest any more
