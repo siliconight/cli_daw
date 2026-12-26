@@ -1,0 +1,230 @@
+// Electric bass, flatwound strings, played with fingers
+// Recorded by spacecoyote and D. Smolken, Karoryfer Samples: https://github.com/sfzinstruments/karoryfer.pastabass (CC0-1.0)
+// This map is ours: tuning and volume of each note were measured, and are evened out here. The recordings are as published.
+// Force 1 to 40 is a damped string.
+<global> ampeg_attack=0.0005 pitch_random=2 amp_random=1 amp_veltrack=45
+<group> lovel=1 hivel=40 ampeg_hold=0.02 ampeg_decay=0.09 ampeg_sustain=0 ampeg_release=0.04
+<region> seq_length=4 seq_position=1 lokey=24 hikey=29 pitch_keycenter=28 tune=0 volume=5.7 offset=65 sample=samples/fetuccine/e2_vl1_rr1.wav
+<region> seq_length=4 seq_position=2 lokey=24 hikey=29 pitch_keycenter=28 tune=0 volume=5.7 offset=15 sample=samples/fetuccine/e2_vl1_rr2.wav
+<region> seq_length=4 seq_position=3 lokey=24 hikey=29 pitch_keycenter=28 tune=0 volume=5.7 offset=113 sample=samples/fetuccine/e2_vl1_rr3.wav
+<region> seq_length=4 seq_position=4 lokey=24 hikey=29 pitch_keycenter=28 tune=0 volume=5.7 offset=42 sample=samples/fetuccine/e2_vl1_rr4.wav
+<region> seq_length=4 seq_position=1 lokey=30 hikey=32 pitch_keycenter=31 tune=0 volume=6.7 offset=70 sample=samples/fetuccine/g2_vl1_rr1.wav
+<region> seq_length=4 seq_position=2 lokey=30 hikey=32 pitch_keycenter=31 tune=0 volume=6.7 offset=5 sample=samples/fetuccine/g2_vl1_rr2.wav
+<region> seq_length=4 seq_position=3 lokey=30 hikey=32 pitch_keycenter=31 tune=0 volume=6.7 offset=79 sample=samples/fetuccine/g2_vl1_rr3.wav
+<region> seq_length=4 seq_position=4 lokey=30 hikey=32 pitch_keycenter=31 tune=0 volume=6.7 offset=74 sample=samples/fetuccine/g2_vl1_rr4.wav
+<region> seq_length=4 seq_position=1 lokey=33 hikey=35 pitch_keycenter=34 tune=0 volume=3.8 offset=59 sample=samples/fetuccine/bb2_vl1_rr1.wav
+<region> seq_length=4 seq_position=2 lokey=33 hikey=35 pitch_keycenter=34 tune=0 volume=3.8 offset=213 sample=samples/fetuccine/bb2_vl1_rr2.wav
+<region> seq_length=4 seq_position=3 lokey=33 hikey=35 pitch_keycenter=34 tune=0 volume=3.8 offset=13 sample=samples/fetuccine/bb2_vl1_rr3.wav
+<region> seq_length=4 seq_position=4 lokey=33 hikey=35 pitch_keycenter=34 tune=0 volume=3.8 offset=99 sample=samples/fetuccine/bb2_vl1_rr4.wav
+<region> seq_length=4 seq_position=1 lokey=36 hikey=38 pitch_keycenter=37 tune=0 volume=1.2 offset=19 sample=samples/fetuccine/db3_vl1_rr1.wav
+<region> seq_length=4 seq_position=2 lokey=36 hikey=38 pitch_keycenter=37 tune=0 volume=1.2 offset=216 sample=samples/fetuccine/db3_vl1_rr2.wav
+<region> seq_length=4 seq_position=3 lokey=36 hikey=38 pitch_keycenter=37 tune=0 volume=1.2 sample=samples/fetuccine/db3_vl1_rr3.wav
+<region> seq_length=4 seq_position=4 lokey=36 hikey=38 pitch_keycenter=37 tune=0 volume=1.2 offset=70 sample=samples/fetuccine/db3_vl1_rr4.wav
+<region> seq_length=4 seq_position=1 lokey=39 hikey=41 pitch_keycenter=40 tune=0 volume=1.0 sample=samples/fetuccine/e3_vl1_rr1.wav
+<region> seq_length=4 seq_position=2 lokey=39 hikey=41 pitch_keycenter=40 tune=0 volume=1.0 sample=samples/fetuccine/e3_vl1_rr2.wav
+<region> seq_length=4 seq_position=3 lokey=39 hikey=41 pitch_keycenter=40 tune=0 volume=1.0 offset=27 sample=samples/fetuccine/e3_vl1_rr3.wav
+<region> seq_length=4 seq_position=4 lokey=39 hikey=41 pitch_keycenter=40 tune=0 volume=1.0 sample=samples/fetuccine/e3_vl1_rr4.wav
+<region> seq_length=4 seq_position=1 lokey=42 hikey=44 pitch_keycenter=43 tune=0 volume=0.2 sample=samples/fetuccine/g3_vl1_rr1.wav
+<region> seq_length=4 seq_position=2 lokey=42 hikey=44 pitch_keycenter=43 tune=0 volume=0.2 sample=samples/fetuccine/g3_vl1_rr2.wav
+<region> seq_length=4 seq_position=3 lokey=42 hikey=44 pitch_keycenter=43 tune=0 volume=0.2 sample=samples/fetuccine/g3_vl1_rr3.wav
+<region> seq_length=4 seq_position=4 lokey=42 hikey=44 pitch_keycenter=43 tune=0 volume=0.2 offset=4 sample=samples/fetuccine/g3_vl1_rr4.wav
+<region> seq_length=4 seq_position=1 lokey=45 hikey=47 pitch_keycenter=46 tune=0 volume=-0.9 sample=samples/fetuccine/bb3_vl1_rr1.wav
+<region> seq_length=4 seq_position=2 lokey=45 hikey=47 pitch_keycenter=46 tune=0 volume=-0.9 sample=samples/fetuccine/bb3_vl1_rr2.wav
+<region> seq_length=4 seq_position=3 lokey=45 hikey=47 pitch_keycenter=46 tune=0 volume=-0.9 offset=12 sample=samples/fetuccine/bb3_vl1_rr3.wav
+<region> seq_length=4 seq_position=4 lokey=45 hikey=47 pitch_keycenter=46 tune=0 volume=-0.9 sample=samples/fetuccine/bb3_vl1_rr4.wav
+<region> seq_length=4 seq_position=1 lokey=48 hikey=50 pitch_keycenter=49 tune=0 volume=-1.5 sample=samples/fetuccine/db4_vl1_rr1.wav
+<region> seq_length=4 seq_position=2 lokey=48 hikey=50 pitch_keycenter=49 tune=0 volume=-1.5 sample=samples/fetuccine/db4_vl1_rr2.wav
+<region> seq_length=4 seq_position=3 lokey=48 hikey=50 pitch_keycenter=49 tune=0 volume=-1.5 sample=samples/fetuccine/db4_vl1_rr3.wav
+<region> seq_length=4 seq_position=4 lokey=48 hikey=50 pitch_keycenter=49 tune=0 volume=-1.5 sample=samples/fetuccine/db4_vl1_rr4.wav
+<region> seq_length=4 seq_position=1 lokey=51 hikey=53 pitch_keycenter=52 tune=0 volume=0.8 sample=samples/fetuccine/e4_vl1_rr1.wav
+<region> seq_length=4 seq_position=2 lokey=51 hikey=53 pitch_keycenter=52 tune=0 volume=0.8 sample=samples/fetuccine/e4_vl1_rr2.wav
+<region> seq_length=4 seq_position=3 lokey=51 hikey=53 pitch_keycenter=52 tune=0 volume=0.8 sample=samples/fetuccine/e4_vl1_rr3.wav
+<region> seq_length=4 seq_position=4 lokey=51 hikey=53 pitch_keycenter=52 tune=0 volume=0.8 sample=samples/fetuccine/e4_vl1_rr4.wav
+<region> seq_length=4 seq_position=1 lokey=54 hikey=56 pitch_keycenter=55 tune=0 volume=1.2 sample=samples/fetuccine/g4_vl1_rr1.wav
+<region> seq_length=4 seq_position=2 lokey=54 hikey=56 pitch_keycenter=55 tune=0 volume=1.2 sample=samples/fetuccine/g4_vl1_rr2.wav
+<region> seq_length=4 seq_position=3 lokey=54 hikey=56 pitch_keycenter=55 tune=0 volume=1.2 sample=samples/fetuccine/g4_vl1_rr3.wav
+<region> seq_length=4 seq_position=4 lokey=54 hikey=56 pitch_keycenter=55 tune=0 volume=1.2 sample=samples/fetuccine/g4_vl1_rr4.wav
+<region> seq_length=4 seq_position=1 lokey=57 hikey=60 pitch_keycenter=58 tune=0 volume=-0.0 sample=samples/fetuccine/bb4_vl1_rr1.wav
+<region> seq_length=4 seq_position=2 lokey=57 hikey=60 pitch_keycenter=58 tune=0 volume=-0.0 sample=samples/fetuccine/bb4_vl1_rr2.wav
+<region> seq_length=4 seq_position=3 lokey=57 hikey=60 pitch_keycenter=58 tune=0 volume=-0.0 sample=samples/fetuccine/bb4_vl1_rr3.wav
+<region> seq_length=4 seq_position=4 lokey=57 hikey=60 pitch_keycenter=58 tune=0 volume=-0.0 sample=samples/fetuccine/bb4_vl1_rr4.wav
+<group> lovel=41 hivel=60 ampeg_release=0.09
+<region> seq_length=4 seq_position=1 lokey=24 hikey=29 pitch_keycenter=28 tune=7 volume=5.7 offset=65 sample=samples/fetuccine/e2_vl1_rr1.wav
+<region> seq_length=4 seq_position=2 lokey=24 hikey=29 pitch_keycenter=28 tune=5 volume=5.7 offset=15 sample=samples/fetuccine/e2_vl1_rr2.wav
+<region> seq_length=4 seq_position=3 lokey=24 hikey=29 pitch_keycenter=28 tune=5 volume=5.7 offset=113 sample=samples/fetuccine/e2_vl1_rr3.wav
+<region> seq_length=4 seq_position=4 lokey=24 hikey=29 pitch_keycenter=28 tune=7 volume=5.7 offset=42 sample=samples/fetuccine/e2_vl1_rr4.wav
+<region> seq_length=4 seq_position=1 lokey=30 hikey=32 pitch_keycenter=31 tune=13 volume=6.7 offset=70 sample=samples/fetuccine/g2_vl1_rr1.wav
+<region> seq_length=4 seq_position=2 lokey=30 hikey=32 pitch_keycenter=31 tune=12 volume=6.7 offset=5 sample=samples/fetuccine/g2_vl1_rr2.wav
+<region> seq_length=4 seq_position=3 lokey=30 hikey=32 pitch_keycenter=31 tune=12 volume=6.7 offset=79 sample=samples/fetuccine/g2_vl1_rr3.wav
+<region> seq_length=4 seq_position=4 lokey=30 hikey=32 pitch_keycenter=31 tune=12 volume=6.7 offset=74 sample=samples/fetuccine/g2_vl1_rr4.wav
+<region> seq_length=4 seq_position=1 lokey=33 hikey=35 pitch_keycenter=34 tune=4 volume=3.8 offset=59 sample=samples/fetuccine/bb2_vl1_rr1.wav
+<region> seq_length=4 seq_position=2 lokey=33 hikey=35 pitch_keycenter=34 tune=4 volume=3.8 offset=213 sample=samples/fetuccine/bb2_vl1_rr2.wav
+<region> seq_length=4 seq_position=3 lokey=33 hikey=35 pitch_keycenter=34 tune=1 volume=3.8 offset=13 sample=samples/fetuccine/bb2_vl1_rr3.wav
+<region> seq_length=4 seq_position=4 lokey=33 hikey=35 pitch_keycenter=34 tune=4 volume=3.8 offset=99 sample=samples/fetuccine/bb2_vl1_rr4.wav
+<region> seq_length=4 seq_position=1 lokey=36 hikey=38 pitch_keycenter=37 tune=4 volume=1.2 offset=19 sample=samples/fetuccine/db3_vl1_rr1.wav
+<region> seq_length=4 seq_position=2 lokey=36 hikey=38 pitch_keycenter=37 tune=4 volume=1.2 offset=216 sample=samples/fetuccine/db3_vl1_rr2.wav
+<region> seq_length=4 seq_position=3 lokey=36 hikey=38 pitch_keycenter=37 tune=4 volume=1.2 sample=samples/fetuccine/db3_vl1_rr3.wav
+<region> seq_length=4 seq_position=4 lokey=36 hikey=38 pitch_keycenter=37 tune=4 volume=1.2 offset=70 sample=samples/fetuccine/db3_vl1_rr4.wav
+<region> seq_length=4 seq_position=1 lokey=39 hikey=41 pitch_keycenter=40 tune=5 volume=1.0 sample=samples/fetuccine/e3_vl1_rr1.wav
+<region> seq_length=4 seq_position=2 lokey=39 hikey=41 pitch_keycenter=40 tune=5 volume=1.0 sample=samples/fetuccine/e3_vl1_rr2.wav
+<region> seq_length=4 seq_position=3 lokey=39 hikey=41 pitch_keycenter=40 tune=5 volume=1.0 offset=27 sample=samples/fetuccine/e3_vl1_rr3.wav
+<region> seq_length=4 seq_position=4 lokey=39 hikey=41 pitch_keycenter=40 tune=5 volume=1.0 sample=samples/fetuccine/e3_vl1_rr4.wav
+<region> seq_length=4 seq_position=1 lokey=42 hikey=44 pitch_keycenter=43 tune=-2 volume=0.2 sample=samples/fetuccine/g3_vl1_rr1.wav
+<region> seq_length=4 seq_position=2 lokey=42 hikey=44 pitch_keycenter=43 tune=-2 volume=0.2 sample=samples/fetuccine/g3_vl1_rr2.wav
+<region> seq_length=4 seq_position=3 lokey=42 hikey=44 pitch_keycenter=43 tune=-2 volume=0.2 sample=samples/fetuccine/g3_vl1_rr3.wav
+<region> seq_length=4 seq_position=4 lokey=42 hikey=44 pitch_keycenter=43 tune=-1 volume=0.2 offset=4 sample=samples/fetuccine/g3_vl1_rr4.wav
+<region> seq_length=4 seq_position=1 lokey=45 hikey=47 pitch_keycenter=46 tune=0 volume=-0.9 sample=samples/fetuccine/bb3_vl1_rr1.wav
+<region> seq_length=4 seq_position=2 lokey=45 hikey=47 pitch_keycenter=46 tune=1 volume=-0.9 sample=samples/fetuccine/bb3_vl1_rr2.wav
+<region> seq_length=4 seq_position=3 lokey=45 hikey=47 pitch_keycenter=46 tune=1 volume=-0.9 offset=12 sample=samples/fetuccine/bb3_vl1_rr3.wav
+<region> seq_length=4 seq_position=4 lokey=45 hikey=47 pitch_keycenter=46 tune=1 volume=-0.9 sample=samples/fetuccine/bb3_vl1_rr4.wav
+<region> seq_length=4 seq_position=1 lokey=48 hikey=50 pitch_keycenter=49 tune=5 volume=-1.5 sample=samples/fetuccine/db4_vl1_rr1.wav
+<region> seq_length=4 seq_position=2 lokey=48 hikey=50 pitch_keycenter=49 tune=5 volume=-1.5 sample=samples/fetuccine/db4_vl1_rr2.wav
+<region> seq_length=4 seq_position=3 lokey=48 hikey=50 pitch_keycenter=49 tune=6 volume=-1.5 sample=samples/fetuccine/db4_vl1_rr3.wav
+<region> seq_length=4 seq_position=4 lokey=48 hikey=50 pitch_keycenter=49 tune=6 volume=-1.5 sample=samples/fetuccine/db4_vl1_rr4.wav
+<region> seq_length=4 seq_position=1 lokey=51 hikey=53 pitch_keycenter=52 tune=-1 volume=0.8 sample=samples/fetuccine/e4_vl1_rr1.wav
+<region> seq_length=4 seq_position=2 lokey=51 hikey=53 pitch_keycenter=52 tune=-1 volume=0.8 sample=samples/fetuccine/e4_vl1_rr2.wav
+<region> seq_length=4 seq_position=3 lokey=51 hikey=53 pitch_keycenter=52 tune=-2 volume=0.8 sample=samples/fetuccine/e4_vl1_rr3.wav
+<region> seq_length=4 seq_position=4 lokey=51 hikey=53 pitch_keycenter=52 tune=-2 volume=0.8 sample=samples/fetuccine/e4_vl1_rr4.wav
+<region> seq_length=4 seq_position=1 lokey=54 hikey=56 pitch_keycenter=55 tune=3 volume=1.2 sample=samples/fetuccine/g4_vl1_rr1.wav
+<region> seq_length=4 seq_position=2 lokey=54 hikey=56 pitch_keycenter=55 tune=2 volume=1.2 sample=samples/fetuccine/g4_vl1_rr2.wav
+<region> seq_length=4 seq_position=3 lokey=54 hikey=56 pitch_keycenter=55 tune=2 volume=1.2 sample=samples/fetuccine/g4_vl1_rr3.wav
+<region> seq_length=4 seq_position=4 lokey=54 hikey=56 pitch_keycenter=55 tune=2 volume=1.2 sample=samples/fetuccine/g4_vl1_rr4.wav
+<region> seq_length=4 seq_position=1 lokey=57 hikey=60 pitch_keycenter=58 tune=3 volume=-0.0 sample=samples/fetuccine/bb4_vl1_rr1.wav
+<region> seq_length=4 seq_position=2 lokey=57 hikey=60 pitch_keycenter=58 tune=3 volume=-0.0 sample=samples/fetuccine/bb4_vl1_rr2.wav
+<region> seq_length=4 seq_position=3 lokey=57 hikey=60 pitch_keycenter=58 tune=3 volume=-0.0 sample=samples/fetuccine/bb4_vl1_rr3.wav
+<region> seq_length=4 seq_position=4 lokey=57 hikey=60 pitch_keycenter=58 tune=2 volume=-0.0 sample=samples/fetuccine/bb4_vl1_rr4.wav
+<group> lovel=61 hivel=82 ampeg_release=0.09
+<region> seq_length=4 seq_position=1 lokey=24 hikey=29 pitch_keycenter=28 tune=5 volume=1.9 offset=43 sample=samples/fetuccine/e2_vl2_rr1.wav
+<region> seq_length=4 seq_position=2 lokey=24 hikey=29 pitch_keycenter=28 tune=4 volume=1.9 offset=76 sample=samples/fetuccine/e2_vl2_rr2.wav
+<region> seq_length=4 seq_position=3 lokey=24 hikey=29 pitch_keycenter=28 tune=5 volume=1.9 offset=96 sample=samples/fetuccine/e2_vl2_rr3.wav
+<region> seq_length=4 seq_position=4 lokey=24 hikey=29 pitch_keycenter=28 tune=3 volume=1.9 offset=83 sample=samples/fetuccine/e2_vl2_rr4.wav
+<region> seq_length=4 seq_position=1 lokey=30 hikey=32 pitch_keycenter=31 tune=12 volume=3.7 offset=25 sample=samples/fetuccine/g2_vl2_rr1.wav
+<region> seq_length=4 seq_position=2 lokey=30 hikey=32 pitch_keycenter=31 tune=12 volume=3.7 sample=samples/fetuccine/g2_vl2_rr2.wav
+<region> seq_length=4 seq_position=3 lokey=30 hikey=32 pitch_keycenter=31 tune=12 volume=3.7 offset=41 sample=samples/fetuccine/g2_vl2_rr3.wav
+<region> seq_length=4 seq_position=4 lokey=30 hikey=32 pitch_keycenter=31 tune=15 volume=3.7 offset=43 sample=samples/fetuccine/g2_vl2_rr4.wav
+<region> seq_length=4 seq_position=1 lokey=33 hikey=35 pitch_keycenter=34 tune=7 volume=0.4 offset=183 sample=samples/fetuccine/bb2_vl2_rr1.wav
+<region> seq_length=4 seq_position=2 lokey=33 hikey=35 pitch_keycenter=34 tune=2 volume=0.4 offset=304 sample=samples/fetuccine/bb2_vl2_rr2.wav
+<region> seq_length=4 seq_position=3 lokey=33 hikey=35 pitch_keycenter=34 tune=1 volume=0.4 offset=206 sample=samples/fetuccine/bb2_vl2_rr3.wav
+<region> seq_length=4 seq_position=4 lokey=33 hikey=35 pitch_keycenter=34 tune=6 volume=0.4 offset=174 sample=samples/fetuccine/bb2_vl2_rr4.wav
+<region> seq_length=4 seq_position=1 lokey=36 hikey=38 pitch_keycenter=37 tune=4 volume=-2.4 sample=samples/fetuccine/db3_vl2_rr1.wav
+<region> seq_length=4 seq_position=2 lokey=36 hikey=38 pitch_keycenter=37 tune=4 volume=-2.4 sample=samples/fetuccine/db3_vl2_rr2.wav
+<region> seq_length=4 seq_position=3 lokey=36 hikey=38 pitch_keycenter=37 tune=4 volume=-2.4 sample=samples/fetuccine/db3_vl2_rr3.wav
+<region> seq_length=4 seq_position=4 lokey=36 hikey=38 pitch_keycenter=37 tune=4 volume=-2.4 sample=samples/fetuccine/db3_vl2_rr4.wav
+<region> seq_length=4 seq_position=1 lokey=39 hikey=41 pitch_keycenter=40 tune=3 volume=-2.6 sample=samples/fetuccine/e3_vl2_rr1.wav
+<region> seq_length=4 seq_position=2 lokey=39 hikey=41 pitch_keycenter=40 tune=3 volume=-2.6 offset=46 sample=samples/fetuccine/e3_vl2_rr2.wav
+<region> seq_length=4 seq_position=3 lokey=39 hikey=41 pitch_keycenter=40 tune=5 volume=-2.6 offset=36 sample=samples/fetuccine/e3_vl2_rr3.wav
+<region> seq_length=4 seq_position=4 lokey=39 hikey=41 pitch_keycenter=40 tune=3 volume=-2.6 sample=samples/fetuccine/e3_vl2_rr4.wav
+<region> seq_length=4 seq_position=1 lokey=42 hikey=44 pitch_keycenter=43 tune=-3 volume=-1.9 sample=samples/fetuccine/g3_vl2_rr1.wav
+<region> seq_length=4 seq_position=2 lokey=42 hikey=44 pitch_keycenter=43 tune=-1 volume=-1.9 sample=samples/fetuccine/g3_vl2_rr2.wav
+<region> seq_length=4 seq_position=3 lokey=42 hikey=44 pitch_keycenter=43 tune=-3 volume=-1.9 sample=samples/fetuccine/g3_vl2_rr3.wav
+<region> seq_length=4 seq_position=4 lokey=42 hikey=44 pitch_keycenter=43 tune=-1 volume=-1.9 sample=samples/fetuccine/g3_vl2_rr4.wav
+<region> seq_length=4 seq_position=1 lokey=45 hikey=47 pitch_keycenter=46 tune=0 volume=-3.9 sample=samples/fetuccine/bb3_vl2_rr1.wav
+<region> seq_length=4 seq_position=2 lokey=45 hikey=47 pitch_keycenter=46 tune=0 volume=-3.9 sample=samples/fetuccine/bb3_vl2_rr2.wav
+<region> seq_length=4 seq_position=3 lokey=45 hikey=47 pitch_keycenter=46 tune=0 volume=-3.9 sample=samples/fetuccine/bb3_vl2_rr3.wav
+<region> seq_length=4 seq_position=4 lokey=45 hikey=47 pitch_keycenter=46 tune=0 volume=-3.9 sample=samples/fetuccine/bb3_vl2_rr4.wav
+<region> seq_length=4 seq_position=1 lokey=48 hikey=50 pitch_keycenter=49 tune=4 volume=-3.1 sample=samples/fetuccine/db4_vl2_rr1.wav
+<region> seq_length=4 seq_position=2 lokey=48 hikey=50 pitch_keycenter=49 tune=5 volume=-3.1 sample=samples/fetuccine/db4_vl2_rr2.wav
+<region> seq_length=4 seq_position=3 lokey=48 hikey=50 pitch_keycenter=49 tune=4 volume=-3.1 sample=samples/fetuccine/db4_vl2_rr3.wav
+<region> seq_length=4 seq_position=4 lokey=48 hikey=50 pitch_keycenter=49 tune=5 volume=-3.1 sample=samples/fetuccine/db4_vl2_rr4.wav
+<region> seq_length=4 seq_position=1 lokey=51 hikey=53 pitch_keycenter=52 tune=-1 volume=-2.7 sample=samples/fetuccine/e4_vl2_rr1.wav
+<region> seq_length=4 seq_position=2 lokey=51 hikey=53 pitch_keycenter=52 tune=-1 volume=-2.7 sample=samples/fetuccine/e4_vl2_rr2.wav
+<region> seq_length=4 seq_position=3 lokey=51 hikey=53 pitch_keycenter=52 tune=-1 volume=-2.7 sample=samples/fetuccine/e4_vl2_rr3.wav
+<region> seq_length=4 seq_position=4 lokey=51 hikey=53 pitch_keycenter=52 tune=-1 volume=-2.7 sample=samples/fetuccine/e4_vl2_rr4.wav
+<region> seq_length=4 seq_position=1 lokey=54 hikey=56 pitch_keycenter=55 tune=3 volume=-4.4 sample=samples/fetuccine/g4_vl2_rr1.wav
+<region> seq_length=4 seq_position=2 lokey=54 hikey=56 pitch_keycenter=55 tune=2 volume=-4.4 sample=samples/fetuccine/g4_vl2_rr2.wav
+<region> seq_length=4 seq_position=3 lokey=54 hikey=56 pitch_keycenter=55 tune=3 volume=-4.4 sample=samples/fetuccine/g4_vl2_rr3.wav
+<region> seq_length=4 seq_position=4 lokey=54 hikey=56 pitch_keycenter=55 tune=3 volume=-4.4 sample=samples/fetuccine/g4_vl2_rr4.wav
+<region> seq_length=4 seq_position=1 lokey=57 hikey=60 pitch_keycenter=58 tune=4 volume=-5.2 sample=samples/fetuccine/bb4_vl2_rr1.wav
+<region> seq_length=4 seq_position=2 lokey=57 hikey=60 pitch_keycenter=58 tune=4 volume=-5.2 sample=samples/fetuccine/bb4_vl2_rr2.wav
+<region> seq_length=4 seq_position=3 lokey=57 hikey=60 pitch_keycenter=58 tune=3 volume=-5.2 sample=samples/fetuccine/bb4_vl2_rr3.wav
+<region> seq_length=4 seq_position=4 lokey=57 hikey=60 pitch_keycenter=58 tune=3 volume=-5.2 sample=samples/fetuccine/bb4_vl2_rr4.wav
+<group> lovel=83 hivel=104 ampeg_release=0.09
+<region> seq_length=4 seq_position=1 lokey=24 hikey=29 pitch_keycenter=28 tune=-12 volume=-0.0 offset=70 sample=samples/fetuccine/e2_vl3_rr1.wav
+<region> seq_length=4 seq_position=2 lokey=24 hikey=29 pitch_keycenter=28 tune=-18 volume=-0.0 offset=119 sample=samples/fetuccine/e2_vl3_rr2.wav
+<region> seq_length=4 seq_position=3 lokey=24 hikey=29 pitch_keycenter=28 tune=-19 volume=-0.0 offset=130 sample=samples/fetuccine/e2_vl3_rr3.wav
+<region> seq_length=4 seq_position=4 lokey=24 hikey=29 pitch_keycenter=28 tune=-18 volume=-0.0 offset=40 sample=samples/fetuccine/e2_vl3_rr4.wav
+<region> seq_length=4 seq_position=1 lokey=30 hikey=32 pitch_keycenter=31 tune=10 volume=1.2 sample=samples/fetuccine/g2_vl3_rr1.wav
+<region> seq_length=4 seq_position=2 lokey=30 hikey=32 pitch_keycenter=31 tune=8 volume=1.2 sample=samples/fetuccine/g2_vl3_rr2.wav
+<region> seq_length=4 seq_position=3 lokey=30 hikey=32 pitch_keycenter=31 tune=5 volume=1.2 sample=samples/fetuccine/g2_vl3_rr3.wav
+<region> seq_length=4 seq_position=4 lokey=30 hikey=32 pitch_keycenter=31 tune=5 volume=1.2 sample=samples/fetuccine/g2_vl3_rr4.wav
+<region> seq_length=4 seq_position=1 lokey=33 hikey=35 pitch_keycenter=34 tune=6 volume=-2.8 sample=samples/fetuccine/bb2_vl3_rr1.wav
+<region> seq_length=4 seq_position=2 lokey=33 hikey=35 pitch_keycenter=34 tune=7 volume=-2.8 sample=samples/fetuccine/bb2_vl3_rr2.wav
+<region> seq_length=4 seq_position=3 lokey=33 hikey=35 pitch_keycenter=34 tune=9 volume=-2.8 offset=2 sample=samples/fetuccine/bb2_vl3_rr3.wav
+<region> seq_length=4 seq_position=4 lokey=33 hikey=35 pitch_keycenter=34 tune=7 volume=-2.8 offset=15 sample=samples/fetuccine/bb2_vl3_rr4.wav
+<region> seq_length=4 seq_position=1 lokey=36 hikey=38 pitch_keycenter=37 tune=-3 volume=-4.2 sample=samples/fetuccine/db3_vl3_rr1.wav
+<region> seq_length=4 seq_position=2 lokey=36 hikey=38 pitch_keycenter=37 tune=-2 volume=-4.2 sample=samples/fetuccine/db3_vl3_rr2.wav
+<region> seq_length=4 seq_position=3 lokey=36 hikey=38 pitch_keycenter=37 tune=0 volume=-4.2 offset=16 sample=samples/fetuccine/db3_vl3_rr3.wav
+<region> seq_length=4 seq_position=4 lokey=36 hikey=38 pitch_keycenter=37 tune=4 volume=-4.2 sample=samples/fetuccine/db3_vl3_rr4.wav
+<region> seq_length=4 seq_position=1 lokey=39 hikey=41 pitch_keycenter=40 tune=3 volume=-5.1 sample=samples/fetuccine/e3_vl3_rr1.wav
+<region> seq_length=4 seq_position=2 lokey=39 hikey=41 pitch_keycenter=40 tune=1 volume=-5.1 sample=samples/fetuccine/e3_vl3_rr2.wav
+<region> seq_length=4 seq_position=3 lokey=39 hikey=41 pitch_keycenter=40 tune=1 volume=-5.1 sample=samples/fetuccine/e3_vl3_rr3.wav
+<region> seq_length=4 seq_position=4 lokey=39 hikey=41 pitch_keycenter=40 tune=3 volume=-5.1 sample=samples/fetuccine/e3_vl3_rr4.wav
+<region> seq_length=4 seq_position=1 lokey=42 hikey=44 pitch_keycenter=43 tune=-3 volume=-3.0 sample=samples/fetuccine/g3_vl3_rr1.wav
+<region> seq_length=4 seq_position=2 lokey=42 hikey=44 pitch_keycenter=43 tune=-3 volume=-3.0 sample=samples/fetuccine/g3_vl3_rr2.wav
+<region> seq_length=4 seq_position=3 lokey=42 hikey=44 pitch_keycenter=43 tune=-4 volume=-3.0 sample=samples/fetuccine/g3_vl3_rr3.wav
+<region> seq_length=4 seq_position=4 lokey=42 hikey=44 pitch_keycenter=43 tune=-4 volume=-3.0 sample=samples/fetuccine/g3_vl3_rr4.wav
+<region> seq_length=4 seq_position=1 lokey=45 hikey=47 pitch_keycenter=46 tune=-1 volume=-5.1 sample=samples/fetuccine/bb3_vl3_rr1.wav
+<region> seq_length=4 seq_position=2 lokey=45 hikey=47 pitch_keycenter=46 tune=0 volume=-5.1 sample=samples/fetuccine/bb3_vl3_rr2.wav
+<region> seq_length=4 seq_position=3 lokey=45 hikey=47 pitch_keycenter=46 tune=0 volume=-5.1 sample=samples/fetuccine/bb3_vl3_rr3.wav
+<region> seq_length=4 seq_position=4 lokey=45 hikey=47 pitch_keycenter=46 tune=-1 volume=-5.1 sample=samples/fetuccine/bb3_vl3_rr4.wav
+<region> seq_length=4 seq_position=1 lokey=48 hikey=50 pitch_keycenter=49 tune=4 volume=-4.1 sample=samples/fetuccine/db4_vl3_rr1.wav
+<region> seq_length=4 seq_position=2 lokey=48 hikey=50 pitch_keycenter=49 tune=3 volume=-4.1 sample=samples/fetuccine/db4_vl3_rr2.wav
+<region> seq_length=4 seq_position=3 lokey=48 hikey=50 pitch_keycenter=49 tune=3 volume=-4.1 sample=samples/fetuccine/db4_vl3_rr3.wav
+<region> seq_length=4 seq_position=4 lokey=48 hikey=50 pitch_keycenter=49 tune=3 volume=-4.1 sample=samples/fetuccine/db4_vl3_rr4.wav
+<region> seq_length=4 seq_position=1 lokey=51 hikey=53 pitch_keycenter=52 tune=-2 volume=-2.6 sample=samples/fetuccine/e4_vl3_rr1.wav
+<region> seq_length=4 seq_position=2 lokey=51 hikey=53 pitch_keycenter=52 tune=-1 volume=-2.6 sample=samples/fetuccine/e4_vl3_rr2.wav
+<region> seq_length=4 seq_position=3 lokey=51 hikey=53 pitch_keycenter=52 tune=-2 volume=-2.6 sample=samples/fetuccine/e4_vl3_rr3.wav
+<region> seq_length=4 seq_position=4 lokey=51 hikey=53 pitch_keycenter=52 tune=-1 volume=-2.6 sample=samples/fetuccine/e4_vl3_rr4.wav
+<region> seq_length=4 seq_position=1 lokey=54 hikey=56 pitch_keycenter=55 tune=4 volume=-6.1 sample=samples/fetuccine/g4_vl3_rr1.wav
+<region> seq_length=4 seq_position=2 lokey=54 hikey=56 pitch_keycenter=55 tune=4 volume=-6.1 sample=samples/fetuccine/g4_vl3_rr2.wav
+<region> seq_length=4 seq_position=3 lokey=54 hikey=56 pitch_keycenter=55 tune=3 volume=-6.1 sample=samples/fetuccine/g4_vl3_rr3.wav
+<region> seq_length=4 seq_position=4 lokey=54 hikey=56 pitch_keycenter=55 tune=3 volume=-6.1 sample=samples/fetuccine/g4_vl3_rr4.wav
+<region> seq_length=4 seq_position=1 lokey=57 hikey=60 pitch_keycenter=58 tune=4 volume=-7.6 sample=samples/fetuccine/bb4_vl3_rr1.wav
+<region> seq_length=4 seq_position=2 lokey=57 hikey=60 pitch_keycenter=58 tune=4 volume=-7.6 sample=samples/fetuccine/bb4_vl3_rr2.wav
+<region> seq_length=4 seq_position=3 lokey=57 hikey=60 pitch_keycenter=58 tune=4 volume=-7.6 sample=samples/fetuccine/bb4_vl3_rr3.wav
+<region> seq_length=4 seq_position=4 lokey=57 hikey=60 pitch_keycenter=58 tune=4 volume=-7.6 sample=samples/fetuccine/bb4_vl3_rr4.wav
+<group> lovel=105 hivel=127 ampeg_release=0.09
+<region> seq_length=4 seq_position=1 lokey=24 hikey=29 pitch_keycenter=28 tune=2 volume=0.7 sample=samples/fetuccine/e2_vl4_rr1.wav
+<region> seq_length=4 seq_position=2 lokey=24 hikey=29 pitch_keycenter=28 tune=3 volume=0.7 sample=samples/fetuccine/e2_vl4_rr2.wav
+<region> seq_length=4 seq_position=3 lokey=24 hikey=29 pitch_keycenter=28 tune=-7 volume=0.7 sample=samples/fetuccine/e2_vl4_rr3.wav
+<region> seq_length=4 seq_position=4 lokey=24 hikey=29 pitch_keycenter=28 tune=7 volume=0.7 sample=samples/fetuccine/e2_vl4_rr4.wav
+<region> seq_length=4 seq_position=1 lokey=30 hikey=32 pitch_keycenter=31 tune=2 volume=-2.7 sample=samples/fetuccine/g2_vl4_rr1.wav
+<region> seq_length=4 seq_position=2 lokey=30 hikey=32 pitch_keycenter=31 tune=0 volume=-2.7 sample=samples/fetuccine/g2_vl4_rr2.wav
+<region> seq_length=4 seq_position=3 lokey=30 hikey=32 pitch_keycenter=31 tune=2 volume=-2.7 sample=samples/fetuccine/g2_vl4_rr3.wav
+<region> seq_length=4 seq_position=4 lokey=30 hikey=32 pitch_keycenter=31 tune=0 volume=-2.7 sample=samples/fetuccine/g2_vl4_rr4.wav
+<region> seq_length=4 seq_position=1 lokey=33 hikey=35 pitch_keycenter=34 tune=5 volume=-1.6 sample=samples/fetuccine/bb2_vl4_rr1.wav
+<region> seq_length=4 seq_position=2 lokey=33 hikey=35 pitch_keycenter=34 tune=4 volume=-1.6 sample=samples/fetuccine/bb2_vl4_rr2.wav
+<region> seq_length=4 seq_position=3 lokey=33 hikey=35 pitch_keycenter=34 tune=2 volume=-1.6 sample=samples/fetuccine/bb2_vl4_rr3.wav
+<region> seq_length=4 seq_position=4 lokey=33 hikey=35 pitch_keycenter=34 tune=4 volume=-1.6 sample=samples/fetuccine/bb2_vl4_rr4.wav
+<region> seq_length=4 seq_position=1 lokey=36 hikey=38 pitch_keycenter=37 tune=-2 volume=-0.3 sample=samples/fetuccine/db3_vl4_rr1.wav
+<region> seq_length=4 seq_position=2 lokey=36 hikey=38 pitch_keycenter=37 tune=2 volume=-0.3 sample=samples/fetuccine/db3_vl4_rr2.wav
+<region> seq_length=4 seq_position=3 lokey=36 hikey=38 pitch_keycenter=37 tune=0 volume=-0.3 sample=samples/fetuccine/db3_vl4_rr3.wav
+<region> seq_length=4 seq_position=4 lokey=36 hikey=38 pitch_keycenter=37 tune=4 volume=-0.3 sample=samples/fetuccine/db3_vl4_rr4.wav
+<region> seq_length=4 seq_position=1 lokey=39 hikey=41 pitch_keycenter=40 tune=-2 volume=-4.3 sample=samples/fetuccine/e3_vl4_rr1.wav
+<region> seq_length=4 seq_position=2 lokey=39 hikey=41 pitch_keycenter=40 tune=0 volume=-4.3 sample=samples/fetuccine/e3_vl4_rr2.wav
+<region> seq_length=4 seq_position=3 lokey=39 hikey=41 pitch_keycenter=40 tune=1 volume=-4.3 sample=samples/fetuccine/e3_vl4_rr3.wav
+<region> seq_length=4 seq_position=4 lokey=39 hikey=41 pitch_keycenter=40 tune=0 volume=-4.3 sample=samples/fetuccine/e3_vl4_rr4.wav
+<region> seq_length=4 seq_position=1 lokey=42 hikey=44 pitch_keycenter=43 tune=-9 volume=-2.6 sample=samples/fetuccine/g3_vl4_rr1.wav
+<region> seq_length=4 seq_position=2 lokey=42 hikey=44 pitch_keycenter=43 tune=-6 volume=-2.6 sample=samples/fetuccine/g3_vl4_rr2.wav
+<region> seq_length=4 seq_position=3 lokey=42 hikey=44 pitch_keycenter=43 tune=-6 volume=-2.6 sample=samples/fetuccine/g3_vl4_rr3.wav
+<region> seq_length=4 seq_position=4 lokey=42 hikey=44 pitch_keycenter=43 tune=-6 volume=-2.6 sample=samples/fetuccine/g3_vl4_rr4.wav
+<region> seq_length=4 seq_position=1 lokey=45 hikey=47 pitch_keycenter=46 tune=-8 volume=-3.6 sample=samples/fetuccine/bb3_vl4_rr1.wav
+<region> seq_length=4 seq_position=2 lokey=45 hikey=47 pitch_keycenter=46 tune=-6 volume=-3.6 sample=samples/fetuccine/bb3_vl4_rr2.wav
+<region> seq_length=4 seq_position=3 lokey=45 hikey=47 pitch_keycenter=46 tune=-3 volume=-3.6 sample=samples/fetuccine/bb3_vl4_rr3.wav
+<region> seq_length=4 seq_position=4 lokey=45 hikey=47 pitch_keycenter=46 tune=0 volume=-3.6 sample=samples/fetuccine/bb3_vl4_rr4.wav
+<region> seq_length=4 seq_position=1 lokey=48 hikey=50 pitch_keycenter=49 tune=-1 volume=-2.9 sample=samples/fetuccine/db4_vl4_rr1.wav
+<region> seq_length=4 seq_position=2 lokey=48 hikey=50 pitch_keycenter=49 tune=1 volume=-2.9 sample=samples/fetuccine/db4_vl4_rr2.wav
+<region> seq_length=4 seq_position=3 lokey=48 hikey=50 pitch_keycenter=49 tune=4 volume=-2.9 sample=samples/fetuccine/db4_vl4_rr3.wav
+<region> seq_length=4 seq_position=4 lokey=48 hikey=50 pitch_keycenter=49 tune=4 volume=-2.9 sample=samples/fetuccine/db4_vl4_rr4.wav
+<region> seq_length=4 seq_position=1 lokey=51 hikey=53 pitch_keycenter=52 tune=-3 volume=-4.2 sample=samples/fetuccine/e4_vl4_rr1.wav
+<region> seq_length=4 seq_position=2 lokey=51 hikey=53 pitch_keycenter=52 tune=-3 volume=-4.2 sample=samples/fetuccine/e4_vl4_rr2.wav
+<region> seq_length=4 seq_position=3 lokey=51 hikey=53 pitch_keycenter=52 tune=-3 volume=-4.2 sample=samples/fetuccine/e4_vl4_rr3.wav
+<region> seq_length=4 seq_position=4 lokey=51 hikey=53 pitch_keycenter=52 tune=-2 volume=-4.2 sample=samples/fetuccine/e4_vl4_rr4.wav
+<region> seq_length=4 seq_position=1 lokey=54 hikey=56 pitch_keycenter=55 tune=1 volume=-5.0 sample=samples/fetuccine/g4_vl4_rr1.wav
+<region> seq_length=4 seq_position=2 lokey=54 hikey=56 pitch_keycenter=55 tune=2 volume=-5.0 sample=samples/fetuccine/g4_vl4_rr2.wav
+<region> seq_length=4 seq_position=3 lokey=54 hikey=56 pitch_keycenter=55 tune=2 volume=-5.0 sample=samples/fetuccine/g4_vl4_rr3.wav
+<region> seq_length=4 seq_position=4 lokey=54 hikey=56 pitch_keycenter=55 tune=2 volume=-5.0 sample=samples/fetuccine/g4_vl4_rr4.wav
+<region> seq_length=4 seq_position=1 lokey=57 hikey=60 pitch_keycenter=58 tune=2 volume=-3.8 sample=samples/fetuccine/bb4_vl4_rr1.wav
+<region> seq_length=4 seq_position=2 lokey=57 hikey=60 pitch_keycenter=58 tune=2 volume=-3.8 sample=samples/fetuccine/bb4_vl4_rr2.wav
+<region> seq_length=4 seq_position=3 lokey=57 hikey=60 pitch_keycenter=58 tune=2 volume=-3.8 sample=samples/fetuccine/bb4_vl4_rr3.wav
+<region> seq_length=4 seq_position=4 lokey=57 hikey=60 pitch_keycenter=58 tune=2 volume=-3.8 sample=samples/fetuccine/bb4_vl4_rr4.wav

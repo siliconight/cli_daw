@@ -2,7 +2,7 @@
 
     python scripts/instrument_maps.py FOLDER
 
-FOLDER holds the sources as their makers publish them: shiny, martin, nylon and ganjo, or lyre and bagpipe, or zither. Only what is there is written. Only text comes out of this. The recordings
+FOLDER holds the sources as their makers publish them: shiny, martin, nylon and ganjo, or lyre and bagpipe, or zither, or pastabass and growlybass. Only what is there is written. Only text comes out of this. The recordings
 are measured and never changed, and setup still downloads them from their makers.
 """
 
@@ -200,8 +200,39 @@ def guitars(folder: Path) -> dict[str, str]:
         "guitar-banjo.sfz": single(ganjo_root, dict(banjo), 38, 86, "Guitar banjo", "itsclipping", "https://github.com/sfzinstruments/ganjo", "ampeg_release=0.12")}
 
 
+def basses(folder: Path) -> dict[str, str]:
+    """Two bass guitars. Their makers name each note an octave above where it sounds. Up to a force of 40 a hand lies on the string."""
+    def takes(place: Path, strength: str) -> dict[int, list[Path]]:
+        found: dict[int, list[Path]] = defaultdict(list)
+        for f in sorted(place.glob(f"*_{strength}_rr*.wav") if strength else place.glob("*.wav")):
+            found[midi(f.name.split("_")[0]) - 12].append(f)
+        return {n: fs for n, fs in found.items() if n <= 58}
+    cuts, result = (40, 60, 82, 104, 127), {}
+    about = "Force 1 to 40 is a damped string."
+    for name, root, place, kinds, title, maker, url in (
+            ("electric-bass-flatwound.sfz", folder / "pastabass", "samples/fetuccine", ("vl1", "vl2", "vl3", "vl4"), "Electric bass, flatwound strings, played with fingers",
+             "spacecoyote and D. Smolken, Karoryfer Samples", "https://github.com/sfzinstruments/karoryfer.pastabass"),
+            ("electric-bass-roundwound.sfz", folder / "growlybass", "sustain", ("pp", "p", "f", "ff"), "Electric bass, roundwound strings",
+             "Karoryfer Samples", "https://github.com/sfzinstruments/karoryfer.growlybass")):
+        text = HEAD.format(title=title, maker=maker, url=url) + f"// {about}\n<global> ampeg_attack=0.0005 pitch_random=2 amp_random=1 amp_veltrack=45\n"
+        damped = takes(root / "staccato", "") if (root / "staccato").is_dir() else takes(root / place, kinds[0])
+        for step, files in enumerate((damped, *(takes(root / place, k) for k in kinds))):
+            heard, where = {n: [load(f) for f in fs] for n, fs in files.items()}, zones(list(files), 24, 60)
+            levels = {n: float(np.mean([loud(*h) for h in hs])) for n, hs in heard.items()}
+            gain = evened(levels, (-31, -31, -29, -28, -27)[step])
+            low, high = (1, *(c + 1 for c in cuts))[step], cuts[step]
+            text += f"<group> lovel={low} hivel={high} " + ("ampeg_hold=0.02 ampeg_decay=0.09 ampeg_sustain=0 ampeg_release=0.04" if not step else "ampeg_release=0.09") + "\n"
+            for n in sorted(files):
+                for i, (f, h) in enumerate(zip(files[n], heard[n])):
+                    off = cents(*h, n) if step else 0.0
+                    text += region(f.relative_to(root).as_posix(), seq_length=len(files[n]), seq_position=i + 1, lokey=where[n][0], hikey=where[n][1],
+                                   pitch_keycenter=n, tune=round(-off) if abs(off) < 40 else "", volume=gain[n], offset=begins(*h) or "")
+        result[name] = text
+    return result
+
+
 def main(folder: Path) -> None:
-    maps = {**(guitars(folder) if (folder / "shiny").is_dir() else {}), **(folk(folder) if (folder / "lyre").is_dir() else {}), **(zither(folder) if (folder / "zither").is_dir() else {})}
+    maps = {**(basses(folder) if (folder / "pastabass").is_dir() else {}), **(guitars(folder) if (folder / "shiny").is_dir() else {}), **(folk(folder) if (folder / "lyre").is_dir() else {}), **(zither(folder) if (folder / "zither").is_dir() else {})}
     OUT.mkdir(exist_ok=True)
     for name, text in maps.items():
         (OUT / name).write_text(text, encoding="utf-8", newline="\n")

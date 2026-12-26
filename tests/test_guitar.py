@@ -152,7 +152,7 @@ def test_plain_words_find_the_guitar():
 
 def test_our_maps_play_what_was_reviewed():
     maps = [(s, i) for s in recorded.pack()["sources"] for i in s["instruments"] if "map" in i]
-    assert len(maps) == 8
+    assert len(maps) == 10
     for source, instrument in maps:
         found = [r for i in source["instruments"] if "map" in i for r in regions(recorded.Path(recorded.__file__).parent / "maps" / i["map"])]
         assert {r["sample"] for r in found} == {f[0] for f in source["files"] if f[0].endswith((".wav", ".flac")) and f[0].split("/")[1] not in ("up", "down") and "zither_c7" not in f[0]}, instrument["name"]

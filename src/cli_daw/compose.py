@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from . import bass, character, drummer, guitar, intent, machine, orchestra, players, restraint, tune, voices
+from . import bass, bassist, character, drummer, guitar, intent, machine, orchestra, players, restraint, tune, voices
 from .errors import DawError
 from .song import check_shape
 from .theory import Chord, Key, chord_at, chord_scale, nearest, parse_chord, parse_key, step_from
@@ -158,6 +158,8 @@ def complete(wishes: Spec) -> Spec:
                            "humanize": 0.5, **spec.get("performance", {})}
     check_shape(spec, "composition_spec")
     parse_key(spec["key"])
+    if bassist.deep(base, spec) and "key" not in wishes and "progression" not in spec:
+        spec["key"] = bassist.key_for(spec)
     return spec
 
 

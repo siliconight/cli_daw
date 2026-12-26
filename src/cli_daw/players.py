@@ -13,7 +13,7 @@ import math
 import random
 from typing import TYPE_CHECKING, Any
 
-from . import character, drummer, guitar, orchestra
+from . import bassist, character, drummer, guitar, orchestra
 from .theory import chord_scale, nearest
 
 if TYPE_CHECKING:
@@ -135,6 +135,8 @@ def write(score: Score) -> None:
         _melody(score)
     if base["keys"] == "guitar":
         guitar.write(score)
+        if base["bass"] == "rock" and score.spec["meter"] == "4/4":
+            _drums(score)
         return
     if base["keys"] == "hands":
         _piano(score)
@@ -359,7 +361,7 @@ def open_hats(score: Score) -> None:
 # ---------------------------------------------------------------- how they play it
 
 # player: softest and loudest key press, place in the beat in ms, how far it wanders in ms
-PLAYERS = {"keys": (36, 84, 4, 6), "guitar": (26, 116, 2, 5), "lead": (50, 104, 12, 8), "bass": (62, 104, 7, 4), "kick": (58, 104, 0, 3),
+PLAYERS = {"keys": (36, 84, 4, 6), "guitar": (26, 116, 2, 5), "lead": (50, 104, 12, 8), "bass": (62, 104, 7, 4), "electric bass": (18, 120, 3, 3), "kick": (58, 104, 0, 3),
            "snare": (22, 104, 14, 4), "hat": (34, 84, 3, 4), "perc": (34, 88, 5, 5), "pad": (48, 84, 0, 8),
            "texture": (46, 78, 0, 10), "counter": (42, 94, 12, 8),
            "horns": (40, 104, 6, 7), "winds": (44, 88, 4, 8), "timpani": (30, 112, 0, 4)}
@@ -609,7 +611,7 @@ def _held(score: Score, part: str) -> bool:
 def perform(score: Score, part: str, section: Section, size: int, ahead: float = 0) -> list[dict[str, Any]]:
     from .compose import STEP
     from .perform import _finish
-    low, high, place, loose = PLAYERS["guitar" if part == "keys" and score.base["keys"] == "guitar" else part]
+    low, high, place, loose = PLAYERS["guitar" if part == "keys" and score.base["keys"] == "guitar" else "electric bass" if part == "bass" and score.base["bass"] == "rock" else part]
     room = score.base.get("headroom", HEADROOM)
     steps, ms, how = score.meter.steps, 960 * score.spec["bpm"] / 60_000, score.spec["performance"]
     human = how["humanize"] * 2
@@ -663,8 +665,11 @@ def perform(score: Score, part: str, section: Section, size: int, ahead: float =
                 length *= 0.66 + 0.34 * min(1.0, n.accent / 0.8)  # light notes are let go early, and that is the groove
             if part == "bass" and held and after[step] - n.step - n.length < 1.5:
                 length = (min(after[step], size / STEP) - n.step) * STEP + 45 * ms  # tied to the next note, with no hole between
+            key = round(low + (high - low) * force)
+            if part == "bass" and score.base["bass"] == "rock":  # in our maps a hand lies on the string up to a force of 40
+                key = min(key, 38) if n.accent <= bassist.GHOST else max(key, 44)
             rim = 24 if part == "snare" and n.pitch == drummer.CROSS else 0  # wood on wood is quieter, so it is struck harder
-            result.append((round(at + late), round(max(length, STEP * 0.3)), n.pitch, round(low + (high - low) * force) + rim, step in tied))
+            result.append((round(at + late), round(max(length, STEP * 0.3)), n.pitch, key + rim, step in tied))
     return _finish(result, size)
 
 

@@ -38,6 +38,7 @@ at most. When two scenes in one breath weigh the same and pull apart, such as "a
 |---|---|
 | Style | trip-hop, synthwave, ambient, folk, cyberpunk (also futuristic, dystopian, neon city) |
 | Guitar | `acoustic guitar`, campfire, fingerpicked, strummed, a jig, western |
+| Rock band | rock, alternative rock, indie, garage, grunge, electric bass |
 | Old rites | pagan, slavic, viking, tribal, a ritual, lyre, bagpipes |
 | Mood | melancholic, nostalgic, hopeful, serene, unsettling, tense, dark, warm, dreamy, energetic |
 | Time | `3 minutes`, `92 bpm`, slow, fast, `7/8` |
@@ -176,7 +177,7 @@ ask in words or with `--band`.
 | `trio` | Piano with both hands, upright bass, drummer, with pads and strings behind them | Trip-hop |
 | `electric` | Rhodes, synth bass, drummer, with synths and strings behind them | Trip-hop |
 | `machines` | Layered synths and a drum machine | Synthwave, trip-hop |
-| `folk` | A guitarist who strums, picks or plays wide open chords, a second plucked instrument, upright bass and hand drums. For old rites: a lyre, bagpipes, a drone, bass and frame drum | Folk |
+| `folk` | A guitarist who strums, picks or plays wide open chords, a second plucked instrument, upright bass and hand drums. For rock: strummed guitar, a melody on Rhodes or piano, electric bass and a drum kit. For old rites: a lyre, bagpipes, a drone, bass and frame drum | Folk |
 | `cyberpunk` | One kick, a low pulse (squelching from 112 BPM on, soft and swelling below that), a drone that never leaves, and a short dark figure with its echoes. No cymbals | Cyberpunk |
 | `chamber` | Piano, with string sections and synths around it | Ambient |
 | `drift` | Slow synth pads around one plucked instrument | Ambient |
@@ -337,6 +338,8 @@ Chords that you give with `progression` are played as written, without these che
 - **Quiet sections sing higher.** The bass moves up an octave there, so the low end is something to arrive at. A sub that you asked for stays low.
 - **Held notes live.** In drones the layers above the deepest one rise and fall slowly. In the orchestra the basses swell with each phrase.
 - **Real basses fit the notes.** A double bass is bowed under held notes and plucked in a groove. Calm orchestras can have both.
+- **A rock bass has a figure.** Two bars that the song would miss: with the kick where a phrase begins, silent where a stronger note comes, and driving
+  eighths in the chorus. A roundwound bass stays on the lowest six frets, and unless you name a key, the song gets one that suits it.
 - **Slow basses wait for slow music.** A bass that needs more than 150 ms to speak plays only where its notes are held.
 
 ## Drums give a hit, not a note

@@ -162,7 +162,7 @@ If you add plugins, presets or recordings of your own, their terms apply to what
 1. [Download the ZIP file](https://github.com/siliconight/cli_daw/releases/latest) and unpack it. The download page shows how to check your copy.
 2. Double-click **Install CLI DAW**. It first shows what your computer already has, such as Godot, and then leads through the license and your choices.
    Sound effects work right away. Songs need one more download, "Add more sounds": clean, free-to-use instruments and synth
-   sounds that add variety to your CLI DAW library (about 4.8 GB). For small OGG files in games, tick FFmpeg as well (109 MB). CLI DAW only goes online for these two downloads, and only if you choose them.
+   sounds that add variety to your CLI DAW library (about 5.1 GB). For small OGG files in games, tick FFmpeg as well (109 MB). CLI DAW only goes online for these two downloads, and only if you choose them.
 3. Ask your AI app:
 
 > Use CLI DAW to make sword clashes and bow shots for a fight in a cave.

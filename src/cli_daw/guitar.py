@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from typing import TYPE_CHECKING, Any
 
+from . import bassist
 from .theory import chord_at, chord_scale, nearest
 
 if TYPE_CHECKING:
@@ -46,6 +47,14 @@ STYLES: dict[str, dict[str, Any]] = {
         "cast": {"keys": ["Medieval lyre"], "lead": ["Bagpipe", "Flute"], "bass": ["Double bass, plucked"], "pad": ["Bagpipe drone"],
                  "kick": ["Frame Drum 2"], "perc": ["Shaker, Large"], "snare": ["Claps 1"]},
         "parts": {"keys": 0, "pad": 0, "bass": 0.3, "lead": 0.5, "texture": 2}, "drums": {"kick": 0.4, "perc": 0.6, "snare": 0.9, "hat": 2}},
+    "rock": {  # a small loud room: a drum kit, an electric bass that carries the song (bassist.py), and a guitar that leaves it space
+        "bpm": [112, 140], "modes": ["minor", "dorian", "mixolydian", "major"], "density": 0.5, "bass": "rock", "drummer": True, "chord_styles": {"loop": 4, "long": 2, "vamp": 1, "descent": 1},
+        "shapes": {"verse-chorus": 5, "build": 1}, "grooves": {"backbeat": 3, "two-step": 1, "boom-bap": 1},
+        "cast": {"keys": ["Archtop guitar"], "lead": ["Rhodes", "Knight upright piano"], "bass": ["Electric bass, roundwound", "Electric bass, flatwound"],
+                 "kick": ["Bass Drum 1"], "snare": ["Snare Drum, Modern 1 2", "Snare Drum, Modern 2 2"], "hat": ["Hi-Hat Cymbal 1"]},
+        "parts": {"bass": 0.2, "keys": 0.25, "lead": 0.5, "pad": 2, "texture": 2}, "drums": {"kick": 0.4, "snare": 0.45, "hat": 0.42, "perc": 2},
+        "recorded": {p: [1] for p in ("keys", "lead", "bass", "kick", "snare", "hat")},
+        "levels": {"keys": -21, "lead": -20, "bass": -18.5, "pad": -26, "texture": -30, "kick": -19.5, "snare": -20.5, "hat": -30, "perc": -31}},
 }
 
 # b1 and b2: the thumb on its two bass strings. 1, 2 and 3: a finger on the highest strings, counted from the top. 1+ is thumb and
@@ -97,6 +106,11 @@ HANDS: dict[str, dict[str, dict[str, tuple[Bar, ...]]]] = {
                 "full": (((0, "D", .88), (2, "U", .4), (4, "U", .5), (6, "D", .72), (10, "U", .52)),), "turn": (((0, "D", .76), (6, "S", .6)),)},
         "3/4": {"calm": (((0, "S", .56), (8, "2", .4)),), "usual": (((0, "D", .7), (4, "2", .4), (6, "U", .4), (8, "D", .5)),),
                 "full": (((0, "D", .86), (4, "D", .58), (6, "U", .44), (8, "D", .66), (10, "U", .46)),), "turn": (((0, "D", .76), (8, "b1", .5)),)}},
+    "rock": {  # the thumb stays off the low strings, because somebody else is there. Few strokes, and they ring over a bass that moves
+        "4/4": {"calm": (((0, "S", .5),), ((0, "d", .5), (10, "2", .36))),
+                "usual": (((0, "d", .66), (4, "x", .4), (6, "U", .44), (12, "x", .44)), ((0, "x", .4), (4, "d", .62), (10, "U", .44), (12, "d", .56))),
+                "full": (((0, "D", .94), (6, "D", .74), (10, "U", .5), (12, "D", .8)), ((0, "D", .92), (4, "x", .5), (6, "D", .78), (12, "x", .56), (14, "D", .7))),
+                "turn": (((0, "D", .84), (8, "D", .7), (12, "x", .5)), ((0, "D", .84), (6, "U", .46), (8, "x", .5)))}},
 }
 
 
@@ -109,7 +123,7 @@ def pick_style(spec: dict[str, Any], rng: random.Random) -> str:
         return "pick"
     if mood & {"tense", "dark", "cold", "gritty", "unsettling"}:
         return "wide"
-    return rng.choice(("strum", "pick", "pick", "wide")) if mood & {"melancholic", "nostalgic", "warm"} else rng.choice(tuple(STYLES))
+    return rng.choice(("strum", "pick", "pick", "wide")) if mood & {"melancholic", "nostalgic", "warm"} else rng.choice(("strum", "pick", "wide", "lyre"))
 
 
 def color(key: Any, steps: int, rng: random.Random) -> str:
@@ -310,6 +324,9 @@ def write(score: Score) -> None:
         _drone(score)
         _pulse(score)
         _hands(score)
+        return
+    if style == "rock":
+        bassist.write(score)
         return
     _bass(score)
     _hands(score)

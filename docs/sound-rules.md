@@ -171,3 +171,19 @@ From a listener's guide to driving, ominous electronic music. `machine.py` write
 | The echo completes the rhythm | A dotted eighth, dark, on the figure only. Every figure ends in a rest that belongs to it |
 | The floor leans with the kick | 4.5 dB on the bass, 2 dB on the drone. It goes on where the kick is gone |
 | One change at a time | The filters open and close, the kick leaves, the figure rests, the echo reaches further before a change. Only the peak lifts the figure an octave |
+
+## A rock bassist
+
+A rock song needs a bass that people would miss when it stops. `bassist.py` writes it, and `tests/test_bassist.py` holds it to these rules.
+
+| Rule | How |
+| --- | --- |
+| The rhythm comes first | One figure of two bars for the whole song. It lands with at least half of the kicks, begins every phrase, and holds through some of the others |
+| Silence is part of the figure | Rests are written, and the hole before a strong note stays open |
+| Every note has a reason | The root where a chord begins. One other note that the song keeps returning to: the fifth, the octave or the seventh. Now and then the third, because the guitar may leave it open |
+| New chords are approached | The last eighth is one fret beside the next root, or the next note of the scale. A note outside the scale always resolves |
+| The end of a phrase says something else | Bar 4 changes, and then the figure returns |
+| The jobs change | Long roots in quiet sections, the figure in verses, eighths in choruses, one repeated note under changing chords in a bridge. A verse that holds back makes a chorus big |
+| It answers once | Where the tune rests for a bar, the bass has a line of its own, higher up |
+| Damped strings are strokes of their own | Our maps play a damped note up to a force of 40. A real note is never that soft |
+| A growling bass stays low | Roundwound strings speak best on the lowest six frets of the E string. On average three quarters of its notes are there, and the bassist asks for a key in which the chords allow it. Higher notes are rare |

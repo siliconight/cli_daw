@@ -41,7 +41,8 @@ PURPOSES = {"background": "background|underscore|under(?:neath)? (?:a |the )?(?:
             "dance": "danc(?:e|ing|eable)|club|party", "listen": "(?:for )?(?:close|focused) listening"}
 PIANOS = {"Rhodes": "rhodes", "electric-piano": "electric pianos?|e-?pianos?|wurl(?:y|ie|i|itzer)s?|pianet", "earthy-piano": "(?:(?:earthy|warm|felt|real|upright|acoustic) )?pianos?"}
 GUITARS = {"strum": "strum\\w*|jigs?|reels?|bluegrass", "pick": "finger ?pick\\w*|campfire", "wide": "western|desert|prairie|frontier",
-           "lyre": "lyres?|pagans?|slavic|norse|vikings?|rituals?|shamans?|tribal|druids?|bagpipes?"}
+           "lyre": "lyres?|pagans?|slavic|norse|vikings?|rituals?|shamans?|tribal|druids?|bagpipes?",
+           "rock": "(?:(?:alternative|alt|indie|garage|post)[ -]?)?rock(?: (?:band|song))?|grunge|(?:electric )?bass guitar|electric bass"}
 WITHOUT = {"drums": ("kick", "snare", "hat", "perc"), "melody": ("lead", "counter"), "lead": ("lead", "counter"), "bass": ("bass",),
            "keys": ("keys",), "percussion": ("perc",)}
 ACTION = "chas(?:e|es|ing)|pursuit|rac(?:e|es|ing)|escap(?:e|es|ing)|battles?|fight(?:s|ing)?|combat|boss"  # scenes in which everybody runs

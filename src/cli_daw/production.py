@@ -127,6 +127,9 @@ ROLES: dict[str, Chain] = {
     # The same, for songs that push: a lift at 62 Hz with a small dip above it, as the old Pultec equalizers were used.
     "driving-bass": [cut_below(26), ("VariMu", {"intensity": 0.25}), ("Mackity", {"input": 0.22}),
                      eq((280, 0), (900, 5), (3000, 0)), eq((62, 5), (900, 0), (3000, 0)), eq((230, -2.5), (900, 0), (3000, 0))],
+    # A bass guitar under a band: firm lows, less of what clouds the kick, and enough middle and grit to be followed on small speakers.
+    "electric-bass": [cut_below(34), ("VariMu", {"intensity": 0.35}), ("Mackity", {"input": 0.34}),
+                      eq((85, 2.5), (900, 4), (2600, 2)), eq((250, -2.5), (900, 0), (3000, 0))],
     # Slow styles: the weight is in the lowest octave, and the layer above it only hints at the tone.
     "deep-bass": [cut_below(28), ("VariMu", {"intensity": 0.2}), ("Mackity", {"input": 0.18}),
                   eq((280, -4), (900, -2), (3000, -6))],
