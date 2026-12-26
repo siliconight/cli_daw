@@ -1,6 +1,6 @@
 """Recorded instruments: free sample libraries that sfizz plays, downloaded only when asked.
 
-The pack lists every file with its size and Git fingerprint, taken at a fixed commit, so what is
+The pack lists every file with its size and SHA-256, taken at a fixed commit, so what is
 installed is exactly what was reviewed. Some instruments play from a map of ours instead of their maker's: a text file in `maps`,
 which is put next to the recordings.
 """
@@ -74,8 +74,7 @@ def _target(folder: Path, source: str, path: str) -> Path:
 
 
 def fingerprint(data: bytes) -> str:
-    """The name Git gives to a file with this content."""
-    return hashlib.sha1(b"blob %d\0" % len(data) + data, usedforsecurity=False).hexdigest()
+    return hashlib.sha256(data).hexdigest()
 
 
 def _fetch(url: str, size: int) -> bytes:

@@ -49,7 +49,7 @@ def proof_lines(plan: dict[str, Any]) -> list[tuple[str, str]]:
          "You owe nobody money, credit or a message.", ""), ("Read CC0 at Creative Commons", CC0),
         ("# What we checked", ""),
         ("Each maker below states CC0 for these sounds. We read every statement, and left out every sound whose license was different or unclear. "
-         "Each file has a fingerprint, and a download that does not match the file we checked is refused.", ""),
+         "Each file has a fingerprint, and a download that does not match the file we checked is refused. Before a release, we scan every one of these files for viruses.", ""),
         ("# Real instruments", ""), *((f"{s['title']}, by {s['maker']}", f"https://{s['from']}/tree/{s['commit']}") for s in plan["recorded"]["sources"]),
         ("# Synth sounds", ""), (f"{count} sounds for OB-Xf, by {makers} makers. Each sound's own file names its maker and says CC0", "https://github.com/surge-synthesizer/OB-Xf"),
         ("The sounds of our own synth were made for CLI DAW, and are free to use in the same way.", ""),

@@ -12,7 +12,7 @@ real instruments, mixes it and hands you finished files, ready for Godot.
 
 There is no account, key or fee. It costs nothing, and once it is set up, it works without the internet. Only your AI app may need that.
 
-**[Download the newest version](https://github.com/siliconight/cli_daw/releases/latest)** for Windows 10 or 11: `CLI-DAW-0.4.0-windows.zip`, about 338 MB.
+**[Download the newest version](https://github.com/siliconight/cli_daw/releases/latest)** for Windows 10 or 11: `CLI-DAW-0.5.0-windows.zip`, about 338 MB.
 
 ## What it is
 
@@ -116,8 +116,6 @@ daw export --usual wav,mp3
 ```
 
 The last one sets what you get from then on. A whole game has its own fixed set of files, sorted for Godot.
-
-*Progress and export types are newer than version 0.4.0, and come with the next download.*
 
 ## Why we think it is worth having
 

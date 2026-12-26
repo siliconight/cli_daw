@@ -55,14 +55,16 @@ def test_a_game_counts_its_pieces_and_a_song_inside_fills_one(place, capsys):
 
 
 def test_times_are_learned_from_finished_runs_only(place, monkeypatch):
+    now = [100.0]  # its own clock, so a busy computer changes nothing
+    monkeypatch.setattr(progress.time, "monotonic", lambda: now[0])
     before = progress.usual(progress.EXPORT)
     with pytest.raises(ValueError), progress.job("Song", [(progress.EXPORT, 1)]):
-        time.sleep(0.25)
+        now[0] += 3
         raise ValueError
     assert progress.usual(progress.EXPORT) == before and progress.facts() == {}
     with progress.job("Song", [(progress.EXPORT, 1)]):
-        time.sleep(0.25)
-    assert 0.2 < progress.usual(progress.EXPORT) < 5
+        now[0] += 3
+    assert progress.usual(progress.EXPORT) == 3
 
 
 def test_another_window_sees_it_and_a_dead_program_is_forgotten(place, home, capsys):

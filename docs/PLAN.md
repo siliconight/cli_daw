@@ -364,6 +364,22 @@ default pack and offered only through an optional account-based pack.
 | 5.8 | Optional: Pressor export (built, see [evidence](evidence/phase-5.md)), cue families | Ships only if its own tests pass; never blocks release |
 | 5.9 | Signed release and novice test | At least 4 of 5 novices finish unaided |
 
+### Next: feedback on a finished song
+
+Someone exports a song, listens, says what they would like different, and only that changes. What `daw change` did with such
+sentences on 2026-12-26:
+
+| They say | What happens | What should happen |
+|---|---|---|
+| "make the bass louder" | Works: only the bass goes up | |
+| "try a different lead sound" | Writes a new melody | The same notes on another sound, picked for the style |
+| "replace the lead with a piano" | Not understood | The same notes on that instrument |
+| "add more drums to this song" | Turns the drums up | More drum parts and busier patterns, at the same balance |
+| "make the bass louder in the chorus" | Louder in the whole song, and it reports that "chorus" was not understood | Louder in the chorus only. Until then, nothing changes |
+| "take out the drums in the intro" | Not understood | Drums silent there only |
+
+Each needs a before and after clip at matched loudness, one step of undo, and a test that every other track stays the same.
+
 The benchmark harness starts in Phase 3 with a few briefs, so 5.7 confirms quality
 instead of discovering it.
 
