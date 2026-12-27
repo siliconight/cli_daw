@@ -83,7 +83,7 @@ def read_wav(path) -> np.ndarray:
     data = Path(path).read_bytes()
     if int.from_bytes(data[20:22], "little") == 3:
         return np.frombuffer(data[58:], "<f4").reshape(-1, 2).astype(float)
-    raw = np.frombuffer(data[44:], np.uint8).reshape(-1, 3)
+    raw = np.frombuffer(data[44:44 + int.from_bytes(data[40:44], "little")], np.uint8).reshape(-1, 3)
     wide = np.zeros((len(raw), 4), np.uint8)
     wide[:, 1:] = raw
     return (wide.view("<i4")[:, 0] / 2**31).reshape(-1, 2)

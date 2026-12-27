@@ -70,7 +70,7 @@ _PLAYER = '''extends Node
 ##
 ##   GameAudio.music("game", "menu")             any piece from the list MUSIC
 ##   GameAudio.music("medieval", "explore")
-##   GameAudio.music("medieval", "battle")       changes on the next bar when the world stays the same
+##   GameAudio.music("medieval", "battle")       changes on the next bar when the world stays the same (at once with WAV files)
 ##   GameAudio.sound("medieval", "sword")        another variation each time
 ##   GameAudio.sound("medieval", "sword", node)  at the place of a 2D or 3D node
 ##   GameAudio.stop_music()
@@ -171,6 +171,7 @@ In Godot
 
 What is in here
 - music    One file for each piece. The .tres of a world holds its calm, battle and faction music, and changes between them on the bar.
+  Only the small .ogg files can tell Godot their tempo. With WAV files the music changes at once, and still fades.
 - The songs are set to levels that fit each other: battles are the loudest, calm music is a little quieter.
 - sounds   One folder for each world, and "game" for the menus. A .tres plays another variation each time.
 - .import  Copy these too: they tell Godot which files loop, and how fast the music is.

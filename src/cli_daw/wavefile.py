@@ -58,6 +58,32 @@ def decode(data: bytes) -> Audio:
     return Audio(np.repeat(samples, 2, axis=1) if channels == 1 else samples, rate, channels)
 
 
+def _repeats(frames: int, rate: int) -> bytes:
+    """The 'smpl' chunk: middle C, and one loop that runs forward from the first frame to the last."""
+    words = (0, 0, round(1e9 / rate), 60, 0, 0, 0, 1, 0, 0, 0, 0, frames - 1, 0, 0)
+    return b"smpl" + (4 * len(words)).to_bytes(4, "little") + b"".join(w.to_bytes(4, "little") for w in words)
+
+
+def loops(data: bytes) -> bool:
+    """Whether a WAV file says that it repeats."""
+    at = 12
+    while at + 8 <= len(data):
+        size = int.from_bytes(data[at + 4:at + 8], "little")
+        if data[at:at + 4] == b"smpl":
+            return int.from_bytes(data[at + 36:at + 40], "little") > 0
+        at += 8 + size + (size & 1)
+    return False
+
+
+def say_loop(data: bytes) -> bytes:
+    """The same file, which now says that it repeats as a whole. Not one sample changes."""
+    if loops(data):
+        return data
+    audio = decode(data)
+    whole = data + b"\0" * (len(data) % 2) + _repeats(len(audio.samples), audio.rate)
+    return whole[:4] + (len(whole) - 8).to_bytes(4, "little") + whole[8:]
+
+
 def encode(samples: np.ndarray, rate: int, channels: int = 2, loop: bool = False) -> bytes:
     """A 24-bit WAV file. One channel is the average of both sides. A loop says in the file that it repeats as a whole."""
     wave = samples.mean(1, keepdims=True) if channels == 1 else samples
@@ -66,9 +92,6 @@ def encode(samples: np.ndarray, rate: int, channels: int = 2, loop: bool = False
     frame = 3 * channels
     form = b"".join(n.to_bytes(size, "little") for n, size in
                     ((1, 2), (channels, 2), (rate, 4), (rate * frame, 4), (frame, 2), (24, 2)))
-    pad = b"\0" * (len(body) % 2)
-    if loop:  # the 'smpl' chunk: middle C, and one loop that runs forward from the first frame to the last
-        words = (0, 0, round(1e9 / rate), 60, 0, 0, 0, 1, 0, 0, 0, 0, len(whole) - 1, 0, 0)
-        pad += b"smpl" + (4 * len(words)).to_bytes(4, "little") + b"".join(w.to_bytes(4, "little") for w in words)
+    pad = b"\0" * (len(body) % 2) + (_repeats(len(whole), rate) if loop else b"")
     size = 4 + 8 + len(form) + 8 + len(body) + len(pad)
     return b"RIFF" + size.to_bytes(4, "little") + b"WAVEfmt " + len(form).to_bytes(4, "little") + form + b"data" + len(body).to_bytes(4, "little") + body + pad

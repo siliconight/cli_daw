@@ -26,7 +26,7 @@ from .render_test import verify_wav
 from .song import MASTER, Song, find, new_id, track_events
 from .sounds import HELD
 from .timeline import Timeline
-from .wavefile import decode
+from .wavefile import decode, say_loop
 
 RESIDUAL_LIMIT = -90.0  # dBFS: how closely the stems must add up to the mix
 
@@ -383,6 +383,8 @@ def run(project: Project, *, stems: bool = False, mix: bool = False, with_midi: 
                     verify_wav(source, frames + blend, rate, output["format"])
                     _close_loop(source, blend, output["format"])
                 verify_wav(source, frames, rate, output["format"])
+                if lead and output["format"] == "pcm24":
+                    source.write_bytes(say_loop(source.read_bytes()))  # game engines read there that it repeats
                 target.parent.mkdir(exist_ok=True)
                 shutil.copyfile(source, target)
                 digest = sha256(target)

@@ -10,7 +10,7 @@ from conftest import read_wav
 from cli_daw import bounce, edit
 from cli_daw.errors import DawError
 from cli_daw.project import Project
-from cli_daw.wavefile import decode
+from cli_daw.wavefile import decode, loops
 
 RATE = 48000
 
@@ -86,7 +86,9 @@ def test_synths_and_automation_carry_on_across_the_seam(song, project):
     content = song({"a": [(0, 7680, 60, 100)]}, bars=2)
     content["tail"] = {"policy": "loop"}
     content["tracks"][0]["gain_automation"] = [{"tick": 0, "value": 0.0}, {"tick": 3840, "value": -12.0}, {"tick": 7680, "value": 0.0}]
-    heard = read_wav(Path(bounce.run(project(content))["folder"]) / "master.wav")
+    master = Path(bounce.run(project(content))["folder"]) / "master.wav"
+    assert loops(master.read_bytes())  # a game engine reads there that it repeats
+    heard = read_wav(master)
     level = [np.sqrt((heard[int(a * RATE):int((a + 0.1) * RATE)] ** 2).mean()) for a in (0.1, 1.95, 3.8)]
     assert len(heard) == 4 * RATE and level[0] > 2.5 * level[1] and abs(level[0] / level[2] - 1) < 0.15
 

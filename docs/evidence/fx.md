@@ -161,4 +161,4 @@ Two exported folders were copied into an empty Godot 4.8 project on 2026-12-24 a
 
 - Godot leaves out the last sample of a loop, because the WAV standard counts the end differently. That is 0.02 ms, and the file follows the standard.
 - Godot compresses imported WAV files by default. The guide in the folder says how to keep the exact sound.
-- Godot ran without sound, so nobody has heard the effects in a game yet.
+- Since 2026-12-27 a whole game has been played and recorded in Godot: [Godot at runtime](godot-runtime.md). It was measured, not listened to.

@@ -19,7 +19,7 @@ from . import delivery, library, meter, music_setup, progress, rights, sandbox, 
 from .errors import BLOCKED, DawError
 from .files import save_own_json, sha256
 from .fx import godot
-from .wavefile import decode, encode
+from .wavefile import decode, encode, loops, say_loop
 
 KIND, PLAN = "games", "game.json"
 
@@ -242,7 +242,9 @@ def _gather(items: list[dict[str, Any]], work: Path) -> tuple[list[dict[str, Any
         for source, (stem, family) in named.items():
             path = work / f"{stem}.wav"
             shutil.copyfile(made / source, path)
-            files.append({"file": path.name, "sha256": sha256(path), "loop": item["loops"], "kind": item["kind"], "world": item["world"], "moment": item["moment"], **beat})
+            if item["kind"] == "music" and item["loops"]:
+                path.write_bytes(say_loop(path.read_bytes()))  # songs of 0.7.0 and older did not say so themselves
+            files.append({"file": path.name, "sha256": sha256(path), "loop": loops(path.read_bytes()), "kind": item["kind"], "world": item["world"], "moment": item["moment"], **beat})
             if family:
                 families.setdefault(item["world"], {}).setdefault(family, []).append(stem)
     return files, families

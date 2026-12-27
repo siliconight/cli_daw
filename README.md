@@ -166,13 +166,18 @@ before the first texture. That is a longer download, more storage on the player'
 |---|---|---|
 | A song of 72 seconds | 20.7 MB | 1.1 MB |
 | Ten sound effects | 10.8 MB | 0.7 MB |
+| A whole game, 12 songs and 103 sounds: the files | 274 MB | 18 MB |
+| The same audio inside the finished Godot game | 37 MB | 19 MB |
+
+Godot makes WAV files smaller itself when it builds a game, so there the player's download shrinks by half, not to a fifteenth. We played that whole game
+in two versions of Godot and recorded it: every loop, song and sound worked with the small files ([the proof](docs/evidence/godot-runtime.md)).
 
 The song's level stayed within 0.03 dB and its length is exact, so loops still fit. OGG does leave something out to get this small, so listen before you ship.
 
 | Pick it when | Skip it when |
 |---|---|
 | The game is to be downloaded, or runs on a phone or in a browser | You are still working on the sound, or will edit it further |
-| It has a lot of music, or many variations of its effects | Your engine compresses audio itself when it builds the game. Give it the WAV: compressing twice sounds worse |
+| It has a lot of music, or many variations of its effects | Your engine compresses audio itself when it builds the game. Give it the WAV: compressing twice sounds worse. Godot does not compress OGG files again |
 
 **It is your choice each time, and nothing is lost.** Pressor writes copies, and your projects always keep the WAV files.
 

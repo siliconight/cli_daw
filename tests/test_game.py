@@ -13,7 +13,7 @@ import pytest
 from cli_daw import compose, game, library, mcp, meter, music_setup, scenes, settings, studio
 from cli_daw.errors import DawError
 from cli_daw.fx.recipes import understand
-from cli_daw.wavefile import decode, encode
+from cli_daw.wavefile import decode, encode, loops, say_loop
 
 SENTENCE = "Make me all of the sounds and music for a video game where you are at war in a medieve, modern, and futurstiv environment"
 
@@ -154,6 +154,36 @@ def test_an_app_can_plan_and_make(songs):
     assert not answer["isError"] and answer["structuredContent"]["left"] == 6
     made = mcp._call({"name": "make_game", "arguments": {"name": answer["structuredContent"]["game"], "most": 1}})
     assert not made["isError"] and made["structuredContent"]["songs"] == 1
+
+
+def test_each_file_says_for_itself_whether_it_repeats(tmp_path, monkeypatch):
+    """A song that needs no change of level, and one alarm among sounds that play once, were both given to Godot with the wrong setting."""
+    made = {}
+    for name, files in (("song", {"song": False}), ("sounds", {"alarm_01": True, "alarm_02": True, "sword_01": False})):
+        (tmp_path / name).mkdir()
+        made[name] = tmp_path / name
+        for stem, repeats in files.items():
+            (made[name] / f"{stem}.wav").write_bytes(encode(0.1 * np.random.RandomState(1).normal(size=(4800, 2)), 48000, 2, repeats))
+    items = [{"kind": "music", "id": "medieval_battle", "project": "song", "world": "medieval", "moment": "battle", "loops": True},
+             {"kind": "effects", "id": "medieval_sounds", "project": "sounds", "world": "medieval", "moment": "sounds", "loops": False}]
+    monkeypatch.setattr(game, "_made", lambda item: made[item["project"]])
+    monkeypatch.setattr(game.library, "folder", lambda kind, project: tmp_path / project)
+    monkeypatch.setattr(studio.Project, "open", lambda path: type("P", (), {"song": {"tempo_map": [{"bpm": 90}], "meter_map": [{"numerator": 4}]}}))
+    monkeypatch.setattr(studio.fx.FxProject, "open", lambda path: type("P", (), {"song": {"sounds": {}}}))
+    work = tmp_path / "work"
+    work.mkdir()
+    files, _ = game._gather(items, work)
+    assert {f["file"]: f["loop"] for f in files} == {"medieval_battle.wav": True, "medieval_alarm_01.wav": True, "medieval_alarm_02.wav": True, "medieval_sword_01.wav": False}
+    assert all(loops((work / f["file"]).read_bytes()) == f["loop"] and f["sha256"] == game.sha256(work / f["file"]) for f in files)
+
+
+def test_a_file_can_say_that_it_repeats_without_a_change_to_its_sound():
+    for frames, channels in ((4801, 1), (4800, 2)):  # an odd number of bytes needs one more before the next part
+        plain = encode(0.1 * np.random.RandomState(1).normal(size=(frames, 2)), 48000, channels)
+        said = say_loop(plain)
+        assert not loops(plain) and loops(said) and say_loop(said) == said
+        assert said == encode(decode(plain).samples, 48000, channels, True)
+        assert np.array_equal(decode(said).samples, decode(plain).samples)
 
 
 GODOT = os.environ.get("CLI_DAW_GODOT")
