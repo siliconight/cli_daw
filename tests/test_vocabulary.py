@@ -160,5 +160,12 @@ def test_a_tribal_battle_is_low_and_rough():
         assert "Didgeridoo" not in str(cue(text).get("sounds")), text
 
 
+def test_the_growls_leave_the_ending_to_the_strings():
+    from types import SimpleNamespace
+    last = orchestra._growls(SimpleNamespace(kind="outro", bars=8, energy=0.3), 16)
+    assert len(last) == 1 and last[0].accent < 0.5
+    assert len(orchestra._growls(SimpleNamespace(kind="peak", bars=8, energy=1.0), 16)) > 8
+
+
 def test_a_key_that_was_asked_for_is_kept():
     assert scenes.one_world(scenes.read("a battle in E minor")[0], 3, 0.5)[0]["key"] == "E minor"

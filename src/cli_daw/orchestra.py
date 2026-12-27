@@ -122,6 +122,8 @@ def _low_drum(score: Score, section: Any) -> list[Note]:
 def _growls(section: Any, steps: int) -> list[Note]:
     """One player with one breath: a long growl for two bars, then barks where the drums are strong. When everybody fights, mostly barks."""
     from .compose import Note
+    if section.kind == "outro":  # one last growl, further back, so that the low strings can end the story
+        return [Note(0, 2 * steps - 1, PHRASES[0], 0.45, 1)]
     notes = []
     for bar in range(section.bars):
         at, turn = bar * steps, bar % 8 if section.energy >= 0.8 else bar % 4
