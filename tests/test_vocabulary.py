@@ -160,6 +160,20 @@ def test_a_tribal_battle_is_low_and_rough():
         assert "Didgeridoo" not in str(cue(text).get("sounds")), text
 
 
+@pytest.mark.parametrize("seed", [3, 7, 21, 99])
+def test_a_tribal_battle_never_goes_weak(seed):
+    """The drums and the low voices do not wait while the tune is told for the first time, and no marimba tells it with short strings."""
+    cues, _ = scenes.read("45 seconds of battle music in the jungle")
+    score = compose.write(compose.complete(scenes.one_world([cues[0]], seed, 0.75)[0]))
+    steps = score.meter.steps
+    for section in score.sections:
+        for bar in range(section.bars if section.kind in ("verse", "peak") else 0):
+            here = {p for p, v in score.parts.items() if any(n.step < (bar + 1) * steps and n.step + n.length > bar * steps for n in v.get(section.id, []))}
+            assert {"bass", "pad", "timpani", "perc"} <= here, (section.name, bar, here)
+            assert bar >= 4 or "horns" in here
+    assert "Marimba" not in [s["name"] for s in orchestra.seats(score)["keys"]]
+
+
 def test_the_growls_leave_the_ending_to_the_strings():
     from types import SimpleNamespace
     last = orchestra._growls(SimpleNamespace(kind="outro", bars=8, energy=0.3), 16)

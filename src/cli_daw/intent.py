@@ -11,6 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
+from . import orchestra
 from .theory import Chord, chord_scale, step_from
 
 if TYPE_CHECKING:
@@ -82,7 +83,7 @@ def take_the_turn(score: Score) -> None:
     at = next(i for i, s in enumerate(score.sections) if s.id == turn.section)
     section, peak, steps = score.sections[at], score.sections[at + 1], score.meter.steps
     playing = {p for p in score.parts if score.parts[p].get(section.id)}
-    hum = {"bass", "texture", "kick", "pad" if "pad" in playing else "keys"}
+    hum = {"bass", "texture", "kick", "pad" if "pad" in playing else "keys"} | ({"perc", "timpani"} if orchestra.wild(score) else set())
     for part in playing - hum:
         if notes := score.parts.get(part, {}).get(section.id):
             kept = [n for n in notes if n.step < turn.hold * steps]
@@ -110,7 +111,7 @@ def take_the_turn(score: Score) -> None:
 def start_from_the_core(score: Score) -> None:
     """The first time the idea is told, it stands alone: the tune and one instrument with the chords.
     The others come in after four bars, around a core that does not change."""
-    if score.seamless or score.spec.get("purpose") == "dance" or "sections" in score.spec:
+    if score.seamless or score.spec.get("purpose") == "dance" or "sections" in score.spec or orchestra.wild(score):  # drums do not stop in a fight of tribes
         return
     first = next((s for s in score.sections if s.theme != "echo" and score.parts.get("lead", {}).get(s.id)), None)
     if first is None or first.kind == "peak" or first.theme != "hint" and first.bars < 8:

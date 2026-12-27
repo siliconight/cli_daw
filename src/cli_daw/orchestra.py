@@ -229,7 +229,7 @@ def seats(score: Score) -> dict[str, list[Seat]]:
         "horns": [_seat("French horn", (1, 2), pan=-0.2), _seat("Trombone", (0,), floor=0.85, pan=0.25, drop=2)],
         "winds": [_seat("Clarinet", (2,), pan=0.1), _seat("Flute", (3,), floor=0.7, pan=-0.12), _seat("Bassoon", (0,), floor=0.8, pan=0.18, drop=3)],
         "keys": [_seat("Cellos, short", (0,), pan=0.25), _seat("Violins, short", (2,), floor=0.8, pan=-0.3, drop=3),
-                 *([_seat(chords, (2,) if players.REACH.get(chords, (0,))[0] > 50 else (0,), floor=0.5, pan=-0.1, drop=2)] if "keys" in asked else [])] if fights(score)
+                 *([_seat(chords, (2,) if players.REACH.get(chords, (0,))[0] > 50 else (0,), floor=0.5, pan=-0.1, drop=2)] if "keys" in asked and not wild(score) else [])] if fights(score)
         else [_seat(chords, pan=-0.25)],
         "bass": [_seat("Double bass, bowed", pan=0.1), *plucked, _seat("Tuba", floor=0.9, drop=4)],
         "texture": [_seat(shimmer, pan=-0.2), *haze], "timpani": [_seat("Timpani", pan=0.08)],
@@ -240,6 +240,7 @@ def seats(score: Score) -> dict[str, list[Seat]]:
     if wild(score):
         result["texture"] = [_seat("Cellos, tremolo", pan=-0.2)]
         result["winds"] = [_seat("Bassoon", (0,), pan=0.18)]
+        result["horns"] = [_seat("French horn", (1, 2), pan=-0.2), _seat("Trombone", (0,), pan=0.25, drop=1)]
         result["kick"] = [_seat(low_drum), _seat("Bass Drum 3", drop=2)]  # skin above, and depth below
         if score.key.tonic == HOME:
             result["timpani"] = [_seat("Timpani", (0,), pan=0.08), _seat(GROWLER, (1,), pan=-0.05)]

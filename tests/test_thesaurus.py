@@ -3,7 +3,7 @@
 import pytest
 
 from cli_daw import brief, compose, revise, scenes, sounds, taste, thesaurus
-from cli_daw.fx import recipes, words as effects
+from cli_daw.fx import recipes, repeats, words as effects
 from test_vocabulary import words
 
 
@@ -65,6 +65,10 @@ def test_a_flavor_changes_a_finished_song():
 def test_flavors_give_effects_a_character():
     assert effects.flavored("a velvety whoosh", {}) == "a soft warm thick whoosh"
     assert recipes.understand(effects.flavored("smoky explosion", {}), {})["traits"]["bright"] < 0
+    for echo in repeats.SAYS.values():  # a tape echo is an echo, and not an old tape
+        assert effects.flavored(f"door with {echo}", {}).endswith(echo)
+    for word in {w for sides in recipes.TRAITS.values() for side in sides for w in side.split()}:  # what effects knew before means the same
+        assert recipes.understand(effects.flavored(f"{word} impact", {}), {})["traits"] == recipes.understand(f"{word} impact", {})["traits"], word
     assert effects.flavored("glass shatter", {}) == "glass shatter"  # what a sound is made of stays
 
 

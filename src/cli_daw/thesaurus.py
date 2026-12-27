@@ -103,8 +103,8 @@ PERIODS: dict[str, tuple[str, Wishes]] = {
     "rayguns": (r"rayguns|retro[ -]?futur\w+|space age|raygun|ray guns?|world'?s fair|yesterday'?s tomorrow", {"template": "ambient", "mood": ["dreamy", "nostalgic"], "sounds": {"cast": {"lead": ["Vibraphone"]}}})}
 
 _NOT = r"(?:\b(?:not|no|less|without|never)\s+(?:too\s+|so\s+|very\s+|any\s+)?)"
-_FLAVORS = {name: re.compile(rf"\b(?:{row[0]}|{name})(?!\w|-eyed)") for name, row in FLAVORS.items()}
-_REFUSED = {name: re.compile(rf"{_NOT}(?:{row[0]}|{name})(?!\w)") for name, row in FLAVORS.items()}
+_FLAVORS = {name: re.compile(rf"\b(?:{row[0]}|{name})(?!\w|-eyed| echo| delay)") for name, row in FLAVORS.items()}
+_REFUSED = {name: re.compile(rf"{_NOT}(?:{row[0]}|{name})(?!\w| echo| delay)") for name, row in FLAVORS.items()}
 MOST = 3  # flavors in one request; more would cancel each other out
 
 

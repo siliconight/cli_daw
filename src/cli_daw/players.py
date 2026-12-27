@@ -132,7 +132,7 @@ def invite(base: dict[str, Any], spec: dict[str, Any]) -> None:
     if base.get("seated") and "perc" in asked:  # a drummer from elsewhere joins the orchestra
         base["drums"], base["levels"], base["sends"] = {**base["drums"], "perc": 0.6}, {**base["levels"], "perc": -27}, {**base["sends"], "perc": -9}
     if base.get("seated") and orchestra.GROWLER in asked.get("texture", ()):  # the low drums come sooner, and stand further in front
-        base["parts"], base["drums"] = {**base["parts"], "timpani": orchestra.RISES["timpani"]}, {**base["drums"], "kick": orchestra.RISES["kick"], "perc": 0.4}
+        base["parts"], base["drums"] = {**base["parts"], "timpani": orchestra.RISES["timpani"], "horns": 0.5}, {**base["drums"], "kick": orchestra.RISES["kick"], "perc": 0.3}
         base["levels"] = {**base["levels"], "timpani": -20, "kick": -20, "perc": -25.5}
 
 
@@ -235,6 +235,8 @@ def _contrast(score: Score) -> None:
     order = score.sections
     for i in [*range(len(order) - 1)] * 3:  # a change can make a section like its other neighbor
         a, b = order[i], order[i + 1]
+        if orchestra.wild(score):
+            break
         if len(here(a)) < 3 or here(a) != here(b):
             continue
         for at in sorted((i, i + 1), key=lambda k: order[k].energy):
