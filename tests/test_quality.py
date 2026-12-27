@@ -99,6 +99,7 @@ def test_faulty_takes_are_replaced_and_basic_sounds_never_change(tmp_path, monke
         return commands.make(Namespace(project=str(tmp_path / name), text=text, count=count, seconds=None, name=None, title=name, seed=3), 60)[1]["families"][0]
     clean = make("a", "ui clicks", 2)
     assert clean["replaced_faults"] == 0 and clean["faults"] == []
+    monkeypatch.setattr(vary.fx, "each", lambda work, items: [work(i) for i in items])  # one after the other, so that "the first take" is always the same one
     seen = []
     real = quality.effect
     monkeypatch.setattr(vary.quality, "effect", lambda *a: seen.append(1) or (["it is odd"] if len(seen) == 1 else real(*a)))
