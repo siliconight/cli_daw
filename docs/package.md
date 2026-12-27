@@ -68,6 +68,29 @@ The result is one folder, `Documents\CLI DAW\Games\<name>`, made for Godot 4: co
 [FFmpeg](https://ffmpeg.org), which the installer or `daw small-files` can add, the files are small `.ogg` files; otherwise they are WAV files. `--files wav` keeps them at full size, and
 `daw game "My Game" --go-on --files small` changes that later, without making anything again.
 
+### How the files are named
+
+New games use names that tell what a file is without its folder, as studios do:
+
+| File | What it is |
+|---|---|
+| `SFX_Sword_Swing_Medieval_01` | An effect: the source, what happens, the world, the variation |
+| `FOL_Footstep_Walk_Gravel_Modern_04` | Footsteps, clothing and handling, with the material |
+| `AMB_Medieval_Wind_Loop_01` | A background. `Loop` is only on files that repeat |
+| `MUS_Medieval_Combat_Loop_01`, `MUS_Victory_Stinger_01` | Music that repeats, and music that ends |
+| `UI_Menu_Confirm_02` | Menu sounds |
+| `VO_Person_Shout_Horror_01` | Voices without words |
+
+Optional parts stand in this order: material, details, intensity, distance, world, `Loop`. Every finished name is checked, and no two may be the same.
+`assets.json` in the folder lists each file with an id that stays when the file is made again or renamed, its parts, its tempo, how to play it, its SHA-256 and its rights sheet.
+
+**Your code does not change.** `GameAudio.sound("medieval", "whoosh_sword")` works with both sorts of names. Games planned before there was a choice keep their old names
+(`medieval_whoosh_sword_01`), so that nothing in your scenes breaks. To change one, run `daw game "My Game" --go-on --names standard`, replace the whole folder, and
+point any scene that uses a single file at its new name; `simpleName` in `assets.json` is the old one. `--names simple` goes back.
+
+Two limits: a door is called `Door_Use`, because our door sounds do not say whether it opens or closes, and a sound that no table knows keeps its own words.
+Sound projects outside a game keep their short names, which you use to change them.
+
 ## Picking instead of writing
 
 Nobody has to write a prompt. `daw settings` lists every choice, and `--json` gives the same list as a JSON schema for a form or a script:

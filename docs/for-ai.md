@@ -52,6 +52,7 @@ More to read, when you need it:
 | Make a song | `daw song "tense battle music in a snowy fortress" --project "Fortress"`; takes several minutes |
 | Change a song | `daw change "Fortress" "softer drums, brighter melody"` |
 | Plan a whole game's audio | `daw game "a war game in medieval, modern and futuristic worlds" --name "My Game"`, then `daw game "My Game" --go-on` |
+| Choose how a game's files are named | `daw game "My Game" --go-on --names standard` or `simple`; new games have studio names ([what they mean](package.md#how-the-files-are-named)), and `assets.json` in the folder lists every file |
 | Add a file type | `daw export "Fortress" mp3,midi`, or `--export mp3` with `song`, `make` and `change`; `daw export` lists the types |
 | See how far it is | `daw progress --json`, while another command is running |
 | Undo the last change | `daw take-back "Goblin Cave"` |

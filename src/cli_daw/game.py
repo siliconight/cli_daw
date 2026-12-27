@@ -12,10 +12,11 @@ import json
 import re
 import shutil
 import tempfile
+import uuid
 from pathlib import Path
 from typing import Any
 
-from . import delivery, library, meter, music_setup, progress, rights, sandbox, studio
+from . import delivery, library, meter, music_setup, naming, progress, rights, sandbox, studio
 from .errors import BLOCKED, DawError
 from .files import save_own_json, sha256
 from .fx import godot
@@ -96,6 +97,7 @@ def _items(text: str) -> list[dict[str, Any]]:
     return items
 
 
+NAMES = ("standard", "simple")  # SFX_Sword_Swing_Medieval_01, or medieval_whoosh_sword_01 as games before 0.7.1 have it
 FILES = ("small", "wav")  # small OGG files made by Pressor, or the full-size WAV files as they are
 
 
@@ -110,13 +112,14 @@ def _open(name: str) -> tuple[Path, dict[str, Any]]:
         known = {i["id"]: i for i in _items(plan["request"])}
         # The list is written anew from the request. From the file come only choices, and names that are looked up in the library.
         items = [{**known[i["id"]], "project": library.title(i["project"]) if i.get("project") else ""} for i in plan["items"] if i["id"] in known]
-        return folder, {"request": str(plan["request"]), "items": items, "files": plan.get("files") if plan.get("files") in FILES else FILES[0]}
+        return folder, {"request": str(plan["request"]), "items": items, "files": plan.get("files") if plan.get("files") in FILES else FILES[0],
+                        "names": plan.get("names") if plan.get("names") in NAMES else "simple"}  # an older game keeps the names that its scenes point to
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         raise DawError("invalid_project", f"The list of {folder.name} cannot be read.", "Plan the game again under a new name.") from None
 
 
 def _save(folder: Path, plan: dict[str, Any]) -> None:
-    save_own_json(_file(folder), {"schema_version": 1, "request": plan["request"], "files": plan["files"], "items": [{"id": i["id"], "project": i.get("project", "")} for i in plan["items"]]})
+    save_own_json(_file(folder), {"schema_version": 1, "request": plan["request"], "files": plan["files"], "names": plan["names"], "items": [{"id": i["id"], "project": i.get("project", "")} for i in plan["items"]]})
 
 
 def _made(item: dict[str, Any]) -> Path | None:
@@ -143,7 +146,7 @@ def _look(item: dict[str, Any], items: list[dict[str, Any]]) -> dict[str, Any]:
 def _facts(folder: Path, plan: dict[str, Any]) -> dict[str, Any]:
     items = [{k: i[k] for k in ("id", "kind", "request", "loops")} | {"done": bool(_made(i)), "project": i.get("project", "")} for i in plan["items"]]
     left = [i for i in items if not i["done"]]
-    return {"game": folder.name, "request": plan["request"], "files": plan["files"], "pieces": items, "left": len(left),
+    return {"game": folder.name, "request": plan["request"], "files": plan["files"], "names": plan["names"], "pieces": items, "left": len(left),
             "minutes_left": round(sum(_seconds(i) for i in plan["items"] if not _made(i)) / 60 + 0.5), "needs_music_setup": any(i["kind"] == "music" for i in left) and not music_setup.ready()}
 
 
@@ -159,7 +162,7 @@ def plan(request: str, name: str = "", leave_out: list[str] | None = None) -> di
         raise DawError("invalid_input", "That leaves nothing to make.")
     folder = library.new(KIND, name or " ".join([*dict.fromkeys(i["world"].title() for i in items if i["world"] != "game"), "Game"]))
     _file(folder).parent.mkdir(parents=True)
-    made = {"request": text, "items": items, "files": FILES[0]}
+    made = {"request": text, "items": items, "files": FILES[0], "names": NAMES[0]}
     _save(folder, made)
     return _facts(folder, made)
 
@@ -168,20 +171,21 @@ def show(name: str) -> dict[str, Any]:
     return _facts(*_open(name))
 
 
-def choose(name: str, files: str) -> dict[str, Any]:
-    """Small files or full-size ones, from now on. Changes nothing that was made."""
+def choose(name: str, files: str | None = None, names: str | None = None) -> dict[str, Any]:
+    """Small files or full-size ones, and which sort of names, from now on. Changes nothing that was made."""
     folder, now = _open(name)
-    if files not in FILES:
-        raise DawError("invalid_input", f"'{files[:30]}' is not a choice for files.", f"Choose from: {', '.join(FILES)}.")
-    now["files"] = files
+    for key, asked, known in (("files", files, FILES), ("names", names, NAMES)):
+        if asked is not None and asked not in known:
+            raise DawError("invalid_input", f"'{asked[:30]}' is not a choice for {key}.", f"Choose from: {', '.join(known)}.")
+        now[key] = asked or now[key]
     _save(folder, now)
     return _facts(folder, now)
 
 
-def make(name: str, most: int | None = None, files: str | None = None) -> dict[str, Any]:
-    """Make what is still missing, then put everything into one folder for the game. `most` stops after so many pieces, and `files` is remembered."""
-    if files:
-        choose(name, files)
+def make(name: str, most: int | None = None, files: str | None = None, names: str | None = None) -> dict[str, Any]:
+    """Make what is still missing, then put everything into one folder for the game. `most` stops after so many pieces, and `files` and `names` are remembered."""
+    if files or names:
+        choose(name, files, names)
     folder, now = _open(name)
     left = [i for i in now["items"] if not _made(i)]
     if any(i["kind"] == "music" for i in left):
@@ -223,10 +227,11 @@ def _make(folder: Path, now: dict[str, Any], left: list[dict[str, Any]], failed:
         _save(folder, now)
 
 
-def _gather(items: list[dict[str, Any]], work: Path) -> tuple[list[dict[str, Any]], dict[str, dict[str, list[str]]]]:
+def _gather(items: list[dict[str, Any]], work: Path, names: str = "simple") -> tuple[list[dict[str, Any]], dict[str, dict[str, list[str]]]]:
     """Copy the finished files under names that say what they are for. Gives each file's facts, and the effects of each world by kind."""
     files: list[dict[str, Any]] = []
     families: dict[str, dict[str, list[str]]] = {}
+    taken: set[str] = set()
     for item in items:
         if not (made := _made(item)):
             continue
@@ -239,12 +244,22 @@ def _gather(items: list[dict[str, Any]], work: Path) -> tuple[list[dict[str, Any
             for path in sorted(made.glob("*.wav")):
                 family = shown.get(path.stem, {}).get("family", path.stem)
                 named[path.name] = (f"{item['world']}_{path.stem}", family)
-        for source, (stem, family) in named.items():
+        titles: dict[str, str] = {}
+        for source, (simple, family) in named.items():
+            stem = simple
+            if names == "standard":
+                goes_on = item["loops"] if item["kind"] == "music" else loops((made / source).read_bytes())
+                if family not in titles:
+                    titles[family] = naming.apart(naming.effect(family, item["world"], goes_on, item["moment"] == "background") if family
+                                                  else naming.music(item["world"], item["moment"], goes_on), taken)
+                number = re.search(r"_(\d+)$", simple) if family else None
+                stem = f"{titles[family]}_{int(number[1]) if number else 1:02d}"
             path = work / f"{stem}.wav"
             shutil.copyfile(made / source, path)
             if item["kind"] == "music" and item["loops"]:
                 path.write_bytes(say_loop(path.read_bytes()))  # songs of 0.7.0 and older did not say so themselves
-            files.append({"file": path.name, "sha256": sha256(path), "loop": loops(path.read_bytes()), "kind": item["kind"], "world": item["world"], "moment": item["moment"], **beat})
+            files.append({"file": path.name, "sha256": sha256(path), "loop": loops(path.read_bytes()), "kind": item["kind"], "world": item["world"], "moment": item["moment"], "simple": simple, "family": family, "title": titles.get(family, family or simple),
+                          "from": item["id"], **beat})
             if family:
                 families.setdefault(item["world"], {}).setdefault(family, []).append(stem)
     return files, families
@@ -261,6 +276,20 @@ def _level(files: list[dict[str, Any]], work: Path) -> None:
         if over > goal:
             (work / f["file"]).write_bytes(encode(audio.samples * 10 ** ((goal - over) / 20), audio.rate, 2, f["loop"]))
             f["sha256"] = sha256(work / f["file"])
+
+
+def _assets(game: str, files: list[dict[str, Any]], staged: Path, standard: bool) -> dict[str, Any]:
+    """A list for programs: every file, what it is, how to play it, and where its rights are written down. An id stays the same when a file is made again or gets another name."""
+    rows = []
+    for f in files:
+        music = f["kind"] == "music"
+        place = f"{'music' if music else 'sounds/' + f['world']}/{f['name']}"
+        rows.append({"assetId": str(uuid.uuid5(uuid.NAMESPACE_OID, f"cli-daw/{game}/{f['simple']}")), "filename": f["name"], "path": place, **(naming.card(f["name"]) if standard else {}),
+                     "world": f["world"], "sound": f["moment"] if music else f["family"], "loop": f["loop"], "simpleName": f["simple"],
+                     **({"bpm": f["bpm"], "beatsInABar": f["bar"]} if "bpm" in f else {}),
+                     "play": f'GameAudio.{"music" if music else "sound"}("{f["world"]}", "{f["moment"] if music else f["family"]}")',
+                     "sha256": sha256(staged / place), "rights": f"rights/{f['from']}.txt"})
+    return {"schemaVersion": 1, "game": game, "names": "standard" if standard else "simple", "assets": rows}
 
 
 def _sheet(name: str, items: list[dict[str, Any]], staged: Path) -> bool:
@@ -284,6 +313,7 @@ def _sheet(name: str, items: list[dict[str, Any]], staged: Path) -> bool:
 def collect(name: str) -> dict[str, Any]:
     """Put the newest version of every piece into one folder that a game engine can take in, as small files if that was chosen and FFmpeg is installed."""
     folder, now = _open(name)
+    standard = now["names"] == "standard"
     if not any(map(_made, now["items"])):
         raise DawError("not_found", "Nothing of this game is finished yet.", "Make it first.")
     studio._say(progress.SORT)
@@ -291,7 +321,7 @@ def collect(name: str) -> dict[str, Any]:
         work, staged = Path(temporary) / "work", Path(temporary) / "done"
         work.mkdir()
         staged.mkdir()
-        files, families = _gather(now["items"], work)
+        files, families = _gather(now["items"], work, now["names"])
         _level(files, work)
         small, notes = set(), []
         for kind, role in (("music", "music"), ("effects", "sfx")):
@@ -318,15 +348,20 @@ def collect(name: str) -> dict[str, Any]:
                 beats = round((work / f["file"]).stat().st_size / (3 * 2 * 48000) * f["bpm"] / 60) if "bpm" in f else 0
                 (place / f"{f['name']}.import").write_text(godot.ogg_import(f["loop"], f.get("bpm", 0), beats, f.get("bar", 4)), encoding="utf-8", newline="\n")
         names = {Path(f["file"]).stem: f["name"] for f in files}
+        if standard and (bad := naming.wrong(list(names.values()))):
+            raise DawError("invalid_output", f"'{bad[0][:90]}' does not follow the naming standard.", "Use the simple names for this game: --names simple.")
+        lists = {(f["world"], f["family"]): f"{f['title']}.tres" for f in files if f["family"]}
+        scores = {f["world"]: f"MUS_{naming.pascal(f['world'])}_Adaptive.tres" if standard else f"{f['world']}.tres" for f in files}
         for world, kinds in families.items():
             for family, stems in kinds.items():
                 if len(stems) > 1:
-                    (staged / "sounds" / world / f"{family}.tres").write_text(godot.randomizer([names[s] for s in stems]), encoding="utf-8", newline="\n")
+                    (staged / "sounds" / world / lists[world, family]).write_text(godot.randomizer([names[s] for s in stems]), encoding="utf-8", newline="\n")
         for world in dict.fromkeys(f["world"] for f in files if f["kind"] == "music" and f["loop"] and f["world"] != "game"):
             clips = {f["moment"]: f["name"] for f in files if f["kind"] == "music" and f["world"] == world and f["loop"]}
-            (staged / "music" / f"{world}.tres").write_text(godot.interactive(clips), encoding="utf-8", newline="\n")
-        (staged / "game_audio.gd").write_text(godot.player(files, families, names), encoding="utf-8", newline="\n")
-        (staged / "HOW_TO_USE.txt").write_text(godot.GAME_GUIDE, encoding="utf-8")
+            (staged / "music" / scores[world]).write_text(godot.interactive(clips), encoding="utf-8", newline="\n")
+        (staged / "game_audio.gd").write_text(godot.player(files, families, names, lists, scores), encoding="utf-8", newline="\n")
+        (staged / "HOW_TO_USE.txt").write_text(godot.GAME_GUIDE + (godot.NAMES_GUIDE if standard else ""), encoding="utf-8")
+        (staged / "assets.json").write_text(json.dumps(_assets(folder.name, files, staged, standard), indent=1), encoding="utf-8", newline="\n")
         clear = _sheet(folder.name, now["items"], staged)
         size = sum(p.stat().st_size for p in staged.rglob("*") if p.is_file())
         where = library.deliver(staged, folder)

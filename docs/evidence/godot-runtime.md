@@ -1,6 +1,6 @@
 # Do the small files work in a running Godot game?
 
-Measured on 2026-12-27, on one Windows PC. Yes, after the two repairs below, which version 0.7.0 does not have.
+Measured on 2026-12-27, on one Windows PC. Yes, after the two repairs below. Version 0.7.1 has them, and 0.7.0 does not.
 
 One whole game (three worlds, 12 songs, 103 sounds) was packed twice: as small files made by Pressor, and as WAV files. Each became a Godot game that played
 everything through `game_audio.gd`, as a developer would. A script inside the game recorded what Godot put out, and that was compared with the original WAV files.
@@ -39,12 +39,30 @@ The same script, run on the folders of 0.7.0, reports the first two. A game made
 
 One alarm of the 115 stays a WAV file: its small copy was 128 samples too long for a loop, so the check refused it. Both kinds work side by side.
 
+## How it sounds
+
+One person compared 15 clips on 2026-12-27 without knowing which was which: the small file as it came out of the finished game, and the original WAV.
+They could switch between the two while a clip played.
+
+| Pick | Clips |
+|---|---|
+| No difference | 11: two songs, two places where a loop repeats, and seven of the eight effects |
+| The WAV sounds better | 4: modern battle, menu music, the place where the medieval battle repeats, menu sounds |
+| The small file sounds better | 0 |
+
+Their verdict: acceptable. All four picks went to the WAV and three of them are music, so a careful listener can hear a small loss there. It is one person and one try for each clip.
+Who wants the last bit of quality in the music can keep it as WAV: `daw game "My Game" --go-on --files wav`.
+
 ## Not proven
 
-- How it sounds. Nobody listened; everything here is measured.
+- How it sounds to more people, and on other speakers.
 - Phones, browsers, Linux and Mac, and other versions of Godot.
 - A real sound card. Godot ran without one, at 44,100 Hz.
 - Places in a 2D or 3D world. All sounds were played without a position.
+
+## Again with studio names
+
+Later that day the same game was packed with its [new file names](../package.md#how-the-files-are-named), and the whole proof was run again in both versions, with the same result.
 
 ## Do it again
 

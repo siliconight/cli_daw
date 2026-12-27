@@ -148,15 +148,26 @@ func sound(world: String, name: String, at: Node = null) -> Node:
 '''
 
 
-def player(files: list[dict[str, object]], families: dict[str, dict[str, list[str]]], names: dict[str, str]) -> str:
+def player(files: list[dict[str, object]], families: dict[str, dict[str, list[str]]], names: dict[str, str],
+           lists: dict[tuple[str, str], str], scores: dict[str, str]) -> str:
     """A small script that plays everything by name."""
     music: dict[str, dict[str, str]] = {}
     for f in files:
         if f["kind"] == "music":
             one = f["world"] == "game" or not f["loop"]
-            music.setdefault(str(f["world"]), {})[str(f["moment"])] = str(f["name"]) if one else f"{f['world']}.tres"
-    sounds = {w: {family: f"{family}.tres" if len(stems) > 1 else names[stems[0]] for family, stems in kinds.items()} for w, kinds in families.items()}
+            music.setdefault(str(f["world"]), {})[str(f["moment"])] = str(f["name"]) if one else scores[str(f["world"])]
+    sounds = {w: {family: lists[w, family] if len(stems) > 1 else names[stems[0]] for family, stems in kinds.items()} for w, kinds in families.items()}
     return _PLAYER.replace("@MUSIC@", json.dumps(music, indent="\t")).replace("@SOUNDS@", json.dumps(sounds, indent="\t"))
+
+
+NAMES_GUIDE = """
+How the files are named
+  Category_Source_Action_Details_World_Variant, such as SFX_Sword_Swing_Medieval_01
+- SFX effects, FOL footsteps and movement, UI menus, AMB backgrounds, MUS music, VO voices. "Loop" is only on files that repeat.
+- 01, 02 and so on are variations of one sound. The .tres with the same name and no number plays another one each time.
+- assets.json lists every file with an id that stays the same, how to play it, and its rights sheet.
+- In your code, use the short names in game_audio.gd. They stay the same whatever the files are called.
+"""
 
 
 GAME_GUIDE = """Copy this whole folder into your Godot 4 project (4.3 or newer). For another engine, use the files in "music" and "sounds" as they are.

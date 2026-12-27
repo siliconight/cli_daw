@@ -18,7 +18,7 @@ There is no account, key or fee. It costs nothing, and once it is set up, it wor
 
 **Are you an AI, or setting one up?** Start with [Using CLI DAW as an AI](docs/for-ai.md): every tool and command, sorted by what you want to do.
 
-**[Download the newest version](https://github.com/siliconight/cli_daw/releases/latest)** for Windows 10 or 11: `CLI-DAW-0.7.0-windows.zip`, about 345 MB.
+**[Download the newest version](https://github.com/siliconight/cli_daw/releases/latest)** for Windows 10 or 11: `CLI-DAW-0.7.1-windows.zip`, about 345 MB.
 
 ## What it is
 
@@ -172,7 +172,7 @@ before the first texture. That is a longer download, more storage on the player'
 Godot makes WAV files smaller itself when it builds a game, so there the player's download shrinks by half, not to a fifteenth. We played that whole game
 in two versions of Godot and recorded it: every loop, song and sound worked with the small files ([the proof](docs/evidence/godot-runtime.md)).
 
-The song's level stayed within 0.03 dB and its length is exact, so loops still fit. OGG does leave something out to get this small, so listen before you ship.
+The song's level stayed within 0.03 dB and its length is exact, so loops still fit. OGG does leave something out to get this small. In a blind comparison of 15 clips, one listener heard no difference in 11 and preferred the WAV in 4, three of them music. So listen before you ship.
 
 | Pick it when | Skip it when |
 |---|---|
@@ -189,6 +189,27 @@ The song's level stayed within 0.03 dB and its length is exact, so loops still f
 
 For a game you can change your mind with `--files small` or `--files wav`: the folder is made again, and the songs are not. With an AI app, just say
 *"make the files small"* or *"keep them as WAV"*. Pressor needs FFmpeg: tick it in the installer, or run `daw small-files` later.
+
+### How the files of a game are named
+
+Every file says what it is, even without its folder:
+
+> `Category_Source_Action_Details_World_Variation`, such as `SFX_Sword_Swing_Medieval_01`
+
+| Starts with | What it is | Example |
+|---|---|---|
+| `SFX` | An effect | `SFX_Gun_Fire_Distant_Modern_02` |
+| `FOL` | Footsteps, clothing, handling | `FOL_Footstep_Walk_Gravel_Modern_04` |
+| `AMB` | A background | `AMB_Medieval_Wind_Loop_01` |
+| `MUS` | Music | `MUS_Medieval_Combat_Loop_01` |
+| `UI` | Menus and messages | `UI_Menu_Confirm_01` |
+| `VO` | Voices | `VO_Person_Shout_Horror_01` |
+
+- `01`, `02` and so on are variations of the same sound, so that a repeated step or shot does not wear out.
+- `Loop` is only on files that repeat.
+- Each game folder has an `assets.json` that lists every file, how to play it and where its rights are written down.
+
+This is for new games. An older one keeps its names until you ask, so nothing in it breaks. **[All the rules, and how to change an older game](docs/package.md#how-the-files-are-named)**
 
 ## Why we think it is worth having
 

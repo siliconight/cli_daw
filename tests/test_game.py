@@ -10,9 +10,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from cli_daw import compose, game, library, mcp, meter, music_setup, scenes, settings, studio
+from cli_daw import compose, game, library, mcp, meter, music_setup, naming, scenes, settings, studio
 from cli_daw.errors import DawError
-from cli_daw.fx.recipes import understand
+from cli_daw.fx.recipes import RECIPES, understand
 from cli_daw.wavefile import decode, encode, loops, say_loop
 
 SENTENCE = "Make me all of the sounds and music for a video game where you are at war in a medieve, modern, and futurstiv environment"
@@ -106,7 +106,7 @@ def test_a_game_can_be_stopped_and_goes_on(place, songs):
     assert last["left"] == 0 and not last["failed"] and last["clear_for_commercial_games"]
     assert done.items() <= {p["id"]: p["project"] for p in game.show(name)["pieces"]}.items()  # nothing was made twice
     folder = Path(last["folder"])
-    assert {p.name for p in folder.iterdir()} == {"music", "sounds", "rights", "RIGHTS.txt", "HOW_TO_USE.txt", "game_audio.gd"}
+    assert {p.name for p in folder.iterdir()} == {"music", "sounds", "rights", "RIGHTS.txt", "HOW_TO_USE.txt", "game_audio.gd", "assets.json"}
     assert len(list((folder / "rights").iterdir())) == 8 and "CHECK" not in (folder / "RIGHTS.txt").read_text()
     battle, explore = (next(look for n, look, _ in songs if m in n) for m in ("Battle", "Explore"))
     assert "motif" not in battle and explore["motif"] == [[0, 1, 0], [1, 1, 2]] and explore["key"].startswith("E")  # one idea for each world
@@ -184,6 +184,58 @@ def test_a_file_can_say_that_it_repeats_without_a_change_to_its_sound():
         assert not loops(plain) and loops(said) and say_loop(said) == said
         assert said == encode(decode(plain).samples, 48000, channels, True)
         assert np.array_equal(decode(said).samples, decode(plain).samples)
+
+
+def test_a_new_game_has_studio_names_and_an_old_one_keeps_its_own(songs):
+    """The commands in a game's code never change, and neither does the id of a file."""
+    name = game.plan("medieval and modern war game", leave_out=["background", "explore", "faction"])["game"]
+
+    def look(done):
+        folder = Path(done["folder"])
+        rows = json.loads((folder / "assets.json").read_text(encoding="utf-8"))["assets"]
+        assert {r["path"] for r in rows} == {p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.suffix in (".wav", ".ogg")}
+        assert all(r["sha256"] == game.sha256(folder / r["path"]) and (folder / r["rights"]).is_file() for r in rows)
+        for text in [p.read_text(encoding="utf-8") for p in folder.rglob("*.tres")]:
+            assert {f for f in re.findall(r'path="([^"]+)"', text)} <= {r["filename"] for r in rows}
+        code = (folder / "game_audio.gd").read_text(encoding="utf-8")
+        assert all((folder / "sounds").rglob(f) and list(folder.rglob(f)) for f in re.findall(r'": "([^"]+\.(?:tres|wav|ogg))"', code))
+        return rows, set(re.findall(r'"([a-z_]+)": [{"]', code))
+    new, calls = look(game.make(name, files="wav"))
+    names = [r["filename"] for r in new]
+    assert game.show(name)["names"] == "standard" and not naming.wrong(names)
+    assert {"MUS_Medieval_Combat_Loop_01.wav", "MUS_MainMenu_Theme_Loop_01.wav", "MUS_Victory_Stinger_01.wav", "SFX_Sword_Swing_Medieval_01.wav", "FOL_Footstep_Walk_Stone_Medieval_01.wav",
+            "SFX_Door_Use_Metal_Modern_01.wav", "SFX_Gun_Fire_Distant_Modern_01.wav", "UI_Menu_Confirm_01.wav"} <= set(names)
+    assert all(r["loop"] == (r["playback"] == "Loop") for r in new)
+    file = library.find("games", name) / library.WORKING / game.PLAN  # a game that was planned before there was a choice
+    plan = json.loads(file.read_text(encoding="utf-8"))
+    del plan["names"]
+    file.write_text(json.dumps(plan), encoding="utf-8")
+    old, same = look(game.make(name))
+    assert game.show(name)["names"] == "simple" and {"medieval_battle.wav", "medieval_whoosh_sword_01.wav"} <= {r["filename"] for r in old}
+    assert same == calls and [r["assetId"] for r in old] == [r["assetId"] for r in new]
+    again, _ = look(game.make(name, names="standard"))
+    assert [r["filename"] for r in again] == names
+
+
+def test_every_effect_has_a_name_of_its_own_by_the_standard():
+    assert set(naming.KINDS) == set(RECIPES)
+    from cli_daw.fx import basics
+    for families in ([*RECIPES], [k + "_heavy_wet_distant" for k in RECIPES], [*basics.BASICS, "8bit_jump", "zebra"]):
+        for loop in (False, True):
+            taken = set()
+            assert not naming.wrong([naming.apart(naming.effect(f.replace(" ", "_"), "futuristic", loop, loop), taken) + "_01.wav" for f in families])
+    assert naming.effect("explosion_distant_metal_wet_heavy", "modern", False) == "SFX_Explosion_Blast_Metal_Wet_Heavy_Distant_Modern"
+    assert naming.effect("shield_field", "futuristic", True, True) == "AMB_Futuristic_EnergyField_Loop"
+    taken = set()
+    assert [naming.apart("SFX_Alarm_Active_Loop", taken) for _ in range(2)] == ["SFX_Alarm_Active_Loop", "SFX_Alarm_Active_Alt2_Loop"]
+
+
+@pytest.mark.parametrize("bad", ["SFX_Door_Open_Metal_00.wav", "SFX_Door_Open_Metal_01_v002.wav", "SFX__Door_Open_01.wav", "SFX_door_Open_01.wav", "door sound FINAL.wav", "SFX_Door_Open_Glass_01.WAV",
+                                 "TEST_Reference_Impulse_01.wav", "SFX_Door_01.wav", f"SFX_Door_{'Open' * 20}_01.wav"])
+def test_names_against_the_standard_are_refused(bad):
+    good = ["SFX_Door_Open_Metal_01.wav", "SFX_Door_Open_Metal_02.wav", "FOL_Footstep_Run_Gravel_04.wav"]
+    assert naming.wrong(good) == [] and naming.wrong([*good, bad]) == [bad]
+    assert naming.wrong(["SFX_Door_Open_01.wav", "SFX_DOOR_Open_01.ogg"]) == ["SFX_DOOR_Open_01.ogg", "SFX_Door_Open_01.wav"]
 
 
 GODOT = os.environ.get("CLI_DAW_GODOT")

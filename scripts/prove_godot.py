@@ -152,7 +152,7 @@ def build_and_play(kind: str, audio: Path, godot: Path, out: Path, finished: boo
     noted.mkdir()
     for name, text in (("project.godot", PROJECT), ("main.tscn", SCENE), ("main.gd", GAME), ("export_presets.cfg", PRESET)):
         (project / name).write_text(text, encoding="utf-8", newline="\n")
-    home = {**os.environ, "APPDATA": str(out / "appdata"), "PROOF_OUT": noted.as_posix()}  # Godot's own settings stay untouched
+    home = {**os.environ, "APPDATA": str(out / f"appdata-{kind}"), "PROOF_OUT": noted.as_posix()}  # Godot's own settings stay untouched, and the two builds never meet
     errors = []
 
     def run(*command: object, at: Path = project) -> str:
@@ -229,12 +229,15 @@ def check(name: str, wav: Path, kind: str, facts: dict, out: Path) -> dict:
 def change(facts: dict, audio: Path, wavs: dict[str, Path], noted: Path) -> dict:
     """Where in the recording the calm music starts, counted in bars of the battle music."""
     rate, world = int(facts["mix_rate"]), facts["change"]["world"]
-    battle, calm = (at_rate(decode(wavs[f"{world}_{m}"].read_bytes()).samples[:6 * 48000].astype(float), 48000, rate) for m in ("battle", "explore"))
+    listed = audio / "assets.json"
+    known = {a["simpleName"]: Path(a["filename"]).stem for a in json.loads(listed.read_text(encoding="utf-8"))["assets"]} if listed.exists() else {}
+    title = {m: known.get(f"{world}_{m}", f"{world}_{m}") for m in ("battle", "explore")}
+    battle, calm = (at_rate(decode(wavs[title[m]].read_bytes()).samples[:6 * 48000].astype(float), 48000, rate) for m in ("battle", "explore"))
     heard = decode((noted / "change.wav").read_bytes()).samples.astype(float)[:9 * rate]
     begin, _ = shift(battle[:rate // 2], heard[:rate], rate // 2)
     late = 2 * rate  # both are heard while they fade across, so the calm music is looked for from its third second on
     at, same = shift(np.vstack([calm[late:5 * rate], np.zeros((4 * rate, 2))]), heard, 8 * rate)
-    told = audio / "music" / f"{world}_battle.ogg.import"
+    told = audio / "music" / f"{title['battle']}.ogg.import"
     said = dict(line.split("=") for line in told.read_text(encoding="utf-8").splitlines() if "=" in line) if told.exists() else {}
     result = {**facts["change"], "seconds_after_start": round((at - late - begin) / rate, 3), "calm_same": round(same, 3)}
     if said:
@@ -251,9 +254,10 @@ def main() -> None:
     o = parser.parse_args()
     out = o.out.resolve()
     out.mkdir(parents=True)
-    (out / "appdata").mkdir()
-    if o.templates:
-        shutil.copytree(o.templates, out / "appdata" / "Godot" / "export_templates" / o.templates.name)
+    for kind in ("small", "wav"):
+        (out / f"appdata-{kind}").mkdir()
+        if o.templates:
+            shutil.copytree(o.templates, out / f"appdata-{kind}" / "Godot" / "export_templates" / o.templates.name)
     wavs = {p.stem: p for p in o.wav.rglob("*.wav")}
     with ThreadPoolExecutor(2) as pool:
         small, full = pool.map(lambda k: build_and_play(k, getattr(o, k).resolve(), o.godot.resolve(), out, bool(o.templates)), ("small", "wav"))

@@ -93,7 +93,8 @@ TOOLS = {
         "Make every piece of a planned game that is still missing, then sort everything into one folder for Godot. Can take an hour; it can be stopped, and goes on where it was. "
         "After a piece was changed with change_song or change_sound_effects, call it again to renew the folder.",
         {"name": {**_NAME, "description": "The name that plan_game gave"}, "most": {"type": "integer", "minimum": 1, "maximum": 60, "description": "Stop after so many pieces"},
-         "files": {"type": "string", "enum": list(game.FILES), "description": "small: OGG files of about a tenth of the size, the usual choice; needs FFmpeg. wav: full size, for users who want to compress in their engine. It is remembered, and can be changed later without making the pieces again"}}, ["name"]),
+         "files": {"type": "string", "enum": list(game.FILES), "description": "small: OGG files of about a tenth of the size, the usual choice; needs FFmpeg. wav: full size, for users who want to compress in their engine. It is remembered, and can be changed later without making the pieces again"},
+         "names": {"type": "string", "enum": list(game.NAMES), "description": "How files are named. standard: SFX_Sword_Swing_Medieval_01, usual for new games. simple: medieval_sword_01, as older games have it. Changing it breaks links that a game already has to single files, so ask first"}}, ["name"]),
     "show_game": _tool(game.show, "Show a planned game", "Which pieces of a game are done and which are still missing.", {"name": _NAME}, ["name"], True),
     "undo_change": _tool(studio.undo, "Undo the last change", "Go back to how the project was before its last change, as a new version.", {"project": _NAME}, ["project"]),
     "list_projects": _tool(studio.projects, "List projects", "Every project, newest first, and the folder of its newest version.", {}, [], True),

@@ -49,5 +49,5 @@ private:
 
 BEGIN_FACTORY_DEF("CLI DAW", "https://github.com/siliconight/cli_daw", "")
 DEF_CLASS2(INLINE_UID(0x7E52C19A, 0x3D064FB7, 0xA81B96E4, 0x49524331), PClassInfo::kManyInstances, kVstAudioEffectClass,
-           "Iron Current", 0, Vst::PlugType::kFxDistortion, "0.7.0", kVstVersionString, Plugin::create)
+           "Iron Current", 0, Vst::PlugType::kFxDistortion, "0.7.1", kVstVersionString, Plugin::create)
 END_FACTORY
