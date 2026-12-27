@@ -10,7 +10,7 @@ real instruments, mixes it and hands you finished files, ready for Godot.
 
 > Make all of the sounds and music for a game about war in medieval, modern and futuristic worlds.
 
-https://github.com/user-attachments/assets/1089d765-48bd-42fd-ae78-f96bf2ff4f8d
+https://github.com/user-attachments/assets/72a142e7-38df-4ffe-8b13-65c9074bea37
 
 *Thirty seconds, with sound. CLI DAW made all of the music and sounds in it. ([Download the video](https://github.com/siliconight/cli_daw/raw/main/docs/media/cli-daw-in-30-seconds.mp4))*
 
