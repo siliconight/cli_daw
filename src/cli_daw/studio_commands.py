@@ -105,11 +105,13 @@ def cmd_game(args: argparse.Namespace) -> Any:
     else:
         found = game.show(args.text)
     shown = [f"{found['game']}: {len(found['pieces'])} pieces", *(f"  [{'x' if p['done'] else ' '}] {p['id']:<24} {p['request']}" for p in found["pieces"])]
+    if args.files and not args.make and not args.go_on:
+        found = game.choose(found["game"], args.files)
     if not args.make and not args.go_on:
         return found, [*shown, f"Making them takes about {found['minutes_left']} minute{'s' if found['minutes_left'] != 1 else ''}. Start with: daw game \"{found['game']}\" --go-on"]
     if not args.json:
         print("\n".join(shown), flush=True)
-    done = game.make(found["game"], args.most)
+    done = game.make(found["game"], args.most, args.files)
     return done, [f"  Not made: {f['piece']}. {f['reason']}" for f in done["failed"]] + \
         ([f"Saved in {done['folder']}", f"{done['songs']} songs and {done['sounds']} sounds, {done['megabytes']:g} MB.", *done["notes"]] if "folder" in done else []) + \
         ([f"{done['left']} pieces are still missing. Go on with: daw game \"{done['game']}\" --go-on"] if done["left"] else [])
@@ -227,6 +229,7 @@ def add_commands(commands: Any, common: argparse.ArgumentParser) -> None:
     p.add_argument("--make", action="store_true", help="make everything right away")
     p.add_argument("--go-on", action="store_true", help="make what is still missing, and renew the folder")
     p.add_argument("--most", type=int, help="stop after so many pieces")
+    p.add_argument("--files", choices=game.FILES, help="small: OGG files about a tenth of the size, made by Pressor (usual). wav: full size. With --go-on, it can be changed later")
     add("music", cmd_music, "download the free instruments that songs need").add_argument("--accept-licenses", action="store_true", help="you have read them and agree")
     add("small-files", cmd_small_files, "download FFmpeg, which small OGG files need").add_argument("--accept-license", action="store_true", help="you have read it and agree")
     p = add("change", cmd_remake, "change a sound or a song in plain words")

@@ -150,6 +150,36 @@ daw export --usual wav,mp3
 
 The last one sets what you get from then on. A whole game has its own fixed set of files, sorted for Godot.
 
+### Smaller files for your game, if you want them
+
+Audio is often one of the largest parts of a game. A minute of stereo WAV, as CLI DAW saves it, is about 17 MB, so an hour of music is about 1 GB
+before the first texture. That is a longer download, more storage on the player's device, and slower builds and uploads for you.
+
+[Pressor](https://github.com/siliconight/pressor) comes with CLI DAW and turns finished files into small OGG files. We measured:
+
+| | WAV | With Pressor |
+|---|---|---|
+| A song of 72 seconds | 20.7 MB | 1.1 MB |
+| Ten sound effects | 10.8 MB | 0.7 MB |
+
+The song's level stayed within 0.03 dB and its length is exact, so loops still fit. OGG does leave something out to get this small, so listen before you ship.
+
+| Pick it when | Skip it when |
+|---|---|
+| The game is to be downloaded, or runs on a phone or in a browser | You are still working on the sound, or will edit it further |
+| It has a lot of music, or many variations of its effects | Your engine compresses audio itself when it builds the game. Give it the WAV: compressing twice sounds worse |
+
+**It is your choice each time, and nothing is lost.** Pressor writes copies, and your projects always keep the WAV files.
+
+| | With small files | Without |
+|---|---|---|
+| A song or sounds | `daw export "Tavern" ogg` | Do nothing: WAV is what you get |
+| Everything new | `daw export --usual wav,ogg` | `daw export --usual wav,stems` |
+| A whole game | Usual, once FFmpeg is there | `daw game "My Game" --go-on --files wav` |
+
+For a game you can change your mind with `--files small` or `--files wav`: the folder is made again, and the songs are not. With an AI app, just say
+*"make the files small"* or *"keep them as WAV"*. Pressor needs FFmpeg: tick it in the installer, or run `daw small-files` later.
+
 ## Why we think it is worth having
 
 - **Sound is what small games run out of time for.** A whole game's audio needs a composer, a sound designer and a mixer. This gives

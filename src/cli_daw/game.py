@@ -96,6 +96,9 @@ def _items(text: str) -> list[dict[str, Any]]:
     return items
 
 
+FILES = ("small", "wav")  # small OGG files made by Pressor, or the full-size WAV files as they are
+
+
 def _file(folder: Path) -> Path:
     return folder / library.WORKING / PLAN
 
@@ -107,13 +110,13 @@ def _open(name: str) -> tuple[Path, dict[str, Any]]:
         known = {i["id"]: i for i in _items(plan["request"])}
         # The list is written anew from the request. From the file come only choices, and names that are looked up in the library.
         items = [{**known[i["id"]], "project": library.title(i["project"]) if i.get("project") else ""} for i in plan["items"] if i["id"] in known]
-        return folder, {"request": str(plan["request"]), "items": items}
+        return folder, {"request": str(plan["request"]), "items": items, "files": plan.get("files") if plan.get("files") in FILES else FILES[0]}
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         raise DawError("invalid_project", f"The list of {folder.name} cannot be read.", "Plan the game again under a new name.") from None
 
 
 def _save(folder: Path, plan: dict[str, Any]) -> None:
-    save_own_json(_file(folder), {"schema_version": 1, "request": plan["request"], "items": [{"id": i["id"], "project": i.get("project", "")} for i in plan["items"]]})
+    save_own_json(_file(folder), {"schema_version": 1, "request": plan["request"], "files": plan["files"], "items": [{"id": i["id"], "project": i.get("project", "")} for i in plan["items"]]})
 
 
 def _made(item: dict[str, Any]) -> Path | None:
@@ -140,7 +143,7 @@ def _look(item: dict[str, Any], items: list[dict[str, Any]]) -> dict[str, Any]:
 def _facts(folder: Path, plan: dict[str, Any]) -> dict[str, Any]:
     items = [{k: i[k] for k in ("id", "kind", "request", "loops")} | {"done": bool(_made(i)), "project": i.get("project", "")} for i in plan["items"]]
     left = [i for i in items if not i["done"]]
-    return {"game": folder.name, "request": plan["request"], "pieces": items, "left": len(left),
+    return {"game": folder.name, "request": plan["request"], "files": plan["files"], "pieces": items, "left": len(left),
             "minutes_left": round(sum(_seconds(i) for i in plan["items"] if not _made(i)) / 60 + 0.5), "needs_music_setup": any(i["kind"] == "music" for i in left) and not music_setup.ready()}
 
 
@@ -156,7 +159,7 @@ def plan(request: str, name: str = "", leave_out: list[str] | None = None) -> di
         raise DawError("invalid_input", "That leaves nothing to make.")
     folder = library.new(KIND, name or " ".join([*dict.fromkeys(i["world"].title() for i in items if i["world"] != "game"), "Game"]))
     _file(folder).parent.mkdir(parents=True)
-    made = {"request": text, "items": items}
+    made = {"request": text, "items": items, "files": FILES[0]}
     _save(folder, made)
     return _facts(folder, made)
 
@@ -165,8 +168,20 @@ def show(name: str) -> dict[str, Any]:
     return _facts(*_open(name))
 
 
-def make(name: str, most: int | None = None) -> dict[str, Any]:
-    """Make what is still missing, then put everything into one folder for the game. `most` stops after so many pieces."""
+def choose(name: str, files: str) -> dict[str, Any]:
+    """Small files or full-size ones, from now on. Changes nothing that was made."""
+    folder, now = _open(name)
+    if files not in FILES:
+        raise DawError("invalid_input", f"'{files[:30]}' is not a choice for files.", f"Choose from: {', '.join(FILES)}.")
+    now["files"] = files
+    _save(folder, now)
+    return _facts(folder, now)
+
+
+def make(name: str, most: int | None = None, files: str | None = None) -> dict[str, Any]:
+    """Make what is still missing, then put everything into one folder for the game. `most` stops after so many pieces, and `files` is remembered."""
+    if files:
+        choose(name, files)
     folder, now = _open(name)
     left = [i for i in now["items"] if not _made(i)]
     if any(i["kind"] == "music" for i in left):
@@ -265,7 +280,7 @@ def _sheet(name: str, items: list[dict[str, Any]], staged: Path) -> bool:
 
 
 def collect(name: str) -> dict[str, Any]:
-    """Put the newest version of every piece into one folder that a game engine can take in, as small files where FFmpeg is installed."""
+    """Put the newest version of every piece into one folder that a game engine can take in, as small files if that was chosen and FFmpeg is installed."""
     folder, now = _open(name)
     if not any(map(_made, now["items"])):
         raise DawError("not_found", "Nothing of this game is finished yet.", "Make it first.")
@@ -279,7 +294,7 @@ def collect(name: str) -> dict[str, Any]:
         small, notes = set(), []
         for kind, role in (("music", "music"), ("effects", "sfx")):
             chosen = [f for f in files if f["kind"] == kind]
-            if not chosen:
+            if not chosen or now["files"] == "wav":
                 continue
             studio._say(f"Making the {'music' if kind == 'music' else 'sound'} files smaller.")
             try:

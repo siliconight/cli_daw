@@ -110,7 +110,8 @@ are missing. `make_sound_effects` uses one by itself when it knows nothing bette
 
 ## A whole game
 
-When the user asks for all sounds and music of a game, use `plan_game` first and show them the list of pieces and the time it takes. After their yes, use
+When the user asks for all sounds and music of a game, use `plan_game` first and show them the list of pieces and the time it takes. Ask nothing about file types unless they bring it up: small OGG files are usual, and `files: "wav"`
+gives full-size ones, also later. After their yes, use
 `make_game`, and go on until `show_game` says that nothing is missing. Do not make the pieces one by one with the other tools: they would not
 share a melody idea, a home note, a folder or matched levels. In the game folder, songs are only turned down: battles are the
 loudest, and calm music is about 2 dB under them. The songs in their own projects are unchanged.

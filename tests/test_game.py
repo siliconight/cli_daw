@@ -125,6 +125,30 @@ def test_a_shared_list_cannot_choose_what_is_made(songs):
     assert not any("evil" in i["id"] for i in now["items"])
 
 
+def test_small_files_are_a_choice_that_can_be_changed_later(songs, monkeypatch):
+    from cli_daw import delivery
+    pressed = []
+
+    def optimize(work, files, role):
+        (work / "small").mkdir()
+        for f in files:
+            (work / "small" / f"{Path(f['file']).stem}.ogg").write_bytes(b"small")
+        pressed.append(role)
+        return {"files": files, "failed": []}
+    monkeypatch.setattr(delivery, "optimize", optimize)
+    name = game.plan("medieval war game", leave_out=["effects"])["game"]
+
+    def kinds(done):
+        return {p.suffix for p in Path(done["folder"]).rglob("*") if p.suffix in (".wav", ".ogg")}
+    assert kinds(game.make(name, most=1, files="wav")) == {".wav"} and not pressed
+    assert game.show(name)["files"] == "wav" and kinds(game.make(name, most=1)) == {".wav"} and not pressed  # it is remembered
+    made = len(songs)
+    assert kinds(game.make(name, most=0, files="small")) == {".ogg"} and pressed == ["music"]
+    assert len(songs) == made  # and no song is made again for it
+    with pytest.raises(DawError, match="not a choice"):
+        game.choose(name, "tiny")
+
+
 def test_an_app_can_plan_and_make(songs):
     answer = mcp._call({"name": "plan_game", "arguments": {"request": "medieval war game", "leave_out": ["effects"]}})
     assert not answer["isError"] and answer["structuredContent"]["left"] == 6
