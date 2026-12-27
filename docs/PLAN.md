@@ -374,6 +374,21 @@ default pack and offered only through an optional account-based pack.
 | 5.8 | Optional: Pressor export (built, see [evidence](evidence/phase-5.md)), cue families | Ships only if its own tests pass; never blocks release |
 | 5.9 | Signed release and novice test | At least 4 of 5 novices finish unaided |
 
+### Later: Linux
+
+A version for Linux that is proven, not only built. No date yet. Today CLI DAW runs on Windows only. The composer and the sound rules are plain Python and should move easily. These parts are tied to Windows:
+
+| Part | What it needs |
+|---|---|
+| Audio engine and our own plugins (VCSE, Woodgrain, Iron Current) | Built and tested for Linux. Files, processes and plugin loading use Windows calls today |
+| Limits on plugins and on how much of the computer is used | The same protection with what Linux offers |
+| MP3 and FLAC | Another encoder: today they come from Windows itself |
+| Surge XT, OB-Xf, sfizz, Airwindows, FFmpeg | A Linux version of each that is checked for origin, license and viruses like the present ones |
+| Installer, menu entries, repair and uninstall | Their own way on Linux |
+
+**Done when** the same request with the same seed gives the same notes and nearly the same sound as on Windows, every test passes on Linux for each change, and a person on a fresh Linux computer
+installs it, makes a song and an effect, and removes it again without help.
+
 ### Next: feedback on a finished song
 
 Someone exports a song, listens, says what they would like different, and only that changes. What `daw change` did with such
