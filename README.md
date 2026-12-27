@@ -95,6 +95,11 @@ daw song --set mood=sad --set speed=slow --set tone=dark
 daw make --set kind=footsteps --set material=gravel --set weight=heavy
 ```
 
+### What it can do
+
+[The full list](docs/capabilities.md) has every scene, place, style, period, instrument and kind of effect, and is written from the program itself. You can also describe a
+sound with other senses: *smoky*, *velvety*, *rusty*, *golden*, or with a time: *the 1920s*.
+
 ### Which command for which job
 
 | You want | Command |

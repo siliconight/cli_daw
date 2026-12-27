@@ -12,7 +12,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
-from . import airwindows, assemble, bounce, compose, edit, evidence, meter, production
+from . import airwindows, assemble, bounce, compose, edit, evidence, meter, production, thesaurus
 from .errors import DawError
 from .project import Project
 from .song import MASTER, Song, find
@@ -97,11 +97,15 @@ def _wishes(text: str) -> tuple[list[tuple[str, float]], str]:
     turned = -1 if re.search(rf"\b(?:{FLIP})\b", text) else 1
     if turned < 0 and re.search(r"\bturn\b", text):
         turned = 1
+    text = thesaurus.simple(text)
+    if flavors := thesaurus.find(text, refused=True):
+        text = thesaurus.without(text)
     for kind, (step, more, less) in WISHES.items():
         for words, sign in ((more, 1), (less, -1)):
             text, found = re.subn(rf"\b(?:{words})\b", " ", text)
             if found and kind not in [k for k, _ in result]:
                 result.append((kind, round(step * size * sign * turned, 3)))
+    result += [(kind, round(WISHES[kind][0] * by * size * turned, 3)) for kind, by in thesaurus.turns(flavors).items() if kind not in [k for k, _ in result]]
     if not result and turned < 0 and re.search(r"\b(?:less|lower|reduce|decrease|cut|fewer|too much|too many)\b", text):
         result.append(("level", round(-3 * size, 3)))
     elif not result and re.search(r"\b(?:more|raise|increase)\b", text):
@@ -315,6 +319,13 @@ def carry_out(project: Project, changes: list[Change], why: str) -> list[str]:
             return []
         project.commit(song, why)
     return done
+
+
+def flavored(project: Project) -> list[str]:
+    """Turn the mix of a new song the way the words in its request ask for, such as "smoky" or "golden"."""
+    names = project.song.get("composition", {}).get("spec", {}).get("flavors", [])
+    changes = [Change(kind, round(WISHES[kind][0] * by, 3), ()) for kind, by in thesaurus.turns([n for n in names if n in thesaurus.FLAVORS]).items()]
+    return carry_out(project, changes, f"Flavor: {', '.join(names)}") if changes else []
 
 
 def _compare(project: Project, before: Song, after: Song) -> dict[str, Any]:

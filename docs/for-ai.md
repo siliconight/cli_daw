@@ -65,6 +65,8 @@ More to read, when you need it:
 - Ask for 4 to 8 versions of anything that a game repeats, such as steps, hits and shots.
 - Places change a sound a lot: cave, cathedral, tunnel, small room, forest, field, canyon and more.
 - Named echoes: slapback, tape echo, oil can echo, reverse echo.
+- **"What is CLI DAW capable of?"** [capabilities.md](capabilities.md) lists every scene, place, style, period, flavor, instrument and effect; `sound_help` and `daw words` give the same.
+- Flavors such as smoky, velvety, rusty or golden, and periods such as the 1920s, can be used as they are, also in a change: "make it smokier".
 - For a song, name what happens and where: "a battle in the jungle", "a wedding in a castle". Many places bring their own instruments ([list](composing.md#scenes-and-places)), and you can name an instrument or a style too.
 - An effect that nobody has recorded, such as a dog or a crowd, is refused with `no_recording`. Say so, and offer something near, or the user's own recording.
 - When `not_understood` lists words, tell the user, and try simpler ones.

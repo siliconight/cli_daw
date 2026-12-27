@@ -28,3 +28,6 @@ A changed part also sounds different in the echo and reverb that it feeds, so `-
 
 1,108 combinations of a place with a scene, a style or an instrument were composed with the full library of sounds, without an error. That a word is understood does not mean that the music
 fits it well: that is for listening.
+
+The thesaurus of flavors and periods has 708 words for 52 flavors and 16 periods. Each word was tried in a sentence, and all are understood. Each flavor and period was also composed as a song,
+in a battle and in a jungle, 220 in all, without an error. Of 30 new requests such as "a peppery latin dance" or "wistful sepia memories", all gave something, and 7 lost one word; 3 of those words were added after that.

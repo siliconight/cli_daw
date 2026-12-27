@@ -1550,6 +1550,7 @@
      "minimum": 0,
      "maximum": 1
     },
+    "flavors": {"type": "array", "maxItems": 3, "items": {"type": "string", "maxLength": 40}, "description": "Words such as smoky or golden from the request. They turned the mix after the song was written"},
     "restraint": {
      "type": "number",
      "minimum": 0,

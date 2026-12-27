@@ -11,7 +11,7 @@ import re
 from collections.abc import Iterable
 from typing import Any
 
-from . import kit, riffs, vocabulary
+from . import kit, riffs, thesaurus, vocabulary
 from .files import app_home, save_own_json
 
 TEMPLATES = {"trip-hop": "trip-hop|trip hop|triphop|downtempo|lo-?fi", "synthwave": "synthwave|retrowave|outrun|80s",
@@ -98,10 +98,12 @@ def read(text: str) -> tuple[dict[str, Any], list[str]]:
             spec["band"] = name
             break
     styled: dict[str, Any] = {}  # what a style that was named brings along, where nothing else was said
-    for words, wishes in vocabulary.STYLES.values():
+    for words, wishes in [*vocabulary.STYLES.values(), *thesaurus.PERIODS.values()]:
         if take(rf"\b(?:{words})\b"):
             styled = {**wishes, **styled}
             rest = re.sub(rf"\b(?:{words})\b", " ", rest)
+    if flavors := thesaurus.find(rest):
+        rest = thesaurus.without(rest)
     if styled and {"band", "template"} <= set(styled):
         spec = {**{k: styled[k] for k in ("template", "band", "guitar") if k in styled and not (k == "guitar" and "band" in spec)}, **spec}
     for field, choices in (("chords", CHORDS), ("shape", SHAPES), ("purpose", PURPOSES)):
@@ -181,13 +183,15 @@ def read(text: str) -> tuple[dict[str, Any], list[str]]:
             spec.pop("groove", None)  # these are written in fours
     spec |= {"mood": mood} if mood else {}
     spec |= {"avoid": avoid} if avoid else {}
+    if flavors:
+        spec = {**thesaurus.color(spec, flavors), "flavors": flavors}
     spec |= {"without": sorted(set(without))} if without else {}
     # Names of artists and songs are never used: the music is written from the traits above.
     names = re.findall(r"\b(?:like|sounds like|in the style of)\s+([^,.;]+)", rest)
     for name in names:
         rest = rest.replace(name, " ")
     ignored = [f"'{n.strip()}' (names are not imitated; describe the feel instead)" for n in names if n.strip()]
-    left = [w for w in re.findall(r"[a-z][a-z'-]+", rest) if w not in SMALL and w not in ("like", "style", "sounds", "feel", "feels", "feeling")]
+    left = [w for w in re.findall(r"\d{2,4}s\b|[a-z][a-z'-]+", rest) if w not in SMALL and w not in ("like", "style", "sounds", "feel", "feels", "feeling")]
     return spec, ignored + [f"'{w}'" for w in dict.fromkeys(left)]
 
 

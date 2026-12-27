@@ -188,6 +188,7 @@ def main() -> None:
     for name in ("daw.cmd", "Uninstall CLI DAW.cmd"):
         place(ROOT / "packaging" / name, app / name)
     place(ROOT / "docs" / "for-ai.md", app / "GUIDE FOR AI.md")
+    place(ROOT / "docs" / "capabilities.md", app / "WHAT IT CAN DO.md")
     for name in ("LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md"):
         place(ROOT / name, app / name)
     (app / "LIBRARIES.txt").write_text("The full license of each is in its .dist-info folder, and Python's is in python\\LICENSE.txt.\n\n"

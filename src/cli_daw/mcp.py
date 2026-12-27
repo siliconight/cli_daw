@@ -107,7 +107,7 @@ TOOLS = {
         "Only when the user asks for it. The old list is kept in a file.",
         {"number": {"type": "integer", "minimum": 1}, "part": _NAME, "everything": {"type": "boolean"}}, []),
     "show_taste": _tool(taste.show, "Show the user's taste", "The rules that new songs and sounds follow, and whether the user said them or they were noticed in their changes.", {}, [], True),
-    "sound_help": _tool(studio.help_effects, "What it can make", "The kinds of sounds, places, materials, character words and echoes that it understands, with examples.", {}, [], True)}
+    "sound_help": _tool(studio.help_effects, "What it can make", "Everything CLI DAW is capable of: scenes, places, styles, periods, flavors, moods and instruments for songs, and kinds, materials, places and character words for sound effects. Call it when the user asks what it can do or which instruments there are, and answer with a few examples, not the whole list.", {}, [], True)}
 
 
 PATIENCE = 40  # seconds

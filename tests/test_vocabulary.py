@@ -4,7 +4,7 @@ import re
 
 import pytest
 
-from cli_daw import brief, compose, players, scenes, vocabulary
+from cli_daw import brief, compose, orchestra, players, scenes, vocabulary
 
 try:
     from re import _parser as parser
@@ -143,3 +143,22 @@ def test_nobody_is_named_whom_we_do_not_have():
 def test_an_organ_and_a_choir_sing_together():
     for text in ("organ and choir in a cathedral", "a sad song with organ and choir"):
         assert {"Renaissance organ", "Synth choir"} <= set(cue(text)["sounds"]["cast"]["pad"]), text
+
+
+def test_a_tribal_battle_is_low_and_rough():
+    """Listening said: good drums, but the tune is too whiny for this style, and it wants more low, guttural sounds."""
+    for text in ("battle music in the jungle", "a tribal battle", "barbarian attack"):
+        score = compose.write(compose.complete(scenes.one_world([cue(text) | {"home": True}], 5, 0.75)[0]))
+        assert score.key.tonic == orchestra.HOME, text  # where the didgeridoo has its note
+        assert not {n for names in orchestra.tellers(score).values() for n in names} & {"Violins", "Flute above", "Trumpet, muted", "Clarinet"}
+        seats = orchestra.seats(score)
+        assert "Didgeridoo" in [s["name"] for s in seats["timpani"]] and "Flute" not in [s["name"] for s in seats["winds"]]
+        growls = [n for notes in score.parts["timpani"].values() for n in notes if n.voice == 1]
+        assert growls and {n.pitch for n in growls} <= set(range(60, 72))  # each key is something the player does
+        assert all(n.voice == 0 for notes in score.parts["timpani"].values() for n in notes if n.pitch < 60)
+    for text in ("victory in the jungle", "jungle music", "a robot battle in the jungle", "a battle in a snowy fortress"):
+        assert "Didgeridoo" not in str(cue(text).get("sounds")), text
+
+
+def test_a_key_that_was_asked_for_is_kept():
+    assert scenes.one_world(scenes.read("a battle in E minor")[0], 3, 0.5)[0]["key"] == "E minor"

@@ -51,9 +51,9 @@ SCENES: dict[str, tuple[str, float, Wishes]] = {
                 {"template": "ambient", "band": "orchestra", "bpm": 72, "mood": ["dark", "unsettling"], "key": "C minor", "chords": "descent", "purpose": "listen"}),
     "heist": (r"heists?|thie(?:f|ves)|robber(?:y|ies)|robbers?|bank jobs?|burglars?|con artists?|pickpockets?|smugglers?|vaults?", 0.45,
               {"template": "trip-hop", "band": "trio", "bpm": 104, "mood": ["dark", "energetic"], "key": "G dorian", "chords": "vamp", "groove": "funk", "purpose": "listen"}),
-    "lounge": (r"casinos?|bars?|lounges?|speakeas(?:y|ies)|1920s|20s|cocktails?|elevators?|hotels?|restaurants?|diners?|las vegas|poker|gambl\w+|dinners?|banquets?|champagne|tea", 0.4,
+    "lounge": (r"casinos?|bars?|lounges?|cocktails?|elevators?|hotels?|restaurants?|diners?|las vegas|poker|gambl\w+|dinners?|banquets?|champagne|tea", 0.4,
                {"template": "trip-hop", "band": "trio", "bpm": 112, "mood": ["warm", "nostalgic"], "key": "F major", "chords": "long", "groove": "backbeat"}),
-    "spy": (r"spy|spies|espionage|noir|detectives?|undercover|secret agents?|snipers?|interrogat\w+|investigat\w+|murder(?:s|er|ers)?|crimes?|criminals?|mafia|gangsters?|mobsters?|assassins?|suspects?|clues?", 0.35,
+    "spy": (r"spy|spies|espionage|noir|detectives?|undercover|secret agents?|snipers?|interrogat\w+|investigat\w+|murder(?:s|er|ers)?|crimes?|criminals?|mafia|mobsters?|assassins?|suspects?|clues?", 0.35,
             {"template": "trip-hop", "band": "trio", "bpm": 76, "mood": ["dark", "tense"], "key": "D minor", "chords": "descent", "groove": "half-time"}),
     "stealth": (r"stealth(?:y|ily)?|sneak(?:s|ing|y)?|hiding|hide and seek|infiltrat\w+|secret bases?|ninjas?|lurk(?:s|ing)?|prowl(?:s|ing)?|break(?:ing)?[ -]in", 0.4,
                 {"template": "trip-hop", "band": "electric", "bpm": 80, "mood": ["tense", "dark"], "key": "D minor", "chords": "vamp"}),
@@ -160,6 +160,7 @@ PLACES: dict[str, tuple[str, Wishes]] = {
 COLORS_ONLY = ("spy", "horror")  # kinds of story: next to something that happens, they give it their color
 DRIVEN = ("battle", "chase", "countdown", "storm", "stealth", "spy", "horror")  # scenes that a machine can drive
 CALM = ("menu", "exploring")  # scenes whose style may follow the place
+WILD = r"jungles?|tribal|tribes?|shamans?|barbarians?|pagans?|primal|primitive|savages?|cannibals?|prehistoric|cave ?m[ae]n|stone age|dinosaurs?|gorillas?|war ?drums"  # a fight there is low and rough
 KEEPS = ("tavern", "rite", "march", "sport")  # these bring their own players, wherever they are
 
 # Styles that are asked for by name. They win over what the scene would have chosen.
@@ -206,11 +207,11 @@ FEELINGS = {
     "dark": r"heavy|midnight|shadow\w*|black|grim|bleak|darkness|darker|deadly|doom(?:ed)?|moody|grave|nights?|nighttime|prisons?|prisoners?|jails?|lairs?|wicked", "warm": r"smooth|sweet|sweetly|friendly|friends|friendship|family|lovely|cuddly|comfy|homely|kind-hearted|sensual|sexy",
     "bright": r"colou?rful|shiny|sparkl\w+|light-?hearted|fresh|sunlight|sunshine|sun|glitter\w*|shimmering|breezy", "cold": r"empty|emptiness|distant|vast|bitter|hollow|metallic|robotic|digital|glitchy|hospitals?|clinics?|sterile",
     "gritty": r"grimy|rough|dusty|sleazy|smoky|edgy|filthy|crunchy|distorted|muddy|sweaty|warehouses?|junkyards?", "dreamy": r"beautiful|pretty|fantastical|spacey|wonder|bliss\w*|gorgeous|elegiac|misty-eyed|timeless|graceful|spiritual|moonli(?:t|ght)|glow(?:s|ing)?|sky|skies|twilight|dusk",
-    "energetic": r"excit\w+|hype|fast-paced|high[ -](?:energy|speed)|pumping|pumped|intense|intensity|powerful|power|frantic|frenetic|crazy|chaos|chaotic|wild|catchy|hectic|speedy|loud|quick|dynamic|bold|crowds?|crowded|busy",
+    "energetic": r"excit\w+|hype|fast-paced|high[ -](?:energy|speed)|pumping|pumped|intense|intensity|powerful|power|frantic|frenetic|crazy|chaos|chaotic|wild|catchy|hectic|speedy|loud|quick|dynamic|bold|crowds?|crowded",
     "aggressive": r"rage|raging|violen\w+|brutal|savage|fierce|hard|hardcore|badass|wrath|anger|mean|ruthless|destruction|vengeful|revenge|vengeance|bloody|merciless|ferocious"}
 
 # Words around a wish that ask for nothing by themselves.
-FRAME = set("""give great soundtrack soundtracks score video videos game games film films movie movies tv show series my our while when on where other others pilots pilot theme themes themed want wants need needs
+FRAME = set("""melody melodies cue modern corridor garage give great soundtrack soundtracks score video videos game games film films movie movies tv show series my our while when on where other others pilots pilot theme themes themed want wants need needs
 please good amazing cool awesome nice perfect best better during you your i we am are is was were s they their them it's its this these those player players characters character people person man woman men women guy girl boy
 then scene scenes moment moments write create compose generate produce called named there be been being by from into or ship ships between large big huge small little tiny own level levels fun something anything
 through everyone comes come coming got get gets down down, up out over under around across near inside outside above below behind before after until final last first second next hero heroes heroine beats beat his her him she he

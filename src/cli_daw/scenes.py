@@ -11,8 +11,8 @@ import hashlib
 import random
 import re
 
-from . import brief, compose, tune
-from .vocabulary import CALM, COLORS_ONLY, DRIVEN, FRAME, KEEPS, PLACES, SCENES, TALK, Wishes
+from . import brief, compose, orchestra, thesaurus, tune
+from .vocabulary import CALM, COLORS_ONLY, DRIVEN, FRAME, KEEPS, PLACES, SCENES, TALK, WILD, Wishes
 
 SETTING = {"rest": 0.4}  # often only where something else happens, so it counts for less
 MOST = 3  # pieces from one sentence; more would each get less of a face
@@ -42,6 +42,7 @@ def read(text: str) -> tuple[list[Wishes], list[str]]:
     What dominates leads, and the rest only colors it. When two scenes in one breath weigh the same and pull
     apart, both are written as a choice, and marked with the same `choice`.
     """
+    flavors, text = thesaurus.ahead(text)
     text = re.sub(r"\bbefore (?:the|an?) (?:\w+ )?\w+", " ", text.lower())  # the calm before the storm is not the storm
     if re.search(rf"\b(?:{PLACES['space'][0]}|{PLACES['neon'][0]}|{PLACES['machines'][0]})\b", text):
         text = re.sub(r"\bepic\b", " ", text)  # big, but not played by an old orchestra
@@ -67,11 +68,14 @@ def read(text: str) -> tuple[list[Wishes], list[str]]:
         rest = re.sub(r"\b(?:video ?)?games?\b", " ", part)  # what it is for, not a wish for an endless loop
         for pattern in [*(SCENES[n][0] for n in names), *(w for w, _ in PLACES.values()), TALK]:
             rest = re.sub(rf"\b(?:{pattern})\b", " ", rest)
-        said, unknown = brief.read(rest)
+        said, unknown = brief.read(thesaurus.without(rest))
         both = _two_ways(part, names)
         for scene in names[:2 if both else 1] or ["theme"]:
             wanted = dict(SCENES[scene][2]) if names else {}
             home = next((more for more in living if not (names and more.get("alone"))), None) if scene not in KEEPS and not said.get("band") else None
+            wild = scene in ("battle", "chase", "villain") and not {"band", "template"} & set(said) and not {"space", "neon", "machines"} & set(here) and re.search(rf"\b(?:{WILD})\b", text)
+            if wild and not home:
+                home = {"players": {"key": "D dorian", "sounds": {"cast": {"perc": ["Slit Drum", "Bobobo drums"], "kick": ["Frame Drum"]}}}}
             loud = scene in SCENES and SCENES[scene][1] >= 0.8 or wanted.get("band") == "orchestra"
             colors = [] if both or scene == "victory" else [m for n in names[1:] for m in SCENES[n][2]["mood"][:1]]
             if colors and names[1] in COLORS_ONLY:
@@ -116,6 +120,10 @@ def read(text: str) -> tuple[list[Wishes], list[str]]:
                 cue["sounds"] = {k: v for k, v in cue.get("sounds", {}).items() if k != "recorded" or "acoustic" in text}
                 cue["chords"] = "pedal" if cue.get("key", "").split()[-1:] and cue["key"].split()[-1] not in ("major", "minor") else "romantic"
                 cue.pop("groove", None)
+                if wild and "lead" not in cue["sounds"].get("cast", {}):
+                    cue["sounds"]["cast"] = {**cue["sounds"].get("cast", {}), "texture": [orchestra.GROWLER]}
+                    if "key" not in said:
+                        cue |= {"key": f"C# {cue.get('key', 'D minor').split()[1]}", "home": True}
             if cue.get("guitar") == "strum" and {"serene", "melancholic", "dreamy"} & set(said.get("mood", [])):  # the room has gone quiet
                 cue = {**cue, "guitar": "pick", "purpose": "listen", "mood": [m for m in cue["mood"] if m != "energetic"]}
             if cue.get("band") != "folk":
@@ -124,6 +132,13 @@ def read(text: str) -> tuple[list[Wishes], list[str]]:
                 cue.pop("groove", None)  # the named grooves count to four
             if re.search(rf"\b(?:{TALK})\b", part):
                 cue["purpose"] = "background"  # voices come first
+            if flavors:
+                cue = {**thesaurus.color(cue, flavors), "flavors": flavors}
+                cue["mood"] = cue["mood"][:4]
+                if loud and "drums" not in said:
+                    cue.pop("drums", None)  # a fight keeps its drums, however weightless
+            if re.search(r"\b[a-g](?:#|b)?[ -](?:major|minor|dorian|phrygian|lydian|mixolydian)\b", part):
+                cue["home"] = True  # the user chose it
             cues.append({**cue, "scene": scene, **({"choice": part.strip()} if both else {})})
         ignored += [w for w in unknown if w.strip("'") not in FRAME]
     seen: dict[str, Wishes] = {}
@@ -166,12 +181,12 @@ def one_world(cues: list[Wishes], seed: int, minutes: float) -> list[Wishes]:
     """Give every piece the first one's idea and home note. Tempo, players and chords stay their own."""
     made: list[Wishes] = []
     for i, cue in enumerate(cues):
-        cue = {"seed": seed + i, "minutes": minutes, **{k: v for k, v in cue.items() if k not in ("scene", "choice")}}
+        cue = {"seed": seed + i, "minutes": minutes, **{k: v for k, v in cue.items() if k not in ("scene", "choice", "home")}}
         if made:
             tonic = made[0]["key"].split()[0]
             cue["key"] = f"{tonic} {cue.get('key', 'D minor').split()[1]}"
             cue["motif"] = made[0]["motif"]
-        elif "key" in cue:  # not every battle is fought in the same key
+        elif "key" in cue and not cues[i].get("home"):  # not every battle is fought in the same key
             cue["key"] = f"{random.Random(seed).choice('CDEFGA')} {cue['key'].split()[1]}"
         spec = compose.complete(cue)
         if not made:

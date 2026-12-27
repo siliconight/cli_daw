@@ -211,7 +211,7 @@ def make(args: argparse.Namespace, most: int = 500) -> tuple[fx.FxProject, dict[
     named = re.search(r"\bbasic\b", args.text.lower()) is not None
     if not named and (both := _both(args, library, most)):
         return both
-    phrases, each = requests(args.text if named else words.plain(args.text), library)
+    phrases, each = requests(args.text if named else words.flavored(args.text, library), library)
     found = [(phrase, understand(phrase, library)) for phrase in phrases]
     if not named and len(found) == 1:
         if absent := words.missing(args.text, found[0][1]["kind"] or words.basic(args.text) and "basic"):

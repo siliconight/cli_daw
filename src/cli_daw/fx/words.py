@@ -8,6 +8,9 @@ until there is a free one the answer is no, with a reason. Every target is check
 from __future__ import annotations
 
 import re
+from typing import Any
+
+from .. import thesaurus
 
 SAY: tuple[tuple[str, str], ...] = (
     (r"zombies?(?: (?:groans?|moans?|growls?|sounds?|attacks?|noises?))?|undead(?: groans?)?", "creature growl"),
@@ -84,6 +87,13 @@ def plain(text: str) -> str:
     for pattern, to in _SAY:
         text = pattern.sub(to, text)
     return text
+
+
+def flavored(text: str, library: dict[str, Any]) -> str:
+    """As `plain`, with words such as "velvety" or "rusty" turned into the character they ask for. What a recording is called stays."""
+    from .recipes import _KNOWN, _root
+    tags = {t for i in library.values() for t in i["tags"]}
+    return thesaurus.for_effects(plain(text), lambda w: _root(w, _KNOWN) or _root(w, tags))
 
 
 def basic(text: str) -> tuple[str, str] | None:

@@ -131,6 +131,9 @@ def invite(base: dict[str, Any], spec: dict[str, Any]) -> None:
     base["pedal"] = [p for p in base.get("pedal", ()) if p not in asked]  # nobody holds the pedal of a harpsichord
     if base.get("seated") and "perc" in asked:  # a drummer from elsewhere joins the orchestra
         base["drums"], base["levels"], base["sends"] = {**base["drums"], "perc": 0.6}, {**base["levels"], "perc": -27}, {**base["sends"], "perc": -9}
+    if base.get("seated") and orchestra.GROWLER in asked.get("texture", ()):  # the low drums come sooner, and stand further in front
+        base["parts"], base["drums"] = {**base["parts"], "timpani": orchestra.RISES["timpani"]}, {**base["drums"], "kick": orchestra.RISES["kick"], "perc": 0.4}
+        base["levels"] = {**base["levels"], "timpani": -20, "kick": -20, "perc": -25.5}
 
 
 def within_reach(score: Score) -> None:

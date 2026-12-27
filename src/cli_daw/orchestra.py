@@ -8,6 +8,7 @@ and a chord on it is recorded several times, once for each voice.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import TYPE_CHECKING, Any
 
 from . import sounds, voices
@@ -45,6 +46,17 @@ def fights(score: Score) -> bool:
     return bool(FIGHTS & set(score.spec["mood"])) and score.spec["bpm"] >= 90
 
 
+# A didgeridoo has one note, C sharp, so the music comes to it. Its keys are not pitches: each one is another thing that the player does.
+GROWLER, HOME = "Didgeridoo", 1
+BARK, BARK_DOWN, SHORT, PHRASES = 60, 61, 67, (64, 65)
+RISES = {"timpani": 0.3, "kick": 0.55}  # in a wild fight the low drums are there before the peak
+
+
+def wild(score: Score) -> bool:
+    """A fight of tribes: low voices tell the tune, and something growls under the drums."""
+    return GROWLER in score.spec.get("sounds", {}).get("cast", {}).get("texture", ()) and fights(score)
+
+
 def write(score: Score) -> None:
     """The parts that only an orchestra has. Strings, tune and basses are already written."""
     from .compose import Note, chance
@@ -64,6 +76,8 @@ def write(score: Score) -> None:
         for part, writer in (("timpani", _timpani), ("kick", _low_drum), ("snare", _march), ("perc", _hand_drum)):
             if part in section.enters and spec["drums"] and part not in spec["without"]:
                 made[part][section.id] = writer(score, section)
+            if part == "timpani" and wild(score) and score.key.tonic == HOME and section.id in made[part]:
+                made[part][section.id] = [*(replace(n, voice=0) for n in made[part][section.id]), *_growls(section, steps)]
     for part in ("kick", "snare", "hat", "perc"):
         score.parts.pop(part, None)
     score.parts.update({p: v for p, v in made.items() if any(v.values())})
@@ -105,6 +119,20 @@ def _low_drum(score: Score, section: Any) -> list[Note]:
     return [Note(bar * score.meter.steps, 4, 36, 0.95 if bar % 4 == 0 else 0.65) for bar in range(0, section.bars, every)]
 
 
+def _growls(section: Any, steps: int) -> list[Note]:
+    """One player with one breath: a long growl for two bars, then barks where the drums are strong. When everybody fights, mostly barks."""
+    from .compose import Note
+    notes = []
+    for bar in range(section.bars):
+        at, turn = bar * steps, bar % 8 if section.energy >= 0.8 else bar % 4
+        if turn == 0:
+            notes.append(Note(at, 2 * steps - 1, PHRASES[bar // 4 % 2], 0.9, 1))
+        elif turn > 1:
+            strokes = ((0, BARK, 0.95), (6, SHORT, 0.7), (8, BARK_DOWN, 0.9)) if bar % 4 == 3 else ((0, BARK, 0.95), (6, SHORT, 0.7), (12, BARK, 0.8))
+            notes += [Note(at + s, 2 if key != BARK_DOWN else steps - s, key, accent, 1) for s, key, accent in strokes if s < steps]
+    return notes
+
+
 def _hand_drum(score: Score, section: Any) -> list[Note]:
     """Low, light, light, low: a figure for two hands on one drum, with an answer in every second bar. Only for a drummer who was asked to come."""
     from .compose import Note
@@ -129,7 +157,7 @@ def roll(score: Score) -> None:
             begin = (section.bars - 1) * steps
             pitch = nearest(46, (section.chord(section.bars - 1)[0].low,), 41, 53)
             kept = [n for n in score.parts.get("timpani", {}).get(section.id, []) if n.step < begin]
-            score.parts.setdefault("timpani", {})[section.id] = kept + [Note(begin + i, 1, pitch, 0.05 + 0.85 * (i / steps) ** 1.5) for i in range(steps)]
+            score.parts.setdefault("timpani", {})[section.id] = kept + [Note(begin + i, 1, pitch, 0.05 + 0.85 * (i / steps) ** 1.5, 0 if wild(score) else -1) for i in range(steps)]
             section.enters.setdefault("timpani", 0)
 
 
@@ -145,6 +173,7 @@ def fit(score: Score) -> None:
 # ---------------------------------------------------------------- who plays it
 
 SECTION = ("Violins", "French horn", "Flute above", "Trumpet, muted")
+DEEP = ("Cellos low", "Trombone", "French horn")  # who tells the tune where high voices would whine
 
 
 def tellers(score: Score) -> dict[str, tuple[str, ...]]:
@@ -158,6 +187,8 @@ def tellers(score: Score) -> dict[str, tuple[str, ...]]:
     others = [n for n in ("Cellos", "Violins", "Clarinet", "French horn") if n != solo]
     result: dict[str, tuple[str, ...]] = {}
     told = [s for s in score.sections if s.id in score.parts.get("lead", {})]
+    if wild(score):
+        return {s.id: DEEP if s.energy >= 0.8 else ("Cellos low", "Bassoon low") if s.energy >= 0.5 else ("Cellos low",) for s in told}
     for i, section in enumerate(told):
         if section.kind == "peak" or section.energy >= 0.9:
             names = SECTION if mood & FIGHTS else SECTION[:3]
@@ -204,10 +235,17 @@ def seats(score: Score) -> dict[str, list[Seat]]:
         "kick": [_seat(low_drum)], "snare": [_seat("Snare Drum, Rope Tension", pan=0.15)]}
     if "perc" in asked:
         result["perc"] = [_seat(chance(score.spec, "sounds", "cast", "perc").choice(asked["perc"]), pan=-0.18)]
+    if wild(score):
+        result["texture"] = [_seat("Cellos, tremolo", pan=-0.2)]
+        result["winds"] = [_seat("Bassoon", (0,), pan=0.18)]
+        result["kick"] = [_seat(low_drum), _seat("Bass Drum 3", drop=2)]  # skin above, and depth below
+        if score.key.tonic == HOME:
+            result["timpani"] = [_seat("Timpani", (0,), pan=0.08), _seat(GROWLER, (1,), pan=-0.05)]
     told = tellers(score)
     names = sorted({n for some in told.values() for n in some}, key=lambda n: (n not in SECTION, n != "Violins", n))
-    where = {"Cellos": (-12, 0.2), "French horn": (-12, -0.15), "French horn, muted": (-12, -0.1), "Bassoon": (-12, 0.1), "Flute above": (12, 0), "Violins": (0, -0.2), "Trumpet, muted": (0, 0.2)}
-    result["lead"] = [{**_seat(n.removesuffix(" above"), octave=where.get(n, (0, 0))[0], pan=where.get(n, (0, 0.05))[1],
+    where = {"Cellos": (-12, 0.2), "French horn": (-12, -0.15), "French horn, muted": (-12, -0.1), "Bassoon": (-12, 0.1), "Flute above": (12, 0), "Violins": (0, -0.2), "Trumpet, muted": (0, 0.2),
+             "Cellos low": (-24, 0.2), "Bassoon low": (-24, 0.1), "Trombone": (-24, -0.2)}
+    result["lead"] = [{**_seat(n.removesuffix(" above").removesuffix(" low"), octave=where.get(n, (0, 0))[0], pan=where.get(n, (0, 0.05))[1],
                                drop=0 if n == "Violins" else 2), "only": [s for s, some in told.items() if n in some]} for n in names]
     return result
 
@@ -231,6 +269,8 @@ def cast(score: Score, library: dict[str, Any], **wishes: Any) -> dict[str, list
                 hits = sounds.rank(library, part, like=seat["name"], real=True)
                 hits = sounds._dry(hits, part) or hits
                 sound = hits[0] if hits else None
+            elif seat["name"] == GROWLER:
+                sound = _growler(library)
             else:
                 sound = _named(library, seat["name"], {n.pitch for n in played}, seat["octave"]) if seat["name"] else None
             if sound is None:
@@ -247,6 +287,15 @@ def cast(score: Score, library: dict[str, Any], **wishes: Any) -> dict[str, list
                 sound = {**sound, "octave": seat["octave"]}
             result.setdefault(part, []).append({**sound, "seat": seat})
     return result
+
+
+def _growler(library: dict[str, Any]) -> sounds.Sound | None:
+    """It plays no scale, so the usual tests for a part do not suit it. These figures were measured on its growls and barks."""
+    for digest, s in sorted(library["sounds"].items()):
+        if s["name"] == GROWLER and "keys" in s:
+            return {"id": digest[:12], "sha256": digest, **{k: v for k, v in s.items() if k != "measured"}, "shift": 0,
+                    "m": {"lufs": -25.0, "peak": -9.0, "attack_ms": 8, "velocity": 6.0, "bands": [-3.0, -2.0, -6.0, -18.0, -40.0]}}
+    return None
 
 
 def _named(library: dict[str, Any], name: str, pitches: set[int], octave: int) -> sounds.Sound | None:
@@ -306,5 +355,5 @@ def heard(notes: list[Note], ending: str) -> list[Note]:
     return [n for n in notes if n.voice in wanted]
 
 
-ENDINGS = {"pad": ("-v0", "-v1", "-v2", "-v3", "-v23", "-v12"), "horns": ("-v12", "-v0"), "winds": ("-v2", "-v3", "-v0"), "keys": ("-v0", "-v2", "-line"),
+ENDINGS = {"timpani": ("-v0", "-v1"), "pad": ("-v0", "-v1", "-v2", "-v3", "-v23", "-v12"), "horns": ("-v12", "-v0"), "winds": ("-v2", "-v3", "-v0"), "keys": ("-v0", "-v2", "-line"),
            "lead": ("-line",), "counter": ("-line",), "texture": ("-line",)}

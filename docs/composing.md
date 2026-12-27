@@ -58,6 +58,13 @@ A place is played by the nearest free recordings there are, and claims no more t
 
 **Styles** that are named win over the scene: jazz, ragtime, gospel, soul, hip-hop, disco, club music, drum and bass, dubstep, arcade, punk, classical, opera, polka, waltz, epic.
 
+**Flavors and periods** are in [`thesaurus.py`](../src/cli_daw/thesaurus.py), about 700 words. A flavor such as smoky, velvety or rusty has a mood and a density for the composer, small turns of the finished mix
+(tone, depth, width, reverb, echo), and words of character for sound effects. What was said plainly wins, and three flavors count at most. A period such as the 1920s says who plays, how fast, and in
+which kind of key: general traits of the time, never one artist or work. The spec keeps the names in `flavors`.
+
+A fight in a jungle, or between tribes, is told by low voices: cellos, bassoon, trombone and horn. A didgeridoo growls and barks with the drums. It has one note, C sharp, so the song is
+written around that.
+
 **Instruments** that are named get a seat: harpsichord, harp, marimba, xylophone, vibraphone, glockenspiel, chimes, kalimba, balafon, zither, accordion, clavinet, organ, choir, strings, brass,
 banjo, saxophone, flute, ocarina, clarinet, trumpet, violin, upright bass, bongos, congas, darbuka, tambourine, shaker, cowbell, woodblock, claves, anvil, claps. A part written for one of them stays on the keys it has.
 The oboe, recorder and harmonica are not on the list, because their recordings speak too late for a tune. An instrument that is not here is reported as not understood.
