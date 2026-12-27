@@ -37,6 +37,27 @@ variations, so that a game does not repeat the same step a hundred times. They a
 Two hundred basic game sounds come along as a fallback: clicks, coins, steps, doors, lasers, explosions, rain, magic and more. They are simple, and made by
 CLI DAW's own synthesizer. They fill the gaps of a prototype, or stand in when the recordings are missing. For anything that matters, ask for the sound: recordings are better.
 
+## What makes it different
+
+You can already type a sentence into a website and get an AI-generated song. CLI DAW also starts from a sentence, but what happens after that is
+different. The sites are not all alike, so the middle column says what is common, not what is true of each one.
+
+| | Websites that generate music | CLI DAW | What that brings you |
+|---|---|---|---|
+| **How the music is made** | An AI model generates the audio | It writes notes, and recorded instruments and synths play them. Recordings come first | You can see and change every part of the song |
+| **Changing something** | Often by generating again, or by splitting the finished audio into parts | "Softer drums" changes the drums and leaves the notes and the other parts alone | You keep what you liked, and any change can be undone |
+| **What you get** | A song. Stems and MIDI often depend on the plan | A master, separate stems and a project you can edit, and MIDI when you ask. Nothing is held back for a paid plan | You, or a musician you hire, can go on in any DAW |
+| **What it learned from** | A lot of existing music, and there are lawsuits about it | [Nobody's art](#not-trained-on-anyones-art). It works by written rules, without machine learning | Nobody's songs were used to make yours |
+| **Rights** | Commercial use often needs a paid plan | [Yours to sell](#rights-what-you-make-is-yours-to-release), without royalties or credit. A sheet lists every recording used | You can show where each sound came from |
+| **Cost and place** | An account, credits or a subscription, on their servers | Free, on your own computer, without an account | Nothing to run out of, and it keeps working if a service shuts down |
+| **For a game** | Songs, one at a time | Music, effects and backgrounds from one sentence, with loops, variations, studio file names and a Godot player | A complete first set that belongs together, [played in Godot](docs/evidence/godot-runtime.md) to prove it |
+| **Your taste** | Mostly described again in each request | [Remembered as rules](#make-it-your-own) that you can read, change and delete | New work starts closer to what you like |
+
+It also measures its own work: clipping, covered melodies, holes and clicks in a loop. What can be put right safely is, and the rest is told to you.
+
+**Pick a website instead** if you want a song with sung words, or a finished track within a minute. CLI DAW does not sing, a song takes several minutes,
+and quality still varies: see [where it stands](#where-it-stands).
+
 ## Make it your own
 
 CLI DAW arrives with a taste of its own: that of the person who built it, turned into rules. Yours goes on top. Say once what you like, and everything new follows it:
@@ -210,17 +231,6 @@ Every file says what it is, even without its folder:
 - Each game folder has an `assets.json` that lists every file, how to play it and where its rights are written down.
 
 This is for new games. An older one keeps its names until you ask, so nothing in it breaks. **[All the rules, and how to change an older game](docs/package.md#how-the-files-are-named)**
-
-## Why we think it is worth having
-
-- **Sound is what small games run out of time for.** A whole game's audio needs a composer, a sound designer and a mixer. This gives
-  you a complete first set that belongs together: the songs of a world share a melody idea and a home note, and the levels match.
-- **Much AI-made audio is flat, dull and all one flavor.** That is our starting belief, and working against it is the reason for this project. Real
-  recordings, layers, playing with dynamics, space and different palettes are how we go about it.
-- **Everything new is checked before you get it.** Covered melodies, clipping, parts that stick out, holes, sounds that vanish on a phone or click in a loop: what can be put right safely
-  is, and the rest is told to you. That is measured. Whether it sounds good is for your ears.
-- **You can keep working on it.** Stems, MIDI and an editable project mean that you, or a musician you hire, can take over at any point.
-- **You know where every sound came from.** See [rights](#rights-what-you-make-is-yours-to-release).
 
 ## Where it stands
 
