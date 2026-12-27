@@ -11,7 +11,7 @@ import re
 from collections.abc import Iterable
 from typing import Any
 
-from . import kit, riffs
+from . import kit, riffs, vocabulary
 from .files import app_home, save_own_json
 
 TEMPLATES = {"trip-hop": "trip-hop|trip hop|triphop|downtempo|lo-?fi", "synthwave": "synthwave|retrowave|outrun|80s",
@@ -42,15 +42,15 @@ PURPOSES = {"background": "background|underscore|under(?:neath)? (?:a |the )?(?:
             "dance": "danc(?:e|ing|eable)|club|party", "listen": "(?:for )?(?:close|focused) listening"}
 PIANOS = {"Rhodes": "rhodes", "electric-piano": "electric pianos?|e-?pianos?|wurl(?:y|ie|i|itzer)s?|pianet", "earthy-piano": "(?:(?:earthy|warm|felt|real|upright|acoustic) )?pianos?"}
 GUITARS = {"strum": "strum\\w*|jigs?|reels?|bluegrass", "pick": "finger ?pick\\w*|campfire", "wide": "western|desert|prairie|frontier",
-           "lyre": "lyres?|pagans?|slavic|norse|vikings?|rituals?|shamans?|tribal|druids?|bagpipes?",
-           "metal": "(?:(?:heavy|doom|sludge|groove|nu|thrash|death|stoner)[ -]?)metal|metal(?= (?:guitars?|riffs?|bands?|songs?|music|tracks?|battle|boss))|(?:heavy|hard|stoner)[ -]rock|djent|drop[ -]d|"
+           "lyre": "lyres?|pagans?|slavic|norse|vikings?|rituals?|shamans?|tribal(?! drums)|druids?|bagpipes?",
+           "metal": "(?:(?:heavy|doom|sludge|groove|nu|thrash|death|stoner)[ -]?)metal|metal(?= (?:guitars?|riffs?|bands?|songs?|music|tracks?|battle|boss|for|in|with)\\b)|(?:heavy|hard|stoner)[ -]rock|djent|drop[ -]d|"
                     "(?:heavy|distorted|crushing|chunky) (?:guitars?|riffs?)",
            "rock": "(?:(?:alternative|alt|indie|garage|post)[ -]?)?rock(?: (?:band|song))?|grunge|electric guitars?|(?:electric )?bass guitar|electric bass"}
 WITHOUT = {"drums": ("kick", "snare", "hat", "perc"), "melody": ("lead", "counter"), "lead": ("lead", "counter"), "bass": ("bass",),
            "keys": ("keys",), "percussion": ("perc",), "(?:hi-?hats?|cymbals)(?: or cymbals)?": ("hat",)}
 FLOOR_TOM = "(?:heavy |low |deep )?(?:floor[ -]?|tribal )toms?(?:[ -](?:beats?|grooves?|pulse|stomp|drums|drumming))?|tom[ -](?:heavy|driven)|low drums"
 ACTION = "chas(?:e|es|ing)|pursuit|rac(?:e|es|ing)|escap(?:e|es|ing)|battles?|fight(?:s|ing)?|combat|boss"  # scenes in which everybody runs
-SMALL = {"a", "an", "the", "and", "but", "with", "in", "of", "for", "to", "at", "piece", "song", "track", "music", "about", "long",
+SMALL = {"a", "an", "the", "and", "but", "with", "in", "of", "for", "to", "at", "piece", "song", "songs", "track", "tracks", "tune", "beat", "beats", "music", "scene", "band", "about", "long",
          "very", "make", "me", "some", "it", "is", "that", "feel", "feeling", "atmospheric", "not"}
 
 
@@ -86,7 +86,7 @@ def read(text: str) -> tuple[dict[str, Any], list[str]]:
             without += parts
             if name == "drums":
                 spec["drums"] = False
-    if take(r"\bwith (?:\w+ ){0,2}drums\b"):
+    if take(r"\bwith (?!(?:war|tribal|hand|jungle|pounding) )(?:\w+ ){0,2}drums\b"):
         spec["drums"] = True
     avoid = [mood for mood, words in MOODS.items() if take(rf"\b(?:not|never|no)\s+(?:too\s+|so\s+)?(?:{words})\b")]
     if take(r"\b(?:(?:no|without a?) key changes?)\b"):
@@ -97,6 +97,13 @@ def read(text: str) -> tuple[dict[str, Any], list[str]]:
         if take(r"\b(?:" + pattern + r")\b"):
             spec["band"] = name
             break
+    styled: dict[str, Any] = {}  # what a style that was named brings along, where nothing else was said
+    for words, wishes in vocabulary.STYLES.values():
+        if take(rf"\b(?:{words})\b"):
+            styled = {**wishes, **styled}
+            rest = re.sub(rf"\b(?:{words})\b", " ", rest)
+    if styled and {"band", "template"} <= set(styled):
+        spec = {**{k: styled[k] for k in ("template", "band", "guitar") if k in styled and not (k == "guitar" and "band" in spec)}, **spec}
     for field, choices in (("chords", CHORDS), ("shape", SHAPES), ("purpose", PURPOSES)):
         for name, words in choices.items():
             if field not in spec and take(rf"\b(?:{words})\b"):
@@ -120,6 +127,12 @@ def read(text: str) -> tuple[dict[str, Any], list[str]]:
     for name, words in TEMPLATES.items():
         if "template" not in spec and take(rf"\b(?:{words})\b"):
             spec["template"] = name
+    cast: dict[str, list[str]] = {}
+    for words, (part, names, played) in vocabulary.INSTRUMENTS.items():
+        if (part not in cast or part == "pad") and take(rf"\b(?:(?:with|and|on) (?:an? )?)?(?:{words})\b"):
+            cast[part] = [*names[:1], *cast[part], *names[1:]] if part in cast else names  # an organ and a choir can both hold a chord
+            if played and not {"template", "band"} & set(spec):  # an instrument with keys, strings or bars of its own needs somebody who can play it
+                spec |= {"template": "folk", "band": "folk", "guitar": played}
     for name, words in PIANOS.items():
         if "sounds" not in spec and take(rf"\b(?:{words})\b"):
             spec["sounds"] = {"keys": name}
@@ -129,7 +142,14 @@ def read(text: str) -> tuple[dict[str, Any], list[str]]:
         spec["sounds"] = {**spec.get("sounds", {}), "recorded": "all"}
     elif take(r"\b(?:electronic|all[ -]synths?|only synths|synths only)\b"):
         spec["sounds"] = {**spec.get("sounds", {}), "recorded": "none"}
+    if cast:
+        spec["sounds"] = {**spec.get("sounds", {}), "cast": cast}
     mood = [m for m, words in MOODS.items() if take(rf"\b(?:{words})\b")]
+    for words in MOODS.values():
+        rest = re.sub(rf"\b(?:{words})\b", " ", rest)
+    mood += [m for m, words in vocabulary.FEELINGS.items() if take(rf"\b(?:{words})\b") and m not in mood]
+    for words in vocabulary.FEELINGS.values():
+        rest = re.sub(rf"\b(?:{words})\b", " ", rest)
     if take(rf"\b(?:{ACTION})\b"):
         mood += [m for m in ("energetic",) if m not in mood]
         spec.setdefault("drums", "drums" not in {n for n, p in WITHOUT.items() if set(p) <= set(without)})
@@ -141,6 +161,8 @@ def read(text: str) -> tuple[dict[str, Any], list[str]]:
         spec["bpm"] = {"synthwave": 88, "ambient": 56}.get(spec.get("template", ""), 70)
     elif take(r"\bfast\b") and "bpm" not in spec:
         spec["bpm"] = {"trip-hop": 98, "ambient": 84}.get(spec.get("template", ""), 124)
+    if "bpm" in styled and "bpm" in spec and not re.search(r"\bbpm\b", text.lower()):  # slow and fast are meant for this style
+        spec["bpm"] = round(styled["bpm"] * (0.85 if re.search(r"\bslow\b", text.lower()) else 1.12))
     if take(r"\b(?:sparse|minimal|simple)\b"):
         spec["density"], spec["restraint"] = 0.25, 0.85
     elif take(r"\b(?:busy|dense|complex)\b"):
@@ -149,6 +171,14 @@ def read(text: str) -> tuple[dict[str, Any], list[str]]:
         spec["restraint"] = 0.0
     elif take(r"\b(?:(?:very |quite )?(?:restrained|understated)|less is more|(?:little|hardly any|barely any|less) (?:melody|lead)|(?:lots of |more )?(?:room|space) to breathe)\b"):
         spec["restraint"] = 0.85
+    mood += [m for m in styled.get("mood", []) if m not in mood]
+    if styled:
+        both = {**styled.get("sounds", {}), **spec.get("sounds", {})}
+        both |= {"cast": {**styled.get("sounds", {}).get("cast", {}), **spec.get("sounds", {}).get("cast", {})}}
+        both = {k: v for k, v in both.items() if v}
+        spec = {**{k: v for k, v in styled.items() if k not in ("mood", "sounds", "guitar")}, **spec, **({"sounds": both} if both else {})}
+        if spec.get("meter", "4/4") != "4/4" and "groove" in styled:
+            spec.pop("groove", None)  # these are written in fours
     spec |= {"mood": mood} if mood else {}
     spec |= {"avoid": avoid} if avoid else {}
     spec |= {"without": sorted(set(without))} if without else {}

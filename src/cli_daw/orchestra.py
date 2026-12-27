@@ -50,7 +50,7 @@ def write(score: Score) -> None:
     from .compose import Note, chance
     steps, spec = score.meter.steps, score.spec
     lines = {s.id: score.parts.get("pad", {}).get(s.id) or voices.walk(score, s, chance(spec, "harmony", "walk", s.id)) for s in score.sections}
-    made: dict[str, dict[str, list[Note]]] = {p: {} for p in (*PARTS, "kick", "snare")}
+    made: dict[str, dict[str, list[Note]]] = {p: {} for p in (*PARTS, "kick", "snare", "perc")}
     for section in score.sections:
         here, tune = lines[section.id], score.parts.get("lead", {}).get(section.id, [])
         if "horns" in section.enters:
@@ -61,7 +61,7 @@ def write(score: Score) -> None:
             made["winds"][section.id] = [Note(n.step, n.length, n.pitch + (12 if n.voice > 1 else 0), n.accent, n.voice) for n in here
                                          # until everybody plays, they breathe: two bars in four, and where the tune is silent
                                          if full or int(n.step) // (2 * steps) % 2 or int(n.step) // (2 * steps) not in sung]
-        for part, writer in (("timpani", _timpani), ("kick", _low_drum), ("snare", _march)):
+        for part, writer in (("timpani", _timpani), ("kick", _low_drum), ("snare", _march), ("perc", _hand_drum)):
             if part in section.enters and spec["drums"] and part not in spec["without"]:
                 made[part][section.id] = writer(score, section)
     for part in ("kick", "snare", "hat", "perc"):
@@ -105,6 +105,13 @@ def _low_drum(score: Score, section: Any) -> list[Note]:
     return [Note(bar * score.meter.steps, 4, 36, 0.95 if bar % 4 == 0 else 0.65) for bar in range(0, section.bars, every)]
 
 
+def _hand_drum(score: Score, section: Any) -> list[Note]:
+    """Low, light, light, low: a figure for two hands on one drum, with an answer in every second bar. Only for a drummer who was asked to come."""
+    from .compose import Note
+    cell = (((0, 0.85), (3, 0.4), (6, 0.62), (8, 0.35), (10, 0.45), (12, 0.7)), ((0, 0.8), (3, 0.42), (6, 0.6), (8, 0.5), (11, 0.4), (12, 0.66), (14, 0.5)))
+    return [Note(bar * score.meter.steps + s, 1, 60, a) for bar in range(section.bars) for s, a in cell[bar % 2] if s < score.meter.steps]
+
+
 def _march(score: Score, section: Any) -> list[Note]:
     from .compose import Note
     if not fights(score):
@@ -146,7 +153,7 @@ def tellers(score: Score) -> dict[str, tuple[str, ...]]:
     from .compose import chance
     mood = set(score.spec["mood"])
     rng = chance(score.spec, "sounds", "tellers")
-    solo = rng.choice(("Clarinet", "French horn", "French horn, muted") if mood & {"dark", "tense", "melancholic", "aggressive"} else ("Clarinet", "French horn"))
+    solo = rng.choice(score.spec.get("sounds", {}).get("cast", {}).get("lead") or ("Clarinet", "French horn", "French horn, muted") if mood & {"dark", "tense", "melancholic", "aggressive"} else ("Clarinet", "French horn"))
     # Whoever plays alone needs a recording with several levels of force. The flute has one, so it only joins others.
     others = [n for n in ("Cellos", "Violins", "Clarinet", "French horn") if n != solo]
     result: dict[str, tuple[str, ...]] = {}
@@ -181,17 +188,22 @@ def seats(score: Score) -> dict[str, list[Seat]]:
     haze = [_seat("", floor=0, drop=3)] if synths else []
     # In calm music some of the basses pluck where the others begin to bow, which makes the line clear without making it loud.
     plucked = [_seat("Double bass, plucked", floor=0.5, pan=0.1, drop=3)] if not fights(score) and chance(score.spec, "sounds", "seat", "bass").random() < 0.6 else []
-    chords, shimmer, low_drum = (chance(score.spec, "sounds", "seat", part).choice(names) for part, names in (("keys", CHORDS), ("texture", SHIMMER), ("kick", LOW_DRUMS)))
+    from . import players
+    asked = score.spec.get("sounds", {}).get("cast", {})  # whoever a place or a word brings along takes the seat
+    chords, shimmer, low_drum = (chance(score.spec, "sounds", "seat", part).choice(asked.get(part, names)) for part, names in (("keys", CHORDS), ("texture", SHIMMER), ("kick", LOW_DRUMS)))
     result = {
         "pad": [_seat("Cellos", (0,), pan=0.3), _seat("Violas", (1,), pan=0.12), _seat("Violins", (2, 3), pan=-0.35), *glow],
         "horns": [_seat("French horn", (1, 2), pan=-0.2), _seat("Trombone", (0,), floor=0.85, pan=0.25, drop=2)],
         "winds": [_seat("Clarinet", (2,), pan=0.1), _seat("Flute", (3,), floor=0.7, pan=-0.12), _seat("Bassoon", (0,), floor=0.8, pan=0.18, drop=3)],
-        "keys": [_seat("Cellos, short", (0,), pan=0.25), _seat("Violins, short", (2,), floor=0.8, pan=-0.3, drop=3)] if fights(score)
+        "keys": [_seat("Cellos, short", (0,), pan=0.25), _seat("Violins, short", (2,), floor=0.8, pan=-0.3, drop=3),
+                 *([_seat(chords, (2,) if players.REACH.get(chords, (0,))[0] > 50 else (0,), floor=0.5, pan=-0.1, drop=2)] if "keys" in asked else [])] if fights(score)
         else [_seat(chords, pan=-0.25)],
         "bass": [_seat("Double bass, bowed", pan=0.1), *plucked, _seat("Tuba", floor=0.9, drop=4)],
         "texture": [_seat(shimmer, pan=-0.2), *haze], "timpani": [_seat("Timpani", pan=0.08)],
         "counter": [_seat("French horn" if fights(score) else "Cellos", pan=0.2)],
         "kick": [_seat(low_drum)], "snare": [_seat("Snare Drum, Rope Tension", pan=0.15)]}
+    if "perc" in asked:
+        result["perc"] = [_seat(chance(score.spec, "sounds", "cast", "perc").choice(asked["perc"]), pan=-0.18)]
     told = tellers(score)
     names = sorted({n for some in told.values() for n in some}, key=lambda n: (n not in SECTION, n != "Violins", n))
     where = {"Cellos": (-12, 0.2), "French horn": (-12, -0.15), "French horn, muted": (-12, -0.1), "Bassoon": (-12, 0.1), "Flute above": (12, 0), "Violins": (0, -0.2), "Trumpet, muted": (0, 0.2)}
@@ -215,7 +227,7 @@ def cast(score: Score, library: dict[str, Any], **wishes: Any) -> dict[str, list
                       for n in notes if seat["voices"] is None or n.voice in seat["voices"]]
             if not played:
                 continue
-            if part in ("kick", "snare"):  # one drum has many hits: the fullest one that gives no note is meant
+            if part in ("kick", "snare", "perc"):  # one drum has many hits: the fullest one that gives no note is meant
                 hits = sounds.rank(library, part, like=seat["name"], real=True)
                 hits = sounds._dry(hits, part) or hits
                 sound = hits[0] if hits else None

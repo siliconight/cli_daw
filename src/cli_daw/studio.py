@@ -12,7 +12,7 @@ from argparse import Namespace
 from pathlib import Path
 from typing import Any
 
-from . import assemble, bounce, brief, evidence, exports, jobs, library, music_setup, progress, quality, revise, rights, sandbox, scenes, settings, taste
+from . import assemble, bounce, brief, evidence, exports, jobs, library, music_setup, progress, quality, revise, rights, sandbox, scenes, settings, taste, vocabulary
 from .errors import DawError
 from .fx import commands
 from .fx import project as fx
@@ -336,6 +336,8 @@ def help_effects() -> dict[str, Any]:
     from .fx.repeats import SAYS
     return {"songs": ("Describe the scene and mood in a sentence, such as 'tense battle music that turns into a quiet camp theme'. To change one, name a part and a direction: 'softer drums', "
                       "'brighter melody', 'less reverb', 'faster', 'new melody'." if music_setup.ready() else "Not installed. The user can add them from the Start menu: CLI DAW, then 'Add more sounds'."),
+            "song_words": {"scenes": list(vocabulary.SCENES), "places": list(vocabulary.PLACES), "styles": [*brief.TEMPLATES, *vocabulary.STYLES], "moods": list(brief.MOODS),
+                           "instruments": sorted({n.partition(",")[0].lower() for _, names, _ in vocabulary.INSTRUMENTS.values() for n in names})},
             "kinds": [k for k in RECIPES if k != "hit"], "scenes": {k: ", ".join(s[2]) for k, s in SCENES.items()},
             "character": {"more": [a.split()[0] for a, _ in TRAITS.values() if a], "less": [b.split()[0] for _, b in TRAITS.values() if b]},
             "materials": ["metal", "wood", "stone", "glass", "gravel", "snow", "mud", "grass", "leather"],

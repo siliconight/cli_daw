@@ -311,8 +311,8 @@ sound alive, is still open.
 
 Techniques are learned as traits. No piece is copied. Each step is checked on synth lineups and recorded ones.
 
-**Goal for the end user:** one plain sentence in, a fitting soundtrack out. `daw soundtrack` is the first version. It knows a list
-of scenes; the Phase 5 planner should understand free text.
+**Goal for the end user:** one plain sentence in, a fitting soundtrack out. `daw soundtrack` is the first version. It knows more than 2,000 words
+for scenes, places, styles and instruments ([vocabulary.py](../src/cli_daw/vocabulary.py)); the Phase 5 planner should understand free text.
 
 **First listening, 2026-12-22** (one listener, the project owner; no scores given yet):
 

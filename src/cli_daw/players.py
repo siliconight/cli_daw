@@ -109,6 +109,52 @@ def cast(base: dict[str, Any], spec: dict[str, Any], part: str) -> str:
     return chance(spec, "sounds", "cast", part).choice(names)
 
 
+# The keys of the instruments that a word can bring in. A part written for one of them stays on these.
+REACH = {"Balafon": (60, 91), "Bassoon": (34, 75), "Button accordion": (36, 96), "Clarinet": (50, 90), "Concert harp": (28, 102),
+         "Dan tranh": (47, 84), "Double bass, plucked": (24, 60), "Flute": (60, 96), "FM clavinet": (28, 90), "Folk harp": (36, 93), "French horn": (33, 77), "Glockenspiel": (67, 96),
+         "Guitar banjo": (38, 86), "Hand chimes": (60, 97), "Harpsichord": (29, 84), "Hungarian zither": (62, 95), "Kalimba, Kenya": (59, 84),
+         "Kalimba, Tanzania": (43, 98), "Marimba": (41, 96), "Mbira": (46, 82), "Nylon guitar": (32, 86), "Ocarina": (69, 86), "Organ, quiet": (36, 96),
+         "Pipe organ, loud": (36, 96), "Player piano, old": (24, 104), "Renaissance organ": (36, 89), "Soprano sax": (58, 89), "Strumstick": (48, 84), "Synth choir": (36, 96),
+         "Tenor sax": (44, 89), "Transistor organ": (24, 84), "Trombone": (34, 65), "Trumpet, muted": (58, 84), "Tuba": (29, 62),
+         "Tubular bells, church-like": (60, 77), "Vibraphone": (53, 89), "Violin": (55, 96), "Violins, plucked": (55, 86), "Voice, ah": (48, 70), "Xylophone": (55, 96)}
+
+
+def invite(base: dict[str, Any], spec: dict[str, Any]) -> None:
+    """Give the seats of a band to the instruments that were asked for. They are recordings, and they play first."""
+    asked = spec.get("sounds", {}).get("cast", {})
+    if not asked:
+        return
+    base["cast"] = {**base.get("cast", {}), **asked}
+    counts = {p: base["layers"].get(p, 1) for p in asked}
+    base["layers"] = {**base["layers"], **{p: 1 for p in asked if p != "pad"}}  # nobody doubles them, or they would not be recognized
+    base["recorded"] = {**base["recorded"], **{p: [1] * (min(counts[p], len(names)) if p == "pad" else 1) + base["recorded"].get(p, [])[1:] for p, names in asked.items()}}
+    base["pedal"] = [p for p in base.get("pedal", ()) if p not in asked]  # nobody holds the pedal of a harpsichord
+    if base.get("seated") and "perc" in asked:  # a drummer from elsewhere joins the orchestra
+        base["drums"], base["levels"], base["sends"] = {**base["drums"], "perc": 0.6}, {**base["levels"], "perc": -27}, {**base["sends"], "perc": -9}
+
+
+def within_reach(score: Score) -> None:
+    """Move the parts of the invited players to where their instruments have notes: the whole part by octaves, and what is still outside one by one."""
+    for part in score.spec.get("sounds", {}).get("cast", {}):
+        name = cast(score.base, score.spec, part)
+        if part not in score.parts or name not in REACH or score.base.get("seated") and (part != "keys" or orchestra.fights(score)):
+            continue
+        low, high = REACH[name]
+        pitches = [n.pitch for notes in score.parts[part].values() for n in notes]
+        move = max((0, 12, -12, 24, -24), key=lambda m: sum(low <= p + m <= high for p in pitches))
+        for section, notes in score.parts[part].items():
+            kept: dict[tuple[float, int], Note] = {}
+            for n in notes:
+                n.pitch += move
+                while n.pitch < low:
+                    n.pitch += 12
+                while n.pitch > high:
+                    n.pitch -= 12
+                if (n.step, n.pitch) not in kept or n.length > kept[n.step, n.pitch].length:
+                    kept[n.step, n.pitch] = n
+            score.parts[part][section] = list(kept.values())
+
+
 def guest(base: dict[str, Any], spec: dict[str, Any]) -> bool:
     """Whether the tune is played on top of a piano that already fills the song with both hands. When the pianist plays it, it is no guest."""
     return base.get("keys") == "hands" and not cast(base, spec, "lead") == cast(base, spec, "keys") != ""

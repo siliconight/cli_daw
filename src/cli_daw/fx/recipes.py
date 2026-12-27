@@ -650,7 +650,7 @@ def hit(b: Bench) -> Sound:
 
 
 THINGS = {"kitchen": "kitchen", "dryer": "dryer", "twig": "twig", "branch": "twig", "stick": "twig", "undergrowth": "undergrowth", "log": "timber log", "timber": "timber log",
-          "woodchips": "woodchips", "rock": "loose rocks", "rocks": "loose rocks", "pebble": "loose rocks", "crow": "crow call", "raven": "crow call"}
+          "woodchips": "woodchips", "rock": "loose rocks", "rocks": "loose rocks", "pebble": "loose rocks", "gong": "gong", "crow": "crow call", "raven": "crow call"}
 
 
 def foley(b: Bench) -> Sound:

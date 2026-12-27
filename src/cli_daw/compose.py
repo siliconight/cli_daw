@@ -70,6 +70,7 @@ def base_of(spec: Spec) -> dict[str, Any]:
         if spec["band"] == "cyberpunk":
             base.update(machine.settings(spec))
         base["bpm"] = [round(b * base.get("bpm_scale", 1)) for b in base["bpm"]]
+    players.invite(base, spec)
     if kit.floor(spec):
         base.update(kit.settings(base))
     return base
@@ -1071,6 +1072,7 @@ def write(spec: Spec) -> Score:
             for note in score.parts[part].get(section.id, []):
                 note.pitch += section.shift if part != "keys" or note.pitch not in guitar.MUTED else 0
     score.raised = any(s.shift for s in score.sections)
+    players.within_reach(score)
     if base.get("seated"):
         orchestra.fit(score)
     score.parts = {p: {k: v for k, v in s.items() if v} for p, s in score.parts.items()}

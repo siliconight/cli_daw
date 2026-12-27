@@ -73,6 +73,9 @@ before, so it is darker, softer and more worn. Only the echoes lose their lows a
 **Distance.** A distant shot, blast or thunder is smeared over time. The straight path brings a thin crack first. The rest comes by way of the ground,
 hills and layers of air, a little later each time, and the air takes the highs. So the lows swell in behind the crack and go on.
 
+**Other names.** [`words.py`](../src/cli_daw/fx/words.py) leads everyday names to a sound that fits: "zombie groan" to a creature, "a car skidding" to a basic sound. What needs a
+recording that is missing, such as a dog, a horse, a baby or a crowd, is refused with a reason (`no_recording`), and nothing is faked.
+
 **Taste.** Crunchy, alive, juicy, wet and scary are words too. "Wet" means liquid and flesh for things that hit, and echo for the rest. Blows,
 steps and doors always get a little crunch and movement.
 

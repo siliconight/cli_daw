@@ -47,6 +47,18 @@ STYLES: dict[str, dict[str, Any]] = {
         "cast": {"keys": ["Medieval lyre"], "lead": ["Bagpipe", "Flute"], "bass": ["Double bass, plucked"], "pad": ["Bagpipe drone"],
                  "kick": ["Frame Drum 2"], "perc": ["Shaker, Large"], "snare": ["Claps 1"]},
         "parts": {"keys": 0, "pad": 0, "bass": 0.3, "lead": 0.5, "texture": 2}, "drums": {"kick": 0.4, "perc": 0.6, "snare": 0.9, "hat": 2}},
+    "roll": {  # lively fingers or mallets that never play more than two notes at once, so that anything plucked, struck or with keys can do it
+        "levels": {"keys": -21.5, "lead": -17.5, "bass": -21, "pad": -26, "texture": -30, "kick": -23.5, "snare": -28, "hat": -34, "perc": -31},  # busy hands stay under the tune
+        "bpm": [92, 116], "modes": ["major", "dorian", "mixolydian", "minor"], "density": 0.45,
+        "cast": {"pad": ["Cellos", "Violas"], "keys": ["Folk harp"], "lead": ["Nylon guitar"], "bass": ["Double bass, plucked"],
+                 "kick": ["Frame Drum 2", "Cajon 1"], "perc": ["Shaker, Small"], "snare": ["Claps 1"]},
+        "drums": {"kick": 0.4, "perc": 0.45, "snare": 2, "hat": 2}},
+    "oompah": {  # the left hand gives the bass note and the right hand answers with the chord: waltzes, polkas and circus rings
+        "levels": {"keys": -21.5, "lead": -17.5, "bass": -21, "pad": -26, "texture": -30, "kick": -23.5, "snare": -28, "hat": -34, "perc": -31},  # busy hands stay under the tune
+        "bpm": [108, 132], "modes": ["major", "minor"], "density": 0.5, "shapes": {"aaba": 3, "verse-chorus": 2}, "chord_styles": {"loop": 3, "long": 2, "descent": 1},
+        "cast": {"pad": ["Cellos", "Violas"], "keys": ["Button accordion"], "lead": ["Guitar banjo"], "bass": ["Double bass, plucked"],
+                 "kick": ["Bass Drum 3"], "perc": ["Tambourine 1"], "snare": ["Claps 1"]},
+        "parts": {"keys": 0, "lead": 0.4, "bass": 0.3, "pad": 0.7, "texture": 2}, "drums": {"kick": 0.45, "perc": 0.55, "snare": 0.95, "hat": 2}},
     "rock": {  # a small loud room: a drum kit, an electric bass that carries the song (bassist.py), and a guitar that leaves it space
         "bpm": [112, 140], "modes": ["minor", "dorian", "mixolydian", "major"], "density": 0.5, "bass": "rock", "drummer": True, "chord_styles": {"loop": 4, "long": 2, "vamp": 1, "descent": 1},
         "shapes": {"verse-chorus": 5, "build": 1}, "grooves": {"backbeat": 5, "four": 1, "half-time": 1},
@@ -119,6 +131,18 @@ HANDS: dict[str, dict[str, dict[str, tuple[Bar, ...]]]] = {
         "3/4": {"calm": (((0, "S", .56), (8, "2", .4)),), "usual": (((0, "D", .7), (4, "2", .4), (6, "U", .4), (8, "D", .5)),),
                 "full": (((0, "D", .86), (4, "D", .58), (6, "U", .44), (8, "D", .66), (10, "U", .46)),), "turn": (((0, "D", .76), (8, "b1", .5)),)}},
 }
+
+
+HANDS["roll"] = HANDS["pick"]
+HANDS["oompah"] = {
+    "4/4": {"calm": (((0, "b1", .7), (4, "d", .42), (8, "b2", .56), (12, "d", .44)),),
+            "usual": (((0, "b1", .78), (4, "d", .5), (8, "b2", .66), (12, "d", .52)), ((0, "b1", .78), (4, "d", .5), (8, "b2", .66), (12, "d", .5), (14, "d", .36))),
+            "full": (((0, "b1", .9), (4, "d", .62), (6, "d", .42), (8, "b2", .76), (12, "d", .64), (14, "d", .44)),),
+            "turn": (((0, "b1", .8), (4, "d", .5), (8, "b2", .6), (10, "b1", .5), (12, "b2", .62)),)},
+    "3/4": {"calm": (((0, "b1", .7), (4, "d", .4), (8, "d", .42)),), "usual": (((0, "b1", .8), (4, "d", .48), (8, "d", .5)),),
+            "full": (((0, "b1", .92), (4, "d", .6), (8, "d", .62), (10, "d", .4)),), "turn": (((0, "b1", .82), (4, "d", .5), (8, "b2", .56)),)},
+    "6/8": {"calm": (((0, "b1", .7), (4, "d", .42), (6, "b2", .56), (10, "d", .44)),), "usual": (((0, "b1", .8), (4, "d", .48), (6, "b2", .64), (10, "d", .5)),),
+            "full": (((0, "b1", .9), (2, "d", .42), (4, "d", .56), (6, "b2", .74), (10, "d", .6)),), "turn": (((0, "b1", .82), (6, "b2", .6), (8, "d", .5)),)}}
 
 
 def pick_style(spec: dict[str, Any], rng: random.Random) -> str:

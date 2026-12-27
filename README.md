@@ -18,7 +18,7 @@ There is no account, key or fee. It costs nothing, and once it is set up, it wor
 
 **Are you an AI, or setting one up?** Start with [Using CLI DAW as an AI](docs/for-ai.md): every tool and command, sorted by what you want to do.
 
-**[Download the newest version](https://github.com/siliconight/cli_daw/releases/latest)** for Windows 10 or 11: `CLI-DAW-0.6.0-windows.zip`, about 345 MB.
+**[Download the newest version](https://github.com/siliconight/cli_daw/releases/latest)** for Windows 10 or 11: `CLI-DAW-0.7.0-windows.zip`, about 345 MB.
 
 ## What it is
 
@@ -65,7 +65,7 @@ A digital audio workstation (DAW) is the program that music is made in. Most are
 someone has to sit in front of it. CLI DAW is *headless*. It has the same things inside (tracks, instruments, buses, effects, automation,
 undo), but everything is done with commands. That opens up work that is slow or awkward by hand:
 
-- **Ask for a result, not a hundred clicks.** One sentence writes, plays, mixes and exports a song. "Softer drums" is one command.
+- **Ask for a result, not a hundred clicks.** One sentence writes, plays, mixes and exports a song. Name a place, such as a circus or a jungle, and its own instruments play. "Softer drums" is one command.
 - **Make many things at once.** A game's whole soundtrack and its effects are one job. It can be stopped, and goes on where it was.
 - **Let an AI do the work.** An AI app cannot easily use a window full of knobs, but it can use commands with plain words and clear answers.
 - **Put it in a script.** Make ten versions overnight, or build a game's audio together with the game. `--json` gives any answer in a form that programs can read.

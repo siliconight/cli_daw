@@ -13,3 +13,18 @@ Measured on the reference PC on 2026-12-24. **Only the parts below exist.** They
 Tone wishes were measured on noise: "brighter" raises 6 kHz by about 3.5 dB and leaves 130 Hz alone, and repeated wishes stop near 9 dB.
 
 A changed part also sounds different in the echo and reverb that it feeds, so `--compare` lists those too.
+
+## Words, measured on 2026-12-26
+
+220 typical requests for songs, 101 more that were written afterwards and not used while the words were chosen, and 214 for sound effects.
+
+| | Before | After |
+|---|---|---|
+| Song requests of which nothing was understood | 105 of 220 | 0 |
+| Single words that were not understood in them | 325 | 2 |
+| New song requests of which nothing was understood | | 6 of 101 at first, 0 after more words were added for them |
+| Effect requests without an answer | 73 of 214 | 3 |
+| Effect requests refused because there is no recording | | 35 |
+
+1,108 combinations of a place with a scene, a style or an instrument were composed with the full library of sounds, without an error. That a word is understood does not mean that the music
+fits it well: that is for listening.

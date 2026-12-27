@@ -147,10 +147,13 @@ def choose_sounds(score: compose.Score, library: dict[str, Any]) -> dict[str, li
         if part == "bass" and not cast:  # a real bass is bowed under held notes, and plucked in a groove
             like = {i: f"Double bass, {'bowed' if base['bass'] == 'sustain' else 'plucked'}" for i, r in enumerate(real[part]) if r}
         pitches = {n.pitch for notes in score.parts[part].values() for n in notes}
-        folk = base["keys"] == "guitar"
+        invited = wanted.get("cast", {}).get(part, [])
+        folk = base["keys"] == "guitar" or bool(invited)
+        if part == "pad" and len(invited) > 1:  # an organ with a choir behind it
+            like = {i: invited[(invited.index(cast) + i) % len(invited)] for i in range(min(count, len(invited)))}
         if folk and part == "keys":
             pitches -= set(guitar.MUTED)  # keys of their own, far below the strings
-        margin = 0 if folk and part != "bass" else 2
+        margin = 0 if folk and (part != "bass" or invited) else 2
         role = "keys" if cast and part == "lead" else ROLE_OF.get(part, part)
         if cast and part not in compose.DRUMS:  # the first of the band's instruments that has all of these notes
             names = [cast, *(n for n in (*base.get("cast", {}).get(part, []), *base.get("spare", {}).get(part, [])) if n != cast and folk)]
@@ -182,13 +185,14 @@ def pitches_of(score: compose.Score, part: str) -> set[int]:
 
 
 def _strangers(score: compose.Score, chosen: dict[str, list[sounds.Sound]]) -> list[str]:
-    """Who sits in for a member of a folk band. A guitar part played by a piano must never go unnoticed."""
-    if score.base["keys"] != "guitar":
-        return []
+    """Who sits in for a member of a folk band, or for an instrument that was asked for. A guitar part played by a piano must never go unnoticed."""
+    invited = score.spec.get("sounds", {}).get("cast", {})
+    if score.base.get("seated") and orchestra.fights(score):
+        return []  # an orchestra at war plays without the guest whose instrument cannot follow
     found = []
-    for part, names in score.base["cast"].items():
+    for part, names in (score.base["cast"] if score.base["keys"] == "guitar" else invited).items():
         if part in chosen and part not in compose.DRUMS and score.spec.get("sounds", {}).get("recorded") != "none" and \
-                not any({s["name"], s["name"].partition(",")[0]} & {*names, score.spec.get("sounds", {}).get("keys")} for s in chosen[part]):
+                not any({s["name"], s["name"].partition(",")[0]} & {*names, score.spec.get("sounds", {}).get("keys")} or part in invited and any(n.lower() in s["name"].lower() for n in names) for s in chosen[part]):
             found.append(f"The {part} part was written for the {' or '.join(names)}, but is played by the {chosen[part][0]['name']}. 'Add more sounds' in the Start menu brings what is missing.")
     return found
 

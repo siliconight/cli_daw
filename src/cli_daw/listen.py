@@ -123,7 +123,7 @@ def judge(song: Song, master: np.ndarray, parts: dict[str, np.ndarray], rate: in
     leads = []
     if "lead" in parts:
         for i, (a, b) in enumerate(times):
-            if "lead" not in playing[i]:
+            if "lead" not in playing[i] or plan[i].get("bars") == 1:  # in the last bar everything rings out together, and nothing leads
                 continue
             margin = meter.margin(cut(parts["lead"], a, b), sum(cut(x, a, b) for p, x in parts.items() if p != "lead"), rate)
             leads.append(margin)

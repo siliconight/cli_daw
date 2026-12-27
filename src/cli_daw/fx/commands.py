@@ -10,7 +10,7 @@ from typing import Any
 
 from .. import delivery
 from ..errors import DawError
-from . import basics, godot, samples, vary
+from . import basics, godot, samples, vary, words
 from . import project as fx
 from .recipes import RECIPES, STEADY, _leads, own_words, requests, understand
 
@@ -208,9 +208,17 @@ def cmd_new(args: argparse.Namespace) -> Any:
 def make(args: argparse.Namespace, most: int = 500) -> tuple[fx.FxProject, dict[str, Any], list[str]]:
     """Design every sound that a sentence asks for, and save them in the project. Nothing is exported yet."""
     root, library = Path(args.project), samples.load()
-    phrases, each = requests(args.text, library)
-    found = [(phrase, understand(phrase, library)) for phrase in phrases]
     named = re.search(r"\bbasic\b", args.text.lower()) is not None
+    if not named and (both := _both(args, library, most)):
+        return both
+    phrases, each = requests(args.text if named else words.plain(args.text), library)
+    found = [(phrase, understand(phrase, library)) for phrase in phrases]
+    if not named and len(found) == 1:
+        if absent := words.missing(args.text, found[0][1]["kind"] or words.basic(args.text) and "basic"):
+            raise DawError("no_recording", f"There is no recording of this yet: {', '.join(absent)}. CLI DAW does not fake what it cannot make well.",
+                           "Add a recording of your own with 'daw fx library add FILE', or ask for something else.")
+        if meant := words.known(args.text, found[0][1]["kind"]):
+            return _basics(args, [(basics.BASICS[meant[0]], meant[1])], library, most)
     if named or not found[0][1]["kind"]:
         if chosen := basics.asked(args.text, strict=not named):
             return _basics(args, chosen, library, most)
@@ -256,6 +264,23 @@ def make(args: argparse.Namespace, most: int = 500) -> tuple[fx.FxProject, dict[
         lines.insert(0, f"Not understood, and left out: {', '.join(unknown)}.")
     revision = project.commit(data, f"Make {', '.join(m['family'] for m in made)}"[:200])
     return project, {"revision": revision, **made[0], "sounds": [s for m in made for s in m["sounds"]], "families": made, "unknown": unknown, "taste": list(dict.fromkeys(liked))}, lines
+
+
+def _both(args: argparse.Namespace, library: dict[str, samples.Item], most: int) -> tuple[fx.FxProject, dict[str, Any], list[str]] | None:
+    """A sentence that asks for sounds of both sorts: some have a recipe, and others are basic sounds."""
+    pieces = [p.strip() for p in re.split(r"[,;.&+]|\b(?:and|plus|also|then)\b", args.text) if p.strip()]
+    plain = {p: meant for p in pieces if not understand(words.plain(p), library)["kind"] and (meant := words.basic(p))}
+    rest = [p for p in pieces if p not in plain]
+    if len(pieces) < 2 or not plain or not any(understand(words.plain(p), library)["kind"] for p in rest):
+        if len(plain) > 1 and len(plain) == len(pieces):
+            return _basics(args, [(basics.BASICS[n], more) for n, more in plain.values()], library, most)
+        return None
+    if args.name:
+        raise DawError("invalid_input", f"That sentence asks for {len(pieces)} different sounds, so one name does not fit.", "Leave --name out, or ask for one sound.")
+    _, first, lines = make(argparse.Namespace(**{**vars(args), "text": " and ".join(rest)}), most)
+    project, second, more = _basics(args, [(basics.BASICS[n], said) for n, said in plain.values()], library, max(0, most - len(first["sounds"])))
+    joined = {k: [*first[k], *second[k]] for k in ("sounds", "families", "unknown", "taste")}
+    return project, {**first, "revision": second["revision"], **joined}, [*lines, *more]
 
 
 def _basics(args: argparse.Namespace, chosen: list[tuple[basics.Basic, str]], library: dict[str, samples.Item], most: int) -> tuple[fx.FxProject, dict[str, Any], list[str]]:

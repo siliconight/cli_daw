@@ -24,13 +24,45 @@ daw soundtrack my-game "a great battle soundtrack for my game about spaceships, 
 
 This makes one project for each scene it finds, here `battle` and `spy`. All pieces share one idea and one home note, so
 they belong to the same world, while tempo, players and chords fit each scene. When people talk in a scene, its music stays
-under the voices. Known scenes: battle, chase, storm, victory, spy, stealth, horror, exploring, puzzle, loss, rest, focus and menu. Without a
-scene, the mood words decide. Space, city, sea and past color every piece. Horror and spy color what happens: "a horror chase" is
+under the voices. Without a scene, the place decides, and without a place, the mood words. Horror and spy color what happens: "a horror chase" is
 one frightening chase. Orchestral, medieval and fantasy pieces are played by recorded instruments. There is no expressive solo
 string or brass sound yet. Another sentence gives another theme, and `--seed` gives another version of the same one. Say "looping" for pieces that repeat without a gap. Words that were not understood are listed.
 
 When a sentence piles up ideas, the scene that dominates leads, and the rest only colors it. One sentence gives three pieces
 at most. When two scenes in one breath weigh the same and pull apart, such as "a funeral battle", you get both as a choice.
+
+## Scenes and places
+
+All of these words are in [`vocabulary.py`](../src/cli_daw/vocabulary.py), more than 2,000 with their plurals and other forms, as plain rules written by hand. `daw words` lists the names.
+
+| | |
+|---|---|
+| **What happens** | battle, chase, countdown, storm, victory, hero, reward, march, sport, flight, party, villain, heist, lounge, spy, stealth, horror, exploring, love, ending, loss, rite, tavern, frontier, road, rest, daily life, puzzle, focus, report, sleep, dream, menu |
+| **Where or when** | space, city, neon, machines, clockwork, past, stronghold, empire, court, East Asia, dunes, jungle, island, Latin, circus, toy box, cartoon, yuletide, church, pirates, café, Eastern Europe, highlands, fairyland, nature, depths, hell, lava, wasteland, snow, sea |
+
+A place does more than set a mood. **Many places bring players of their own**, so that a circus sounds like one:
+
+| Place | Who plays |
+|---|---|
+| Circus | Transistor organ, bass and chord in three, with a xylophone |
+| Church | Renaissance organ and choir, tubular bells, harp |
+| Court | Harpsichord, with plucked violins or a harp |
+| Jungle | Marimba and kalimba, conga or slit drum |
+| Dunes | Harp and zither, darbuka and frame drum, in the phrygian mode |
+| Pirates | Accordion and banjo, in 6/8 |
+| Toy box | Glockenspiel and hand chimes, in three |
+| Clockwork | Harpsichord, xylophone and woodblock |
+
+In a quiet scene these people play the whole piece. In a big one, such as "a battle in the jungle", an orchestra plays, and their drum and strings join it.
+A place is played by the nearest free recordings there are, and claims no more than that: the plucked zither for East Asia is a Vietnamese one.
+
+**Styles** that are named win over the scene: jazz, ragtime, gospel, soul, hip-hop, disco, club music, drum and bass, dubstep, arcade, punk, classical, opera, polka, waltz, epic.
+
+**Instruments** that are named get a seat: harpsichord, harp, marimba, xylophone, vibraphone, glockenspiel, chimes, kalimba, balafon, zither, accordion, clavinet, organ, choir, strings, brass,
+banjo, saxophone, flute, ocarina, clarinet, trumpet, violin, upright bass, bongos, congas, darbuka, tambourine, shaker, cowbell, woodblock, claves, anvil, claps. A part written for one of them stays on the keys it has.
+The oboe, recorder and harmonica are not on the list, because their recordings speak too late for a tune. An instrument that is not here is reported as not understood.
+
+In a CompositionSpec the same wish is `sounds.cast`, such as `{"keys": ["Harpsichord"], "perc": ["Darbuka"]}`. `guitar: "roll"` writes for lively fingers or mallets, and `"oompah"` for a bass note and then its chord.
 
 ## What the words can say
 
