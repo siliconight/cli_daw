@@ -92,6 +92,24 @@ def make_effects(request: str = "", project: str = "", count: int | None = None,
                  export: str | list[str] | None = None) -> dict[str, Any]:
     """Make the sounds that a sentence or choices ask for. A project that exists gets them added."""
     text = _text(settings.effect(choices, request) if choices else request)
+    return _new_effects(project, text, count, seconds, export, commands.make, {"text": text, "seconds": seconds, "name": None, "flavor": taste.flavor})
+
+
+def design_effect(name: str, parts: list[dict[str, Any]], how: str = "", project: str = "", count: int | None = None, loop: bool = False, seconds: float | None = None,
+                  export: str | list[str] | None = None) -> dict[str, Any]:
+    """Make a sound that nobody wrote a recipe for, from the parts that it is told as."""
+    from .fx import invent
+    name = _text(name)
+    if seconds is not None and not loop:
+        raise DawError("invalid_input", "Only a loop has a length of its own.", "Say 'seconds' for each part instead.")
+    plan = invent.from_parts(parts, loop, seconds)
+
+    def run(args: Namespace, most: int) -> Any:
+        return commands.design(args, name, plan, _text(how) if how else "", most)
+    return _new_effects(project, name, count, None, export, run, {"seconds": None, "name": None})
+
+
+def _new_effects(project: str, text: str, count: int | None, seconds: float | None, export: str | list[str] | None, run: Any, given: dict[str, Any]) -> dict[str, Any]:
     known = [p["name"].lower() for p in library.listing("effects")]
     folder = library.find("effects", project) if project and library.title(project).lower() in known else library.new("effects", project or text)
     if (seconds is not None and not 0.05 <= seconds <= 120) or (count is not None and not 1 <= count <= MOST):
@@ -99,11 +117,11 @@ def make_effects(request: str = "", project: str = "", count: int | None = None,
     exports.check(kinds := exports.read(export))
     with progress.job(folder.name, _steps(progress.EFFECTS, progress.SAVE)), jobs.whole("effects", folder):
         _say(progress.EFFECTS)
-        made, facts, lines = commands.make(Namespace(project=str(folder / library.WORKING), text=text, count=count, seconds=seconds, name=None, title=folder.name, flavor=taste.flavor,
-                                                     seed=secrets.randbelow(10**6) + 1), MOST)  # so that two people never get the same sounds
+        made, facts, lines = run(Namespace(project=str(folder / library.WORKING), count=count, title=folder.name, seed=secrets.randbelow(10**6) + 1, **given), MOST)  # a new seed, so that two people never get the same sounds
         result = _deliver(made, folder, kinds)
     new = [f["family"] for f in facts["families"]]
-    return {**result, "new": new, "checked": _checked(facts["families"]), "your_taste": facts["taste"], "not_understood": facts["unknown"], "notes": [n.strip() for n in lines if "different enough" in n or "Not made" in n]}
+    fresh = {f["family"]: f["invented"] for f in facts["families"] if "invented" in f}
+    return {**result, "new": new, **({"newly_designed": fresh} if fresh else {}), "checked": _checked(facts["families"]), "your_taste": facts["taste"], "not_understood": facts["unknown"], "notes": [n.strip() for n in lines if "different enough" in n or "Not made" in n]}
 
 
 def _checked(families: list[dict[str, Any]]) -> dict[str, list[str]]:
@@ -333,6 +351,7 @@ def all_settings() -> dict[str, Any]:
 
 
 def help_effects() -> dict[str, Any]:
+    from .fx import invent
     from .fx.places import PLACES
     from .fx.repeats import SAYS
     return {"songs": ("Describe the scene and mood in a sentence, such as 'tense battle music that turns into a quiet camp theme'. To change one, name a part and a direction: 'softer drums', "
@@ -342,6 +361,7 @@ def help_effects() -> dict[str, Any]:
             "kinds": [k for k in RECIPES if k != "hit"], "scenes": {k: ", ".join(s[2]) for k, s in SCENES.items()},
             "character": {"more": [a.split()[0] for a, _ in TRAITS.values() if a], "less": [b.split()[0] for _, b in TRAITS.values() if b]},
             "materials": ["metal", "wood", "stone", "glass", "gravel", "snow", "mud", "grass", "leather"],
+            "design_sound": {"does": {k: a.about for k, a in invent.ACTS.items()}, "of": list(invent.STUFF), "size": list(invent.SIZES)},
             "places": [p.replace("_", " ") for p in PLACES], "echoes": list(SAYS.values()),
             "examples": ["sword clashes and bow shots for a medieval fight in a cave", "8 heavy footsteps on gravel", "distant explosion",
                          "large creature roar, wet and scary", "loopable rain on a metal roof", "laser with a tape echo"]}

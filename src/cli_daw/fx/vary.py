@@ -15,7 +15,7 @@ from .. import meter, quality
 from ..errors import DawError
 from ..wavefile import decode
 from . import project as fx
-from . import basics, layered, repeats, samples
+from . import basics, invent, layered, repeats, samples
 from .make import make
 from .recipes import RECIPES, TONE, Bench, flavor, put_in, season, understand
 
@@ -110,8 +110,8 @@ def settle(sound: dict[str, Any], shelf: Shelf) -> tuple[dict[str, Any], dict[st
 def asked_for(family: dict[str, Any], library: dict[str, samples.Item]) -> dict[str, Any]:
     """What the words of a family mean. A basic or layered sound is named first, and only what follows says how it should differ."""
     if family["kind"] == layered.KIND:
-        name, _, more = family["words"].partition(",")
-        return understand(layered.stuff(more)[1] if layered.LAYERED[name].wet else more, library)
+        more = family["words"].partition(",")[2]
+        return understand(layered.stuff(more)[1] if invent.of(family).wet else more, library)
     return understand(family["words"].partition(",")[2] if family["kind"] == basics.KIND else family["words"], library)
 
 
@@ -129,8 +129,8 @@ def _basic(family: dict[str, Any], asked: dict[str, Any], number: int) -> dict[s
 
 
 def _layered(family: dict[str, Any], asked: dict[str, Any], number: int, library: dict[str, samples.Item]) -> dict[str, Any]:
-    name, _, more = family["words"].partition(",")
-    sound = layered.build(name, family["seed"], number, library, more)
+    more = family["words"].partition(",")[2]
+    sound = layered.build(invent.of(family), family["seed"], number, library, more)
     if sound.get("loop") and "seconds" in family:
         raise DawError("invalid_input", "This loop has a fixed length.", "Leave the length out. It repeats for as long as the game plays it.")
     traits = asked["traits"]
@@ -256,7 +256,7 @@ def grow(family: dict[str, Any], library: dict[str, samples.Item], shelf: Shelf 
     dropped, tried, aim = 0, 0, None
     traits = asked_for(family, library)["traits"]
     plain = basics.BASICS.get(family["words"].partition(",")[0]) if family["kind"] == basics.KIND else None
-    built = layered.LAYERED[family["words"].partition(",")[0]] if family["kind"] == layered.KIND else None
+    built = invent.of(family) if family["kind"] == layered.KIND else None
     alike, ceiling = (0.8, basics.PEAKS.get(plain.group, fx.CEILING)) if plain else (1.5 if built else ALIKE, fx.CEILING)
 
     def attempt(number: int) -> tuple[dict[str, Any], np.ndarray, float, float, list[str]]:

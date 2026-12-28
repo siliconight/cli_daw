@@ -44,6 +44,7 @@ More to read, when you need it:
 | To | Run |
 |---|---|
 | Make sounds | `daw make "sword clashes and bow shots in a cave" --project "Goblin Cave"` |
+| Design a sound from parts | `daw design "vault lock" --part "metal ratchet for 0.8" --part "huge metal hit at 0.85" --project "Heist"`; `daw design --list` shows the words |
 | Add to a project | the same, with the name of a project that exists |
 | Change a sound | `daw change "Goblin Cave" "heavier and further away" --sound sword_cave` |
 | Remember what the user likes | `daw taste "softer drums"`, with `--for metal` or `--effects` if it is only for some; `daw taste` shows it |
@@ -98,6 +99,22 @@ Three layers decide how something new sounds, and the later one wins: the defaul
 `make_sound_effects` also knows bones ("bone breaks for a medieval hack and slash" gives ten kinds, short to long), bows, crossbows and arrows ("bow and arrow sounds" gives twenty kinds), claws, zippers, keys, bottles, boxes, body falls, heartbeats, and wet things: slime, goo, blobs, chewing, swallowing, eggs that
 hatch, flesh that tears, sludge, drains. The whole list is in [capabilities.md](capabilities.md). Ask in plain words: "sticky slime pulled apart". For the wet ones,
 these words each change something of their own, in a request and in `change_sound_effects`: thicker or runnier, stickier, bubblier, wetter or drier, bouncier.
+
+## Things that have no recipe
+
+`make_sound_effects` designs a new sound by itself when it knows none for the thing: "a drawbridge lowering", "a crystal growing". The result then has `newly_designed`, with the parts it was built from. Tell the user what those are, and
+that nobody has judged the sound yet. If the parts are wrong, or the request was refused, picture the thing and tell the parts yourself with `design_sound`:
+
+```json
+{"name": "stone golem waking", "how": "dark, in a cave", "count": 4, "parts": [
+  {"does": "rumble", "of": "stone", "size": "huge", "seconds": 2.6}, {"does": "crack", "of": "stone", "at": 0.3, "seconds": 0.6},
+  {"does": "grind", "of": "stone", "size": "large", "at": 0.8, "seconds": 1.4}, {"does": "hit", "of": "stone", "size": "huge", "at": 2.3}]}
+```
+
+- 2 to 5 parts are usually enough. Let them overlap: a thing that opens clicks first and scrapes while it still clicks.
+- `sound_help` lists the events, materials and sizes under `design_sound`. Choose the nearest material: a beetle's shell is bone, a carriage is wood.
+- For a loop, set `loop` and leave `seconds` out of the parts that never stop.
+- Not for voices, animals or instruments, and not for things that `make_sound_effects` knows: tested recipes sound better.
 
 ## Basic sounds, the fallback
 

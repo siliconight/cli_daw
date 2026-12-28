@@ -17,6 +17,7 @@ import jsonschema
 
 from . import __version__, exports, game, jobs, power, problems, progress, sandbox, settings, starter, studio, taste
 from .errors import DawError
+from .fx import invent
 
 VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
 LONGEST = 1_000_000  # characters in one message
@@ -35,6 +36,8 @@ How to work:
 - Songs: one sentence about the scene and mood. If they are not installed yet, tell the user how to add them.
 - A whole game: when the user wants all the sounds or music for a game, call plan_game with their sentence. Show them the list and how long it takes, and ask if something should be left out. When they agree, call make_game and keep calling check_progress. If it was stopped, make_game goes on where it was. The result is one folder to copy into Godot.
 - Finished files are WAV. For another type, such as mp3 to send to someone or midi for another music program, use the export option, or export_project later.
+- If nothing that exists fits, make_sound_effects designs a new sound from the words and says so under "newly_designed". Tell the user what it was built from and that nobody has judged it yet. If it is refused, or its parts are not what the thing would do, use design_sound: picture the thing, and tell 2 to 5 parts in the order they happen, each with what it does, what it is made of, its size, when it begins and how long it lasts. A stone golem that wakes: stone rumble for 2 s, stone crack at 0.3, stone grind at 0.8 for 1.5, huge stone hit at 2.4.
+- Never use design_sound for voices, animals or instruments, and never for a thing that make_sound_effects knows.
 - You cannot hear the result. Tell the user where the files are, and ask how they sound. Then use change_sound_effects or change_song with their words.
 - Everything new is checked before you get it. "checked" says what was put right, and what is left. Pass on what is left in a few words, and offer to change it.
 - After change_song, look at "measured": it says whether each change is really in the audio, and what got worse. Tell the user what is not as asked. Numbers never prove that it sounds good.
@@ -68,6 +71,21 @@ TOOLS = {
         "Change one sound of a project in plain words, such as 'heavier and further away'. The earlier version is kept.",
         {"project": _NAME, "sound": {**_NAME, "description": "Its name, from make_sound_effects or show_project"}, "request": {**_REQUEST, "description": "How it should change"},
          "count": _COUNT}, ["project", "sound", "request"]),
+    "design_sound": _tool(studio.design_effect, "Design a new sound",
+        "Build a sound that has no recipe, from 1 to 6 parts that you tell: what happens, of which material, how large, when and for how long. Recordings of that material lead where there are some. "
+        "Only when make_sound_effects cannot make it, or built it from the wrong parts. Not for voices, animals or instruments.",
+        {"name": {**_NAME, "description": "What it is, such as 'stone golem waking'"},
+         "parts": {"type": "array", "minItems": 1, "maxItems": invent.MOST_PARTS, "description": "In the order they happen. They may overlap", "items": {
+             "type": "object", "additionalProperties": False, "required": ["does", "of"], "properties": {
+                 "does": {"enum": list(invent.ACTS), "description": ". ".join(f"{k}: {a.about}" for k, a in invent.ACTS.items())},
+                 "of": {"enum": list(invent.STUFF), "description": "The material"}, "size": {"enum": list(invent.SIZES)},
+                 "at": {"type": "number", "minimum": 0, "maximum": 19.9, "description": "When it begins, in seconds"},
+                 "seconds": {"type": "number", "minimum": 0.03, "maximum": 20, "description": "How long it lasts"},
+                 "db": {"type": "number", "minimum": -30, "maximum": 6, "description": "Softer or louder than the other parts"}}}},
+         "how": {"type": "string", "maxLength": 200, "description": "Its character and place in plain words, such as 'heavy, dark, in a cave'"},
+         "project": {**_NAME, "description": "Name of the project folder. An existing one gets the sound added"}, "count": _COUNT,
+         "loop": {"type": "boolean", "description": "Whether it goes on without an end. Leave 'seconds' out of the parts that last"},
+         "seconds": {"type": "number", "minimum": 0.5, "maximum": 30, "description": "Length of a loop"}, "export": _EXPORT}, ["name", "parts"]),
     "basic_sounds": _tool(starter.basic_sounds, "Get basic game sounds",
         "200 finished sounds for the common things in a game: menus, footsteps, impacts, doors, weapons, explosions, magic, weather, machines. At once, as files in one folder. "
         "Only a fallback: they are synthesized and simple. make_sound_effects makes better ones from recordings, and also changes these ('a basic laser, darker').",

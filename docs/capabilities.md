@@ -200,6 +200,39 @@ gunshot, sword, armor, bow, explosion, laser, footstep, door, cloth, voice, impa
 - **Wet and alive**: a bone that breaks inside a body; slime that slaps against something; a hand that squeezes something full of goo; sticky slime that is pulled apart; a wet seal that lets go; sticky goo that is peeled off a wall; a heavy blob that lands; jelly that wobbles; something soft and wet that is crushed; wet skin or flesh that tears; a monster that eats; a large creature that swallows; a wet mouth that opens; a wet mouth that shuts; a creature with a wet cough; a deep gurgle in a throat; a long tongue that shoots out and back; an alien egg that hatches; a cocoon that opens; a blow against something soft and wet; a blade that cuts into something wet; armor of shell that cracks, wet inside; a soft creature that bursts; a wet creature that falls; a wall of flesh that gives way; blood that spurts; a thick drop that falls; a boot that sinks into sludge; a boot that is pulled out of sludge; a quick step through a slimy puddle; slime that lets go and lands; a drain that gulps; a door of flesh; something wet that is dragged (loop); a creature that breathes with fluid in its lungs (loop); thick goo that pours (loop); a thick pool that bubbles (loop); sludge in a pipe (loop); a vent that pulses with slime (loop); a small bone that snaps; an axe that goes through bone; a mace that crushes ribs; a skull that splits; a long bone that splinters; a spine that breaks joint by joint; a sword that takes off a limb; a blade that is twisted in bone; a blow that crushes bone and drags through; a finishing blow: crack, crunch, tear and fall; an arrow that hits a body; an arrow that is pulled out of a body.
 - **Words for the wet ones**: thicker or runnier, stickier or more slippery, bubblier, wetter or drier, bouncier. Each changes its own layers: "an alien egg hatching, stickier and bubblier".
 
+### Anything else
+
+A thing without a recipe is designed on the spot from what it is made of and what it does, such as "a drawbridge lowering". The result says that it is new, and from which parts it was built.
+
+- **Hit**: something strikes, lands or closes.
+- **Break**: it goes to pieces.
+- **Crack**: it gets a crack or snaps.
+- **Click**: a latch, a switch, a lock.
+- **Pop**: a seal or a bubble lets go.
+- **Tear**: it is ripped.
+- **Whoosh**: it moves fast through the air.
+- **Flap**: a sheet or a wing that beats or unfolds.
+- **Scrape**: it is dragged or slides along something (can loop).
+- **Grind**: something heavy turns or moves with resistance (can loop).
+- **Creak**: it bends under a load, or a hinge (can loop).
+- **Rattle**: loose pieces shake (can loop).
+- **Roll**: it rolls (can loop).
+- **Spin**: it turns fast (can loop).
+- **Ratchet**: teeth click past, as in a winch or clockwork (can loop).
+- **Squeeze**: it is pressed or stretched.
+- **Pour**: grains or liquid flow (can loop).
+- **Bubble**: air rises through liquid (can loop).
+- **Drip**: drops fall (can loop).
+- **Hiss**: gas escapes (can loop).
+- **Hum**: a steady motor or field (can loop).
+- **Buzz**: electricity or a fault (can loop).
+- **Burn**: a flame (can loop).
+- **Rumble**: deep shaking (can loop).
+- **Grow**: it spreads or forms, slowly at first.
+- **Shimmer**: light, magic, an apparition (can loop).
+
+Materials: wood, metal, stone, glass, ice, crystal, ceramic, bone, paper, cloth, leather, rope, plastic, rubber, earth, sand, plants, flesh, slime, water, air, steam, fire, electricity, magic, machine.
+
 ### Basic sounds
 
 200 simple sounds from our own synthesizer, ready at once, as stand-ins: ui (10), motion (10), status (10), reward (10), step (10), move (10), hit (10), break (10), door (10), melee (10), gun (10), blast (10), scifi (10), machine (10), power (10), air (10), water (10), magic (10), beast (10), world (10).
@@ -220,6 +253,7 @@ gunshot, sword, armor, bow, explosion, laser, footstep, door, cloth, voice, impa
 | `change_song` | Change a song |
 | `change_sound_effects` | Change a sound |
 | `check_progress` | Check progress |
+| `design_sound` | Design a new sound |
 | `export_project` | Export as other file types |
 | `forget_taste` | Forget a taste rule |
 | `list_projects` | List projects |

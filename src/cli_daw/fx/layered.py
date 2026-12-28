@@ -37,6 +37,8 @@ class Layered:
     wet: bool = False
     level: float = ONCE
     tone: tuple[float, float] = (-9, -13)  # the most that may lie below 120 Hz, and the least between 2 and 6 kHz, in dB of the whole
+    longest: float = 4.0  # seconds, before what rings on is cut
+    design: dict[str, Any] | None = None  # for one that was newly designed, see invent.py
 
     @property
     def loop(self) -> bool:
@@ -553,10 +555,10 @@ def _recorded(x: Layer, bench: Bench) -> dict[str, Any] | None:
     return bench.take(x["id"], name, x["db"], align=bool(x.get("align")), **more, **({"filters": filters} if filters else {}), **({"drive": x["drive"]} if "drive" in x else {}))
 
 
-def build(name: str, seed: int, number: int, library: dict[str, samples.Item], words: str = "") -> dict[str, Any]:
+def build(name: str | Layered, seed: int, number: int, library: dict[str, samples.Item], words: str = "") -> dict[str, Any]:
     """One version of a sound, as the layers of an effects project. Each has other recordings, times and tones, within what the thing allows."""
-    thing = LAYERED[name]
-    rs = np.random.RandomState([seed, zlib.crc32(name.encode()), number])
+    thing = LAYERED[name] if isinstance(name, str) else name
+    rs = np.random.RandomState([seed, zlib.crc32(thing.name.encode()), number])
     bench, u = Bench(library, rs, []), rs.uniform
     layers = _mixed(copy.deepcopy(thing.layers), stuff(words)[0]) if thing.wet else copy.deepcopy(thing.layers)
     pace, pitch, bright, force = (1.0 if thing.loop else u(0.88, 1.14)), 2 ** (u(-1.2, 1.2) / 12), u(0.88, 1.13), u(-1, 1)
@@ -592,7 +594,7 @@ def build(name: str, seed: int, number: int, library: dict[str, samples.Item], w
         ends.append(begins + lasts)
     if thing.loop:
         return {"seconds": thing.seconds, "channels": 1, "loop": True, "layers": result}
-    return {"seconds": round(min(4.0, max(ends)) + 0.25, 4), "channels": 1, "drive": 0.12, "layers": result, "room": {"seconds": 0.35, "level_db": -23, "before": 0.008}}  # nothing is presented bare
+    return {"seconds": round(min(thing.longest, max(ends)) + 0.25, 4), "channels": 1, "drive": 0.12, "layers": result, "room": {"seconds": 0.35, "level_db": -23, "before": 0.008}}  # nothing is presented bare
 
 
 def asked(text: str, other: bool = False) -> tuple[Layered, str] | None:

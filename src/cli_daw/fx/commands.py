@@ -10,7 +10,7 @@ from typing import Any
 
 from .. import delivery
 from ..errors import DawError
-from . import basics, bones, godot, layered, places, ranged, repeats, samples, vary, words
+from . import basics, bones, godot, invent, layered, places, ranged, repeats, samples, vary, words
 from . import project as fx
 from .recipes import RECIPES, STEADY, _leads, own_words, requests, understand
 
@@ -196,7 +196,7 @@ def _count(count: int | None, default: int = 1) -> int:
 
 
 def _nothing(text: str) -> DawError:
-    return DawError("not_understood", f"No known kind of sound fits '{text}'.", f"Known kinds: {', '.join(k for k in RECIPES if k != 'hit')}.")
+    return DawError("not_understood", f"No known kind of sound fits '{text}'.", f"Known kinds: {', '.join(k for k in RECIPES if k != 'hit')}. For anything else, say what it is made of and what it does, such as 'a stone lid that slides and drops', so that a new sound can be designed.")
 
 
 def cmd_new(args: argparse.Namespace) -> Any:
@@ -272,6 +272,32 @@ def _exact(text: str, library: dict[str, samples.Item]) -> tuple[layered.Layered
     return layered.asked(text, understand(words.plain(text), library)["kind"] is not None)
 
 
+def _new(text: str, library: dict[str, samples.Item], seconds: float | None = None, alone: bool = False) -> tuple[layered.Layered, str] | None:
+    """A sound that is designed on the spot, when nothing that CLI DAW knows is what these words ask for. What has a recipe keeps it."""
+    asked, said = understand(words.plain(text), library), invent.wanted(text)
+    absent = words.missing(invent.MADE_ANIMAL.sub(r"\1", text.lower()), asked["kind"])
+    if invent.ALIVE.search(text.lower()) or (not said and any(not invent.FEASIBLE.fullmatch(w) for w in absent)):  # nobody can build a dog from parts
+        return None
+    if not said and not absent:
+        if asked["kind"]:
+            if not invent.instead(asked["kind"], text, asked["unknown"]):
+                return None
+        elif meant := words.basic(text):
+            if not invent.instead(basics.KIND, text, understand(meant[1], library)["unknown"]):
+                return None
+        elif basics.asked(text, strict=True) or len(requests(text, library)[0]) > 1 or not (alone or invent.names_a_thing(text)):
+            return None
+    found = invent.asked(text, seconds)
+    if found and not said and not invent.happens(text.lower().split()) and len(understand(found[1], library)["unknown"]) > 1:
+        return None  # "a chair thinking about purple" names a chair, but nothing that can be heard
+    return found
+
+
+def design(args: argparse.Namespace, name: str, how: dict[str, Any], more: str = "", most: int = 500) -> tuple[fx.FxProject, dict[str, Any], list[str]]:
+    """Make a sound from parts that somebody told, see invent.py."""
+    return _basics(args, [(invent.thing(invent.title(name), how), more)], samples.load(), most)
+
+
 def _only_how(text: str, library: dict[str, samples.Item]) -> bool:
     """Whether words only say how something should be, and name no sound."""
     how, left = layered.stuff(text.lower())
@@ -298,6 +324,8 @@ def _both(args: argparse.Namespace, library: dict[str, samples.Item], most: int)
     for p in (p.strip() + where for p in re.split(r"[,;.&+]|\b(?:and|plus|also|then)\b", bare) if p.strip()):
         if pieces and _exact(pieces[-1], library) and not _exact(p, library) and _only_how(p, library):
             pieces[-1] += ", " + p  # "an egg that hatches, wetter and darker" is one sound
+        elif pieces and invent.goes_on(p) and not _exact(p, library) and not understand(words.plain(p), library)["kind"] and not words.basic(p) and _new(f"{pieces[-1]} {p}", library):
+            pieces[-1] += ", " + p  # "a stone lid slides, grinding" is one sound
         else:
             pieces.append(p)
     if len(pieces) == 1 and (exact := _exact(pieces[0], library)):
@@ -306,9 +334,13 @@ def _both(args: argparse.Namespace, library: dict[str, samples.Item], most: int)
     for p in pieces:
         if exact := _exact(p, library):
             plain[p] = exact
+        elif new := _new(p, library, args.seconds, alone=len(pieces) == 1):
+            plain[p] = new
         elif not understand(words.plain(p), library)["kind"] and (meant := words.basic(p)):
             plain[p] = basics.BASICS[meant[0]], meant[1]
     rest = [p for p in pieces if p not in plain]
+    if len(pieces) == 1 and plain and isinstance(plain[pieces[0]][0], layered.Layered):
+        return _basics(args, list(plain.values()), library, most)
     if len(pieces) < 2 or not plain or not any(understand(words.plain(p), library)["kind"] for p in rest):
         if len(plain) > 1 and len(plain) == len(pieces):
             return _basics(args, list(plain.values()), library, most)
@@ -347,10 +379,10 @@ def _basics(args: argparse.Namespace, chosen: list[tuple[basics.Basic | layered.
             raise DawError("invalid_input", f"There is already a sound called '{name}'.", "Choose another name, or use 'daw fx change'.")
         kind = layered.KIND if built else basics.KIND
         family = {"kind": kind, "words": f"{b.name}, {more}"[:1000] if more else b.name, "seed": args.seed, "count": _count(args.count or wish["count"], b.versions),
-                  **({"seconds": args.seconds} if args.seconds else {})}
+                  **({"seconds": args.seconds} if args.seconds and not (built and b.design) else {}), **({"design": b.design} if built and b.design else {})}
         facts = vary.put(project, data, name, family)
-        made.append({"family": name, "kind": kind, "words": family["words"], "place": wish["place"], **facts})
-        lines.append(f"{name}: {facts['count']} made of layers, as {b.about}" if built else f"{name}: {facts['count']} made from the basic sound '{b.name}'")
+        made.append({"family": name, "kind": kind, "words": family["words"], "place": wish["place"], **({"invented": invent.described(b.design)} if built and b.design else {}), **facts})
+        lines.append(f"{name}: {facts['count']} newly designed, because no recipe fits: {invent.described(b.design)}. Nobody has judged it yet, so please listen." if built and b.design else f"{name}: {facts['count']} made of layers, as {b.about}" if built else f"{name}: {facts['count']} made from the basic sound '{b.name}'")
     if unknown:
         lines.insert(0, f"Not understood, and left out: {', '.join(dict.fromkeys(unknown))}.")
     revision = project.commit(data, f"Make {', '.join(m['family'] for m in made)}"[:200])
@@ -397,7 +429,9 @@ def change(args: argparse.Namespace) -> tuple[fx.FxProject, dict[str, Any], list
         raise DawError("not_found", f"'{args.name}' was not made from words.", "Change its layers with 'daw fx set'.")
     before = project.song["families"][args.name]
     more, said = "", False
-    if before["kind"] == layered.KIND and layered.LAYERED[before["words"].partition(",")[0]].wet:
+    if "design" in before and (new := invent.changed(before["design"], args.text)):
+        return project, *_family(project, args.name, {**before, "design": new[0], "words": f"{before['words']}, {new[1]}"[:1000] if new[1] else before["words"], "count": _count(args.count, before["count"])}, f"Change {args.name}: {args.text}"[:200])
+    if before["kind"] == layered.KIND and invent.of(before).wet:
         how, more = layered.stuff(args.text.lower())
         said = any(how.values())
     asked = understand(more if said else args.text, samples.load())

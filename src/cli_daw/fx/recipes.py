@@ -756,7 +756,7 @@ _MATERIALS = {"metal", "metallic", "iron", "steel", "glass", "wood", "wooden", "
 _SAME = {"metallic": "metal", "iron": "metal", "steel": "metal", "wooden": "wood", "woosh": "whoosh"}
 _NUMBERS = "two three four five six seven eight nine ten eleven twelve".split()
 STEADY = {"rain", "woods", "wind", "stream", "sea", "fire", "engine", "city", "ship", "shield", "alarm"}  # these loop, so one is enough
-_WEAK = {"foley", "scream", "grunt", "yell", "rustle", "cape", "cloak", "armor", "armour", "plate", "shot", "impact", "strike", "shoot", "thud", "blast", "break", "breaking", "hit", "storm", "energy", "field", "warning"}  # another kind in the same phrase wins over these
+_WEAK = {"foley", "scream", "grunt", "yell", "rustle", "cape", "cloak", "armor", "armour", "plate", "shot", "impact", "strike", "shoot", "thud", "blast", "break", "breaking", "hit", "storm", "energy", "field", "warning", "burst"}  # another kind in the same phrase wins over these
 _KNOWN = set(_KINDS) | set(_TRAITS) | _MATERIALS
 
 

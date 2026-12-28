@@ -91,6 +91,16 @@ metal lead, and the string and the flight are synthesized. A plain "bow shot" is
 **Many ways to say it.** [`bones.py`](../src/cli_daw/fx/bones.py) and [`ranged.py`](../src/cli_daw/fx/ranged.py) read a sentence in parts: what it is about, what happens to it, and with what. "Chop his arm off" and "a sword
 takes off an arm" are then the same. Their tests hold hundreds of phrases, also ones that only look alike, such as a violin bow or a table leg.
 
+**Things without a recipe.** Nobody can write a recipe for everything, so [`invent.py`](../src/cli_daw/fx/invent.py) designs a sound on the spot: `daw make "a giant stone golem waking up"`. It reads what the thing
+is made of, what it does, how large it is and how long that takes, and turns it into one to six parts: a rumble, cracks, a grind and a heavy hit, all of stone. There are 26 events and 26 materials. Each part becomes
+layers with a role, and a recording of that material leads where the library has one. Its rules:
+
+- A tested recipe goes first. A design takes over only when nothing fits, or when the recipe would have to leave out what happens: "a coin spinning" is not a coin that is picked up.
+- The result says "newly designed", with its parts, because nobody has judged it.
+- Voices, animals and instruments are never built from parts. They are refused, as before.
+- The parts are kept in the project, so "longer", "bigger" and "darker" change a design like any other sound.
+- An AI app that pictures the thing better than the words do can tell the parts itself with `design_sound`, or `daw design "vault lock" --part "metal ratchet for 0.8" --part "huge metal hit at 0.85"`. `daw design --list` shows the words.
+
 **Taste.** Crunchy, alive, juicy, wet and scary are words too. "Wet" means liquid and flesh for things that hit and for the wet sounds above, and echo for the rest. Blows,
 steps and doors always get a little crunch and movement.
 

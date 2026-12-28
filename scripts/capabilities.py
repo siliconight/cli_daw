@@ -16,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from cli_daw import brief, exports, settings, thesaurus, vocabulary  # noqa: E402
-from cli_daw.fx import basics, layered, places, recipes, repeats  # noqa: E402
+from cli_daw.fx import basics, invent, layered, places, recipes, repeats  # noqa: E402
 
 PAGE = ROOT / "docs" / "capabilities.md"
 SAID = {"east": "East Asia", "latin": "Latin", "steppe": "steppe and Eastern Europe", "neon": "neon city", "toybox": "toy box", "past": "Middle Ages", "daily": "daily life"}
@@ -96,6 +96,8 @@ def page() -> str:
               f"{len(layered.LAYERED)} sounds with a layer for each job: contact, weight, texture, release and what is left. A recording leads where one fits. Ask for them in plain words.", "",
               *(f"- **{title}**: {'; '.join(x.about + (' (loop)' if x.loop else '') for x in layered.LAYERED.values() if x.wet == wet)}." for title, wet in (("Dry", False), ("Wet and alive", True))),
               "- **Words for the wet ones**: thicker or runnier, stickier or more slippery, bubblier, wetter or drier, bouncier. Each changes its own layers: \"an alien egg hatching, stickier and bubblier\"."]
+    lines += ["", "### Anything else", "", "A thing without a recipe is designed on the spot from what it is made of and what it does, such as \"a drawbridge lowering\". The result says that it is new, and from which parts it was built.", "",
+              *(f"- **{k.capitalize()}**: {a.about}{' (can loop)' if a.lasting else ''}." for k, a in invent.ACTS.items()), "", f"Materials: {', '.join(invent.STUFF)}."]
     lines += ["", "### Basic sounds", "", f"{len(basics.BASICS)} simple sounds from our own synthesizer, ready at once, as stand-ins: {', '.join(f'{g} ({n})' for g, n in groups.items())}.", "",
               "## What it cannot do", "", "- **No singing and no speech.** There is a choir pad, and short shouts and breaths for effects.",
               "- **No recordings yet** of dogs, cats, horses, babies, crowds, church bells, phones, trains and helicopters, among others. Such a request is refused with the reason, and nothing is faked.",

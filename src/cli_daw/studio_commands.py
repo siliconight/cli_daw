@@ -18,6 +18,7 @@ def _files(result: dict[str, Any]) -> list[str]:
     clear = result["rights"]["clear_for_commercial_games"]
     lines += [f"  Your taste: {', '.join(result['your_taste'])}"] if result.get("your_taste") else []
     lines += [f"  Learned from your changes. {n}" for n in result.get("learned", [])]
+    lines += [f"  {name} is newly designed: {parts}. Nobody has judged it yet, so please listen." for name, parts in result.get("newly_designed", {}).items()]
     lines += _checked(result)
     return [f"{result['project']}:", *lines, *(f"  {n}" for n in [*result.get("notes", []), *result.get("export_notes", [])]),
             *([f"Also as {', '.join(sorted({f.split('/')[0] for f in result['other_types']}))}, in folders beside the WAV files."] if result.get("other_types") else []),
@@ -74,6 +75,17 @@ def cmd_small_files(args: argparse.Namespace) -> Any:
 def cmd_make(args: argparse.Namespace) -> Any:
     jobs.tidy()
     result = studio.make_effects(args.text, args.project or "", args.count, args.seconds, settings.read(args.set, settings.effect_schema()), args.export)
+    missed = [f"Not understood, and left out: {', '.join(result['not_understood'])}."] if result["not_understood"] else []
+    return result, missed + _files(result)
+
+
+def cmd_design(args: argparse.Namespace) -> Any:
+    from .fx import invent
+    if args.list:
+        facts = studio.help_effects()["design_sound"]
+        return facts, ["What a part does:", *(f"  {k:<9}{v}" for k, v in facts["does"].items()), f"Materials: {', '.join(facts['of'])}", f"Sizes: {', '.join(facts['size'])}"]
+    jobs.tidy()
+    result = studio.design_effect(args.name, [invent.from_line(p) for p in args.part], args.how, args.project or "", args.count, args.loop, args.seconds, args.export)
     missed = [f"Not understood, and left out: {', '.join(result['not_understood'])}."] if result["not_understood"] else []
     return result, missed + _files(result)
 
@@ -216,6 +228,16 @@ def add_commands(commands: Any, common: argparse.ArgumentParser) -> None:
     p.add_argument("--count", type=int, help="how many different ones of each")
     p.add_argument("--seconds", type=float)
     p.add_argument("--export", metavar="TYPES", help="file types besides WAV, such as mp3 or mp3,midi; see 'daw export'")
+    p = add("design", cmd_design, "build a new sound from parts, when there is no recipe for it")
+    p.add_argument("name", nargs="?", default="", help="such as \"stone golem waking\"")
+    p.add_argument("--part", action="append", default=[], metavar="PART", help="such as \"huge stone rumble at 0 for 2\"; up to six")
+    p.add_argument("--how", default="", help="such as \"darker, in a cave\"")
+    p.add_argument("--list", action="store_true", help="show what a part can be")
+    p.add_argument("--project", help="its name; an existing project gets the sound added")
+    p.add_argument("--count", type=int)
+    p.add_argument("--loop", action="store_true")
+    p.add_argument("--seconds", type=float, help="length of a loop")
+    p.add_argument("--export", metavar="TYPES")
     p = add("song", cmd_song, "make a song from a sentence, in your CLI DAW folder")
     p.add_argument("text", nargs="?", default="", help="such as \"tense battle music in a snowy fortress\"")
     p.add_argument("--set", action="append", default=[], metavar="NAME=CHOICE", help="a choice instead of words; see 'daw settings'")
