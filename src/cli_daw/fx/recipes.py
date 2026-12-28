@@ -938,7 +938,7 @@ def season(b: Bench, sound: Sound, kind: str) -> Sound:
         at = b.u(0.05, 0.3)
         add.append(b.made(f"alive_{i + 1}", "drops", b.u(-27, -19) + 3 * alive, b.u(0.012, 0.05), hz=b.u(1200, 5200), density=b.u(80, 400), decay=b.u(0.001, 0.004), rough=0.8, at=at,
                           fade_out=0.008, **({"pan": b.u(-0.7, 0.7)} if sound.get("channels") != 1 else {})))
-    sound["layers"] = (sound["layers"] + add)[:16]
+    sound["layers"] = (sound["layers"] + add)[:24 if kind == "layered" else 16]
     if kind in CHARACTER and juice > -1 and b.traits.get("wet", 0) > -1:
         sound.setdefault("room", {"seconds": b.u(0.3, 0.5), "level_db": -20, "before": 0.008})  # nothing is presented bare
     return sound

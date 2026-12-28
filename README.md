@@ -31,7 +31,7 @@ It is not a model that generates audio. It works the way a studio does, and ever
 - **You get a project, not only a file.** A song comes as a finished master with separate stems, and as MP3, FLAC or MIDI if you like. "Softer drums, brighter melody"
   changes that and leaves the rest alone. It then measures the new audio, and tells you if a change is not really there. Every change can be undone.
 
-Sound effects have a route of their own: footsteps, weapons, explosions, creatures, water, weather, engines, magic and menu sounds, in families of
+Sound effects have a route of their own: footsteps, weapons, explosions, creatures, slime and gore, water, weather, engines, magic and menu sounds, in families of
 variations, so that a game does not repeat the same step a hundred times. They are layered from recordings and placed in a room.
 
 Two hundred basic game sounds come along as a fallback: clicks, coins, steps, doors, lasers, explosions, rain, magic and more. They are simple, and made by

@@ -145,7 +145,7 @@
                          "before": {"type": "number", "minimum": 0, "maximum": 0.5},
                          "place": {"enum": ["car", "small_room", "bathroom", "corridor", "hall", "cathedral", "warehouse", "cave", "tunnel", "field", "forest", "street", "canyon"]}}
         },
-        "layers": {"type": "array", "maxItems": 16, "items": {"$ref": "#/$defs/layer"}}
+        "layers": {"type": "array", "maxItems": 24, "items": {"$ref": "#/$defs/layer"}}
       }
     },
     "layer": {

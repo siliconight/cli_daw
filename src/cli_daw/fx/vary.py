@@ -15,7 +15,7 @@ from .. import meter, quality
 from ..errors import DawError
 from ..wavefile import decode
 from . import project as fx
-from . import basics, repeats, samples
+from . import basics, layered, repeats, samples
 from .make import make
 from .recipes import RECIPES, TONE, Bench, flavor, put_in, season, understand
 
@@ -108,7 +108,10 @@ def settle(sound: dict[str, Any], shelf: Shelf) -> tuple[dict[str, Any], dict[st
 
 
 def asked_for(family: dict[str, Any], library: dict[str, samples.Item]) -> dict[str, Any]:
-    """What the words of a family mean. A basic sound is named first, and only what follows says how it should differ."""
+    """What the words of a family mean. A basic or layered sound is named first, and only what follows says how it should differ."""
+    if family["kind"] == layered.KIND:
+        name, _, more = family["words"].partition(",")
+        return understand(layered.stuff(more)[1] if layered.LAYERED[name].wet else more, library)
     return understand(family["words"].partition(",")[2] if family["kind"] == basics.KIND else family["words"], library)
 
 
@@ -125,11 +128,31 @@ def _basic(family: dict[str, Any], asked: dict[str, Any], number: int) -> dict[s
     return put_in(sound, asked["place"], family["kind"]) if asked["place"] else sound
 
 
+def _layered(family: dict[str, Any], asked: dict[str, Any], number: int, library: dict[str, samples.Item]) -> dict[str, Any]:
+    name, _, more = family["words"].partition(",")
+    sound = layered.build(name, family["seed"], number, library, more)
+    if sound.get("loop") and "seconds" in family:
+        raise DawError("invalid_input", "This loop has a fixed length.", "Leave the length out. It repeats for as long as the game plays it.")
+    traits = asked["traits"]
+    if not sound.get("loop"):
+        sound = season(Bench(library, np.random.RandomState([family["seed"], number]), [], "", traits), sound, family["kind"])
+    sound = flavor(sound, traits, family["kind"])
+    if sound.get("loop"):  # what goes all the way around fits the circle exactly
+        for layer in sound["layers"]:
+            if "make" in layer and layer["make"]["patch"].get("round"):
+                layer.pop("speed", None)
+    if "seconds" in family:
+        sound["seconds"] = family["seconds"]
+    return put_in(sound, asked["place"], family["kind"]) if asked["place"] else sound
+
+
 def plan(family: dict[str, Any], library: dict[str, samples.Item], number: int, shelf: Shelf) -> tuple[dict[str, Any], dict[str, np.ndarray]]:
     """One candidate for a family. Only the family's words, its seed and the number decide what it is."""
     asked = asked_for(family, library)
     if family["kind"] == basics.KIND:
         return settle(_basic(family, asked, number), shelf)
+    if family["kind"] == layered.KIND:
+        return settle(_layered(family, asked, number, library), shelf)
     rs = np.random.RandomState([family["seed"], zlib.crc32(family["kind"].encode()), number])
     bench = Bench(library, rs, asked["details"], family.get("from", ""), asked["traits"])
     sound = RECIPES[family["kind"]][0](bench)
@@ -162,15 +185,15 @@ def dense(sound: dict[str, Any], ready: dict[str, np.ndarray], audio: np.ndarray
     return audio, facts
 
 
-def balance(sound: dict[str, Any], ready: dict[str, np.ndarray], kind: str, traits: dict[str, int]) -> tuple[np.ndarray, dict[str, Any]]:
+def balance(sound: dict[str, Any], ready: dict[str, np.ndarray], kind: str, traits: dict[str, int], tone: tuple[float, float] | None = None) -> tuple[np.ndarray, dict[str, Any]]:
     """Mix a sound, and correct its tone when it comes out dull or boomy for its kind, unless that was asked for."""
     audio, facts = fx.mix(sound, lambda layer: ready[layer["id"]])
     if traits["rough"] >= 0:
         audio, facts = dense(sound, ready, audio, facts, TORN.get(kind, SPIKE))
-    if kind not in TONE:
+    if not (tone := tone or TONE.get(kind)):
         return audio, facts
-    most = TONE[kind][0] + 2 * traits["size"]
-    least = TONE[kind][1] + 4 * traits["bright"] * (1 if traits["bright"] > 0 else 2.5) - (30 if "meters" in sound else 8) * max(0, traits["far"])
+    most = tone[0] + 2 * traits["size"]
+    least = tone[1] + 4 * traits["bright"] * (1 if traits["bright"] > 0 else 2.5) - (30 if "meters" in sound else 8) * max(0, traits["far"])
     for _ in range(3):
         found = meter.bands(audio)
         low, high = min(0.0, most - found[0]), max(0.0, least - found[3])
@@ -197,7 +220,7 @@ def _heard(sound: dict[str, Any], ready: dict[str, np.ndarray]) -> tuple[np.ndar
     return audio, facts
 
 
-def complete(sound: dict[str, Any], ready: dict[str, np.ndarray], kind: str, traits: dict[str, int]) -> tuple[np.ndarray, dict[str, Any], np.ndarray]:
+def complete(sound: dict[str, Any], ready: dict[str, np.ndarray], kind: str, traits: dict[str, int], tone: tuple[float, float] | None = None) -> tuple[np.ndarray, dict[str, Any], np.ndarray]:
     """Balance a sound, and only then put it in its place, so that the place may be as dark or bright as it is.
 
     The last result is for comparing sounds: two of them are not alike because they share a room.
@@ -205,6 +228,9 @@ def complete(sound: dict[str, Any], ready: dict[str, np.ndarray], kind: str, tra
     room = sound.get("room")
     if kind == basics.KIND:
         audio, facts = _heard(sound, ready)
+        return audio, facts, fingerprint(audio)
+    if kind == layered.KIND:
+        audio, facts = balance(sound, ready, kind, traits, tone)
         return audio, facts, fingerprint(audio)
     if not room or "place" not in room:
         audio, facts = balance(sound, ready, kind, traits)
@@ -223,11 +249,12 @@ def grow(family: dict[str, Any], library: dict[str, samples.Item], shelf: Shelf 
     dropped, tried, aim = 0, 0, None
     traits = asked_for(family, library)["traits"]
     plain = basics.BASICS.get(family["words"].partition(",")[0]) if family["kind"] == basics.KIND else None
-    alike, ceiling = (0.8, basics.PEAKS.get(plain.group, fx.CEILING)) if plain else (ALIKE, fx.CEILING)
+    built = layered.LAYERED[family["words"].partition(",")[0]] if family["kind"] == layered.KIND else None
+    alike, ceiling = (0.8, basics.PEAKS.get(plain.group, fx.CEILING)) if plain else (1.5 if built else ALIKE, fx.CEILING)
 
     def attempt(number: int) -> tuple[dict[str, Any], np.ndarray, float, float, list[str]]:
         sound, ready = plan(family, library, number, shelf)
-        audio, facts, looks = complete(sound, ready, family["kind"], traits)
+        audio, facts, looks = complete(sound, ready, family["kind"], traits, built.tone if built else None)
         # its loudness, and the loudest it could be without going over the ceiling
         faults = [] if plain else quality.effect(audio, bool(facts["loop"]), RATE)  # people have judged the basic sounds, and they stay as they are
         return sound, looks, facts["loudness"] + facts["lowered_db"], facts["loudness"] + ceiling - facts["peak_db"], faults
@@ -237,7 +264,7 @@ def grow(family: dict[str, Any], library: dict[str, samples.Item], shelf: Shelf 
         tried += size
         if aim is None:
             loop = made[0][0].get("loop")
-            aim = min(plain.level if plain else AMBIENT if loop else LOUDEST, float(np.percentile([m[3] for m in made], 10 if len(made) > 3 else 0)))
+            aim = min(plain.level if plain else built.level if built else AMBIENT if loop else LOUDEST, float(np.percentile([m[3] for m in made], 10 if len(made) > 3 else 0)))
         for sound, print_, loud, reach, faults in made:
             if len(chosen) == count:
                 break

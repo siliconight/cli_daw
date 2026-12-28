@@ -93,6 +93,12 @@ Three layers decide how something new sounds, and the later one wins: the defaul
 - Only call `forget_taste` when they ask. Everything at once means: back to the defaults. The old list stays in a file.
 - It is all in `My Taste.json`, in the user's CLI DAW folder. Updates never touch it.
 
+## Wet, sticky and breaking things
+
+`make_sound_effects` also knows bones, claws, zippers, keys, bottles, boxes, body falls, heartbeats, and wet things: slime, goo, blobs, chewing, swallowing, eggs that
+hatch, flesh that tears, sludge, drains. The whole list is in [capabilities.md](capabilities.md). Ask in plain words: "sticky slime pulled apart". For the wet ones,
+these words each change something of their own, in a request and in `change_sound_effects`: thicker or runnier, stickier, bubblier, wetter or drier, bouncier.
+
 ## Basic sounds, the fallback
 
 Use `make_sound_effects` first, because it plays real recordings. `basic_sounds` gives 200 finished sounds for the common things in a game, with several versions of everything that repeats: menus, rewards, footsteps,

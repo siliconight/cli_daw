@@ -76,7 +76,12 @@ hills and layers of air, a little later each time, and the air takes the highs. 
 **Other names.** [`words.py`](../src/cli_daw/fx/words.py) leads everyday names to a sound that fits: "zombie groan" to a creature, "a car skidding" to a basic sound. What needs a
 recording that is missing, such as a dog, a horse, a baby or a crowd, is refused with a reason (`no_recording`), and nothing is faked.
 
-**Taste.** Crunchy, alive, juicy, wet and scary are words too. "Wet" means liquid and flesh for things that hit, and echo for the rest. Blows,
+**Layers with a role.** [`layered.py`](../src/cli_daw/fx/layered.py) holds what no recipe covers: bones, claws, zippers, keys and boxes, and everything wet, sticky and
+alive, from a slime slap to a flesh door. Each layer has one job: contact, weight, texture, release, or what drips afterwards. A recording leads
+where one fits, and the synthesized layer that did the same job steps back for it. For the wet ones, thick, sticky, bubbly, wet and bouncy are
+separate qualities: "stickier" strengthens the pull and the release, not the whole sound. `daw make "an alien egg hatching, stickier"`.
+
+**Taste.** Crunchy, alive, juicy, wet and scary are words too. "Wet" means liquid and flesh for things that hit and for the wet sounds above, and echo for the rest. Blows,
 steps and doors always get a little crunch and movement.
 
 What makes this different from a sample library:

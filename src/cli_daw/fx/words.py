@@ -19,6 +19,7 @@ SAY: tuple[tuple[str, str], ...] = (
     (r"mini ?guns?|gatling(?: guns?)?|machine ?guns?(?: fire| burst)?", "automatic gunshot burst"),
     (r"cannons? (?:fire|shots?|blasts?|firing)|artillery|mortars?(?: fire)?|c4|dynamite|landmines?", "explosion"),
     (r"(?:laser|plasma) (?:rifles?|guns?|pistols?|cannons?)", "laser"), (r"(?:wooden|metal|iron|steel|round) shields?", "armor"), (r"rocket(?: launcher)?s?|missiles?|rpgs?", "whoosh and explosion"),
+    (r"(?:bare )?fists?(?: (?:hit|strik|punch)\w*)?(?: (?:clothing|clothes|a body))*", "punch"), (r"(?:sneakers?|shoes|boots)(?= on\b)", "footsteps"),
     (r"(?:high[ -])?heels", "footsteps"), (r"barefoot|bare feet", "soft footsteps"),
     (r"fire ?works?|firecrackers?", "distant crackling explosion"),
     (r"map (?:unfold\w*|open\w*)|unfold\w* (?:a )?map|scrolls? (?:open\w*|unroll\w*)|crumpl\w+(?: paper)?|cards? (?:shuffl\w+|flip\w*|deal\w*)|shuffl\w+ cards?", "paper rustle"),
@@ -50,7 +51,9 @@ BASIC: tuple[tuple[str, str], ...] = (
     (r"earthquakes?(?: rumbl\w*)?|rumbl(?:e|es|ing)|avalanches?|land ?slides?|trees? fall\w*|falling trees?|buildings? (?:collaps|fall)\w*|collaps\w+|cave-?ins?", "collapse"),
     (r"(?:chop|cut|saw)(?:s|p?ing)?(?: down)?(?: (?:wood|a tree|trees|logs?))|woodcutting|lumberjacks?|axe hits? wood", "wood_impact"), (r"(?:double |player |character )?jump(?:s|ing)?", "jump"),
     (r"land(?:s|ing)?(?: on (?:the )?(?:ground|grass|feet))?", "land_light"), (r"sci[ -]?fi doors?(?: open\w*)?|(?:space ?ship|futuristic|automatic) doors?", "future_door"), (r"sliding doors?|(?:stone )?doors? (?:slid|grind)\w*", "sliding_door"),
-    (r"(?:power )?slid(?:e|es|ing)", "slide_loop"), (r"ladders?|climb(?:s|ing)?(?: (?:a |the )?(?:ladder|rope|wall))?", "ladder_climb"), (r"bones?(?: (?:crack|break|snap|crunch|rattl)\w*)?|(?:neck|bone) snap|broken bones?|skeletons?(?: bones?)?(?: rattl\w*)?", "wood_snap"),
+    (r"(?:power )?slid(?:e|es|ing)", "slide_loop"), (r"ladders?|climb(?:s|ing)?(?: (?:a |the )?(?:ladder|rope|wall))?", "ladder_climb"), (r"skeletons?(?: bones?)?(?: rattl\w*)?|bones? rattl\w*", "wood_snap"),
+    (r"(?:wood(?:en)? )?planks? (?:snap|break|crack)\w*", "wood_snap"), (r"(?:metal )?sheets? (?:bend|buckl|warp)\w*|metal (?:bend|buckl|warp)\w*", "metal_buckle"),
+    (r"(?:ceramic|porcelain|clay|pottery|plates?|mugs?)(?: \w+)? (?:smash|shatter|break)\w*", "ceramic_shatter"),
     (r"whips?(?: crack\w*)?|rope snap\w*|cables? snap\w*", "cable_snap"), (r"reload(?:s|ing)?(?: (?:a |the )?\w+)?|magazine|cock(?:ing)? (?:a |the )?gun", "reload"), (r"empty (?:gun|magazine|chamber)(?: click)?|dry[ -]?fire|out of ammo", "dry_fire"),
     (r"(?:shell|bullet) casings?(?: (?:fall|drop)\w*)?|casings?|shell drop", "shell_casing"), (r"(?:bullet )?ricochets?(?:ing)?", "ricochet"), (r"bullets? (?:whizz?|fly|pass|flying|past|whistl)\w*(?: past| by)?|(?:whizzing|near miss) bullets?|near miss", "bullet_pass"),
     (r"(?:silenced|suppressed)(?: (?:pistol|gun|rifle|weapon))?(?: shots?)?|silencers?", "silenced_shot"), (r"(?:ice|freez\w+|frost)(?: (?:spell|magic|blast|bolt))|freez(?:e|es|ing)|frozen", "spell_ice"), (r"(?:lightning|electric) (?:spell|magic|bolt)", "spell_lightning"),
@@ -73,8 +76,8 @@ BASIC: tuple[tuple[str, str], ...] = (
 
 NEVER = r"(?:car|ship|air|fog|train)[ -]?horns?|train whistles?|slot machines?|spiders? crawling|dice"  # these hold the name of something else
 MISSING = (r"dogs?|bark(?:s|ing)?|cats?|meow\w*|purr\w*|horses?|gallop\w*|neigh\w*|cows?|sheep|pigs?|chickens?|roosters?|owls?|lions?|tigers?|monkeys?|elephants?|rats?|mice|mouse squeaks?|whales?|"
-           r"bab(?:y|ies)|child(?:ren)?|kids?|giggl\w+|crowds?|cheer(?:s|ing)?|applause|clapping|audience|murmur\w*|whisper\w*|snor(?:e|es|ing)|sneez\w*|kiss(?:es)?|eat(?:s|ing)?|chew\w*|heart ?beats?|"
-           r"(?:church )?bells?|phones?|ring ?tones?|helicopters?|trains?|whistles?|(?:car |ship |air |fog )?horns?|chain ?saws?|lawn ?mowers?|vinyl|popcorn|balloons?|dice|zippers?|creak\w*|hinges?|squeak\w*|markets?|taverns?|stadiums?|pinball|slot machines?|spiders?")
+           r"bab(?:y|ies)|child(?:ren)?|kids?|giggl\w+|crowds?|cheer(?:s|ing)?|applause|clapping|audience|murmur\w*|whisper\w*|snor(?:e|es|ing)|sneez\w*|kiss(?:es)?|eat(?:s|ing)?|chew\w*|"
+           r"(?:church )?bells?|phones?|ring ?tones?|helicopters?|trains?|whistles?|(?:car |ship |air |fog )?horns?|chain ?saws?|lawn ?mowers?|vinyl|popcorn|balloons?|dice|creak\w*|hinges?|squeak\w*|markets?|taverns?|stadiums?|pinball|slot machines?|spiders?")
 _SAY = [(re.compile(rf"\b(?:{p})\b"), to) for p, to in SAY]
 _BASIC = [(re.compile(rf"\b(?:{p})\b"), to) for p, to in BASIC]
 _NEVER = re.compile(rf"\b(?:{NEVER})\b")

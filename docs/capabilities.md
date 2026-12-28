@@ -192,6 +192,14 @@ gunshot, sword, armor, bow, explosion, laser, footstep, door, cloth, voice, impa
 - **Rough**: aggressive, dirty, distorted, gritty, brutal, harsh; or soft, gentle, quiet, subtle, calm.
 - **Long**: long, slow, lasting; or short, quick, fast, brief, snappy.
 
+### Things that break, things in the hand, and what is wet
+
+57 sounds with a layer for each job: contact, weight, texture, release and what is left. A recording leads where one fits. Ask for them in plain words.
+
+- **Dry**: a bone that breaks; a body that falls to the ground; claws that tear into something; a blow with a shock in it; a zipper; a backpack or gear that is moved into place; a bunch of keys; a glass bottle that is picked up or set down; a plastic container that is handled; a thing that is put on a table; a metal thing that is dropped; a cardboard box that is crushed; stone, brick or concrete that breaks and falls; a giant insect; large wings; a robot that speaks without words; a heartbeat (loop); an elevator or a heavy platform that moves (loop).
+- **Wet and alive**: a bone that breaks inside a body; slime that slaps against something; a hand that squeezes something full of goo; sticky slime that is pulled apart; a wet seal that lets go; sticky goo that is peeled off a wall; a heavy blob that lands; jelly that wobbles; something soft and wet that is crushed; wet skin or flesh that tears; a monster that eats; a large creature that swallows; a wet mouth that opens; a wet mouth that shuts; a creature with a wet cough; a deep gurgle in a throat; a long tongue that shoots out and back; an alien egg that hatches; a cocoon that opens; a blow against something soft and wet; a blade that cuts into something wet; armor of shell that cracks, wet inside; a soft creature that bursts; a wet creature that falls; a wall of flesh that gives way; blood that spurts; a thick drop that falls; a boot that sinks into sludge; a boot that is pulled out of sludge; a quick step through a slimy puddle; slime that lets go and lands; a drain that gulps; a door of flesh; something wet that is dragged (loop); a creature that breathes with fluid in its lungs (loop); thick goo that pours (loop); a thick pool that bubbles (loop); sludge in a pipe (loop); a vent that pulses with slime (loop).
+- **Words for the wet ones**: thicker or runnier, stickier or more slippery, bubblier, wetter or drier, bouncier. Each changes its own layers: "an alien egg hatching, stickier and bubblier".
+
 ### Basic sounds
 
 200 simple sounds from our own synthesizer, ready at once, as stand-ins: ui (10), motion (10), status (10), reward (10), step (10), move (10), hit (10), break (10), door (10), melee (10), gun (10), blast (10), scifi (10), machine (10), power (10), air (10), water (10), magic (10), beast (10), world (10).

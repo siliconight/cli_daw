@@ -10,7 +10,7 @@ from typing import Any
 
 from .. import delivery
 from ..errors import DawError
-from . import basics, godot, samples, vary, words
+from . import basics, godot, layered, samples, vary, words
 from . import project as fx
 from .recipes import RECIPES, STEADY, _leads, own_words, requests, understand
 
@@ -266,25 +266,54 @@ def make(args: argparse.Namespace, most: int = 500) -> tuple[fx.FxProject, dict[
     return project, {"revision": revision, **made[0], "sounds": [s for m in made for s in m["sounds"]], "families": made, "unknown": unknown, "taste": list(dict.fromkeys(liked))}, lines
 
 
+def _exact(text: str, library: dict[str, samples.Item]) -> tuple[layered.Layered, str] | None:
+    return layered.asked(text, understand(words.plain(text), library)["kind"] is not None)
+
+
+def _only_how(text: str, library: dict[str, samples.Item]) -> bool:
+    """Whether words only say how something should be, and name no sound."""
+    how, left = layered.stuff(text.lower())
+    if any(how.values()):
+        return not re.sub(r"\b(?:more|a|bit|little|much|very|also|with|it|make)\b", "", left).strip()
+    wish = understand(text, library)
+    return not wish["kind"] and not words.basic(text) and (any(wish["traits"].values()) or wish["place"] is not None)
+
+
 def _both(args: argparse.Namespace, library: dict[str, samples.Item], most: int) -> tuple[fx.FxProject, dict[str, Any], list[str]] | None:
     """A sentence that asks for sounds of both sorts: some have a recipe, and others are basic sounds."""
-    pieces = [p.strip() for p in re.split(r"[,;.&+]|\b(?:and|plus|also|then)\b", args.text) if p.strip()]
-    plain = {p: meant for p in pieces if not understand(words.plain(p), library)["kind"] and (meant := words.basic(p))}
+    pieces: list[str] = []
+    for p in (p.strip() for p in re.split(r"[,;.&+]|\b(?:and|plus|also|then)\b", args.text) if p.strip()):
+        if pieces and _exact(pieces[-1], library) and not _exact(p, library) and _only_how(p, library):
+            pieces[-1] += ", " + p  # "an egg that hatches, wetter and darker" is one sound
+        else:
+            pieces.append(p)
+    if len(pieces) == 1 and (exact := _exact(pieces[0], library)):
+        return _basics(args, [exact], library, most)
+    plain: dict[str, tuple[Any, str]] = {}
+    for p in pieces:
+        if exact := _exact(p, library):
+            plain[p] = exact
+        elif not understand(words.plain(p), library)["kind"] and (meant := words.basic(p)):
+            plain[p] = basics.BASICS[meant[0]], meant[1]
     rest = [p for p in pieces if p not in plain]
     if len(pieces) < 2 or not plain or not any(understand(words.plain(p), library)["kind"] for p in rest):
         if len(plain) > 1 and len(plain) == len(pieces):
-            return _basics(args, [(basics.BASICS[n], more) for n, more in plain.values()], library, most)
+            return _basics(args, list(plain.values()), library, most)
+        built = [p for p, (thing, _) in plain.items() if isinstance(thing, layered.Layered)]
+        if built and not any(understand(words.plain(p), library)["kind"] or words.missing(p, None) for p in rest):
+            plain[built[0]] = plain[built[0]][0], " ".join([plain[built[0]][1], *rest])  # what is not understood is said, not dropped in silence
+            return _basics(args, list(plain.values()), library, most)
         return None
     if args.name:
         raise DawError("invalid_input", f"That sentence asks for {len(pieces)} different sounds, so one name does not fit.", "Leave --name out, or ask for one sound.")
     _, first, lines = make(argparse.Namespace(**{**vars(args), "text": " and ".join(rest)}), most)
-    project, second, more = _basics(args, [(basics.BASICS[n], said) for n, said in plain.values()], library, max(0, most - len(first["sounds"])))
+    project, second, more = _basics(args, list(plain.values()), library, max(0, most - len(first["sounds"])))
     joined = {k: [*first[k], *second[k]] for k in ("sounds", "families", "unknown", "taste")}
     return project, {**first, "revision": second["revision"], **joined}, [*lines, *more]
 
 
-def _basics(args: argparse.Namespace, chosen: list[tuple[basics.Basic, str]], library: dict[str, samples.Item], most: int) -> tuple[fx.FxProject, dict[str, Any], list[str]]:
-    """Basic sounds, made fresh so that they can be changed later: asked for by that name, or because no recipe knows the thing."""
+def _basics(args: argparse.Namespace, chosen: list[tuple[basics.Basic | layered.Layered, str]], library: dict[str, samples.Item], most: int) -> tuple[fx.FxProject, dict[str, Any], list[str]]:
+    """Basic and layered sounds, made fresh so that they can be changed later: asked for by name, or because no recipe knows the thing."""
     root = Path(args.project)
     if sum(args.count or b.versions for b, _ in chosen) > most:
         raise DawError("too_many", f"That asks for more than {most} sounds at once.", "Ask for fewer, or take the finished files with 'daw fx basics'.")
@@ -296,17 +325,19 @@ def _basics(args: argparse.Namespace, chosen: list[tuple[basics.Basic, str]], li
     data = copy.deepcopy(project.song)
     made, lines, unknown = [], [], []
     for b, more in chosen:
-        wish = understand(more, library) if more else {"unknown": [], "place": None, "count": None}
+        built = isinstance(b, layered.Layered)
+        wish = understand(layered.stuff(more)[1] if built and b.wet else more, library) if more else {"unknown": [], "place": None, "count": None}
         unknown += wish["unknown"]
         taken = {*data["sounds"], *data.get("families", {})}
         name = args.name or next(n for i in range(1, 9999) if (n := b.name if i == 1 else f"{b.name}_take_{i}") not in taken)
         if name in taken:
             raise DawError("invalid_input", f"There is already a sound called '{name}'.", "Choose another name, or use 'daw fx change'.")
-        family = {"kind": basics.KIND, "words": f"{b.name}, {more}"[:1000] if more else b.name, "seed": args.seed, "count": _count(args.count or wish["count"], b.versions),
+        kind = layered.KIND if built else basics.KIND
+        family = {"kind": kind, "words": f"{b.name}, {more}"[:1000] if more else b.name, "seed": args.seed, "count": _count(args.count or wish["count"], b.versions),
                   **({"seconds": args.seconds} if args.seconds else {})}
         facts = vary.put(project, data, name, family)
-        made.append({"family": name, "kind": basics.KIND, "words": family["words"], "place": wish["place"], **facts})
-        lines.append(f"{name}: {facts['count']} made from the basic sound '{b.name}'")
+        made.append({"family": name, "kind": kind, "words": family["words"], "place": wish["place"], **facts})
+        lines.append(f"{name}: {facts['count']} made of layers, as {b.about}" if built else f"{name}: {facts['count']} made from the basic sound '{b.name}'")
     if unknown:
         lines.insert(0, f"Not understood, and left out: {', '.join(dict.fromkeys(unknown))}.")
     revision = project.commit(data, f"Make {', '.join(m['family'] for m in made)}"[:200])
@@ -351,10 +382,14 @@ def change(args: argparse.Namespace) -> tuple[fx.FxProject, dict[str, Any], list
     project = fx.FxProject.open(Path(args.project))
     if args.name not in project.song.get("families", {}):
         raise DawError("not_found", f"'{args.name}' was not made from words.", "Change its layers with 'daw fx set'.")
-    asked = understand(args.text, samples.load())
-    if not any(asked["traits"].values()) and not asked["details"] and not asked["place"] and not asked["echo"] and not args.count:
-        raise DawError("not_understood", f"'{args.text}' does not say what to change.", "Try heavier, lighter, further away, closer, darker, brighter, drier, or a place such as 'in a small room'.")
     before = project.song["families"][args.name]
+    more, said = "", False
+    if before["kind"] == layered.KIND and layered.LAYERED[before["words"].partition(",")[0]].wet:
+        how, more = layered.stuff(args.text.lower())
+        said = any(how.values())
+    asked = understand(more if said else args.text, samples.load())
+    if not said and not any(asked["traits"].values()) and not asked["details"] and not asked["place"] and not asked["echo"] and not args.count:
+        raise DawError("not_understood", f"'{args.text}' does not say what to change.", "Try heavier, lighter, further away, closer, darker, brighter, drier, or a place such as 'in a small room'.")
     family = {**before, "words": f"{before['words']}, {args.text}"[:1000], "count": _count(args.count, before["count"])}
     return project, *_family(project, args.name, family, f"Change {args.name}: {args.text}"[:200])
 
