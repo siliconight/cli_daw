@@ -81,6 +81,16 @@ alive, from a slime slap to a flesh door. Each layer has one job: contact, weigh
 where one fits, and the synthesized layer that did the same job steps back for it. For the wet ones, thick, sticky, bubbly, wet and bouncy are
 separate qualities: "stickier" strengthens the pull and the release, not the whole sound. `daw make "an alien egg hatching, stickier"`.
 
+**Bones in a fight.** `daw make "bone breaks for a medieval hack and slash"` gives ten kinds, from a snap of a tenth of a second to a finishing blow of two seconds: snap, axe,
+mace, skull, splinter, spine, severed limb, grinding blade, smear and finisher. The long ones are a break followed by many overlapping, softer ones and by wet weight that is dragged along.
+
+**Ranged weapons.** `daw make "bow and arrow sounds"` or "medieval ranged weapon sounds" gives twenty kinds: drawing, loosing and nocking, a crossbow that is wound and one that shoots, arrows
+that pass, fly in a volley or rain down, hits on flesh, wood, shield, armor and ground, a ballista, a catapult, thrown blades and a sling. There is no free recording of a bow, so wood, cloth and
+metal lead, and the string and the flight are synthesized. A plain "bow shot" is the new release too, also in a fight scene and in the sounds of a whole game.
+
+**Many ways to say it.** [`bones.py`](../src/cli_daw/fx/bones.py) and [`ranged.py`](../src/cli_daw/fx/ranged.py) read a sentence in parts: what it is about, what happens to it, and with what. "Chop his arm off" and "a sword
+takes off an arm" are then the same. Their tests hold hundreds of phrases, also ones that only look alike, such as a violin bow or a table leg.
+
 **Taste.** Crunchy, alive, juicy, wet and scary are words too. "Wet" means liquid and flesh for things that hit and for the wet sounds above, and echo for the rest. Blows,
 steps and doors always get a little crunch and movement.
 

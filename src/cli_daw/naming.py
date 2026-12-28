@@ -28,6 +28,10 @@ KINDS: dict[str, tuple[str, str, str]] = {
     "wind": ("AMB", "Weather", "Wind"), "woods": ("AMB", "Forest", "Birds")}
 # A kind and a detail that together are something of their own.
 PAIRS: dict[tuple[str, str], tuple[str, str, str]] = {("whoosh", "sword"): ("SFX", "Sword", "Swing"), ("bow", "hit"): ("SFX", "Arrow", "Impact"), ("armor", "block"): ("SFX", "Shield", "Block")}
+# Sounds whose name holds the word of a kind, but which are something else.
+WHOLE: dict[str, tuple[str, str, str]] = {
+    "bow_draw": ("SFX", "Bow", "Draw"), "bow_loose": ("SFX", "Bow", "Release"), "bow_draw_shot": ("SFX", "Bow", "DrawShot"), "arrow_shield": ("SFX", "Arrow", "HitShield"), "arrow_armor": ("SFX", "Arrow", "HitArmor"),
+    "arrow_flesh": ("SFX", "Arrow", "HitFlesh"), "arrow_wood": ("SFX", "Arrow", "HitWood"), "arrow_ground": ("SFX", "Arrow", "HitGround"), "arrow_rain": ("SFX", "Arrow", "Rain")}
 # Said by the kind already.
 SPARE = {("bow", "shot"), ("laser", "shot"), ("armor", "hit"), ("shield", "field"), ("ship", "field")}
 BEDS = {"city": "Traffic", "engine": "Engine", "fire": "Fire", "rain": "Rain", "sea": "Waves", "shield": "EnergyField", "ship": "Spaceship", "stream": "Stream", "wind": "Wind", "woods": "Birds"}
@@ -55,7 +59,9 @@ def effect(family: str, world: str, loop: bool, background: bool = False) -> str
     kind = next((w for w in words if w in KINDS), None)
     place = [] if world == "game" else [pascal(world)]
     end = [*([f"Set{again}"] if again.isdigit() else []), *place, *(["Loop"] if loop else [])]
-    if kind:
+    if text.lower() in WHOLE:
+        (category, source, action), words = WHOLE[text.lower()], []
+    elif kind:
         words.remove(kind)
         words = [w for w in words if (kind, w) not in SPARE]
         pair = next((w for w in words if (kind, w) in PAIRS), None)

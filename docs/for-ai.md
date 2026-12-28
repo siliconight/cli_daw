@@ -95,7 +95,7 @@ Three layers decide how something new sounds, and the later one wins: the defaul
 
 ## Wet, sticky and breaking things
 
-`make_sound_effects` also knows bones, claws, zippers, keys, bottles, boxes, body falls, heartbeats, and wet things: slime, goo, blobs, chewing, swallowing, eggs that
+`make_sound_effects` also knows bones ("bone breaks for a medieval hack and slash" gives ten kinds, short to long), bows, crossbows and arrows ("bow and arrow sounds" gives twenty kinds), claws, zippers, keys, bottles, boxes, body falls, heartbeats, and wet things: slime, goo, blobs, chewing, swallowing, eggs that
 hatch, flesh that tears, sludge, drains. The whole list is in [capabilities.md](capabilities.md). Ask in plain words: "sticky slime pulled apart". For the wet ones,
 these words each change something of their own, in a request and in `change_sound_effects`: thicker or runnier, stickier, bubblier, wetter or drier, bouncier.
 

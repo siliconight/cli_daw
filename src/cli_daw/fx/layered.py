@@ -18,8 +18,8 @@ from typing import Any
 
 import numpy as np
 
-from . import samples
-from .basics import Layer, _lasts, _varied, fall, grains, move, noise, struck, tone
+from . import bones, ranged, samples
+from .basics import Layer, _lasts, _varied, clatter, fall, grains, move, noise, struck, tone
 from .recipes import Bench, high, low
 
 KIND = "layered"  # the kind of a family made from one of these
@@ -50,7 +50,7 @@ def layered(name: str, about: str, says: str, *parts: Layer | list[Layer], **mor
     flat = [x for part in parts for x in (part if isinstance(part, list) else [part])]
     if more.get("seconds"):
         more = {**more, "versions": 1, "level": AROUND, "tone": more.get("tone", (-8, -18)) if not more.get("wet") else (-9, -18)}
-    LAYERED[name] = Layered(name, about, re.compile(rf"\b(?:{says})\b"), flat, **more)
+    LAYERED[name] = Layered(name, about, re.compile(rf"\b(?:{says})\b" if says else r"(?!)"), flat, **more)
 
 
 # ---------------------------------------------------------------- the parts that sounds are built from
@@ -158,11 +158,11 @@ def voiced(begin: float, middle: float, end: float, ms: float, db: float, at: fl
 
 # ---------------------------------------------------------------- things that break, fall and are handled
 
-layered("bone_break", "a bone that breaks", r"(?:bones?|skulls?|ribs?|necks?|limbs?|arms?|legs?|spines?)(?: \w+)? (?:break|crack|snap|fractur|crunch|shatter)\w*|broken bones?|bone fractures?|(?:break|crack|snap)\w* (?:a |the |his |her |their |an )?(?:bones?|necks?|arms?|legs?|ribs?|spines?)|bones?(?! rattl)",
+layered("bone_break", "a bone that breaks", r"bones?(?! rattl)",
         real("snap_real", "twig snap|twig stick|twig crunch", 0, 0, (0.72, 1.0), {"snap": 9, "fracture": 4}, length=260, out=60, align=True, hp=300),
         real("splinter", "twig crunch", -7, 14, (0.6, 0.9), length=170, out=80, align=True, hp=350, lp=6500),
         tick(-6, 0, 7, 1800), rings([(1130, 26, 0), (2410, 18, -3), (4660, 11, -7)], 0, 2, "snap"), mass(210, 95, 80, -7, -4, lp=560), cracks(6, 62, 1300, -4, 12, 9, "fracture"), cracks(4, 95, 3100, -16, 34, 4, "bits"))
-layered("wet_bone_break", "a bone that breaks inside a body", r"(?:wet|gory|bloody|juicy|gooey) (?:bones?|skulls?|necks?|ribs?|limbs?)(?: \w+)?|(?:compound|wet) fractures?|limbs? (?:tear|rip|torn)\w*(?: off)?",
+layered("wet_bone_break", "a bone that breaks inside a body", r"(?:compound|wet) fractures?",
         real("snap_real", "twig snap|twig stick|twig crunch", 0, 0, (0.7, 0.95), {"snap": 8, "fracture": 4}, length=240, out=60, align=True, hp=280), slime(2, 70, -5, 8, (0.65, 0.95)), real("flesh", "flesh", -8, 6, (0.7, 0.9), align=True),
         tick(-5, 0, 7), rings([(850, 34, 0), (1840, 24, -3), (3700, 14, -7)], 0, 1, "snap"), mass(190, 75, 105, -6, -15), cracks(7, 95, 1250, -5, 2, 9, "fracture"),
         squelch(150, -6, 8, (350, 800), (1400, 600)), release(-13, 45, 380, 70), drops(3, 170, -16, 72), wet=True)
@@ -329,7 +329,7 @@ layered("flesh_door", "a door of flesh", r"(?:organic|flesh|living|biological|sl
 
 # ---------------------------------------------------------------- wet loops
 
-layered("slime_drag", "something wet that is dragged", r"(?:wet|slimy|bloody)?(?: \w+)?(?:body|corpse|creature|monster|flesh|meat)(?: \w+)? drag\w*(?: \w+)*|drag\w* (?:\w+ ){0,3}(?:body|corpse|creature|monster|meat)(?: \w+)*|(?:wet|slimy) (?:\w+ ){0,3}drag\w*(?: \w+)*",
+layered("slime_drag", "something wet that is dragged", r"(?:wet|slimy|bloody)?(?: \w+)?(?:body|corpse|creature|monster|flesh|meat)(?: \w+)? drag(?:s|ged|ging)?(?: \w+)*|drag(?:s|ged|ging)? (?:\w+ ){0,3}(?:body|corpse|creature|monster|meat)(?: \w+)*|(?:wet|slimy) (?:\w+ ){0,3}drag(?:s|ged|ging)?(?: \w+)*",
         *[real(f"slime_{i + 1}", "slime", -7 - 2 * (i % 2), 60 + 390 * i, (0.45, 0.75), loose=True) for i in range(6)], real("cloth", "cloth", -5, 200, (0.7, 0.9), length=900, out=300, into=150, align=True), real("cloth_two", "cloth", -7, 1400, (0.65, 0.9), length=800, out=300, into=150, align=True),
         steady("pressure", "pink", -4, lp=800, hp=90, uneven=[130, 14]), steady("friction_low", "pink", 0, bp=620, q=2.6, flow=[90, .5], uneven=[60, 16]), steady("friction_high", "pink", -5, bp=1500, q=2.8, flow=[70, .45], uneven=[45, 18]), steady("slip", "pink", -6, bp=950, q=3.5, flow=[60, .5], gate=[18, 90]),
         throughout("pockets", pockets(24, 2500, 250, 800, -11)[0]), seconds=2.5, **WET)
@@ -350,6 +350,121 @@ layered("slime_vent", "a vent that pulses with slime", r"(?:organic|flesh|slime|
         *[x for i, (at, db) in enumerate(((40, 0), (1120, -4), (2270, -1))) for x in (real(f"slime_{i + 1}", "slime", db - 3, at + 15, (0.42, 0.65), loose=True),)],
         {**mass(112, 70, 175, -3, 40, 10), "repeat": [[0, 0, 1], [1080, -4, 1.05], [2230, -1, 0.96]]}, *[{**x, "repeat": [[0, 0, 1], [1080, -4, 1], [2230, -1, 1]]} for x in squelch(230, 0, 44, (280, 800), (1500, 520), 0.35)],
         role("wall", {**struck([(163, 120, 0), (342, 85, -4)], -9, 48), "repeat": [[0, 0, 1], [1080, -4, 1.04], [2230, -1, 0.97]]}), {**release(-8, 235, 400, 90)[0], "repeat": [[0, 0, 1], [1080, -5, 1.1], [2230, -1, 0.95]]}, throughout("bubbling", pockets(20, 3300, 200, 700, -13, 0, 42)[0]), steady("around", "pink", -21, bp=480, q=1.4, flow=[300, .4], uneven=[200, 10]), seconds=3.3, **WET)
+
+
+# ---------------------------------------------------------------- bones in a fight, from a snap to a finishing blow
+
+# A break is one moment. What makes it long is what follows: more breaks that run on, splinters, and wet weight that is dragged behind the blow.
+BONES: dict[str, Any] = {"wet": True, "tone": (-7, -13)}
+_SNAP, _CRUNCH = "twig snap|twig stick|twig crunch", "twig crunch|twig snap"
+
+
+def trail(name: str, query: str, count: int, over: float, db: float, at: float, speed: tuple[float, float], fade: float = 8, bend: float = 1.0, **shaping: Any) -> list[Layer]:
+    """The same kind of recording again and again, each another one, softer and overlapping, so that a blow smears. `bend` above 1 starts dense and thins out."""
+    return [real(f"{name}_{i + 1}", query, db - fade * i / max(1, count - 1), at + over * (i / max(1, count - 1)) ** bend, speed, align=True, loose=i > 0, **shaping) for i in range(count)]
+
+
+def smear(ms: float, db: float = -6, at: float = 20, lo: float = 420, hi: float = 1500, top: float = 0.12) -> list[Layer]:
+    """Wet weight that is dragged along behind a blow, in uneven jerks."""
+    return [role("squelch_drag", noise("pink", (0, 1, 1, 1), db, at, bp=move((0, hi), (ms * 0.35, hi * 0.6), (ms, lo)), q=1.9, flow=[60, 0.45], uneven=[38, 18], swell=swell(ms, top, 0.45, 0.45), drive=0.35)),
+            role("drag_grit", noise("pink", (0, 1, 1, 1), db - 7, at, bp=move((0, 3200), (ms, 1300)), q=1.3, gate=[4, 24], uneven=[26, 16], swell=swell(ms, top, 0.4, 0.4), drive=0.4))]
+
+
+layered("bone_snap", "a small bone that snaps", "",
+        real("snap_real", _SNAP, 0, 0, (0.95, 1.25), {"snap": 7, "fracture": 4}, length=110, out=40, align=True, hp=450), slime(1, 0, -13, 6, (1.0, 1.3))[0], tick(-3, 0, 5, 2200), rings([(1480, 18, 0), (3120, 12, -3)], -1, 1, "snap"), mass(230, 120, 45, -10, 0), cracks(3, 40, 2300, -7, 6, 5, "fracture"), versions=6, **BONES)
+layered("bone_chop", "an axe that goes through bone", "",
+        real("snap_real", _SNAP, 0, 0, (0.6, 0.8), {"snap": 6, "fracture": 4}, length=230, out=80, align=True, hp=220), real("flesh", "flesh", -3, 0, (0.7, 0.9), align=True), real("wood", "wood hit", -8, 0, (0.7, 0.9), length=140, out=80, align=True, lp=1800),
+        slime(2, 80, -5, 14, (0.6, 0.85)), rush(90, 2600, 900, -12, -85), tick(-1, 0, 12, 1600), rings([(520, 42, 0), (1260, 28, -3), (2850, 14, -7)], 0, 1, "snap"), mass(165, 62, 130, -4, 0, drive=0.45), cracks(8, 130, 1500, -4, 8, 9, "fracture"), smear(210, -10, 25), drops(3, 160, -18, 90), versions=5, **BONES)
+layered("rib_crush", "a mace that crushes ribs", "",
+        real("snap_real", _SNAP, -2, 0, (0.55, 0.75), {"snap": 6, "fracture": 4}, length=260, out=100, align=True, hp=200), real("cloth", "cloth heavy", -9, 0, (0.55, 0.75), align=True, hp=110), trail("rib", _CRUNCH, 6, 560, 1, 45, (0.6, 0.95), 7, 1.2, length=190, out=90, hp=280),
+        slime(2, 150, -7, 40, (0.5, 0.75)), tap(180, 1400, 40, -3, 0, 2), mass(138, 60, 150, -9, 0, drive=0.5), rings([(390, 60, 0), (870, 40, -3), (1900, 20, -8)], -3, 2, "snap"), cracks(20, 600, 1250, 0, 20, 12, "fracture"), smear(620, -6, 40, 340, 1200), versions=5, **BONES)
+layered("skull_split", "a skull that splits", "",
+        real("snap_real", _SNAP, 0, 0, (0.5, 0.65), {"snap": 3, "fracture": 4}, length=240, out=90, align=True, hp=180), real("shell", "wood hit", -4, 0, (0.8, 1.05), length=200, out=120, align=True, lp=2600), trail("piece", _CRUNCH, 3, 170, -7, 70, (0.7, 1.0), 6, 1, length=130, out=60, hp=350),
+        slime(3, 260, -3, 35, (0.45, 0.7), 6), tick(-2, 0, 9, 1700), rings([(310, 85, 0), (745, 60, -2), (1390, 34, -5), (2700, 16, -9)], 1, 0, "hollow"), mass(150, 70, 120, -5, 0, drive=0.4), cracks(7, 150, 1700, -5, 5, 9, "fracture"), squelch(300, -7, 45, (300, 760), (1300, 480), 0.2), drops(6, 320, -16, 160), versions=5, **BONES)
+layered("bone_splinter", "a long bone that splinters", "",
+        real("bend", "twig stick|twig crunch", -10, -230, (0.4, 0.55), length=240, out=60, into=80, hp=250, lp=3500), real("snap_real", _SNAP, 0, 0, (0.7, 0.9), {"snap": 6, "fracture": 3}, length=260, out=90, align=True, hp=280), trail("splinter", _CRUNCH, 6, 520, -4, 60, (0.85, 1.35), 13, 1.5, length=140, out=70, hp=600),
+        role("creak", noise("pink", (0, 1, 1, 1), -11, -240, bp=move((0, 520), (230, 1300)), q=6, gate=[5, 24], swell=swell(240, 0.9, 0.96, 0.9), drive=0.35)), tick(-3, 0, 8, 2000), rings([(690, 40, 0), (1720, 28, -2), (3650, 14, -6)], 0, 0, "snap"), mass(185, 80, 95, -7, 0),
+        cracks(24, 560, 2500, -8, 15, 6, "fracture", fade=12), slime(2, 200, -9, 60, (0.7, 1.0)), smear(300, -15, 40, 600, 1900), versions=5, **BONES)
+layered("spine_crackle", "a spine that breaks joint by joint", "",
+        trail("joint", _SNAP, 8, 900, -5, 0, (0.6, 1.0), -4, 0.8, length=130, out=60, hp=260), real("last", _SNAP, 2, 1010, (0.5, 0.65), length=300, out=120, align=True, hp=180), slime(4, 820, -7, 60, (0.45, 0.7), -2, 3), tick(-8, 0, 8),
+        role("snap", {**rings([(610, 34, 0), (1490, 24, -3), (3100, 12, -7)], -6, 0), "repeat": [[0, -3, 1.1], [190, -4, 0.96], [350, -2, 1.05], [520, -3, 0.9], [660, -1, 1], [800, -2, 0.93], [1012, 3, 0.74]]}), role("twist", noise("pink", (0, 1, 1, 1), -10, 0, bp=move((0, 480), (1000, 1100)), q=3.5, gate=[8, 40], uneven=[60, 16], swell=swell(1010, 0.9, 0.96, 0.8), drive=0.3)),
+        cracks(18, 900, 1800, -10, 20, 7, "fracture", fade=0, thin=0.8), mass(150, 62, 150, -4, 1010, name="mass_end"), smear(320, -9, 1025, 320, 1100), versions=5, **BONES)
+layered("limb_sever", "a sword that takes off a limb", "",
+        rush(150, 1100, 4200, -8, -140, 0.85), real("rip", "paper crumples|cloth", -7, 0, (0.55, 0.75), length=260, out=140, align=True, hp=500, lp=5500, drive=0.35), real("snap_real", _SNAP, 0, 26, (0.65, 0.85), {"snap": 6, "fracture": 4}, length=220, out=80, align=True, hp=240), real("flesh", "flesh", -3, 3, (0.75, 0.95), align=True),
+        slime(3, 330, -3, 45, (0.5, 0.85), 7), tick(-2, 0, 14, 2400), rings([(760, 34, 0), (1840, 22, -3), (3900, 12, -7)], -2, 26, "snap"), mass(170, 68, 120, -6, 24), cracks(7, 90, 1700, -6, 30, 8, "fracture"), smear(480, -8, 40, 380, 2000), role("jet", noise("pink", (12, 330, 0, 20), -12, 110, bp=move((0, 1900), (330, 800)), q=1.1, uneven=[18, 16])), drops(13, 600, -13, 200), versions=5, **BONES)
+layered("bone_grind", "a blade that is twisted in bone", "",
+        real("first", _SNAP, -6, 0, (0.55, 0.7), length=170, out=80, align=True, hp=220), trail("tooth", _CRUNCH, 9, 1250, -4, 90, (0.42, 0.7), -3, 1, length=210, out=110, into=20, hp=240, lp=5200), real("end", _SNAP, 0, 1420, (0.6, 0.8), length=260, out=100, align=True, hp=220), slime(4, 1150, -8, 130, (0.42, 0.62), 0, 2),
+        role("grind", noise("pink", (0, 1, 1, 1), -3, 30, bp=move((0, 900), (420, 1700), (800, 1000), (1390, 2100)), q=2.8, gate=[9, 38], uneven=[55, 20], swell=move((0, 0), (90, .8), (420, 1), (620, .3), (900, .85), (1370, 1), (1400, 0)), drive=0.5)),
+        role("grind_low", noise("pink", (0, 1, 1, 1), -4, 30, bp=move((0, 260), (420, 420), (800, 280), (1390, 460)), q=2.4, gate=[14, 46], uneven=[70, 16], swell=move((0, 0), (90, .8), (420, 1), (620, .35), (900, .85), (1370, 1), (1400, 0)), drive=0.4)), cracks(26, 1350, 1600, -7, 60, 8, "fracture", fade=0, thin=1),
+        rings([(560, 40, 0), (1330, 26, -3)], -3, 1420, "snap"), mass(160, 70, 130, -5, 1420, name="mass_end"), smear(260, -10, 1435, 350, 1200), versions=4, **BONES)
+layered("bone_smear", "a blow that crushes bone and drags through", "",
+        real("snap_real", _SNAP, 0, 0, (0.48, 0.62), {"snap": 6, "fracture": 3}, length=330, out=140, align=True, hp=170), real("flesh", "flesh", -3, 0, (0.55, 0.75), align=True), trail("run", _CRUNCH, 8, 1050, -2, 50, (0.42, 0.75), 12, 1.25, length=250, out=150, into=10, hp=220, lp=6000), slime(4, 1150, -2, 60, (0.4, 0.6), 7, 5),
+        tap(260, 1900, 26, -3, 0, 1), rings([(450, 55, 0), (1080, 36, -3), (2350, 18, -8)], -2, 0, "snap"), mass(150, 46, 240, -3, 0, drive=0.5), cracks(34, 1150, 1350, -6, 15, 11, "fracture", fade=13), smear(1300, -3, 25, 280, 1500, 0.08), pockets(8, 900, 240, 800, -13, 250, 40), drops(6, 500, -17, 1000), versions=4, **BONES)
+layered("bone_finisher", "a finishing blow: crack, crunch, tear and fall", "",
+        rush(210, 420, 2100, -8, -200, 0.88), real("snap_real", _SNAP, 0, 0, (0.5, 0.65), {"fracture": 3}, length=280, out=110, align=True, hp=180), real("flesh", "flesh", -3, 0, (0.6, 0.8), align=True), trail("run", _CRUNCH, 5, 520, -4, 70, (0.5, 0.85), 7, 1.1, length=210, out=110, hp=240), real("second", _SNAP, -1, 760, (0.6, 0.75), length=250, out=100, align=True, hp=220),
+        slime(4, 900, -3, 90, (0.42, 0.7), 4, 4), role("rip", noise("pink", (0, 1, 1, 1), -6, 330, bp=move((0, 900), (430, 2300)), q=1.8, gate=[4, 20], uneven=[30, 16], swell=swell(440, 0.9, 0.96, 0.9), drive=0.4)), {**mass(140, 48, 200, -2, 0, drive=0.5), "repeat": [[0, 0, 1], [760, -4, 1.1]]},
+        cracks(22, 850, 1500, -6, 20, 10, "fracture", fade=6), smear(620, -7, 780, 280, 1300), real("cloth", "cloth heavy", -5, 1390, (0.5, 0.7), align=True, loose=True), mass(92, 44, 230, -5, 1385, name="mass_body"), tap(150, 900, 80, -8, 1385, 5, "body"), smear(700, -10, 1400, 260, 900)[0] | {"id": "squelch_end"}, drops(9, 1000, -15, 1100), versions=4, **{**BONES, "tone": (-6, -14)})
+
+
+# ---------------------------------------------------------------- bows, crossbows and other things that throw
+
+# No free recording of a bow was found, so real wood, cloth, metal and flesh lead, and the string and the flight are made here.
+LIGHT: dict[str, Any] = {"tone": (-9, -16)}
+_LIMBS = "wood hit|wood small"
+
+
+def twang(db: float = -5, at: float = 0, begin: float = 165, ms: float = 70) -> list[Layer]:
+    """A bowstring that is stopped short: a slap and a shiver, too brief to be a note."""
+    return [role("string", tone("saw", fall(begin, begin * 0.62, ms), (0.4, ms, 0, 8), db, at, hp=220, lp=3200, drift=[9, 4], drive=0.35)), role("slap", noise("white", (0.2, 14, 0, 3), db + 2, at, bp=1500, q=0.9, drive=0.35))]
+
+
+def flight(ms: float, db: float = -4, at: float = 12, begin: float = 1300, end: float = 4200, top: float = 0.2) -> list[Layer]:
+    """An arrow in the air: thin wind, and feathers that flutter."""
+    return [role("flight", noise("pink", (0, 1, 1, 1), db, at, bp=move((0, begin), (ms, end)), q=1.6, uneven=[24, 10], swell=swell(ms, top, 0.5, 0.35))),
+            role("feathers", {**noise("white", (0, 1, 1, 1), db - 9, at, bp=3600, q=1.2, gate=[5, 11], swell=swell(ms, top, 0.5, 0.35))})]
+
+
+def rattle(name: str, low: float, high: float, ms: float, db: float, at: float = 0, **more: Any) -> list[Layer]:
+    """Metal that is struck, without a note."""
+    return [role(f"{name}_{i + 1}", x) for i, x in enumerate(clatter(low, high, ms, db - 4, at, **more))]
+
+
+def quiver(db: float = -9, at: float = 4, ms: float = 330, hz: float = 31) -> Layer:
+    """The shaft that trembles after it has struck."""
+    return role("shaft", tone("pulse", fall(hz * 1.25, hz, ms * 0.5), (1, ms, 0, 20), db, at, width=0.2, hp=330, lp=2600, drive=0.3))
+
+
+layered("bow_draw", "a bow that is drawn", "", real("wood", "twig stick|twig crunch", -4, 60, (0.36, 0.5), {"creak": 3}, length=420, out=160, into=60, hp=250, lp=4200), real("wood_two", "twig stick|twig crunch", -7, 420, (0.4, 0.55), length=380, out=160, into=50, hp=280, lp=4500, loose=True), real("sleeve", "cloth", -8, 0, (0.75, 0.95), length=520, out=200, into=40, hp=300),
+        role("creak", noise("pink", (0, 1, 1, 1), -2, 20, bp=move((0, 420), (850, 980)), q=6, gate=[7, 42], uneven=[70, 18], swell=swell(880, 0.75, 0.88, 0.8), drive=0.35)), role("tension", noise("pink", (0, 1, 1, 1), -12, 60, bp=move((0, 1300), (820, 2300)), q=4, gate=[4, 27], swell=swell(830, 0.85, 0.94, 0.8))), rub(700, 350, 1700, -15, 0, (45, 14), 0.4, "leather"), versions=5, **LIGHT)
+layered("bow_loose", "a longbow that looses an arrow", "", real("limbs", _LIMBS, 0, 0, (0.75, 1.0), {"knock": 6}, length=170, out=90, align=True, hp=170), real("sleeve", "cloth", -11, 8, (0.95, 1.2), length=160, out=90, align=True, hp=500), real("air", "whoosh swing", -10, 5, (1.3, 1.7), length=300, out=180, hp=700), twang(-3), rings([(270, 34, 0), (610, 22, -3), (1240, 12, -7)], -3, 1, "knock"), mass(160, 85, 60, -9, 0), flight(330, -3), versions=6, **LIGHT)
+layered("bow_draw_shot", "a bow that is drawn, held and loosed", "", real("wood", "twig stick|twig crunch", -7, 40, (0.36, 0.5), {"creak": 3}, length=420, out=160, into=60, hp=250, lp=4200), real("sleeve", "cloth", -12, 0, (0.75, 0.95), length=480, out=200, into=40, hp=300), role("creak", noise("pink", (0, 1, 1, 1), -7, 20, bp=move((0, 420), (700, 980)), q=6, gate=[7, 42], uneven=[70, 18], swell=swell(760, 0.8, 0.9, 0.7), drive=0.35)),
+        real("limbs", _LIMBS, 1, 1080, (0.75, 1.0), {"knock": 6}, length=170, out=90, align=True, hp=170), twang(-1, 1080), rings([(270, 34, 0), (610, 22, -3), (1240, 12, -7)], -2, 1081, "knock"), mass(160, 85, 60, -8, 1080), flight(360, -2, 1092), versions=5, **LIGHT)
+layered("crossbow_shot", "a crossbow that shoots", "", real("latch", "metal tools", -7, -14, (1.1, 1.5), {"click": 5}, length=80, out=40, align=True, hp=900), real("stock", _LIMBS, 0, 0, (0.55, 0.75), {"knock": 5}, length=230, out=120, align=True, hp=110), real("prod", "metal clamour", -14, 2, (0.5, 0.65), length=150, out=90, align=True, hp=350, lp=3500),
+        tick(-7, -16, 4, 2600, "click"), twang(-2, 0, 125, 55), rings([(205, 46, 0), (470, 30, -2), (1010, 15, -6)], -1, 1, "knock"), mass(170, 66, 95, -5, 0, drive=0.4), flight(240, -4, 8, 1900, 5200, 0.12), versions=6, tone=(-8, -15))
+layered("crossbow_load", "a crossbow that is wound and loaded", "", real("handle", "metal tools", -12, 20, (0.9, 1.2), length=160, out=80, align=True, hp=500), real("wood", "twig stick|twig crunch", -10, 200, (0.36, 0.5), {"creak": 3}, length=520, out=200, into=80, hp=250, lp=4000), real("lock", "metal tools", -2, 1270, (0.75, 0.95), {"catch": 5}, length=150, out=80, align=True, hp=350), real("bolt", _LIMBS, -9, 1640, (1.3, 1.6), length=110, out=60, align=True, hp=600),
+        rattle("ratchet", 1500, 5200, 20, -5, 90, repeat=[[round(118 * i + 9 * (-1) ** (i * 5 % 3), 1), round(-3 * (i % 2) + i * 0.3, 1), round(0.9 + 0.025 * i, 3)] for i in range(10)]), role("pawl", {**struck([(620, 16, 0), (1430, 10, -3)], -9, 92), "repeat": [[round(118 * i + 9 * (-1) ** (i * 5 % 3), 1), round(-2 * (i % 2), 1), round(0.95 + 0.02 * i, 3)] for i in range(10)]}),
+        role("creak", noise("pink", (0, 1, 1, 1), -11, 120, bp=move((0, 380), (1080, 900)), q=5.5, gate=[8, 50], swell=swell(1130, 0.85, 0.94, 0.8), drive=0.35)), rattle("catch", 700, 3800, 32, -3, 1270), mass(190, 100, 50, -10, 1270), rub(210, 600, 2400, -13, 1500, (20, 14), 0.5, "slide"), tap(700, 2600, 14, -10, 1640, 1, "seat"), versions=4, **LIGHT)
+layered("arrow_nock", "an arrow that is put on the string", "", real("wood", _LIMBS, -4, 90, (1.5, 1.9), {"click": 4}, length=80, out=40, align=True, hp=800), real("sleeve", "cloth", -9, 0, (0.95, 1.2), length=180, out=90, into=20, hp=500), rub(95, 900, 3200, -9, 0, (12, 14), 0.6, "slide"), tick(-3, 90, 5, 2100, "click"), rings([(880, 16, 0), (1990, 10, -4)], -4, 90, "snap"), role("string", tone("saw", 190, (0.5, 38, 0, 6), -13, 97, hp=300, lp=2200, drift=[8, 3])), versions=5, **LIGHT)
+layered("arrow_quiver", "an arrow that is pulled from a quiver", "", real("sleeve", "cloth", -5, 0, (0.85, 1.1), {"leather": 3}, length=330, out=140, into=30, hp=300), real("shaft_real", "twig crunch", -13, 40, (1.1, 1.4), length=200, out=100, hp=700), rub(270, 700, 2600, -4, 15, (18, 14), 0.55, "slide"), rub(300, 250, 1100, -11, 0, (34, 14), 0.4, "leather"), role("shafts", grains(struck([(930, 15, 0), (2050, 9, -4)]), 6, 230, spread=9)) | {"db": -9, "at": 20}, role("free", noise("pink", (0, 1, 1, 1), -10, 250, bp=move((0, 1500), (110, 3400)), q=1.5, swell=swell(110, 0.3))), versions=5, **LIGHT)
+layered("arrow_pass", "an arrow that flies past", "", real("air", "whoosh swing", -7, 60, (1.5, 2.0), {"flight": 2}, length=300, out=170, into=60, hp=800), role("flight", noise("pink", (0, 1, 1, 1), 0, 0, bp=move((0, 3100), (190, 2900), (270, 1700), (480, 1250)), q=2.2, uneven=[20, 9], swell=move((0, 0), (110, .16), (190, .8), (215, 1), (260, .6), (350, .15), (480, 0)))),
+        role("hiss", noise("white", (0, 1, 1, 1), -9, 0, hp=4200, lp=11000, swell=move((0, 0), (170, .3), (210, 1), (250, .4), (380, 0)))), role("feathers", tone("pulse", move((0, 96), (190, 92), (260, 66), (450, 58)), (0, 1, 1, 1), -13, 0, width=0.25, hp=700, lp=4200, drift=[12, 4], swell=move((0, 0), (170, .5), (215, 1), (280, .4), (450, 0)))), versions=6, tone=(-20, -9))
+layered("arrow_volley", "many archers who loose together", "", [real(f"limbs_{i + 1}", _LIMBS, -5 - (i % 3) * 2, 25 + 62 * i, (0.75, 1.15), length=150, out=80, align=True, loose=True, hp=220) for i in range(6)], real("cloth", "cloth heavy", -12, 60, (0.8, 1.0), align=True), role("strings", grains(tone("saw", fall(160, 100, 60), (0.4, 60, 0, 8), 0, 0, hp=240, lp=2800, drive=0.35), 22, 420, low=0.75, high=1.3, spread=11)) | {"db": -5, "at": 0},
+        role("slaps", grains(noise("white", (0.2, 13, 0, 3), 0, 0, bp=1500, q=0.9, drive=0.3), 24, 420, low=0.7, high=1.5, spread=11)) | {"db": -4, "at": 0}, role("arrows", grains(noise("pink", (60, 260, 0, 60), 0, 0, bp=move((0, 1500), (320, 3800)), q=1.8), 20, 620, low=0.75, high=1.35, spread=9)) | {"db": -4, "at": 60}, role("cloud", noise("pink", (0, 1, 1, 1), -8, 120, bp=move((0, 1200), (1500, 2600)), q=0.9, uneven=[60, 10], swell=swell(1500, 0.3, 0.55, 0.4))), mass(140, 80, 90, -12, 10), versions=4, tone=(-10, -13))
+layered("arrow_rain", "arrows that come down all around", "", [real(f"hit_{i + 1}", ("wood hit", "footstep hard|footstep grassy", "wood small|wood hit", "footstep hard|footstep grassy", "cloth heavy")[i % 5], -2 - (i * 5 % 4) * 2, 330 + 175 * i + 60 * (i * 3 % 4), (0.9, 1.3), length=190, out=110, align=True, loose=True, hp=150) for i in range(10)],
+        role("falling", grains(noise("pink", (110, 120, 0, 25), 0, 0, bp=move((0, 3700), (240, 2100)), q=2.2), 26, 2000, low=0.75, high=1.3, spread=11)) | {"db": -4, "at": 0}, role("points", grains(noise("white", (0.2, 12, 0, 3), 0, 0, bp=1700, q=1, drive=0.3), 30, 2050, low=0.5, high=1.5, spread=12)) | {"db": -4, "at": 260}, role("thuds", grains(tone("triangle", fall(190, 90, 40), (0.6, 55, 0, 8), 0, 0, lp=800, drive=0.3), 24, 2050, low=0.75, high=1.35, spread=11)) | {"db": -6, "at": 262},
+        role("shafts", grains(tone("pulse", fall(40, 31, 90), (1, 170, 0, 15), 0, 0, width=0.2, hp=330, lp=2400), 9, 2000, low=0.85, high=1.2, spread=9)) | {"db": -13, "at": 270}, versions=4, tone=(-9, -14))
+layered("arrow_flesh", "an arrow that hits a body", "", real("flesh", "flesh", -4, 0, (0.95, 1.25), {"squelch": 2}, align=True, lp=6000), real("cloth", "cloth heavy|cloth", -9, 0, (0.8, 1.05), length=170, out=100, align=True), slime(1, 0, -7, 8, (0.85, 1.15))[0], rush(70, 2400, 4200, -11, -72, 0.85), tick(-7, 0, 6, 1900), tap(420, 1900, 34, -6, 0, 1.5, "bite"), mass(165, 82, 110, -1, 1, drive=0.5), squelch(120, -4, 4, (420, 900), (1700, 750)), quiver(-16, 6, 170, 36), drops(2, 140, -20, 60), versions=6, wet=True, tone=(-7, -14))
+layered("arrow_wood", "an arrow that hits wood", "", real("wood", "wood hit", 0, 0, (0.95, 1.25), {"knock": 6}, length=210, out=110, align=True, hp=160), real("splinter", "twig snap|twig crunch", -10, 1, (1.2, 1.6), length=80, out=40, align=True, hp=900), rush(70, 2400, 4200, -13, -72, 0.85), tick(-6, 0, 7, 2000), rings([(335, 48, 0), (760, 30, -2), (1580, 16, -6)], -1, 0, "knock"), mass(190, 95, 65, -6, 0), quiver(-7), versions=6, **LIGHT)
+layered("arrow_shield", "an arrow that hits a shield", "", real("wood", "wood hit", 0, 0, (0.65, 0.85), {"knock": 5}, length=260, out=140, align=True, hp=120), real("rim", "metal clamour", -13, 2, (0.8, 1.05), length=220, out=140, align=True, hp=700), rush(65, 2400, 4200, -13, -68, 0.85), tick(-10, 0, 9, 2000), rings([(215, 95, 0), (490, 60, -2), (980, 28, -6)], -9, 1, "knock"), role("knock_board", noise("pink", (1, 120, 0, 12), 0, 0, bp=fall(620, 380, 60), q=1.6, drive=0.45)), mass(160, 82, 150, -2, 0, drive=0.5), rattle("rattle", 900, 4200, 45, -14, 3), quiver(-10, 5, 260, 28), versions=6, tone=(-8, -15))
+layered("arrow_armor", "an arrow that glances off armor", "", real("plate", "metal clamour", 0, 0, (0.95, 1.3), {"clank": 6}, length=300, out=200, align=True, hp=380), real("mail", "chainmail", -9, 6, (0.95, 1.2), length=200, out=120, align=True, hp=500), rush(65, 2400, 4200, -13, -68, 0.85), tick(-2, 0, 5, 3000), rattle("clank", 1100, 7000, 75, -2, 0), mass(210, 110, 45, -11, 0), role("away", noise("pink", (0, 1, 1, 1), -11, 14, bp=move((0, 4300), (260, 1900)), q=2.4, gate=[5, 22], swell=swell(260, 0.12))), role("fall", grains(struck([(760, 18, 0), (1720, 11, -4)]), 3, 130, spread=7, fade=5)) | {"db": -17, "at": 330}, versions=6, tone=(-14, -9))
+layered("arrow_ground", "an arrow that sticks in the ground", "", real("earth", "footstep hard|footstep grassy", 0, 0, (0.75, 1.0), {"grit": 3}, length=180, out=110, align=True, hp=110), rush(70, 2400, 4200, -11, -72, 0.85), tap(260, 1500, 30, -3, 0, 1.2), mass(170, 82, 75, -5, 0), role("grit", grains(noise("white", (0.2, 7, 0, 2), 0, 0, bp=2300, q=1.2), 9, 90, spread=10, thin=1.4, fade=8)) | {"db": -10, "at": 4}, quiver(-9, 5, 240, 29), versions=6, tone=(-8, -15))
+layered("arrow_pull", "an arrow that is pulled out of a body", "", real("flesh", "flesh", -3, 330, (0.7, 0.9), align=True), slime(3, 270, -3, 30, (0.5, 0.75), -3, 5), real("cloth", "cloth", -13, 0, (0.8, 1.0), length=300, out=130, into=30, hp=300), stretch(330, 500, 1500, -4, 0, 0.94), rub(320, 500, 1500, -14, 0, (22, 16), 0.8, "strain"), squelch(150, -3, 325, (420, 950), (1700, 700)), release(-4, 322, 430, 95), drops(6, 300, -14, 380), versions=5, **WET)
+layered("ballista_shot", "a ballista that shoots", "", real("frame", "timber log|wood hit", 0, 0, (0.5, 0.7), {"knock": 4}, length=420, out=240, align=True, hp=60), real("limbs", "wood hit", -3, 4, (0.45, 0.6), length=260, out=140, align=True, hp=90), real("iron", "metal clamour", -9, -12, (0.5, 0.65), length=240, out=150, align=True, hp=250), twang(-2, 0, 82, 130), rings([(118, 120, 0), (265, 80, -2), (590, 40, -6)], 0, 1, "knock"), mass(105, 46, 210, -4, 0, drive=0.5), role("rope", noise("pink", (1, 130, 0, 15), -8, 5, bp=700, q=1.4, uneven=[14, 16])), flight(560, -4, 14, 700, 2300, 0.18), cracks(6, 260, 1100, -14, 60, 9, "settle"), versions=4, tone=(-6, -18))
+layered("catapult_throw", "a catapult that throws", "", real("release_real", "metal clamour", -9, 0, (0.5, 0.65), length=200, out=120, align=True, hp=300), real("creak_real", "twig stick|twig crunch", -7, 40, (0.32, 0.42), {"creak": 3}, length=380, out=160, into=40, hp=160, lp=3200), real("stop", "timber log|wood hit", 1, 430, (0.45, 0.62), {"knock": 4}, length=480, out=280, align=True, hp=55), real("shake", "timber log|wood hit", -9, 640, (0.6, 0.8), length=300, out=200, align=True, loose=True, hp=90),
+        role("creak", noise("pink", (0, 1, 1, 1), -7, 10, bp=move((0, 260), (420, 640)), q=5, gate=[10, 44], swell=swell(430, 0.7, 0.9, 0.8), drive=0.35)), rush(430, 240, 900, -4, 20, 0.88, "arm"), rings([(92, 150, 0), (205, 95, -2), (470, 45, -6)], 0, 431, "knock"), mass(98, 43, 260, -3, 430, drive=0.5), role("rope", noise("pink", (1, 120, 0, 15), -8, 436, bp=620, q=1.4, uneven=[14, 16])), role("load", noise("pink", (0, 1, 1, 1), -8, 450, bp=move((0, 700), (650, 300)), q=1.2, uneven=[40, 10], swell=swell(650, 0.15))), cracks(8, 380, 1000, -14, 520, 9, "settle"), versions=4, tone=(-6, -19))
+layered("blade_throw", "a knife or an axe that is thrown", "", [real(f"air_{i + 1}", "whoosh swing", -4 - 2 * i, 105 * i, (1.35, 1.7), {"turn": 3} if i == 0 else None, length=130, out=70, into=15, loose=i > 0, hp=450) for i in range(3)], real("sleeve", "cloth", -13, 0, (1.0, 1.25), length=150, out=80, hp=400), role("turn", {**noise("pink", (0, 1, 1, 1), 0, 10, bp=move((0, 1100), (45, 2500), (95, 900)), q=1.6, swell=swell(95, 0.45, 0.7, 0.4)), "repeat": [[0, 0, 1], [104, -2, 1.08], [206, -5, 1.15], [306, -9, 1.22]]}), role("edge", {**noise("white", (0, 1, 1, 1), -10, 30, bp=5200, q=2, swell=swell(60, 0.4)), "repeat": [[0, 0, 1], [104, -2, 1], [206, -5, 1], [306, -9, 1]]}), versions=6, tone=(-14, -12))
+layered("sling_throw", "a sling that is swung and lets go", "", [real(f"air_{i + 1}", "whoosh swing", -9 + 2 * i, [0, 290, 540, 750][i], (0.95 + 0.12 * i, 1.1 + 0.12 * i), {"swing": 3} if i == 0 else None, length=220, out=110, into=40, loose=i > 0, hp=250) for i in range(4)], role("swing", {**noise("pink", (0, 1, 1, 1), -4, 0, bp=move((0, 500), (90, 1150), (190, 480)), q=1.8, swell=swell(190, 0.48, 0.7, 0.45)), "repeat": [[0, -5, 0.9], [290, -3, 1], [540, -1, 1.12], [750, 0, 1.25]]}),
+        role("snap", noise("white", (0.2, 12, 0, 3), -3, 905, bp=1900, q=1.1, drive=0.35)), role("strap", noise("pink", (1, 45, 0, 6), -7, 906, bp=800, q=1.2)), flight(300, -5, 915, 1700, 3400), versions=5, tone=(-12, -14))
 
 
 # ---------------------------------------------------------------- words for the stuff itself
@@ -484,6 +599,8 @@ def asked(text: str, other: bool = False) -> tuple[Layered, str] | None:
     """The sound that these words mean, with the words that say more about it. The longest name that fits wins, and the first of equals.
 
     When the words also name something `other`, a single word is not enough: a bone dragon that roars is a dragon."""
+    if found := bones.asked(text) or ranged.asked(text):
+        return LAYERED[found[0]], found[1]
     text = " ".join(text.lower().split())
     hits = [(m, x) for x in LAYERED.values() for m in x.says.finditer(text) if not other or " " in m[0]]
     if not hits:

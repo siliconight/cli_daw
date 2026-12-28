@@ -10,7 +10,7 @@ from typing import Any
 
 from .. import delivery
 from ..errors import DawError
-from . import basics, godot, layered, samples, vary, words
+from . import basics, bones, godot, layered, places, ranged, repeats, samples, vary, words
 from . import project as fx
 from .recipes import RECIPES, STEADY, _leads, own_words, requests, understand
 
@@ -251,6 +251,8 @@ def make(args: argparse.Namespace, most: int = 500) -> tuple[fx.FxProject, dict[
             liked += mine
         count = _count(args.count or asked["count"] or each, 8 if many and asked["kind"] not in STEADY else 1)
         family = {"kind": asked["kind"], "words": phrase[:1000], "seed": args.seed, "count": count, **({"seconds": args.seconds} if args.seconds else {})}
+        if asked["kind"] == "bow" and (more := ranged.shot(phrase)) is not None:  # the user liked the layered release better, 2026-12-28
+            family |= {"kind": layered.KIND, "words": f"bow_loose, {more}"[:1000] if more else "bow_loose"}
         facts = vary.put(project, data, name, family)
         taken |= {name, *facts["sounds"]}
         made.append({"family": name, "kind": asked["kind"], "words": phrase, "place": asked["place"], **facts})
@@ -281,8 +283,19 @@ def _only_how(text: str, library: dict[str, samples.Item]) -> bool:
 
 def _both(args: argparse.Namespace, library: dict[str, samples.Item], most: int) -> tuple[fx.FxProject, dict[str, Any], list[str]] | None:
     """A sentence that asks for sounds of both sorts: some have a recipe, and others are basic sounds."""
+    for whole_set, names in ((bones.whole_set, bones.BREAKS), (ranged.whole_set, ranged.WEAPONS)):
+        if (more := whole_set(args.text)) is None or understand(words.plain(more), library)["kind"]:
+            continue
+        many = understand(more, library)["count"]
+        if many and many < len(names):  # fewer than there are kinds: spread over all of them
+            names = [names[round(i * (len(names) - 1) / max(1, many - 1))] for i in range(many)]
+        each = argparse.Namespace(**{**vars(args), "count": args.count or (round(many / len(names)) if many else None)})
+        return _basics(each, [(layered.LAYERED[n], re.sub(r"\b\d+\b", "", more).strip()) for n in names], library, most)
     pieces: list[str] = []
-    for p in (p.strip() for p in re.split(r"[,;.&+]|\b(?:and|plus|also|then)\b", args.text) if p.strip()):
+    echo, bare = repeats.find(ranged.together(args.text.lower()))
+    place, bare = places.find(f" {bare} ")
+    where = ("" if not place else " outside" if place == "field" else f" in a {place.replace('_', ' ')}") + (f" with {repeats.SAYS[echo]}" if echo else "")
+    for p in (p.strip() + where for p in re.split(r"[,;.&+]|\b(?:and|plus|also|then)\b", bare) if p.strip()):
         if pieces and _exact(pieces[-1], library) and not _exact(p, library) and _only_how(p, library):
             pieces[-1] += ", " + p  # "an egg that hatches, wetter and darker" is one sound
         else:

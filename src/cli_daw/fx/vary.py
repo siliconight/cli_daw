@@ -143,7 +143,19 @@ def _layered(family: dict[str, Any], asked: dict[str, Any], number: int, library
                 layer.pop("speed", None)
     if "seconds" in family:
         sound["seconds"] = family["seconds"]
-    return put_in(sound, asked["place"], family["kind"]) if asked["place"] else sound
+    sound = put_in(sound, asked["place"], family["kind"]) if asked["place"] else sound
+    return _echoed(sound, asked, family)
+
+
+def _echoed(sound: dict[str, Any], asked: dict[str, Any], family: dict[str, Any]) -> dict[str, Any]:
+    if not asked["echo"]:
+        return sound
+    if sound.get("loop"):
+        raise DawError("invalid_input", "A background that repeats without an end has no room for echoes.", "Leave the echo out, or say 'echoing' for a larger room.")
+    sound["echo"] = {"kind": asked["echo"]}
+    if "seconds" in sound and "seconds" not in family:
+        sound["seconds"] = round(sound["seconds"] + repeats.lasts(asked["echo"]), 3)
+    return sound
 
 
 def plan(family: dict[str, Any], library: dict[str, samples.Item], number: int, shelf: Shelf) -> tuple[dict[str, Any], dict[str, np.ndarray]]:
@@ -167,12 +179,7 @@ def plan(family: dict[str, Any], library: dict[str, samples.Item], number: int, 
     sound = season(bench, sound, family["kind"])
     if asked["place"]:
         sound = put_in(sound, asked["place"], family["kind"])
-    sound = flavor(sound, bench.traits, family["kind"])
-    if asked["echo"] and not sound.get("loop"):
-        sound["echo"] = {"kind": asked["echo"]}
-        if "seconds" in sound and "seconds" not in family:
-            sound["seconds"] = round(sound["seconds"] + repeats.lasts(asked["echo"]), 3)
-    return settle(sound, shelf)
+    return settle(_echoed(flavor(sound, bench.traits, family["kind"]), asked, family), shelf)
 
 
 def dense(sound: dict[str, Any], ready: dict[str, np.ndarray], audio: np.ndarray, facts: dict[str, Any], spike: float = SPIKE) -> tuple[np.ndarray, dict[str, Any]]:

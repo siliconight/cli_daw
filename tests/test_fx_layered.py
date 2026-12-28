@@ -5,7 +5,7 @@ from argparse import Namespace
 import numpy as np
 import pytest
 
-from cli_daw.fx import commands, layered, vary
+from cli_daw.fx import bones, commands, layered, vary
 from cli_daw.fx import project as fx
 from cli_daw.fx.make import make
 
@@ -56,13 +56,32 @@ def test_versions_differ_and_the_same_seed_gives_the_same_sound():
 
 
 @pytest.mark.parametrize(("words", "name", "more"), [
-    ("a bone breaks", "bone_break", "a"), ("crunchy gory bone break", "wet_bone_break", "crunchy"), ("heartbeat", "heart_beat", ""), ("thick slime slap", "slime_slap", "thick"),
+    ("a bone breaks", "bone_break", ""), ("crunchy gory bone break", "wet_bone_break", "crunchy"), ("heartbeat", "heart_beat", ""), ("thick slime slap", "slime_slap", "thick"),
     ("sticky slime pulled apart", "slime_pull", ""), ("alien egg hatching", "egg_hatch", ""), ("a zipper", "zipper_open", "a"), ("wet monster chewing", "monster_chew", "wet"),
     ("boot pulled free from thick sludge", "sludge_pull", ""), ("something dragged", None, ""), ("a bottle breaking", None, ""), ("monster growl", None, ""),
-    ("heavy footsteps on stone", None, ""), ("5 wet footsteps in mud", None, ""), ("sword clash", None, ""), ("skeleton bones rattling", None, "")])
+    ("heavy footsteps on stone", None, ""), ("5 wet footsteps in mud", None, ""), ("sword clash", None, ""), ("skeleton bones rattling", None, ""), ("creature dragon roar", None, "")])
 def test_plain_words_find_them_and_leave_the_others_alone(words, name, more):
     found = layered.asked(words)
     assert (found and (found[0].name, found[1])) == ((name, more) if name else None)
+
+
+@pytest.mark.parametrize(("words", "name"), [
+    ("finger snaps", "bone_snap"), ("an axe chopping through bone", "bone_chop"), ("a mace crushing ribs", "rib_crush"), ("skull crack", "skull_split"), ("a bone splinters", "bone_splinter"),
+    ("neck snap", "spine_crackle"), ("a sword cuts off an arm", "limb_sever"), ("blade twisted in the bone", "bone_grind"), ("long smeared bone crunch", "bone_smear"), ("a finishing blow", "bone_finisher"),
+    ("a treasure chest breaks", None), ("a sword pulled from its sheath", None)])
+def test_the_ways_to_break_a_bone_have_words_of_their_own(words, name):
+    found = layered.asked(words)
+    assert (found and found[0].name) == name
+
+
+def test_a_fight_gets_many_kinds_of_breaking_bones_short_and_long(tmp_path):
+    _, facts, _ = asks(tmp_path / "e", "bone breaks for a medieval hack and slash")
+    assert [f["family"] for f in facts["families"]] == bones.BREAKS and not facts["unknown"]
+    _, few, _ = asks(tmp_path / "f", "4 different bone breaks", count=None)
+    assert len(few["sounds"]) == 4 and [f["family"] for f in few["families"]][::3] == ["bone_snap", "bone_finisher"]
+    seconds = {n: max(x["seconds"] for x in grown(n, count=1)[1]) for n in ("bone_snap", "bone_finisher")}
+    assert seconds["bone_finisher"] > 4 * seconds["bone_snap"]
+    assert bones.whole_set("medieval sword fight") is None
 
 
 def test_one_word_does_not_take_a_sentence_about_something_else():
@@ -132,3 +151,24 @@ def test_a_change_understands_the_stuff_and_the_place(tmp_path):
     before = project.song["sounds"]
     changed, _, _ = commands.change(Namespace(project=str(tmp_path / "b"), name="slime_slap", text="much stickier, in a cave", count=None))
     assert changed.song["sounds"] != before and "stickier" in changed.song["families"]["slime_slap"]["words"]
+
+
+@pytest.mark.parametrize("text", ["bow shot", "distant bow shots in a cave", "medieval fighting sounds", "sword clashes and bow shots in a cave", "4 sword swings, 4 bow shots, 4 arrow hits"])
+def test_a_plain_bow_shot_is_the_layered_release_and_keeps_what_was_said_once_for_all(tmp_path, text):
+    project, facts, _ = asks(tmp_path / "g", text, count=None if text[0] == "4" else 1)
+    families = project.song["families"]
+    (name, shot), = ((n, f) for n, f in families.items() if f["words"].startswith("bow_loose"))
+    assert name.startswith("bow") and shot["kind"] == layered.KIND
+    assert not any(f["kind"] == "bow" and "hit" not in f["words"] for f in families.values())  # hits still have their recipe
+    mine = [s for s in project.song["sounds"].values() if s["family"] == name]
+    assert len(mine) == (4 if text[0] == "4" else 1)
+    if "cave" in text:
+        assert all(s["room"]["place"] == "cave" for s in project.song["sounds"].values())
+    assert "bow_loose" not in facts["unknown"]
+
+
+def test_a_place_and_an_echo_that_are_said_once_belong_to_every_sound(tmp_path):
+    project, facts, _ = asks(tmp_path / "h", "a zipper, a gunshot and a bone break in a cave")
+    assert len(facts["families"]) == 3 and all(s["room"]["place"] == "cave" for s in project.song["sounds"].values())
+    project, facts, _ = asks(tmp_path / "i", "a bow shot and a skull crack with a tape echo")
+    assert len(facts["families"]) == 2 and all(s["echo"]["kind"] == "tape" for s in project.song["sounds"].values())
