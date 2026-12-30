@@ -541,8 +541,8 @@ def _slower(x: Layer, by: float) -> None:
 # ---------------------------------------------------------------- from the tables to a sound
 
 def _recorded(x: Layer, bench: Bench) -> dict[str, Any] | None:
-    """A layer from the library, or nothing when no recording fits."""
-    if not (name := next((n for q in x["real"].split("|") if (n := bench.pick(q))), None)):
+    """A layer from the library, or nothing when no recording fits. In "a+b|c" the recordings of a and b are one choice, and c is for when there are none."""
+    if not (name := next((n for q in x["real"].split("|") if (n := bench.pick(q.replace("+", "|"), longer=x.get("longer", 0)))), None)):
         return None
     filters = [high(x["hp"])] if "hp" in x else []
     filters += [low(x["lp"])] if "lp" in x else []

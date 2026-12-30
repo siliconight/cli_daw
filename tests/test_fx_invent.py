@@ -161,3 +161,39 @@ def test_no_two_layers_of_any_design_share_a_name():
             for loop in (False, True):
                 names = [x["id"] for x in invent.thing("x", invent.design([invent.Part(does, of), invent.Part(does, of, "huge", 0.5, 3.0)], loop)).layers]
                 assert len(names) == len(set(names)), (does, of, names)
+
+
+def _metal():
+    """A library with names and lengths like the real one, so the choice can be tested without the recordings."""
+    names = {"metal_clamour_%d": 0.5, "metal_metal_%d": 0.6, "metal_metal_small_%d": 0.15, "metal_tools_%d": 0.4, "metal_dishes_%d": 0.3, "anvil_hit_%d": 1.2, "brake_drum_hammer_%d": 0.9, "brake_drum_susp_%d": 1.4, "brake_drum_yarn_%d": 1.1, "gong_%d": 15.0}
+    return {name % n: {"seconds": seconds, "bands": [-9.0] * 5, "origin": {"license": "CC0-1.0"}, "tags": sorted({*name[:-3].split("_"), "metal", *(["hit"] if name.startswith("metal") else [])})}
+            for name, seconds in names.items() for n in range(3)}
+
+
+def _recordings(parts, library, versions=40):
+    thing = invent.thing("test", invent.design(parts))
+    return {x["sample"] for n in range(versions) for x in layered.build(thing, 1, n, library)["layers"] if "sample" in x}
+
+
+@pytest.mark.parametrize("does", ["hit", "break", "rattle"])
+def test_struck_metal_uses_recordings_that_suit_its_size(does):
+    library = _metal()
+    small, medium, huge = ({n.rsplit("_", 1)[0] for n in _recordings([invent.Part(does, "metal", size)], library)} for size in ("small", "medium", "huge"))
+    assert "metal_metal_small" in small and not any(n.startswith(("anvil", "brake")) for n in small)
+    assert {"anvil_hit", "brake_drum_hammer", "metal_metal"} <= medium
+    assert {"anvil_hit", "brake_drum_susp"} <= huge
+    for names in (small, medium, huge):  # music, and a soft mallet, are not a blow on metal
+        assert not names & {"gong", "brake_drum_yarn"}
+    if does != "break":  # its second recording is a rattle of loose pieces
+        assert not (medium | huge) & {"metal_metal_small"}
+
+
+def test_designs_that_were_judged_good_keep_their_recordings():
+    library, old = _metal(), {"metal_clamour", "metal_tools"}
+    for text in ("spikes coming out of the floor", "nanobots assembling", "magnetic boots locking on"):
+        parts = [invent.Part(**p) for p in invent.asked(text)[0].design["parts"]]
+        assert {n.rsplit("_", 1)[0] for n in _recordings(parts, library)} <= old, text
+
+
+def test_metal_still_sounds_without_any_recording():
+    assert layered.build(invent.thing("test", invent.design([invent.Part("hit", "metal", "huge")])), 1, 0, {})["layers"]

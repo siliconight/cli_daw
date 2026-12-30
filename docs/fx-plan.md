@@ -99,6 +99,7 @@ layers with a role, and a recording of that material leads where the library has
 - The result says "newly designed", with its parts, because nobody has judged it.
 - Voices, animals and instruments are never built from parts. They are refused, as before.
 - The parts are kept in the project, so "longer", "bigger" and "darker" change a design like any other sound.
+- Struck metal has recordings for its size: small pieces and tools, then anvils and brake drums for heavy things. Designs that were judged good keep the recordings they had.
 - An AI app that pictures the thing better than the words do can tell the parts itself with `design_sound`, or `daw design "vault lock" --part "metal ratchet for 0.8" --part "huge metal hit at 0.85"`. `daw design --list` shows the words.
 
 **Taste.** Crunchy, alive, juicy, wet and scary are words too. "Wet" means liquid and flesh for things that hit and for the wet sounds above, and echo for the rest. Blows,

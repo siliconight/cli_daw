@@ -36,6 +36,7 @@ class Stuff:
     weight: float = 0  # dB of low end more or less than usual
     clang: bool = False  # metal: many uneven tones instead of a few
     broken: str = ""  # recordings of it going to pieces
+    by_size: tuple[tuple[str, float], ...] = ()  # small, medium and large things of it being struck: which recordings, and how many seconds they last at least
 
 
 ALIVE = re.compile(r"\b(?:scream\w*|shout\w*|yell\w*|grunt\w*|groan\w* (?:man|woman|person)|moan\w*|cry(?:ing)?|cries|laugh\w*|voices?|speech|speak\w*|talk\w*|sing(?:s|ing|er)?|songs?|music(?! box)\w*|melod\w*|roar\w*|growl\w*|snarl\w*|howl\w*|bark\w*|meow\w*|neigh\w*|chirp\w*|piano|guitars?|violins?|drums?|flutes?|trumpets?|choirs?|orchestra\w*)\b")  # throats and instruments are never put together from parts
@@ -45,7 +46,8 @@ FEASIBLE = re.compile(r"balloons?|dice|creak\w*|hinges?|squeak\w*")  # there is 
 
 STUFF: dict[str, Stuff] = {
     "wood": Stuff("wood hit|wood small", "twig stick|twig crunch", ((215, 60, 0), (490, 38, -3), (1130, 20, -7)), 1300, (300, 1700)),
-    "metal": Stuff("metal clamour|metal tools", "chainmail|metal tools", ((610, 60, 0), (1430, 40, -2), (3170, 24, -5)), 3200, (900, 5200), -3, True),
+    "metal": Stuff("metal clamour|metal tools", "chainmail|metal tools", ((610, 60, 0), (1430, 40, -2), (3170, 24, -5)), 3200, (900, 5200), -3, True, by_size=(
+        ("metal small+metal tools+metal dishes+metal clamour", 0), ("metal hit+brake hammer", 0.25), ("brake hammer+brake susp+metal hit", 0.45))),
     "stone": Stuff("loose rocks|rubble stones", "rubble stones|loose rocks", ((165, 45, 0), (430, 26, -3), (1240, 12, -7)), 1400, (180, 1500), 2),
     "glass": Stuff("kitchen", "", ((1520, 90, 0), (2470, 110, -2), (3890, 70, -5)), 4200, (1800, 7000), -9, broken="break glass"),
     "ice": Stuff("", "", ((920, 50, 0), (2130, 38, -2), (4180, 22, -6)), 3300, (900, 5200), -2, broken="break glass"),
@@ -302,16 +304,34 @@ def _carried(layer: Layer, ms: float) -> list[Layer]:
              "instead": layer["instead"] if i == 0 else {}} for i in range(n)]
 
 
+# Judged by ear and good, so they keep the recordings they were judged with.
+_KEPT = {(("scrape", "metal", "medium"), ("hit", "metal", "medium")), (("rattle", "metal", "tiny"), ("ratchet", "metal", "tiny"), ("click", "metal", "tiny"), ("click", "metal", "tiny"))}
+
+
+def _struck(part: Part, kept: bool) -> tuple[Stuff, float]:
+    """The material, with recordings that suit the size of the thing when it is struck, and how long those last at least."""
+    m = STUFF[part.of]
+    if not m.by_size or kept or part.does not in ("hit", "break", "rattle"):
+        return m, 0
+    size = SIZES[part.size]
+    query, longer = m.by_size[1 + (size > 0) - (size < 0)]
+    return replace(m, hit=query), longer
+
+
 def _layers(parts: list[Part], total: float | None) -> list[Layer]:
     found: list[Layer] = []
+    kept = tuple((p.does, p.of, p.size) for p in parts) in _KEPT
     for n, p in enumerate(parts, 1):
         act, size = ACTS[p.does], SIZES[p.size]
         ms = 1000 * p.seconds if p.seconds else act.ms * 1.18**size
         steady = total is not None and act.lasting and not p.seconds
         whole = max(60, 1000 * total if steady else ms)
-        made = [y for x in act.make(STUFF[p.of], whole) if x.get("real", "-") for y in (_carried(x, whole) if "real" in x else [x])]
+        stuff, longer = _struck(p, kept)
+        made = [y for x in act.make(stuff, whole) if x.get("real", "-") for y in (_carried(x, whole) if "real" in x else [x])]
         for layer in made:
             layer = _sized(layer, size)
+            if longer and layer.get("real") == stuff.hit:
+                layer["longer"] = longer
             if steady and "real" not in layer:
                 layer = _forever(layer, 1000 * total)
             if "real" in layer:  # rumble below what the thing itself does only takes room away. The recordings of cloth have the most
