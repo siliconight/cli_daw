@@ -295,7 +295,7 @@ def grow(family: dict[str, Any], library: dict[str, samples.Item], shelf: Shelf 
 
 def put(project: fx.FxProject, data: dict[str, Any], name: str, family: dict[str, Any]) -> dict[str, Any]:
     """Make a family, or make it again after its words changed, and place it in the project."""
-    library = samples.load()
+    library = samples.allowed(samples.load(), family.get("mine", False))
     sounds, facts = grow(family, library)
     data["sounds"] = {k: s for k, s in data["sounds"].items() if s.get("family") != name}
     data.setdefault("families", {})[name] = family
@@ -313,4 +313,4 @@ def put(project: fx.FxProject, data: dict[str, Any], name: str, family: dict[str
             raise DawError("invalid_input", f"There is already a sound called '{full}'.", "Choose another name with --name.")
         data["sounds"][full] = {**sound, "family": name}
     fx.tidy(data)
-    return {**facts, "sounds": names, "recordings": len(known)}
+    return {**facts, "sounds": names, "recordings": len(known), "mine": sum(bool(library[k].get("mine")) for k in known)}

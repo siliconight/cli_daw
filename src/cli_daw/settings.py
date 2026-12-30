@@ -57,8 +57,8 @@ MATERIALS = ("metal", "wood", "stone", "glass", "gravel", "snow", "mud", "grass"
 
 def effect_schema() -> dict[str, Any]:
     from .fx.places import PLACES
-    from .fx.recipes import RECIPES
-    return _object({"kind": _pick(sorted("footsteps" if k == "footstep" else k for k in RECIPES if k != "hit"), "What makes the sound"), "material": _pick(MATERIALS, "What it is made of, or stands on"),
+    from .fx.recipes import RECIPES, UNNAMED
+    return _object({"kind": _pick(sorted("footsteps" if k == "footstep" else k for k in RECIPES if k not in UNNAMED), "What makes the sound"), "material": _pick(MATERIALS, "What it is made of, or stands on"),
                     "place": _pick(sorted(p.replace("_", " ") for p in PLACES), "Where it happens"),
                     **{k: _pick(v, _ABOUT[k]) for k, v in _EFFECT_WORDS.items()}}, "Choices instead of, or besides, a sentence")
 

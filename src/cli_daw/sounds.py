@@ -553,9 +553,21 @@ UNHEARD = {vcse.PLUGIN_NAME}
 APPROVED, REFUSED = 4, 2
 
 
-def cc0(library: dict[str, Any]) -> dict[str, Any]:
-    """Only sounds that nobody holds any rights in: CC0 recordings and presets, and our own instruments."""
-    return {**library, "sounds": {k: s for k, s in library["sounds"].items() if str(s.get("license", "")).startswith("CC0") or s.get("license") == vcse.LICENSE}}
+def yours(sound: Sound) -> bool:
+    """Whether it came from the user's own folder, see own_sounds.py."""
+    return "mine" in sound.get("tags", ()) and str(sound.get("recorded", "")).startswith("own/")
+
+
+def cc0(library: dict[str, Any], mine: bool = False) -> dict[str, Any]:
+    """Only sounds that nobody else holds any rights in: CC0 recordings and presets, our own instruments, and what the user made. With `mine`,
+    also the rest of the user's own, which the rights sheet then calls not clear."""
+    return {**library, "sounds": {k: s for k, s in library["sounds"].items() if str(s.get("license", "")).startswith("CC0") or s.get("license") == vcse.LICENSE or yours(s) and (mine or s.get("license") == "Yours")}}
+
+
+def lead_with_mine(library: dict[str, Any]) -> dict[str, Any]:
+    """The user's own instruments play every part that they are fit for."""
+    covered = {r for s in library["sounds"].values() if yours(s) for r in s["measured"] if r not in s["problems"]}
+    return {**library, "sounds": {k: s if yours(s) else {**s, "measured": {r: m for r, m in s["measured"].items() if r not in covered}} for k, s in library["sounds"].items()}}
 
 
 def ratings() -> dict[str, dict[str, Any]]:

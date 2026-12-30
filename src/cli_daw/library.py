@@ -5,6 +5,7 @@
       Effects/Goblin Cave/Version 2/    finished files and their rights sheet
       Effects/Goblin Cave/Project files/    what the program needs to change them later
       Music/...
+      My Samples/    sounds of the user's own, see own_sounds.py
       Games/Medieval Game/Version 1/    music and sounds of a whole game, sorted for a game engine
 
 Only names cross into this module, never paths, so a request can neither read nor write anywhere else.
@@ -38,6 +39,7 @@ WELCOME = """This folder holds everything that CLI DAW makes for you.
   Effects    sound effects, one folder for each project
   Music      songs, one folder for each project
   Games      everything for a whole game, sorted for a game engine
+  My Samples    your own sounds. Put files there, and new sounds and songs can use them. Its READ ME FIRST.txt says how
   Basic Sounds    200 simple game sounds to fall back on, once they are there
   My Taste.json    what you like. Every new song and sound follows it, and updates never change it
 
@@ -74,6 +76,8 @@ def prepare() -> Path:
         raise DawError("path_unsafe", f"{where} is a link to another location.", "Use the real folder.", IO)
     for name in KINDS.values():
         (where / name).mkdir(parents=True, exist_ok=True)
+    from . import own_sounds
+    own_sounds.prepare()
     try:
         with (where / "START HERE.txt").open("x", encoding="utf-8") as f:
             f.write(WELCOME)

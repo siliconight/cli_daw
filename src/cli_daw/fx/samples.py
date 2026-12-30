@@ -29,6 +29,9 @@ MAX_SECONDS = 1800
 # Licenses that let an effect be sold in a game, or in a pack, with no credit and no fee.
 FREE = {"CC0-1.0": r"cc[- ]?0(?:[- ]1\.0)?(?: universal)?|creative commons zero", "Public domain": r"public[- ]domain|pd|pdm(?:[- ]1\.0)?",
         "Unlicense": r"(?:the )?unlicense", "Yours": r"yours|mine|own|my own"}
+TERMS = "Terms of its maker"  # the user has it from somewhere, and only they can know what it allows. Used only when they ask for it, and never called clear
+_ASKS = re.compile(r"[,;]?\s*\b(?:(?:and|but|please)\s+)*(?:(?:made|built|only|just|all)\s+)*(?:(?:using|with|from|out of|use|of)\s+)?(?:(?:only|just|all|some)\s+)*(?:of\s+)?my(?:\s+own)?"
+                   r"\s+(?:own\s+)?(?:sound files|sounds|samples|recordings|files|instruments)(?:\s+folder)?(?:\s+only)?\b", re.I)
 Item = dict[str, Any]
 
 
@@ -55,7 +58,40 @@ def shipped() -> Path | None:
 
 def load() -> dict[str, Item]:
     """Every recording there is. The user's own come first when two have the same name."""
+    return {name: item for name, item in _all().items() if not item.get("gone")}
+
+
+def _all() -> dict[str, Item]:
+    """Also those that the user took out of their folder: nothing new uses them, but it is still known whose they are."""
     return {**(_index(came) if (came := shipped()) else {}), **_index(folder())}
+
+
+def origins() -> dict[str, dict[str, Any]]:
+    """Whose each recording is, by its fingerprint."""
+    return {i["sha256"]: i["origin"] for i in _all().values()}
+
+
+def asks_mine(text: str) -> tuple[str, bool]:
+    """Whether a request wants the user's own sounds, and the rest of its words."""
+    return (" ".join(_ASKS.sub(" ", text).split()).strip(" ,;"), True) if _ASKS.search(text) else (text, False)
+
+
+def allowed(library: dict[str, Item], mine: bool) -> dict[str, Item]:
+    """What a request may use. A recording whose terms only the user knows is left alone until they ask for their own sounds."""
+    return library if mine else {k: v for k, v in library.items() if v["origin"]["license"] != TERMS}
+
+
+def retire(names: list[str]) -> None:
+    """Let go of the user's own recordings, and of our copies. Projects that use them have copies of their own."""
+    index = _index(folder())
+    if chosen := [n for n in names if index.get(n, {}).get("mine") and not index[n].get("gone")]:
+        for name in chosen:
+            index[name]["gone"] = True
+        save_own_json(folder() / "index.json", {"schema_version": 1, "samples": index})
+        used = {i["sha256"] for i in index.values() if not i.get("gone")}
+        for name in chosen:
+            if index[name]["sha256"] not in used:
+                (folder() / f"{index[name]['sha256'][:32]}.wav").unlink(missing_ok=True)
 
 
 def _index(where: Path) -> dict[str, Item]:
@@ -166,18 +202,24 @@ def _sheets(source: Path) -> dict[str, str]:
     return result
 
 
-def add(source: Path, *, license: str, maker: str, page: str = "", tags: list[str] | None = None, split: bool = True) -> dict[str, Any]:
-    """Import a recording, or every WAV and FLAC file in a folder. Files that cannot be used are named, and the others are kept."""
+def add(source: Path, *, license: str, maker: str, page: str = "", tags: list[str] | None = None, split: bool = True,
+        files: list[Path] | None = None, said: str = "") -> dict[str, Any]:
+    """Import a recording, or every WAV and FLAC file in a folder. Files that cannot be used are named, and the others are kept.
+
+    `files` and `said` are for the user's own folder: which of its files to take, and what they said about them by where they put them.
+    """
     license = license_name(license)
     if not license or not maker.strip():
         raise DawError("rights_missing", "Say who made the recording and what license it has.", "Use --maker and --license.")
-    if license != "Yours" and not page.strip():
+    if license != "Yours" and not page.strip() and not said:
         raise DawError("rights_missing", "Say where the recording came from.", "Use --from with the address of its page.")
-    library, added, skipped = load(), [], []
-    known = {i["sha256"] for i in library.values()}
+    library, added, skipped = _all(), [], []
+    gone = {i["sha256"]: name for name, i in library.items() if i.get("gone")}
+    known, made = {i["sha256"] for i in library.values() if not i.get("gone")}, {}
     folder().mkdir(parents=True, exist_ok=True)
     described = _sheets(source)
-    for path in _recordings(source):
+    for path in _recordings(source) if files is None else files:
+        where = {"path": str(path)} if files is not None else {}
         try:
             if path.stat().st_size > MAX_BYTES:
                 raise DawError("too_large", "It is larger than 2 GB.")
@@ -185,16 +227,17 @@ def add(source: Path, *, license: str, maker: str, page: str = "", tags: list[st
             if len(audio.samples) > MAX_SECONDS * audio.rate or not 8000 <= audio.rate <= 384000:
                 raise DawError("too_large", "It is longer than 30 minutes, or has an unusual sample rate.")
         except (DawError, OSError) as e:
-            skipped.append({"file": path.name, "reason": getattr(e, "message", "It cannot be read.")})
+            skipped.append({"file": path.name, "reason": getattr(e, "message", "It cannot be read."), **where, **({"again": True} if where and isinstance(e, OSError) else {})})
             continue
         samples = audio.samples.astype(np.float64)
         if audio.rate != RATE:
             samples = shape.resample(samples, audio.rate / RATE)
         if not np.abs(samples).max(initial=0) > 1e-4:
-            skipped.append({"file": path.name, "reason": "It is silent."})
+            skipped.append({"file": path.name, "reason": "It is silent.", **where})
             continue
         origin = {"license": license, "maker": maker.strip()[:200], "page": page.strip()[:500], "file": path.name[:200],
-                  "sha256": sha256(path), "added": datetime.now(UTC).date().isoformat()}
+                  "sha256": sha256(path), "added": datetime.now(UTC).date().isoformat(),
+                  **({"said": said} if said else {})}
         pieces = _pieces(samples, split)
         about = described.get(path.name.lower(), "")
         base = slug(f"{path.parent.name} {path.stem}" if about and path.parent != source else path.stem)
@@ -206,23 +249,29 @@ def add(source: Path, *, license: str, maker: str, page: str = "", tags: list[st
                 target.write_bytes(data)
                 digest = sha256(target)
                 if digest in known:
-                    skipped.append({"file": path.name, "reason": "It is already in the library."})
+                    skipped.append({"file": path.name, "reason": "It is already in the library.", **where})
                     continue
                 target.replace(folder() / f"{digest[:32]}.wav")
             finally:
                 target.unlink(missing_ok=True)
             known.add(digest)
+            if digest in gone:  # it is back. When nothing was said differently, it is the same recording as before
+                old = library.pop(gone.pop(digest))["origin"]
+                kept = {**origin, "added": old["added"]} if {**old, "added": ""} == {**origin, "added": ""} else origin
+            else:
+                kept = origin
             name = f"{base}_{n:02}" if len(pieces) > 1 else base
             while name in library:
                 stem, _, last = name.rpartition("_")
                 name = f"{stem}_{int(last) + 1:02}" if stem and last.isdigit() else f"{name}_02"
             library[name] = {"sha256": digest, "seconds": round(len(piece) / RATE, 4), "channels": channels,
-                             "loudness": round(meter.loudness(piece), 1), "bands": meter.bands(piece), "origin": origin,
-                             "tags": _words(path.stem, path.parent.name if source.is_dir() else "", about, *(tags or []))}
+                             "loudness": round(meter.loudness(piece), 1), "bands": meter.bands(piece), "origin": kept, **({"mine": True} if said else {}),
+                             "tags": _words(path.stem, path.parent.name if source.is_dir() and not said else "", about, *(tags or []), *(path.relative_to(source).parts[:-1] if said else ()))}
             added.append(name)
+            made.setdefault(str(path), []).append(name)
     if added:
-        save_own_json(folder() / "index.json", {"schema_version": 1, "samples": {**_index(folder()), **{name: library[name] for name in added}}})
-    return {"added": added, "skipped": skipped, "license": license, "free": license in FREE}
+        save_own_json(folder() / "index.json", {"schema_version": 1, "samples": {**{k: v for k, v in _index(folder()).items() if k in library}, **{name: library[name] for name in added}}})
+    return {"added": added, "skipped": skipped, "license": license, "free": license in FREE, **({"from": made} if files is not None else {})}
 
 
 def search(words: str, library: dict[str, Item] | None = None, *, free: bool = False) -> list[tuple[str, Item]]:
@@ -248,7 +297,7 @@ def read(name: str, library: dict[str, Item] | None = None) -> tuple[Item, bytes
 
 def check_free(origins: dict[str, dict[str, Any]]) -> None:
     """Refuse to export anything that someone else has a say in."""
-    bad = {name: o["license"] for name, o in origins.items() if o["license"] not in FREE}
+    bad = {name: o["license"] for name, o in origins.items() if o["license"] not in FREE and o["license"] != TERMS}  # with TERMS, the rights sheet says that it is not clear
     if bad:
         listed = ", ".join(f"{name} ({text})" for name, text in sorted(bad.items())[:5])
         raise DawError("rights_unclear", f"These sources are not free to use without conditions: {listed}.",

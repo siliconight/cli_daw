@@ -1686,6 +1686,10 @@
       "only": {
       "const": "cc0"
      },
+     "mine": {
+      "const": true,
+      "description": "The user's own instruments play every part that they can"
+     },
      "exclude": {
        "type": "array",
        "maxItems": 500,

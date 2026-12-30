@@ -36,7 +36,7 @@ def test_one_sentence_makes_a_tidy_project(place):
     assert not failed and facts["project"] == "Goblin Cave" and facts["new"] == ["sword", "click"]
     folder = Path(facts["folder"])
     assert folder == place / "Effects" / "Goblin Cave" / "Version 1" and len(list(folder.glob("*.wav"))) == 4
-    assert sorted(p.name for p in place.iterdir()) == ["Effects", "Music", "START HERE.txt"]
+    assert sorted(p.name for p in place.iterdir()) == ["Effects", "Music", "My Samples", "START HERE.txt"]
     assert sorted(p.name for p in folder.parent.iterdir()) == ["Project files", "Version 1"]
     failed, facts = ask("change_sound_effects", project="Goblin Cave", sound="sword", request="heavier")
     assert not failed and facts["folder"].endswith("Version 2") and set(facts["sounds"]) == {"sword", "click"}

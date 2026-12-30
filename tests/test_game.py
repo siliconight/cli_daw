@@ -218,7 +218,7 @@ def test_a_new_game_has_studio_names_and_an_old_one_keeps_its_own(songs):
 
 
 def test_every_effect_has_a_name_of_its_own_by_the_standard():
-    assert set(naming.KINDS) == set(RECIPES)
+    assert set(naming.KINDS) == set(RECIPES) - {"own"}  # which is named after the recording
     from cli_daw.fx import basics
     for families in ([*RECIPES], [k + "_heavy_wet_distant" for k in RECIPES], [*basics.BASICS, "8bit_jump", "zebra"]):
         for loop in (False, True):

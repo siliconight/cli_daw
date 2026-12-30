@@ -89,7 +89,7 @@ def page() -> str:
               "All CC0. The composer picks from them by itself. Some play only where they suit, because they speak slowly or have few notes.", "", "| Family | Instruments |", "|---|---|"]
     lines += [f"| {family} | {', '.join(names)} |" for family, names in _instruments().items()]
     lines += ["", "### Synths and amplifiers", "", f"- **VCSE**, our own synth, with {count['VCSE']} sounds, and **OB-Xf** with {count['OB-Xf']} CC0 presets. They lead in synth styles, and in scenes without a place, such as a plain battle. Elsewhere they stay behind the real players.",
-              "- **Woodgrain** and **Iron Current**, our own guitar amplifiers.", "", "## Sound effects", "", "### Kinds", "", _plain(k for k in recipes.RECIPES if k != "hit") + ".", "",
+              "- **Woodgrain** and **Iron Current**, our own guitar amplifiers.", "", "## Sound effects", "", "### Kinds", "", _plain(k for k in recipes.RECIPES if k not in recipes.UNNAMED) + ".", "",
               "### How to describe one", "", f"- **Made of or on**: {', '.join(settings.MATERIALS)}, leather.", f"- **Place**: {_plain(places.PLACES)}.", f"- **Echo**: {', '.join(repeats.SAYS.values())}."]
     lines += [f"- **{trait.capitalize()}**: {', '.join(more.split()[:6])}" + (f"; or {', '.join(less.split()[:6])}" if less else "") + "." for trait, (more, less) in recipes.TRAITS.items()]
     lines += ["", "### Things that break, things in the hand, and what is wet", "",

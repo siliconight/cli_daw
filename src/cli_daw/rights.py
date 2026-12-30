@@ -9,6 +9,7 @@ from functools import lru_cache
 from importlib import resources
 from typing import Any
 
+from .fx.samples import TERMS
 from .originality import KNOWN
 
 LICENSES = {
@@ -16,6 +17,9 @@ LICENSES = {
     "Public domain": ("nobody owns it; use, change and sell it, with no credit", ""),
     "Unlicense": ("the maker gave up all rights; use, change and sell it, with no credit", "https://unlicense.org/"),
     "Yours": ("you said that this recording is your own", "")}
+OWN = """Your own files
+  The sounds marked "you said so" come from your folder My Samples. CLI DAW cannot check who owns them, and it answers for none of them:
+  whether you may use them is up to you. Keep whatever shows that you may, such as the license or the page you got them from."""
 LIMIT = """What this sheet can and cannot promise
   Every license above is what the page of the recording stated on the day it was fetched. That is good evidence, and
   worth keeping with your game. It is not a legal guarantee: nobody can fully prove that an uploader owned a recording.
@@ -35,7 +39,9 @@ def clear(source: dict[str, Any]) -> bool:
 def _song_license(license: str) -> tuple[bool, str]:
     """Whether music made with a sound may be sold without conditions, and why. docs/rights.md has the evidence."""
     if license.startswith("CC0") or license.partition(" (")[0] in LICENSES:
-        return True, "the maker gave up all rights"
+        return True, "you said that this is your own" if license.startswith("Yours") else "the maker gave up all rights"
+    if license == TERMS:
+        return False, "only you can know them; read them before you release anything"
     known = {"Included with Surge XT": "the makers say that music made with it may be sold: https://surge-synthesizer.github.io/faq",
              "Our own instrument, free to use in anything": "made for this program, free to use in anything",
              "CC-BY-4.0, free of conditions in music": "the maker sets no conditions for music; passing on the single notes needs credit",
@@ -83,6 +89,7 @@ def song(name: str, used: list[dict[str, Any]], ours: bool) -> str:
               "  modern music. If it reminds you of a song you know, change it before you release it.", "", "Instruments and sounds used"]
     for (who, license), names in sorted(groups.items()):
         lines += [f"  {who}", f"    License: {license}: {_song_license(license)[1]}", *(f"    - {n}" for n in sorted(names))]
+    lines += ["", OWN.replace('The sounds marked "you said so"', "Some instruments")] if any(str(u.get("file", "")).startswith("own/") for u in used) else []
     return "\n".join([*lines, "", LIMIT.replace("the page of the recording stated on the day it was fetched", "its maker stated on the day we read it").replace("a recording.\n", "a sound.\n"), "",
                       "sources.json has the same facts for programs. The parts in Stems are for mixing, not for selling as samples.", ""])
 
@@ -111,9 +118,11 @@ def effects(name: str, sounds: list[dict[str, Any]]) -> str:
         groups.setdefault((origin["maker"], origin["license"], origin.get("page", ""), origin.get("checked") is True), []).append(source)
     for (maker, license, page, _), names in sorted(groups.items()):
         checked = all(used[n].get("checked") is True for n in names)
-        meaning, address = LICENSES.get(license, ("this license has conditions; read it first", "")) if checked else ("NOT CHECKED. The project file claims this, but this computer does not know the recording", "")
+        by_you = next((used[n]["said"] for n in names if used[n].get("said")), "")
+        meaning, address = LICENSES.get(license, ("only you can know them; read them before you release anything" if license == TERMS else "this license has conditions; read it first", "")) if checked else ("NOT CHECKED. The project file claims this, but this computer does not know the recording", "")
         lines += ["", f"  By {maker}", f"    License:  {license}: {meaning}", *([f"              {address}"] if address else []),
-                  *([f"    From:     {page}"] if page else [])]
+                  *([f"    From:     {page}"] if page else []),
+                  *([f"    You said so: it was in your folder \"{by_you}\". Nobody has checked it."] if by_you else [])]
         if checked and (said := proof()["pages"].get(page)):
             lines += textwrap.wrap(f"{said['says']} (Read on {proof()['read']}.)", 118, initial_indent="    Evidence: ", subsequent_indent="              ")
         for source in sorted(names):
@@ -123,4 +132,5 @@ def effects(name: str, sounds: list[dict[str, Any]]) -> str:
     if own:
         lines += ["", "Parts made by the program", f"  {len(own)} of the {len(sounds)} sounds also have parts that CLI DAW made itself. It claims no rights in them: they are yours."
                   if used else "  All of it. CLI DAW claims no rights in what it makes: these sounds are yours."]
+    lines += ["", OWN] if any(o.get("said") for o in used.values()) else []
     return "\n".join([*lines, "", LIMIT, "", "sources.json has the same facts for programs, with a fingerprint of every file.", ""])

@@ -78,6 +78,23 @@ The last line shows your rules. With an AI app, just say it: *"I always want sof
 - **It stays yours.** Your taste is one readable file, `My Taste.json`, in the folder with your songs. Updates and uninstalling leave it alone. Copy it to another computer to bring it along.
 - **You can always go back.** `daw taste --forget drums` drops one part, `daw taste --back-to-default` drops everything. The old file is kept beside the new one.
 
+### Bring your own sounds
+
+Your songs and effects can use your own files. Put them into **My Samples**, in the folder with your songs (`Documents\CLI DAW\My Samples`), under what is true for them:
+
+| Folder | For | What the rights sheet says |
+|---|---|---|
+| `Made by me` | What you recorded or made | Yours, because you said so |
+| `Free for everyone (CC0)` | What its maker gave to everybody | CC0, because you said so |
+| `Bought or not sure` | Everything else, such as a sample pack you bought | NOT CLEAR, because only its terms can tell |
+
+- **Name them plainly**, such as `dog bark.wav`, and ask as always: *"a dog barking in a cave"*. Your recordings are picked first where the words fit. Those from `Bought or not sure` wait until you say *"using my sounds"*.
+- **Effects** can be WAV or FLAC. **Instruments for songs** can be SFZ or Decent Sampler libraries, or a folder of single notes such as `Kalimba C4.wav`.
+- `daw samples` shows what was found, and why a file was left out.
+
+**Your files are your responsibility.** CLI DAW cannot control which files you add. It cannot know who owns them or whether you may use them, and it does not scan for viruses. What it does: it
+never uploads them, only reads the originals, never runs anything in them, refuses damaged files, and lists each one on the rights sheet with what you said about it. An AI app that you connect can see their names.
+
 No AI model is trained, no music by others is used, and nothing leaves your computer. These are rules that you can read, change and delete.
 
 ## A studio without a window

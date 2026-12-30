@@ -34,7 +34,7 @@ def cmd_song(args: argparse.Namespace) -> Any:
     jobs.tidy()
     result = studio.make_song(args.text, args.project or "", args.minutes, settings.read(args.set, settings.SONG), args.export)
     missed = [f"Not understood, and left out: {', '.join(result['not_understood'])}."] if result["not_understood"] else []
-    return result, [*(line for s in result["songs"] for line in _song(s)), *missed]
+    return result, [*(line for s in result["songs"] for line in _song(s)), *result.get("notes", []), *missed]
 
 
 def _song(s: dict[str, Any]) -> list[str]:
@@ -99,6 +99,16 @@ def cmd_remake(args: argparse.Namespace) -> Any:
     else:
         result = studio.change_effects(args.project, args.sound, args.text, args.count, args.export)
     return result, _files(result) if "sounds" in result else [*result.get("understood", []), *(f"Not understood: {w}." for w in result.get("not_understood", [])), *(revise.said(result["measured"]) if "measured" in result else []), *_song(result)]
+
+
+def cmd_samples(args: argparse.Namespace) -> Any:
+    found = studio.my_samples()
+    made = [f"  {n} from \"{shelf}\"" for shelf, n in found["shelves"].items() if n]
+    return found, [f"Your own sounds go into {found['folder']}", *(["", f"{found['sound_count']} sounds are ready:", *made, *(f"    {s['name']}, {s['seconds']:g} s" for s in found["sounds"][:30])] if made else ["", "Nothing is in there yet. READ ME FIRST.txt in that folder says how it works."]),
+                   *([f"    ... {found['sound_count'] - 30} more"] if found["sound_count"] > 30 else []),
+                   *([f"Instruments for songs: {', '.join(found['instruments'])}"] if found["instruments"] else []),
+                   *([f"Waiting until songs are installed, see 'daw music': {', '.join(found['instruments_waiting'])}"] if found["instruments_waiting"] else []),
+                   *(["", "Left out:", *(f"  {f['file']}: {f['reason']}" for f in found["left_out"][:30])] if found["left_out"] else []), "", *found["notice"].splitlines()]
 
 
 def cmd_library(args: argparse.Namespace) -> Any:
@@ -264,6 +274,7 @@ def add_commands(commands: Any, common: argparse.ArgumentParser) -> None:
     p = add("take-back", cmd_remake, "undo the last change of a project")
     p.add_argument("project")
     p.set_defaults(text=None, export=None)
+    add("samples", cmd_samples, "sounds of your own: where they go, and what was found")
     add("library", cmd_library, "list your projects, or show one").add_argument("project", nargs="?")
     add("fix", cmd_repair, "check this installation and your projects, and mend what is broken")
     add("report", cmd_report, "write a problem report that you can read and share")

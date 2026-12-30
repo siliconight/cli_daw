@@ -12,11 +12,11 @@ from argparse import Namespace
 from pathlib import Path
 from typing import Any
 
-from . import assemble, bounce, brief, evidence, exports, jobs, library, music_setup, progress, quality, revise, rights, sandbox, scenes, settings, taste, thesaurus, vocabulary
+from . import assemble, bounce, brief, evidence, exports, jobs, library, music_setup, own_sounds, progress, quality, revise, rights, sandbox, scenes, settings, taste, thesaurus, vocabulary
 from .errors import DawError
-from .fx import commands
+from .fx import commands, samples
 from .fx import project as fx
-from .fx.recipes import RECIPES, SCENES, TRAITS
+from .fx.recipes import RECIPES, SCENES, TRAITS, UNNAMED
 from .project import Project
 
 WORDS, MOST = 1000, 60
@@ -106,22 +106,31 @@ def design_effect(name: str, parts: list[dict[str, Any]], how: str = "", project
 
     def run(args: Namespace, most: int) -> Any:
         return commands.design(args, name, plan, _text(how) if how else "", most)
-    return _new_effects(project, name, count, None, export, run, {"seconds": None, "name": None})
+    return _new_effects(project, name, count, None, export, run, {"seconds": None, "name": None}, how)
 
 
-def _new_effects(project: str, text: str, count: int | None, seconds: float | None, export: str | list[str] | None, run: Any, given: dict[str, Any]) -> dict[str, Any]:
+def _new_effects(project: str, text: str, count: int | None, seconds: float | None, export: str | list[str] | None, run: Any, given: dict[str, Any], how: str = "") -> dict[str, Any]:
     known = [p["name"].lower() for p in library.listing("effects")]
     folder = library.find("effects", project) if project and library.title(project).lower() in known else library.new("effects", project or text)
     if (seconds is not None and not 0.05 <= seconds <= 120) or (count is not None and not 1 <= count <= MOST):
         raise DawError("invalid_input", f"Ask for 1 to {MOST} sounds of 0.05 to 120 seconds.")
     exports.check(kinds := exports.read(export))
     with progress.job(folder.name, _steps(progress.EFFECTS, progress.SAVE)), jobs.whole("effects", folder):
+        trouble = own_sounds.quietly(_say)
         _say(progress.EFFECTS)
         made, facts, lines = run(Namespace(project=str(folder / library.WORKING), count=count, title=folder.name, seed=secrets.randbelow(10**6) + 1, **given), MOST)  # a new seed, so that two people never get the same sounds
         result = _deliver(made, folder, kinds)
     new = [f["family"] for f in facts["families"]]
     fresh = {f["family"]: f["invented"] for f in facts["families"] if "invented" in f}
-    return {**result, "new": new, **({"newly_designed": fresh} if fresh else {}), "checked": _checked(facts["families"]), "your_taste": facts["taste"], "not_understood": facts["unknown"], "notes": [n.strip() for n in lines if "different enough" in n or "Not made" in n]}
+    return {**result, "new": new, **({"newly_designed": fresh} if fresh else {}), "checked": _checked(facts["families"]), "your_taste": facts["taste"], "not_understood": facts["unknown"], 
+            "notes": [*(n.strip() for n in lines if "different enough" in n or "Not made" in n), *_mine(facts["families"], samples.asks_mine(how or text)[1], trouble)]}
+
+
+def _mine(families: list[dict[str, Any]], asked: bool, trouble: str = "") -> list[str]:
+    """What to say about the user's own recordings."""
+    used = sum(f.get("mine", 0) for f in families)
+    return [*([trouble] if trouble else []), *([f"{used} of your own recordings {'is' if used == 1 else 'are'} in it."] if used else []),
+            *(["None of your own sounds fits these words, so others were used. See their names with 'daw samples'."] if asked and not used else [])]
 
 
 def _checked(families: list[dict[str, Any]]) -> dict[str, list[str]]:
@@ -143,11 +152,12 @@ def change_effects(project: str, sound: str, request: str, count: int | None = N
         raise DawError("not_found", f"'{sound[:60]}' is not in this project.", f"Its sounds: {', '.join(known)}.")
     exports.check(kinds := exports.read(export))
     with progress.job(folder.name, _steps(progress.EFFECTS, progress.SAVE)), jobs.whole("effects", folder):
+        trouble = own_sounds.quietly(_say)
         _say(progress.EFFECTS)
         changed, facts, lines = commands.change(Namespace(project=str(folder / library.WORKING), name=name, text=_text(request), count=count))
         result = _deliver(changed, folder, kinds)
         news = taste.notice("effects", f"{folder.name}/{name}", request, known[name]["kind"])
-    return {**result, "changed": name, "checked": _checked([facts]), "learned": news, "notes": [n for n in lines if "different enough" in n]}
+    return {**result, "changed": name, "checked": _checked([facts]), "learned": news, "notes": [*(n for n in lines if "different enough" in n), *_mine([facts], samples.asks_mine(request)[1], trouble)]}
 
 
 def undo_effects(project: str) -> dict[str, Any]:
@@ -186,6 +196,7 @@ def _song(project: Project, folder: Path, kinds: list[str]) -> dict[str, Any]:
     made = project.song.get("composition", {})
     return {"project": folder.name, "folder": str(where), "file": f"{folder.name}.wav", "seconds": round(done["seconds"], 1),
             "files": [f"{folder.name}.wav", *more, *([f"{folder.name}.mid"] if "midi" in kinds else []), *(["Stems"] if "stems" in kinds else [])], "export_notes": notes,
+            "own_instruments": sorted({u["name"] for u in used if str(u.get("file", "")).startswith("own/")}),
             "about": {k: made["spec"][k] for k in ("mood", "bpm", "key", "meter") if k in made.get("spec", {})},
             "rights": {"clear_for_commercial_games": rights.song_clear(used, project.ours()), "credit_needed": bool(bounce.credits(project.song)), "sheet": str(where / "RIGHTS.txt")},
             "warnings": done.get("warnings", [])}
@@ -198,6 +209,11 @@ def make_song(request: str = "", project: str = "", minutes: float | None = None
     wanted = {**(look or {}), **settings.song(choices or {})}
     text = _text(request or " ".join([*(choices or {}).get("mood", []), "song"]) if choices else request)
     music_setup.need()
+    text, mine = samples.asks_mine(text)
+    text = text or "song"
+    if mine:
+        wanted["sounds"] = {**wanted.get("sounds", {}), "mine": True}
+    trouble = own_sounds.quietly(instruments=True)
     if minutes is not None and not 0.25 <= minutes <= 6:
         raise DawError("invalid_input", "A song can be 0.25 to 6 minutes long.")
     cues, unknown = scenes.read(text)
@@ -213,7 +229,10 @@ def make_song(request: str = "", project: str = "", minutes: float | None = None
     types = (progress.TYPES,) if set(kinds) - {"wav", "stems"} else ()
     with progress.job(library.title(project or text), _steps(*(progress.SONG + types) * len(pieces), size=size), size):
         songs = [_piece(cue, wishes, library.title(project or text), len(cues), kinds, text) for cue, wishes in zip(cues, pieces)]
-    return {"songs": songs, "not_understood": unknown}
+    notes = [trouble] if trouble else []
+    if mine and not any(s["own_instruments"] for s in songs):
+        notes.append("None of your own instruments could play a part, so others were used. See them, and what was left out, with 'daw samples'.")
+    return {"songs": songs, "not_understood": unknown, **({"notes": notes} if notes else {})}
 
 
 def _piece(cue: dict[str, Any], wishes: dict[str, Any], title: str, many: int, kinds: list[str], text: str) -> dict[str, Any]:
@@ -345,6 +364,11 @@ def projects() -> dict[str, Any]:
     return {"folder": str(library.root()), "projects": [p for kind in library.KINDS for p in library.listing(kind)]}
 
 
+def my_samples() -> dict[str, Any]:
+    """The user's own sounds: what was found in their folder, and what was left out and why."""
+    return own_sounds.shown()
+
+
 def all_settings() -> dict[str, Any]:
     """Every choice there is, as JSON schemas that a program can turn into a form."""
     return {"songs": settings.SONG, "sound_effects": settings.effect_schema()}
@@ -358,7 +382,7 @@ def help_effects() -> dict[str, Any]:
                       "'brighter melody', 'less reverb', 'faster', 'new melody'." if music_setup.ready() else "Not installed. The user can add them from the Start menu: CLI DAW, then 'Add more sounds'."),
             "song_words": {"scenes": list(vocabulary.SCENES), "places": list(vocabulary.PLACES), "styles": [*brief.TEMPLATES, *vocabulary.STYLES], "periods": list(thesaurus.PERIODS), "flavors": list(thesaurus.FLAVORS), "moods": list(brief.MOODS),
                            "instruments": sorted({n.partition(",")[0].lower() for _, names, _ in vocabulary.INSTRUMENTS.values() for n in names})},
-            "kinds": [k for k in RECIPES if k != "hit"], "scenes": {k: ", ".join(s[2]) for k, s in SCENES.items()},
+            "kinds": [k for k in RECIPES if k not in UNNAMED], "scenes": {k: ", ".join(s[2]) for k, s in SCENES.items()},
             "character": {"more": [a.split()[0] for a, _ in TRAITS.values() if a], "less": [b.split()[0] for _, b in TRAITS.values() if b]},
             "materials": ["metal", "wood", "stone", "glass", "gravel", "snow", "mud", "grass", "leather"],
             "design_sound": {"does": {k: a.about for k, a in invent.ACTS.items()}, "of": list(invent.STUFF), "size": list(invent.SIZES)},

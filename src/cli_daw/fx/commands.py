@@ -12,7 +12,7 @@ from .. import delivery
 from ..errors import DawError
 from . import basics, bones, godot, invent, layered, places, ranged, repeats, samples, vary, words
 from . import project as fx
-from .recipes import RECIPES, STEADY, _leads, own_words, requests, understand
+from .recipes import _KNOWN, FILLER, RECIPES, STEADY, UNNAMED, _leads, _root, own_words, requests, understand
 
 NUMBERS = {"at": "seconds from the start", "from": "skip this many seconds of the recording", "length": "use this many seconds of it",
            "speed": "2 is twice as fast and an octave higher", "pitch": "semitones, at the same length", "drive": "0 to 1",
@@ -196,7 +196,7 @@ def _count(count: int | None, default: int = 1) -> int:
 
 
 def _nothing(text: str) -> DawError:
-    return DawError("not_understood", f"No known kind of sound fits '{text}'.", f"Known kinds: {', '.join(k for k in RECIPES if k != 'hit')}. For anything else, say what it is made of and what it does, such as 'a stone lid that slides and drops', so that a new sound can be designed.")
+    return DawError("not_understood", f"No known kind of sound fits '{text}'.", f"Known kinds: {', '.join(k for k in RECIPES if k not in UNNAMED)}. For anything else, say what it is made of and what it does, such as 'a stone lid that slides and drops', so that a new sound can be designed.")
 
 
 def cmd_new(args: argparse.Namespace) -> Any:
@@ -207,8 +207,11 @@ def cmd_new(args: argparse.Namespace) -> Any:
 
 def make(args: argparse.Namespace, most: int = 500) -> tuple[fx.FxProject, dict[str, Any], list[str]]:
     """Design every sound that a sentence asks for, and save them in the project. Nothing is exported yet."""
-    root, library = Path(args.project), samples.load()
+    args = _whose(args)
+    root, library = Path(args.project), samples.allowed(samples.load(), args.mine)
     named = re.search(r"\bbasic\b", args.text.lower()) is not None
+    if not named and (found_own := _with_own(args, library, most)):
+        return found_own
     if not named and (both := _both(args, library, most)):
         return both
     phrases, each = requests(args.text if named else words.flavored(args.text, library), library)
@@ -216,7 +219,7 @@ def make(args: argparse.Namespace, most: int = 500) -> tuple[fx.FxProject, dict[
     if not named and len(found) == 1:
         if absent := words.missing(args.text, found[0][1]["kind"] or words.basic(args.text) and "basic"):
             raise DawError("no_recording", f"There is no recording of this yet: {', '.join(absent)}. CLI DAW does not fake what it cannot make well.",
-                           "Add a recording of your own with 'daw fx library add FILE', or ask for something else.")
+                           "Put a recording of your own into the folder My Samples, see 'daw samples', or ask for something else.")
         if meant := words.known(args.text, found[0][1]["kind"]):
             return _basics(args, [(basics.BASICS[meant[0]], meant[1])], library, most)
     if named or not found[0][1]["kind"]:
@@ -250,7 +253,7 @@ def make(args: argparse.Namespace, most: int = 500) -> tuple[fx.FxProject, dict[
             phrase, mine = flavor(phrase, asked)
             liked += mine
         count = _count(args.count or asked["count"] or each, 8 if many and asked["kind"] not in STEADY else 1)
-        family = {"kind": asked["kind"], "words": phrase[:1000], "seed": args.seed, "count": count, **({"seconds": args.seconds} if args.seconds else {})}
+        family = {"kind": asked["kind"], "words": phrase[:1000], "seed": args.seed, "count": count, **({"seconds": args.seconds} if args.seconds else {}), **_marked(args)}
         if asked["kind"] == "bow" and (more := ranged.shot(phrase)) is not None:  # the user liked the layered release better, 2026-12-28
             family |= {"kind": layered.KIND, "words": f"bow_loose, {more}"[:1000] if more else "bow_loose"}
         facts = vary.put(project, data, name, family)
@@ -266,6 +269,89 @@ def make(args: argparse.Namespace, most: int = 500) -> tuple[fx.FxProject, dict[
         lines.insert(0, f"Not understood, and left out: {', '.join(unknown)}.")
     revision = project.commit(data, f"Make {', '.join(m['family'] for m in made)}"[:200])
     return project, {"revision": revision, **made[0], "sounds": [s for m in made for s in m["sounds"]], "families": made, "unknown": unknown, "taste": list(dict.fromkeys(liked))}, lines
+
+
+def _whose(args: argparse.Namespace) -> argparse.Namespace:
+    """The request without "using my sounds", which becomes a setting of its own."""
+    if getattr(args, "mine", False):
+        return args
+    text, mine = samples.asks_mine(args.text)
+    return argparse.Namespace(**{**vars(args), "text": text or args.text, "mine": mine})
+
+
+def _marked(args: argparse.Namespace) -> dict[str, Any]:
+    return {"mine": True} if getattr(args, "mine", False) else {}
+
+
+def _own(text: str, library: dict[str, samples.Item], mine: bool) -> str | None:
+    """The words by which the user's own recordings fit a request better than anything here, or nothing.
+
+    Without "my sounds" they lead only where nothing else is known, such as a dog. A recipe that is known plays them by itself, see Bench.pick.
+    """
+    owned = {k: v for k, v in library.items() if v.get("mine")}
+    if not (tags := {t for i in owned.values() for t in i["tags"]}):
+        return None
+    kind = understand(words.plain(text), library)["kind"]
+    absent = words.missing(text, kind)
+    if not absent and (kind or _exact(text, library)):
+        return None
+    _, bare = repeats.find(text.lower())
+    _, bare = places.find(f" {bare} ")
+    said = [w for w in samples.slug_words(bare) if len(w) > 2 and w not in FILLER and not w.isdigit() and not (_root(w, _KNOWN) and not _root(w, tags))]
+    named = list(dict.fromkeys(tag for w in said if (tag := _root(w, tags))))
+    if len(named) < len(said) and not mine and not absent:  # "a crystal growing" is not a recording called "growing plant"
+        return None
+    whole = " ".join(named)
+    return whole if named and samples.search(whole, owned) else next((t for t in named if samples.search(t, owned)), None) if mine or absent else None
+
+
+def _with_own(args: argparse.Namespace, library: dict[str, samples.Item], most: int) -> tuple[fx.FxProject, dict[str, Any], list[str]] | None:
+    """Whatever only the user has a recording of, and the rest of the sentence as always."""
+    if not any(i.get("mine") for i in library.values()):
+        return None
+    if source := _own(args.text, library, args.mine):
+        return _from_own(args, source, library, most)
+    echo, bare = repeats.find(args.text.lower())
+    place, bare = places.find(f" {bare} ")
+    where = ("" if not place else " outside" if place == "field" else f" in a {place.replace('_', ' ')}") + (f" with {repeats.SAYS[echo]}" if echo else "")
+    pieces = [p.strip() + where for p in re.split(r"[,;.&+]|\b(?:and|plus|also|then)\b", bare) if p.strip()]
+    owned = {p: source for p in pieces if (source := _own(p, library, args.mine))}
+    if len(pieces) < 2 or not owned:
+        return None
+    if args.name:
+        raise DawError("invalid_input", f"That sentence asks for {len(pieces)} different sounds, so one name does not fit.", "Leave --name out, or ask for one sound.")
+    done, lines = [], []
+    if rest := " and ".join(p for p in pieces if p not in owned):
+        project, first, lines = make(argparse.Namespace(**{**vars(args), "text": rest}), most)
+        done.append(first)
+    for p, source in owned.items():
+        project, more, said = _from_own(argparse.Namespace(**{**vars(args), "text": p}), source, library, most - sum(len(d["sounds"]) for d in done))
+        done.append(more)
+        lines += said
+    return project, {**done[0], "revision": done[-1]["revision"], **{k: [x for d in done for x in d[k]] for k in ("sounds", "families", "unknown", "taste")}}, lines
+
+
+def _from_own(args: argparse.Namespace, source: str, library: dict[str, samples.Item], most: int) -> tuple[fx.FxProject, dict[str, Any], list[str]]:
+    root, asked = Path(args.project), understand(args.text, library)
+    count = _count(args.count or asked["count"], 1)
+    if count > most:
+        raise DawError("too_many", f"That asks for more than {most} sounds at once.", "Ask for fewer, or in several requests.")
+    if not root.exists():
+        fx.FxProject.create(root, fx.empty(getattr(args, "title", "") or root.name))
+    project = fx.FxProject.open(root)
+    data, taken = copy.deepcopy(project.song), {*project.song["sounds"], *project.song.get("families", {})}
+    base = args.name or samples.slug(source)[:40]
+    if args.name and base in taken:
+        raise DawError("invalid_input", f"There is already a sound called '{base}'.", "Choose another name, or use 'daw fx change'.")
+    name = next(n for i in range(1, 9999) if (n := base if i == 1 else f"{base}_take_{i}") not in taken)
+    family = {"kind": "own", "words": args.text[:1000], "from": source, "seed": args.seed, "count": count, **({"seconds": args.seconds} if args.seconds else {}), **_marked(args)}
+    facts = vary.put(project, data, name, family)
+    lines = [f"{name}: {facts['count']} made from your own recordings"]
+    if facts["count"] < count:
+        lines.append(f"  Only {facts['count']} of {count} were different enough to keep. More recordings would give more.")
+    revision = project.commit(data, f"Make {name}"[:200])
+    made = {"family": name, "kind": "own", "words": args.text, "place": asked["place"], **facts}
+    return project, {"revision": revision, **made, "families": [made], "unknown": asked["unknown"], "taste": []}, lines
 
 
 def _exact(text: str, library: dict[str, samples.Item]) -> tuple[layered.Layered, str] | None:
@@ -295,7 +381,8 @@ def _new(text: str, library: dict[str, samples.Item], seconds: float | None = No
 
 def design(args: argparse.Namespace, name: str, how: dict[str, Any], more: str = "", most: int = 500) -> tuple[fx.FxProject, dict[str, Any], list[str]]:
     """Make a sound from parts that somebody told, see invent.py."""
-    return _basics(args, [(invent.thing(invent.title(name), how), more)], samples.load(), most)
+    more, mine = samples.asks_mine(more)
+    return _basics(argparse.Namespace(**{**vars(args), "mine": mine}), [(invent.thing(invent.title(name), how), more)], samples.allowed(samples.load(), mine), most)
 
 
 def _only_how(text: str, library: dict[str, samples.Item]) -> bool:
@@ -379,7 +466,7 @@ def _basics(args: argparse.Namespace, chosen: list[tuple[basics.Basic | layered.
             raise DawError("invalid_input", f"There is already a sound called '{name}'.", "Choose another name, or use 'daw fx change'.")
         kind = layered.KIND if built else basics.KIND
         family = {"kind": kind, "words": f"{b.name}, {more}"[:1000] if more else b.name, "seed": args.seed, "count": _count(args.count or wish["count"], b.versions),
-                  **({"seconds": args.seconds} if args.seconds and not (built and b.design) else {}), **({"design": b.design} if built and b.design else {})}
+                  **({"seconds": args.seconds} if args.seconds and not (built and b.design) else {}), **({"design": b.design} if built and b.design else {}), **_marked(args)}
         facts = vary.put(project, data, name, family)
         made.append({"family": name, "kind": kind, "words": family["words"], "place": wish["place"], **({"invented": invent.described(b.design)} if built and b.design else {}), **facts})
         lines.append(f"{name}: {facts['count']} newly designed, because no recipe fits: {invent.described(b.design)}. Nobody has judged it yet, so please listen." if built and b.design else f"{name}: {facts['count']} made of layers, as {b.about}" if built else f"{name}: {facts['count']} made from the basic sound '{b.name}'")
@@ -402,14 +489,16 @@ def cmd_basics(args: argparse.Namespace) -> Any:
 
 def cmd_vary(args: argparse.Namespace) -> Any:
     project = fx.FxProject.open(Path(args.project))
-    library = samples.load()
+    more, mine = samples.asks_mine(args.words or "")
+    args = argparse.Namespace(**{**vars(args), "words": more, "mine": mine})
+    library = samples.allowed(samples.load(), args.mine)
     if args.source and not samples.search(args.source, library, free=True):
         raise DawError("sample_missing", f"No free recording fits '{args.source}'.", "Look with 'daw fx samples search WORDS'.")
     words = f"{args.name.replace('_', ' ')} {args.words or ''}".strip()
     kind = args.kind or understand(words, library)["kind"] or ("hit" if args.source else None)
     if not kind:
         raise _nothing(words)
-    family = {"kind": kind, "words": words, "seed": args.seed, "count": _count(args.count, 12), **({"from": args.source} if args.source else {})}
+    family = {"kind": kind, "words": words, "seed": args.seed, "count": _count(args.count, 12), **({"from": args.source} if args.source else {}), **_marked(args)}
     result, lines = _family(project, args.name, family, f"Make variations of {args.name}")
     done, text = _exported(fx.export(project, [args.name]))
     result["folder"], lines = done["folder"], [*lines, *text]
@@ -429,12 +518,17 @@ def change(args: argparse.Namespace) -> tuple[fx.FxProject, dict[str, Any], list
         raise DawError("not_found", f"'{args.name}' was not made from words.", "Change its layers with 'daw fx set'.")
     before = project.song["families"][args.name]
     more, said = "", False
+    rest, mine = samples.asks_mine(args.text)
+    if mine:
+        args, before = argparse.Namespace(**{**vars(args), "text": rest}), {**before, "mine": True}
+        if not rest:  # "use my sounds" may be all that is said
+            return project, *_family(project, args.name, before, f"Change {args.name}: use own sounds")
     if "design" in before and (new := invent.changed(before["design"], args.text)):
         return project, *_family(project, args.name, {**before, "design": new[0], "words": f"{before['words']}, {new[1]}"[:1000] if new[1] else before["words"], "count": _count(args.count, before["count"])}, f"Change {args.name}: {args.text}"[:200])
     if before["kind"] == layered.KIND and invent.of(before).wet:
         how, more = layered.stuff(args.text.lower())
         said = any(how.values())
-    asked = understand(more if said else args.text, samples.load())
+    asked = understand(more if said else args.text, samples.allowed(samples.load(), before.get("mine", False)))
     if not said and not any(asked["traits"].values()) and not asked["details"] and not asked["place"] and not asked["echo"] and not args.count:
         raise DawError("not_understood", f"'{args.text}' does not say what to change.", "Try heavier, lighter, further away, closer, darker, brighter, drier, or a place such as 'in a small room'.")
     family = {**before, "words": f"{before['words']}, {args.text}"[:1000], "count": _count(args.count, before["count"])}

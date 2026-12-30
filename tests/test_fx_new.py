@@ -108,7 +108,7 @@ def test_a_loop_is_marked_in_the_file_and_can_still_be_read():
 
 # Recipes
 
-@pytest.mark.parametrize("kind", sorted(set(RECIPES) - {"hit", "rain", "wind", "stream", "sea", "fire", "woods", "city", "ship", "shield"}))
+@pytest.mark.parametrize("kind", sorted(set(RECIPES) - {"hit", "own", "rain", "wind", "stream", "sea", "fire", "woods", "city", "ship", "shield"}))
 def test_every_kind_makes_a_valid_sound_with_an_empty_library(kind):
     sound, audio, facts = finished(kind)
     fx.check({"schema_version": 1, "project_id": "0" * 36, "name": "x", "assets": {}, "sounds": {"x": sound}})
@@ -231,7 +231,7 @@ def test_a_scary_sound_has_something_alive_in_it():
 
 
 def test_only_water_drops_are_made_of_plain_tones():
-    for kind in RECIPES:
+    for kind in set(RECIPES) - {"own"}:
         bench = Bench({}, np.random.RandomState(1), [])
         assert kind == "drop" or not [x for x in RECIPES[kind][0](bench)["layers"] if x.get("make", {}).get("kind") == "tone"], kind
 
@@ -424,7 +424,7 @@ def test_no_level_is_spent_on_what_nobody_hears(words):
     assert power[:20 * (1 << 20) // 48000].sum() < 0.03 * power.sum()
 
 
-@pytest.mark.parametrize("kind", sorted(RECIPES))
+@pytest.mark.parametrize("kind", sorted(set(RECIPES) - {"own"}))
 def test_a_long_wish_never_makes_two_layers_with_one_name(kind):
     """Two layers with one name would become one of them, twice."""
     asked = understand(f"juicy crunchy scary wet alive metal ship {RECIPES[kind][1].split(' ')[0]}", {})

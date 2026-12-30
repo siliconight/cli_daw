@@ -10,8 +10,10 @@ import json
 import math
 import re
 import shutil
-import tempfile
+import uuid
 from collections import Counter
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 from xml.etree import ElementTree
@@ -193,6 +195,31 @@ def _finder(base: Path, root: Path) -> Any:
     return find
 
 
+# Single notes to SFZ
+
+NOTE = re.compile(r"(?<![A-Za-z0-9])([A-Ga-g])(#|s|b)?(-?\d)(?![A-Za-z0-9])")
+
+
+def from_notes(work: Path, title: str = "") -> None:
+    """Write an SFZ for recordings with a note in each name, such as "Kalimba C4.wav". Several of one note take turns."""
+    keys: dict[int, list[Path]] = {}
+    for p in sorted(p for p in work.rglob("*") if p.is_file() and p.suffix.lower() in (".wav", ".flac")):
+        if (m := NOTE.search(p.stem)) and not re.search(r"[$=\r\n]|//", p.relative_to(work).as_posix()):
+            key = 12 * (int(m[3]) + 1) + dict(zip("cdefgab", (0, 2, 4, 5, 7, 9, 11)))[m[1].lower()] + {"#": 1, "s": 1, "b": -1}.get(m[2] or "", 0)
+            if 0 <= key <= 127:
+                keys.setdefault(key, []).append(p)
+    if len(keys) < 3:
+        return
+    order, lines = sorted(keys), [f"// {' '.join(title.split())}, written by CLI DAW from single notes."]  # the name keeps two such files apart, which are known by their content
+    for i, key in enumerate(order):  # each note reaches halfway to its neighbors, and half an octave past the ends
+        low = max(0, key - 6) if i == 0 else (order[i - 1] + key) // 2 + 1
+        high = min(127, key + 6) if i == len(order) - 1 else (key + order[i + 1]) // 2
+        for turn, p in enumerate(keys[key], 1):
+            again = f" seq_length={len(keys[key])} seq_position={turn}" if len(keys[key]) > 1 else ""
+            lines.append(f"<region> lokey={low} hikey={high} pitch_keycenter={key} ampeg_release=0.4{again}\nsample={p.relative_to(work).as_posix()}")
+    (work / "notes.sfz").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+
+
 # Adding one
 
 def _unpack(source: Path, into: Path) -> None:
@@ -219,8 +246,20 @@ def _unpack(source: Path, into: Path) -> None:
         raise _bad(source.name, "choose a folder, a .zip or a .dslibrary file.")
 
 
+@contextmanager
+def _staging(where: Path) -> Iterator[Path]:
+    """A folder to prepare a library in. Those of `tempfile` are private on Windows, also after they were moved, and the confined player
+    would then read nothing and play silence."""
+    folder = where / f".adding-{uuid.uuid4().hex[:12]}"
+    folder.mkdir()
+    try:
+        yield folder
+    finally:
+        shutil.rmtree(folder, ignore_errors=True)
+
+
 def add(source: Path, root: Path, *, roles: list[str], license: str, name: str | None = None, family: str = "Sounds",
-        tags: list[str] | None = None, taken: set[str] = frozenset()) -> dict[str, Any]:  # type: ignore[assignment]
+        tags: list[str] | None = None, taken: set[str] = frozenset(), notes: bool = False) -> dict[str, Any]:  # type: ignore[assignment]
     title = (name or source.stem.replace("_", " ")).strip()
     slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")[:40]
     if not slug or not license.strip():
@@ -231,8 +270,8 @@ def add(source: Path, root: Path, *, roles: list[str], license: str, name: str |
     home.parent.mkdir(parents=True, exist_ok=True)
     left: Counter[str] = Counter()
     broken: list[str] = []
-    with tempfile.TemporaryDirectory(prefix=".adding-", dir=home.parent) as folder:
-        work = Path(folder) / "library"
+    with _staging(home.parent) as folder:
+        work = folder / "library"
         work.mkdir()
         _unpack(source, work)
         for preset in sorted(work.rglob("*.dspreset")):
@@ -246,6 +285,8 @@ def add(source: Path, root: Path, *, roles: list[str], license: str, name: str |
                     target.write_text(text, encoding="utf-8", newline="\n")
             except (ValueError, OverflowError, ElementTree.ParseError) as e:
                 broken.append(f"{preset.stem}: {e}")
+        if notes and not any(work.rglob("*.sfz")):
+            from_notes(work, title)
         files = sorted(p for p in work.rglob("*.sfz") if "<region>" in p.read_text(encoding="utf-8", errors="replace"))
         if not files:
             raise _bad(source.name, "; ".join(broken[:3]) or "it has no SFZ or Decent Sampler instrument. Kontakt files cannot be read.")
@@ -257,11 +298,11 @@ def add(source: Path, root: Path, *, roles: list[str], license: str, name: str |
             taken = {*taken, label.lower()}
             added.append({"file": f"{slug}/{p.relative_to(work).as_posix()}", "name": label, "family": family, "roles": roles,
                           "tags": sorted({"natural", *(tags or [])}), "license": license.strip(), "source": title})
-        notes = [p.relative_to(work).as_posix() for p in work.rglob("*")
+        terms = [p.relative_to(work).as_posix() for p in work.rglob("*")
                  if p.is_file() and re.search(r"licen[sc]e|read.?me|eula|terms", p.name, re.I)]
         work.rename(home)
     save_own_json(index_path(), {"instruments": [*load(), *added]})
-    return {"name": title, "folder": str(home), "instruments": added, "left_out": dict(left), "unreadable": broken, "notes": notes}
+    return {"name": title, "folder": str(home), "instruments": added, "left_out": dict(left), "unreadable": broken, "notes": terms}
 
 
 def remove(title: str) -> list[str]:

@@ -12,9 +12,10 @@ from typing import Any
 
 import numpy as np
 
+from ..errors import DawError
 from . import repeats
 from .places import PLACES, find
-from .samples import FREE, Item, search, slug_words
+from .samples import FREE, TERMS, Item, search, slug_words
 from .shape import smear_seconds
 
 Sound = dict[str, Any]
@@ -25,7 +26,7 @@ class Bench:
     """Where one sound is built: its chance, the words that were asked for, and the recordings that fit them."""
 
     def __init__(self, library: dict[str, Item], rs: np.random.RandomState, words: list[str], source: str = "", traits: dict[str, int] | None = None):
-        self.library = {k: v for k, v in library.items() if v["origin"]["license"] in FREE}
+        self.library = {k: v for k, v in library.items() if v["origin"]["license"] in FREE or v["origin"]["license"] == TERMS}  # see samples.allowed
         self.rs, self.words, self.source = rs, words, source
         self.used: list[str] = []
         self.traits = dict(traits or {})
@@ -64,6 +65,7 @@ class Bench:
             found = [n for n in found if test(n)] or found
         if not found:
             return None
+        found = [n for n in found if self.library[n].get("mine")] or found  # who adds sounds of their own wants to hear them
         self.used.append(name := found[self.rs.randint(len(found))])
         return name
 
@@ -663,6 +665,13 @@ def foley(b: Bench) -> Sound:
         b.take("recording", name, 0, speed=b.u(0.95, 1.05) if bird else b.u(0.9, 1.1), fade_out=0.02)]}
 
 
+def own(b: Bench) -> Sound:
+    """A recording of the user's for which there is no recipe, nearly as they made it."""
+    if not (name := b.pick("")):
+        raise DawError("sample_missing", f"The recording of '{b.source}' is no longer in My Samples.", "Put the file back, or make another sound. The finished versions are still there.")
+    return {"room": {"seconds": 0.4, "level_db": -22}, "layers": [b.take("recording", name, 0, speed=b.u(0.88, 1.12), fade_out=0.02)]}
+
+
 def creature(b: Bench) -> Sound:
     """An everyday texture slowed far down, voices bent until they are nobody's, close in front of you.
 
@@ -712,7 +721,8 @@ RECIPES: dict[str, tuple[Callable[[Bench], Sound], str]] = {
     "spell": (spell, "spell magic magical cast teleport enchant heal portal"), "shield": (shield, "shield forcefield hum energy field"),
     "creature": (creature, "creature monster beast roar growl snarl howl dragon demon troll balrog ogre werewolf dinosaur"),
     "woods": (woods, "woods woodland wilderness"), "foley": (foley, " ".join(["foley", *THINGS])),
-    "alarm": (alarm, "alarm siren alert warning klaxon"), "hit": (hit, "")}
+    "alarm": (alarm, "alarm siren alert warning klaxon"), "hit": (hit, ""), "own": (own, "")}
+UNNAMED = {"hit", "own"}  # nobody asks for these by name
 
 # The tone that each kind must reach: the most energy below 120 Hz and the least between 2 and 6 kHz, in dB of the whole.
 # Real gunshots recorded close by have about -11 dB in that upper range, and real footsteps about -14. The owner asked for
@@ -842,7 +852,7 @@ def _leads(phrase: str) -> str:
 
 def understand(text: str, library: dict[str, Item]) -> dict[str, Any]:
     """What a plain sentence asks for: the kind of sound, details, traits, and the words that mean nothing here."""
-    tags = {t for i in library.values() if i["origin"]["license"] in FREE for t in i["tags"]}
+    tags = {t for i in library.values() if i["origin"]["license"] in FREE or i["origin"]["license"] == TERMS for t in i["tags"]}
     text = re.sub(r"\bshields? (?=blocks?\b|bash|hits?\b)", "armor ", text.lower().replace("engine room", "ship"))
     text = re.sub(r"\bdryer doors?(?: slam\w*)?", "dryer", text)
     echo, text = repeats.find(text)

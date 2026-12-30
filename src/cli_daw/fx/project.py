@@ -265,7 +265,7 @@ def each(function: Callable[[Any], Any], items: Iterable[Any], heaviest: float =
 
 def _known() -> dict[str, dict[str, Any]]:
     try:
-        return {i["sha256"]: i["origin"] for i in samples.load().values()}
+        return samples.origins()
     except DawError:
         return {}
 

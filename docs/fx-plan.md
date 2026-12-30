@@ -175,7 +175,7 @@ file). The owner then approved 19 more, all CC0 on their pages when downloaded; 
 | [OpenGameArt](https://opengameart.org/content/cc0-sounds-library), CC0 files only | Differs per page | Hits, splashes, creatures |
 | [Kenney](https://kenney.nl/assets) audio packs | Reported as CC0; not confirmed, the site refused my check | Footsteps, impacts, interface |
 | Sonniss game audio bundles | Royalty-free, **not** CC0; reported limits on resale and AI use | Not by default; read the license first |
-| Your own recordings | Yours | Always welcome |
+| Your own recordings | Yours, by your word: the folder `My Samples` | Always welcome; the sheet says that nobody checked |
 | [Vendaval](https://caiojmini.itch.io/vendaval) wind synth, VST3 | Free, commercial use allowed, not for resale; needs Csound | Optional, for wind |
 
 No free footstep or general foley synth turned up in a first search, another reason to lead

@@ -114,7 +114,7 @@ def recordings(app: Path, source: Path | None) -> int:
     if not source:
         return 0
     index = json.loads((source / "index.json").read_text(encoding="utf-8"))["samples"]
-    kept = {n: i for n, i in index.items() if i["origin"]["license"] in FREE and i["origin"]["license"] != "Yours" and i["origin"].get("page", "") in rights.proof()["pages"]}
+    kept = {n: i for n, i in index.items() if not i.get("mine") and i["origin"]["license"] in FREE and i["origin"]["license"] != "Yours" and i["origin"].get("page", "") in rights.proof()["pages"]}
     schema = json.loads((ROOT / "src/cli_daw/schemas/fx.schema.json").read_text(encoding="utf-8"))["$defs"]["asset"]["properties"]["origin"]
     for name, item in kept.items():  # a project that uses a recording keeps this note, and could not be saved with a wrong one
         if wrong := jsonschema.exceptions.best_match(jsonschema.Draft202012Validator(schema).iter_errors(item["origin"])):

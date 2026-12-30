@@ -97,3 +97,18 @@ The G-Town Church project states no license in its repository, so it is left out
 [Signature Sounds](https://signaturesounds.org) offers about 150 free packs. Its license file says CC0, and that the files may
 be redistributed without credit. The packs go through a shop, so setup cannot fetch them directly: we would have to
 host a copy. Packs with recognizable speech, prayer or broadcasts need care, because other people may hold rights in them. Nothing from it is used yet.
+
+## Files that a user adds
+
+What a user puts into `My Samples` is outside everything above. CLI DAW cannot know who owns such a file, and does not guess: the folder it lies in is the user's own statement, and the rights sheet repeats it as that.
+
+| Folder | Written down as | Used | On the sheet |
+|---|---|---|---|
+| `Made by me` | Yours | Where the words fit | Clear, with "You said so" and "Nobody has checked it" |
+| `Free for everyone (CC0)` | CC0-1.0 | Where the words fit | The same |
+| `Bought or not sure`, or loose in `My Samples` | Terms of its maker | Only when the request says "using my sounds" | NOT CLEAR |
+
+- The files stay on the computer, the originals are only read, and no link is followed. Only sound is read, never a program.
+- They are never part of a CLI DAW download: `scripts/package.py` leaves them out.
+- When a file is taken out, new sounds no longer use it. What was made with it keeps working and keeps its entry on the sheet.
+- The same notice is in the folder's `READ ME FIRST.txt` and in `daw samples`. It is a plain notice, not legal advice.

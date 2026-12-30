@@ -471,8 +471,14 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
     score, report = original_score(spec)
     library = sounds.load()
     if spec.get("sounds", {}).get("only") == "cc0":
-        library = sounds.cc0(library)
-    chosen = choose_sounds(score, library)
+        library = sounds.cc0(library, spec["sounds"].get("mine", False))
+    if spec.get("sounds", {}).get("mine"):
+        try:
+            chosen = choose_sounds(score, sounds.lead_with_mine(library))
+        except DawError:  # they cannot play everything that this piece needs
+            chosen = choose_sounds(score, library)
+    else:
+        chosen = choose_sounds(score, library)
     strangers = _strangers(score, chosen)
     riffs.equip(score, chosen.get("keys", []))
     spec, base = score.spec, score.base

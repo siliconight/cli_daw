@@ -261,6 +261,7 @@ Materials: wood, metal, stone, glass, ice, crystal, ceramic, bone, paper, cloth,
 | `make_song` | Make a song |
 | `make_sound_effects` | Make sound effects |
 | `measure_song` | Measure a song |
+| `my_samples` | The user's own sounds |
 | `plan_game` | Plan a whole game |
 | `remember_taste` | Remember what the user likes |
 | `show_game` | Show a planned game |
