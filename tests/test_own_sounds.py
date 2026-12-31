@@ -5,6 +5,7 @@ import shutil
 import subprocess
 import zipfile
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -81,11 +82,45 @@ def test_what_the_user_is_not_sure_about_waits_until_they_ask(drop):
     with pytest.raises(Exception, match="no recording"):
         studio.make_effects("a dog barking", "One")
     made = studio.make_effects("a dog barking, using my sounds", "Two")
-    assert not made["rights"]["clear_for_commercial_games"]
+    assert not made["rights"]["clear_for_commercial_games"] and own_sounds.BOUGHT_NOTE in made["notes"]
     sheet = Path(made["rights"]["sheet"]).read_text(encoding="utf-8")
     assert "NOT CLEAR" in sheet and "only you can know them" in sheet
     changed = studio.change_effects("Two", "dog_bark", "heavier")  # it stays allowed in what it was asked for
-    assert changed["rights"]["recordings_used"] == 1
+    assert changed["rights"]["recordings_used"] == 1 and own_sounds.BOUGHT_NOTE in changed["notes"]
+
+
+def test_the_reminder_about_ai_training_is_only_for_bought_sounds_and_ai_apps(drop, monkeypatch):
+    drop("dog bark.wav")
+    assert own_sounds.BOUGHT_NOTE not in studio.make_effects("a dog barking, using my sounds", "Mine")["notes"]
+    about = (own_sounds.folder() / own_sounds.OTHER / "ABOUT THIS FOLDER.txt").read_text(encoding="utf-8")
+    assert "never the sound itself" in about and "Privacy" in about and not own_sounds.shown()["left_out"]
+    assert own_sounds.bought_note(True) == [own_sounds.BOUGHT_NOTE]
+    monkeypatch.setattr(own_sounds.by_hand, "_person", True)
+    assert own_sounds.bought_note(True) == []
+
+
+def test_several_songs_with_bought_sounds_remind_once(home, monkeypatch):
+    monkeypatch.setattr(studio.music_setup, "need", lambda: None)
+    monkeypatch.setattr(studio, "_piece", lambda *a: {"own_instruments": ["Kalimba"], "notes": own_sounds.bought_note(True)})
+    made = studio.make_song("calm music in a forest, then battle music, using my sounds")
+    assert made["notes"] == [own_sounds.BOUGHT_NOTE] and all("notes" not in s for s in made["songs"])
+
+
+@pytest.mark.parametrize("license, reminded", [(samples.TERMS, True), ("Yours", False), ("CC0-1.0", False)])
+def test_a_song_reminds_only_when_a_bought_instrument_plays(tmp_path, monkeypatch, license, reminded):
+    folder, made = tmp_path / "Tune", tmp_path / "made"
+    (made / "stems").mkdir(parents=True)
+    for name in ("master.wav", "mix.wav", "render_manifest.json"):
+        (made / name).write_bytes(b"")
+    song = {"tail": {"policy": "ring"}, "tracks": [{"id": "t", "instrument": {"recorded": {
+        "name": "Kalimba", "id": "own/kalimba", "sha256": "0", "source": "you", "license": license}}}], "buses": []}
+    monkeypatch.setattr(studio.bounce, "run", lambda *a, **k: {"folder": str(made), "seconds": 1.0})
+    monkeypatch.setattr(studio.evidence, "kept", lambda p: {})
+    monkeypatch.setattr(studio.library, "deliver", lambda where, folder: where)
+    monkeypatch.setattr(studio, "_types", lambda *a: ([], []))
+    monkeypatch.setattr(studio, "_heard", lambda *a: None)
+    done = studio._song(SimpleNamespace(song=song, ours=lambda: True), folder, ["wav"])
+    assert done["own_instruments"] == ["Kalimba"] and done.get("notes", []) == ([own_sounds.BOUGHT_NOTE] if reminded else [])
 
 
 def test_a_loose_file_is_never_called_free(drop):

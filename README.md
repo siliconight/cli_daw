@@ -94,7 +94,11 @@ Your songs and effects can use your own files. Put them into **My Samples**, in 
 - `daw samples` shows what was found, and why a file was left out.
 
 **Your files are your responsibility.** CLI DAW cannot control which files you add. It cannot know who owns them or whether you may use them, and it does not scan for viruses. What it does: it
-never uploads them, only reads the originals, never runs anything in them, refuses damaged files, and lists each one on the rights sheet with what you said about it. An AI app that you connect can see their names.
+never uploads them, only reads the originals, never runs anything in them, refuses damaged files, and lists each one on the rights sheet with what you said about it. An AI app that you connect can see their names,
+but CLI DAW never sends it the sound.
+
+**Bought sounds and AI training.** Many makers forbid training AI on their sounds. CLI DAW trains nothing, but it cannot control your AI app: do not upload bought files to a chat, and
+switch off training in the app's privacy settings. CLI DAW reminds you when bought sounds are used.
 
 No AI model is trained, no music by others is used, and nothing leaves your computer. These are rules that you can read, change and delete.
 

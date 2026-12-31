@@ -130,7 +130,8 @@ def _mine(families: list[dict[str, Any]], asked: bool, trouble: str = "") -> lis
     """What to say about the user's own recordings."""
     used = sum(f.get("mine", 0) for f in families)
     return [*([trouble] if trouble else []), *([f"{used} of your own recordings {'is' if used == 1 else 'are'} in it."] if used else []),
-            *(["None of your own sounds fits these words, so others were used. See their names with 'daw samples'."] if asked and not used else [])]
+            *(["None of your own sounds fits these words, so others were used. See their names with 'daw samples'."] if asked and not used else []),
+            *own_sounds.bought_note(any(f.get("terms") for f in families))]
 
 
 def _checked(families: list[dict[str, Any]]) -> dict[str, list[str]]:
@@ -199,7 +200,7 @@ def _song(project: Project, folder: Path, kinds: list[str]) -> dict[str, Any]:
             "own_instruments": sorted({u["name"] for u in used if str(u.get("file", "")).startswith("own/")}),
             "about": {k: made["spec"][k] for k in ("mood", "bpm", "key", "meter") if k in made.get("spec", {})},
             "rights": {"clear_for_commercial_games": rights.song_clear(used, project.ours()), "credit_needed": bool(bounce.credits(project.song)), "sheet": str(where / "RIGHTS.txt")},
-            "warnings": done.get("warnings", [])}
+            "warnings": done.get("warnings", []), **({"notes": told} if (told := own_sounds.bought_note(any(u.get("license") == samples.TERMS for u in used))) else {})}
 
 
 def make_song(request: str = "", project: str = "", minutes: float | None = None, choices: dict[str, Any] | None = None, 
@@ -229,7 +230,7 @@ def make_song(request: str = "", project: str = "", minutes: float | None = None
     types = (progress.TYPES,) if set(kinds) - {"wav", "stems"} else ()
     with progress.job(library.title(project or text), _steps(*(progress.SONG + types) * len(pieces), size=size), size):
         songs = [_piece(cue, wishes, library.title(project or text), len(cues), kinds, text) for cue, wishes in zip(cues, pieces)]
-    notes = [trouble] if trouble else []
+    notes = list(dict.fromkeys([*([trouble] if trouble else []), *(n for s in songs for n in s.pop("notes", []))]))  # said once, not for every song
     if mine and not any(s["own_instruments"] for s in songs):
         notes.append("None of your own instruments could play a part, so others were used. See them, and what was left out, with 'daw samples'.")
     return {"songs": songs, "not_understood": unknown, **({"notes": notes} if notes else {})}

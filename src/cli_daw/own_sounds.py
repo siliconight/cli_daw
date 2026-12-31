@@ -104,6 +104,28 @@ to your CLI DAW folder. And whether a maker's terms allow what you do is between
 """
 
 
+BOUGHT_GUIDE = f"""BOUGHT OR NOT SURE: sounds that somebody else holds the rights to
+
+Read what the maker allows before you use them. Many makers say that their sounds may not be used to train AI.
+
+What CLI DAW does: it sends an AI app names, settings and results as text, and never the sound itself. It trains nothing.
+
+What only you can do:
+  - Do not upload these files to a chat with an AI app.
+  - An AI app that may read files on your computer can open these by itself. Allow that only if the maker's terms do.
+  - To be safe, switch off training in the settings of your AI app. Look under "Privacy" or "Data" for a switch about using your chats or
+    content to improve or train its models. CLI DAW cannot see or change that switch.
+  - If the maker allows no AI app at all, put the files into "{by_hand.SHELF}" instead.
+"""
+BOUGHT_NOTE = ("Sounds from 'Bought or not sure' are in it. CLI DAW sent no audio to an AI app. Do not upload those files to a chat, and if their maker "
+               "forbids AI training, switch it off in the privacy settings of your AI app. CLI DAW cannot see that switch.")
+
+
+def bought_note(used: bool) -> list[str]:
+    """The reminder for work with bought sounds. At the window no AI app is involved, so there is nothing to remind of."""
+    return [BOUGHT_NOTE] if used and not by_hand.person() else []
+
+
 def shelves() -> dict[str, str]:
     """The shelves that this process may look into, and the license that each one stands for."""
     return HAND if by_hand.on() else SHELVES
@@ -120,7 +142,8 @@ def prepare() -> None:
         return
     for name in (*SHELVES, *HAND):
         (where / name).mkdir(parents=True, exist_ok=True)
-    for path, text in ((where / "READ ME FIRST.txt", GUIDE), (where / by_hand.SHELF / "ABOUT THIS FOLDER.txt", HAND_GUIDE)):
+    for path, text in ((where / "READ ME FIRST.txt", GUIDE), (where / OTHER / "ABOUT THIS FOLDER.txt", BOUGHT_GUIDE),
+                       (where / by_hand.SHELF / "ABOUT THIS FOLDER.txt", HAND_GUIDE)):
         try:
             with path.open("x", encoding="utf-8") as f:
                 f.write(text)

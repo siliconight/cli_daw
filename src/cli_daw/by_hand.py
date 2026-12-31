@@ -42,6 +42,11 @@ def working() -> Iterator[None]:
         _on = before
 
 
+def person() -> bool:
+    """Whether this process is the window, so that no AI app asked for what it does."""
+    return _person
+
+
 def on() -> bool:
     return _on
 

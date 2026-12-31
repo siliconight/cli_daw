@@ -316,4 +316,5 @@ def put(project: fx.FxProject, data: dict[str, Any], name: str, family: dict[str
             raise DawError("invalid_input", f"There is already a sound called '{full}'.", "Choose another name with --name.")
         data["sounds"][full] = {**sound, "family": name}
     fx.tidy(data)
-    return {**facts, "sounds": names, "recordings": len(known), "mine": sum(bool(library[k].get("mine")) for k in known)}
+    return {**facts, "sounds": names, "recordings": len(known), "mine": sum(bool(library[k].get("mine")) for k in known),
+            "terms": sum(library[k]["origin"].get("license") == samples.TERMS for k in known)}
