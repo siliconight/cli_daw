@@ -9,6 +9,7 @@ from functools import lru_cache
 from importlib import resources
 from typing import Any
 
+from . import by_hand
 from .fx.samples import TERMS
 from .originality import KNOWN
 
@@ -112,6 +113,8 @@ def effects(name: str, sounds: list[dict[str, Any]]) -> str:
     else:
         lines += ["  Use in a commercial game, film or video:  YES", "  Change them:                              YES",
                   "  Pay royalties or fees:                    NO", "  Credit anyone:                            NO, though makers enjoy it"]
+    if by_hand.on():
+        lines += ["", "How it was made", "  By a person at the window of CLI DAW, on their own computer. No AI took part: written rules chose, layered and mixed the sounds."]
     lines += ["", "Recordings used", "  " + (f"{len(used)} recordings. The program shaped and mixed them into new sounds." if used else "None. The program made these sounds itself, from nothing.")]
     groups: dict[tuple[str, str, str, bool], list[str]] = {}
     for source, origin in used.items():

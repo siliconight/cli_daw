@@ -70,7 +70,9 @@ def main() -> None:
     server = entry["mcpServers"]["cli-daw"]
     assert Path(server["command"]) == app / "python" / "python.exe"
     menu = roaming / "Microsoft/Windows/Start Menu/Programs/CLI DAW"
-    assert len(list(menu.glob("*.lnk"))) == 6 and (sounds / "START HERE.txt").is_file()
+    assert len(list(menu.glob("*.lnk"))) == 7 and (sounds / "START HERE.txt").is_file()
+    run(app / "python" / "python.exe", "-m", "cli_daw.window", "--check")
+    print("the window opens")
     print(f"installed in {time.monotonic() - start:.0f} s")
     checks = json.loads(run(app / "daw.cmd", "doctor", "--json", ok=None))["result"]["checks"]
     print("\n".join(f"[{c['state']}] {c['check']}: {c['detail']}" for c in checks))

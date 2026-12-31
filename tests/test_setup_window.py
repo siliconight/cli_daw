@@ -244,6 +244,8 @@ def test_the_start_menu_entries_are_made_by_windows_itself(tmp_path, monkeypatch
     monkeypatch.setattr(install.library, "root", lambda: sounds)
     install.shortcuts(dest, menu)
     links = {p.stem: p.read_bytes() for p in menu.glob("*.lnk")}
-    assert set(links) == {"CLI DAW", "Add more sounds", "Repair CLI DAW", "Report a problem", "My sounds", "Uninstall CLI DAW"}
+    assert set(links) == {"CLI DAW", "CLI DAW in a terminal", "Add more sounds", "Repair CLI DAW", "Report a problem", "My sounds", "Uninstall CLI DAW"}
+    assert set(links) <= set(install.MENU)  # what the uninstaller takes away
+    assert "-m cli_daw.window".encode("utf-16le") in links["CLI DAW"]
     assert "/k daw fix".encode("utf-16le") in links["Repair CLI DAW"] and dest.name.encode("utf-16le") in links["Repair CLI DAW"]
     assert sounds.name.encode("utf-16le") in links["My sounds"]

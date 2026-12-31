@@ -5,6 +5,7 @@ The work itself is done by `install` and `music_setup`. It runs beside the windo
 
 from __future__ import annotations
 
+import gc
 import json
 import os
 import queue
@@ -80,12 +81,12 @@ def worker(small: bool = False) -> int:
 class Window(tk.Tk):
     """Pages with a heading, a text and buttons at the bottom."""
 
-    def __init__(self, title: str):
+    def __init__(self, title: str, size: tuple[int, int] = (WIDTH, HEIGHT)):
         super().__init__()
         self.title(title)
         self.configure(bg=PAPER)
         self.scale = max(1.0, self.winfo_fpixels("1i") / 96)  # 1.5 on a screen that Windows shows at 150%
-        width, height = self.px(WIDTH), min(self.px(HEIGHT), self.winfo_screenheight() - self.px(80))
+        width, height = self.px(size[0]), min(self.px(size[1]), self.winfo_screenheight() - self.px(80))
         self.minsize(width, height)
         self.geometry(f"{width}x{height}+{max(0, (self.winfo_screenwidth() - width) // 2)}+{max(0, (self.winfo_screenheight() - height) // 3)}")
         style = ttk.Style(self)
@@ -178,6 +179,7 @@ class Window(tk.Tk):
         self.news.put(action)
 
     def work(self, job: Callable[[], None], done: Callable[[], None], failed: Callable[[str, str], None]) -> None:
+        gc.collect()  # what is left of closed windows may only go in this thread. In the other one, each piece would wait a second
         self.busy = True
         self.cancelled.clear()
 

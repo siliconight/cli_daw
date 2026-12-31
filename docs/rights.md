@@ -107,6 +107,7 @@ What a user puts into `My Samples` is outside everything above. CLI DAW cannot k
 | `Made by me` | Yours | Where the words fit | Clear, with "You said so" and "Nobody has checked it" |
 | `Free for everyone (CC0)` | CC0-1.0 | Where the words fit | The same |
 | `Bought or not sure`, or loose in `My Samples` | Terms of its maker | Only when the request says "using my sounds" | NOT CLEAR |
+| `No AI` | Terms of its maker | Only by a person in the window of CLI DAW, when they tick it. No command and no AI app can use it or see its names, see `by_hand.py` | NOT CLEAR, and that no AI took part |
 
 - The files stay on the computer, the originals are only read, and no link is followed. Only sound is read, never a program.
 - They are never part of a CLI DAW download: `scripts/package.py` leaves them out.

@@ -87,6 +87,7 @@ Your songs and effects can use your own files. Put them into **My Samples**, in 
 | `Made by me` | What you recorded or made | Yours, because you said so |
 | `Free for everyone (CC0)` | What its maker gave to everybody | CC0, because you said so |
 | `Bought or not sure` | Everything else, such as a sample pack you bought | NOT CLEAR, because only its terms can tell |
+| `No AI` (from the next version on) | Bought sounds that no AI app may use. Only the window below uses them | NOT CLEAR, and that no AI took part |
 
 - **Name them plainly**, such as `dog bark.wav`, and ask as always: *"a dog barking in a cave"*. Your recordings are picked first where the words fit. Those from `Bought or not sure` wait until you say *"using my sounds"*.
 - **Effects** can be WAV or FLAC. **Instruments for songs** can be SFZ or Decent Sampler libraries, or a folder of single notes such as `Kalimba C4.wav`.
@@ -96,6 +97,27 @@ Your songs and effects can use your own files. Put them into **My Samples**, in 
 never uploads them, only reads the originals, never runs anything in them, refuses damaged files, and lists each one on the rights sheet with what you said about it. An AI app that you connect can see their names.
 
 No AI model is trained, no music by others is used, and nothing leaves your computer. These are rules that you can read, change and delete.
+
+### Without an AI app
+
+CLI DAW has no AI in it: written rules choose the notes and the recordings, layer them and mix them. An AI app is only one way to tell it what you want, and you never need one.
+From the next version on, **CLI DAW** in the Start menu opens a window that does everything an AI app can ask for:
+
+<img src="docs/media/window.png" width="620" alt="The window of CLI DAW with eight finished sword sounds">
+
+| Tab | What you do there |
+|---|---|
+| **Sound effects** | Type `4 doors kicked in`, press a button such as *Swords*, or pick from lists. Or build a sound from parts |
+| **Songs** | Describe the scene, or choose mood, speed and instruments. Get WAV, MP3, OGG, FLAC, MIDI or stems |
+| **Whole game** | One sentence gives a list of all music and sounds. Leave out what you do not need, and let it work. You can stop at any time |
+| **My work** | Listen, change something in plain words, undo, export |
+| **My taste** | Rules that everything new follows, such as *softer drums* |
+
+It works without the internet, once the instruments for songs are there.
+
+**Bought sounds that no AI may use** go on the shelf `No AI`. Only this window uses them, when you tick *Use my bought sounds*. CLI DAW never offers those files, or what was made with them, to an AI app: the
+results are in a folder of their own, `Made by Hand`. It cannot stop an AI app that you allow to read any file on your computer, so do not give one access to your CLI DAW folder. Whether a maker's terms allow what
+you do is still between you and them.
 
 ## A studio without a window
 
@@ -112,13 +134,15 @@ undo), but everything is done with commands. That opens up work that is slow or 
 What it does not replace: playing an instrument live, recording a singer, or shaping one detail by ear with your hand on a fader. For that, export the
 stems and MIDI, and open them in the DAW you like.
 
-### Three ways to use it
+### Four ways to use it
 
 **1. With an AI app.** The installer connects it to Claude Desktop, or run `daw connect`. Then talk: *"Make a sad piano theme for the
 ending. Now slower, with less reverb. Send me an MP3."* The AI picks the commands and tells you how far they are. It cannot hear, so you
 stay the judge.
 
-**2. In a terminal, without any AI.** Open **CLI DAW** in the Start menu and type. No AI model is involved: the words are read by rules on your own computer.
+**2. In its own window, without any AI.** From the next version on, see [Without an AI app](#without-an-ai-app).
+
+**3. In a terminal, without any AI.** Open **CLI DAW in a terminal** in the Start menu (up to 0.8.0 it is called **CLI DAW**) and type. No AI model is involved: the words are read by rules on your own computer.
 
 ```powershell
 daw song "a tavern dance" --project "Tavern"
@@ -126,7 +150,7 @@ daw change "Tavern" "softer drums, brighter melody"
 daw take-back "Tavern"
 ```
 
-**3. Without writing a sentence.** `daw settings` lists every choice, for people who would rather pick:
+**4. Without writing a sentence.** `daw settings` lists every choice, for people who would rather pick:
 
 ```powershell
 daw song --set mood=sad --set speed=slow --set tone=dark

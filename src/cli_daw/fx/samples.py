@@ -17,7 +17,7 @@ from typing import Any
 
 import numpy as np
 
-from .. import meter
+from .. import by_hand, meter
 from ..errors import BLOCKED, IO, DawError
 from ..files import app_folder, app_home, save_own_json, sha256
 from ..paths import is_link
@@ -47,7 +47,7 @@ def slug(text: str) -> str:
 
 
 def folder() -> Path:
-    return app_home() / "fx-samples"
+    return by_hand.home() / "fx-samples"
 
 
 def shipped() -> Path | None:
@@ -63,7 +63,13 @@ def load() -> dict[str, Item]:
 
 def _all() -> dict[str, Item]:
     """Also those that the user took out of their folder: nothing new uses them, but it is still known whose they are."""
-    return {**(_index(came) if (came := shipped()) else {}), **_index(folder())}
+    return {name: item for where in reversed(_places()) for name, item in _index(where).items()}
+
+
+def _places() -> list[Path]:
+    """Where recordings are, the user's own first."""
+    came = shipped()
+    return [folder(), *([app_home() / "fx-samples"] if by_hand.on() else []), *([came] if came else [])]
 
 
 def origins() -> dict[str, dict[str, Any]]:
@@ -287,9 +293,7 @@ def read(name: str, library: dict[str, Item] | None = None) -> tuple[Item, bytes
     if name not in library:
         raise DawError("sample_missing", f"There is no sample called '{name}'.", "Find one with 'daw fx samples search WORDS'.")
     file = f"{library[name]['sha256'][:32]}.wav"
-    path = folder() / file
-    if not path.is_file() and (came := shipped()):
-        path = came / file
+    path = next((p / file for p in _places() if (p / file).is_file()), folder() / file)
     if not path.is_file() or sha256(path) != library[name]["sha256"]:
         raise DawError("file_changed", f"The recording of '{name}' is missing or was changed.", "Add it again.", IO)
     return library[name], path.read_bytes()

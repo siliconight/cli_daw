@@ -384,11 +384,11 @@ def test_a_layer_cannot_loop_in_a_sound_that_ends(daw, tmp_path):
 
 def test_effects_never_pass_through_the_music_master():
     """Music has a compressor, glue and width on its master. Effects have a chain of their own, and may share only the meters,
-    the step that makes smaller copies of finished files, and a list of words that touches no sound."""
+    the step that makes smaller copies of finished files, a list of words that touches no sound, and whose sounds are whose."""
     folder, shared = Path(fx.__file__).parent, {"meter", "errors", "files", "paths", "project", "wavefile"}
     for file in folder.glob("*.py"):
         used = set(re.findall(r"^from \.\.(\w+) import|^from \.\. import (\w+)", file.read_text(encoding="utf-8"), re.M))
-        assert {a or b for a, b in used} <= shared | {"archive", "sandbox", "delivery", "thesaurus"}, file.name
+        assert {a or b for a, b in used} <= shared | {"archive", "sandbox", "delivery", "thesaurus", "by_hand"}, file.name
     used = set(re.findall(r"^from \.(\w+) import|^from \. import (\w+)", (folder.parent / "delivery.py").read_text(encoding="utf-8"), re.M))
     assert {a or b for a, b in used} <= shared
     for lists, needs in (("thesaurus", {"vocabulary"}), ("vocabulary", set())):

@@ -46,7 +46,7 @@ def mine():
 def test_the_folder_explains_itself_and_is_never_overwritten(home):
     library.prepare()
     guide = own_sounds.folder() / "READ ME FIRST.txt"
-    assert {p.name for p in own_sounds.folder().iterdir()} == {*own_sounds.SHELVES, guide.name}
+    assert {p.name for p in own_sounds.folder().iterdir()} == {*own_sounds.SHELVES, *own_sounds.HAND, guide.name}
     assert "YOUR RESPONSIBILITY" in guide.read_text(encoding="utf-8") and "never uploads" in guide.read_text(encoding="utf-8")
     guide.write_text("my notes")
     library.prepare()

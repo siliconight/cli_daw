@@ -25,7 +25,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
-from . import library, sandbox
+from . import by_hand, library, sandbox
 from .errors import IO, DawError
 from .files import app_home, save_own_json
 from .fx import samples
@@ -35,7 +35,8 @@ from .recorded.own import NOTE
 FOLDER = "My Samples"
 MINE, FREE, OTHER = "Made by me", "Free for everyone (CC0)", "Bought or not sure"
 SHELVES = {MINE: "Yours", FREE: "CC0-1.0", OTHER: samples.TERMS}
-MAKERS = {MINE: "you", FREE: "a maker that you know", OTHER: "a maker that you know"}
+HAND = {by_hand.SHELF: samples.TERMS}  # only the window ever looks into this one
+MAKERS = {MINE: "you", FREE: "a maker that you know", OTHER: "a maker that you know", by_hand.SHELF: "a maker that you know"}
 AUDIO = {".wav", ".flac"}
 OTHER_AUDIO = {".mp3", ".ogg", ".m4a", ".aac", ".wma", ".aif", ".aiff", ".opus", ".caf"}
 INSTRUMENT, PACKED = {".sfz", ".dspreset"}, {".zip", ".dslibrary"}
@@ -65,6 +66,7 @@ GUIDE = f"""MY SAMPLES: your own sounds for CLI DAW
      {MINE}     you recorded or made them
      {FREE}     their maker gave them to everybody
      {OTHER}     everything else, such as a sample pack that you bought
+     {by_hand.SHELF}     what no AI app may use. Only you can, in the window of CLI DAW
 2. Give them plain names that say what they are: "metal sword clash 1.wav", "dog bark.wav". A folder's name counts too.
 3. Ask as always, such as "sword clashes in a cave". Yours are picked first where the words fit.
    To be sure, say it: "a dog barking, using my sounds".
@@ -88,6 +90,25 @@ _ROLES = (("bass", r"bass(?!oon)|contrabass|tuba|808"), ("kick", r"kicks?|bass ?
 State = dict[str, Any]
 
 
+HAND_GUIDE = """NO AI: sounds that no AI app may use
+
+Some makers sell sounds under the condition that no AI program uses them. Put those here, as WAV or FLAC files with plain names.
+
+  - Only the window of CLI DAW uses them, when you tick "Use my bought sounds". You type or click there yourself.
+  - CLI DAW does not offer these files to an AI app, and does not tell it their names. The same goes for what you make with them, which
+    is in the folder "Made by Hand".
+  - Songs do not use them.
+
+What CLI DAW cannot do: an AI app that you allow to read any file on your computer can open this folder by itself. Do not give it access
+to your CLI DAW folder. And whether a maker's terms allow what you do is between you and them: read them, or ask and keep the answer.
+"""
+
+
+def shelves() -> dict[str, str]:
+    """The shelves that this process may look into, and the license that each one stands for."""
+    return HAND if by_hand.on() else SHELVES
+
+
 def folder() -> Path:
     return library.root() / FOLDER
 
@@ -97,17 +118,18 @@ def prepare() -> None:
     where = folder()
     if is_link(where):
         return
-    for name in SHELVES:
+    for name in (*SHELVES, *HAND):
         (where / name).mkdir(parents=True, exist_ok=True)
-    try:
-        with (where / "READ ME FIRST.txt").open("x", encoding="utf-8") as f:
-            f.write(GUIDE)
-    except FileExistsError:
-        pass
+    for path, text in ((where / "READ ME FIRST.txt", GUIDE), (where / by_hand.SHELF / "ABOUT THIS FOLDER.txt", HAND_GUIDE)):
+        try:
+            with path.open("x", encoding="utf-8") as f:
+                f.write(text)
+        except FileExistsError:
+            pass
 
 
 def _state_path() -> Path:
-    return app_home() / "my-samples.json"
+    return by_hand.home() / "my-samples.json"
 
 
 def _state() -> State:
@@ -123,8 +145,8 @@ def _state() -> State:
 def _alone() -> Iterator[None]:
     """Two programs that read the folder at the same moment would add everything twice."""
     import msvcrt
-    app_home().mkdir(parents=True, exist_ok=True)
-    with (app_home() / "my-samples.lock").open("a+b") as f:
+    by_hand.home().mkdir(parents=True, exist_ok=True)
+    with (by_hand.home() / "my-samples.lock").open("a+b") as f:
         while True:
             sandbox.check_stop()
             f.seek(0)
@@ -206,10 +228,10 @@ def look() -> tuple[dict[str, dict[str, Any]], dict[str, str]]:
         elif end in OTHER_AUDIO:
             left[name] = "Convert it to WAV first."
     for entry in sorted(where.iterdir()):
-        if is_link(entry):
+        if is_link(entry) or (entry.name.lower() == by_hand.SHELF.lower()) != by_hand.on():
             continue
-        shelf = entry.name if entry.name in SHELVES else OTHER  # nothing was said about it, so nothing is promised
-        for item in sorted(entry.iterdir()) if entry.name in SHELVES and entry.is_dir() else [entry]:
+        shelf = by_hand.SHELF if by_hand.on() else entry.name if entry.name in SHELVES else OTHER  # nothing was said about it, so nothing is promised
+        for item in sorted(entry.iterdir()) if (entry.name in SHELVES or by_hand.on()) and entry.is_dir() else [entry]:
             if is_link(item) or item.name.startswith("."):
                 continue
             files = _walk(item) if item.is_dir() else [item] if item.is_file() else []
@@ -240,7 +262,7 @@ def _add_sounds(shelf: str, items: dict[str, dict[str, Any]], state: State, say:
             chosen = {str(items[n]["files"][0]): n for n in part if (WHOLE in [p.lower() for p in Path(n).parts[:-1]]) == whole}
             if not chosen:
                 continue
-            result = samples.add(folder() / shelf if shelf != OTHER else folder(), license=SHELVES[shelf], maker=MAKERS[shelf], split=not whole,
+            result = samples.add(folder() / shelf if shelf != OTHER else folder(), license=shelves()[shelf], maker=MAKERS[shelf], split=not whole,
                                  files=[Path(p) for p in chosen], said=shelf)
             reasons = {s["path"]: s for s in result["skipped"]}
             for path, name in chosen.items():
@@ -310,7 +332,7 @@ def sync(say: Callable[[str], None] = lambda _: None, *, instruments: bool = Fal
             if shutil.disk_usage(app_home()).free < 4 * needed + SPARE:  # a short FLAC becomes a longer WAV
                 raise DawError("disk_full", "There is not enough free space for copies of your own sounds.", "Free some space, or take some files out of My Samples.", IO)
         done = 0
-        for shelf in SHELVES:
+        for shelf in shelves():
             if items := {k: v for k, v in fresh.items() if v["shelf"] == shelf}:
                 done = _add_sounds(shelf, items, state, say, done, len(fresh))
         waiting = [k for k, v in new.items() if v["kind"] == "instrument"]

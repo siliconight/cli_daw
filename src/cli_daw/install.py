@@ -122,13 +122,18 @@ def link(path: Path, target: Path, words: str, start: Path) -> None:
             ole.CoUninitialize()
 
 
+# Every name that a Start menu entry has or had, so that nothing is left behind
+MENU = ("CLI DAW", "CLI DAW in a terminal", "Add more sounds", "Add music", "My sounds", "Repair CLI DAW", "Report a problem", "Uninstall CLI DAW")
+
+
 def shortcuts(dest: Path, folder: Path) -> None:
     """Start menu entries."""
     folder.mkdir(parents=True, exist_ok=True)
     shell, sounds = Path(os.environ["SYSTEMROOT"]) / "System32/cmd.exe", library.root()
     (folder / "Add music.lnk").unlink(missing_ok=True)  # its name up to version 0.3.0
     for name, target, words, start in (
-            ("CLI DAW", shell, "/k daw words", dest), ("Add more sounds", dest / "python" / "pythonw.exe", "-m cli_daw.setup_window --music", dest),
+            ("CLI DAW", dest / "python" / "pythonw.exe", "-m cli_daw.window", dest), ("CLI DAW in a terminal", shell, "/k daw words", dest),
+            ("Add more sounds", dest / "python" / "pythonw.exe", "-m cli_daw.setup_window --music", dest),
             ("Repair CLI DAW", shell, "/k daw fix", dest), ("Report a problem", shell, "/k daw report", dest),
             ("My sounds", sounds, "", sounds), ("Uninstall CLI DAW", dest / "Uninstall CLI DAW.cmd", "", dest)):
         link(folder / f"{name}.lnk", target, words, start)
@@ -205,7 +210,7 @@ def _remove(args: argparse.Namespace) -> None:
         except DawError as e:
             print(f"  {e.message}")
     menu = start_menu()
-    for name in ("CLI DAW", "Add more sounds", "Add music", "My sounds", "Repair CLI DAW", "Report a problem", "Uninstall CLI DAW"):
+    for name in MENU:
         (menu / f"{name}.lnk").unlink(missing_ok=True)
     if menu.is_dir() and not any(menu.iterdir()):
         menu.rmdir()

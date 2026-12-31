@@ -6,6 +6,7 @@
       Effects/Goblin Cave/Project files/    what the program needs to change them later
       Music/...
       My Samples/    sounds of the user's own, see own_sounds.py
+      Made by Hand/...    effects with sounds that no AI may use, see by_hand.py
       Games/Medieval Game/Version 1/    music and sounds of a whole game, sorted for a game engine
 
 Only names cross into this module, never paths, so a request can neither read nor write anywhere else.
@@ -24,6 +25,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
+from . import by_hand
 from .errors import IO, DawError
 from .files import promote, save_own_json
 from .paths import check_root, is_link
@@ -86,6 +88,11 @@ def prepare() -> Path:
     return where
 
 
+def shelf(kind: str) -> str:
+    """The folder for a kind of project. What a person makes at the window has one of its own, see by_hand.py."""
+    return by_hand.MADE if kind == "effects" and by_hand.on() else SHELVES[kind]
+
+
 def title(text: str) -> str:
     """A folder name that Windows accepts and a person can read."""
     kept = "".join(c if c.isalnum() or c in " -_" else " " for c in unicodedata.normalize("NFKC", str(text)))
@@ -103,7 +110,7 @@ def folder(kind: str, name: str) -> Path:
     clean = title(name)
     if not clean:
         raise DawError("invalid_input", "A project needs a name with letters or numbers.")
-    found = root() / SHELVES[kind] / clean
+    found = root() / shelf(kind) / clean
     if is_link(found) or is_link(found.parent) or is_link(found / WORKING):
         raise DawError("path_unsafe", f"{found} is a link to another location.", "Use the real folder.", IO)
     return found
@@ -129,7 +136,7 @@ def find(kind: str, name: str) -> Path:
 
 def kind_of(name: str) -> str:
     """Whether a project holds effects or music."""
-    return "music" if (folder("music", name) / WORKING).is_dir() else "effects"
+    return "music" if not by_hand.on() and (folder("music", name) / WORKING).is_dir() else "effects"
 
 
 def note_version(project: Path, snapshot: str) -> None:
@@ -157,7 +164,7 @@ def deliver(finished: Path, folder: Path) -> Path:
 
 
 def listing(kind: str) -> list[dict[str, Any]]:
-    where = root() / SHELVES[kind]
+    where = root() / shelf(kind)
     if not where.is_dir() or is_link(where):
         return []
     found = [p for p in where.iterdir() if (p / WORKING).is_dir() and not is_link(p)]
@@ -170,5 +177,5 @@ def listing(kind: str) -> list[dict[str, Any]]:
 
 def discard(folder: Path) -> None:
     """Remove a project that failed before it had anything to show."""
-    if folder.parent in [root() / k for k in KINDS.values()] and folder.is_dir() and not is_link(folder) and not versions(folder):
+    if folder.parent in [root() / shelf(k) for k in KINDS] and folder.is_dir() and not is_link(folder) and not versions(folder):
         shutil.rmtree(folder, ignore_errors=True)

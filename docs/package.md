@@ -31,7 +31,7 @@ finds, sends nothing, and may miss a Godot in an unusual folder. Godot itself is
 |---|---|
 | `%LOCALAPPDATA%\Programs\CLI DAW` | The program. An update replaces it whole; a failed one leaves the old copy |
 | `Documents\CLI DAW` | Your sounds. Never removed or replaced |
-| Start menu, "CLI DAW" | Six shortcuts |
+| Start menu, "CLI DAW" | Seven shortcuts. "CLI DAW" opens the window, see `window.py` |
 | Settings of AI apps | One entry, `cli-daw`, only when you agree. A copy of the old file is kept beside it |
 
 It needs no administrator rights. Every file is compared with a list made when the package was built. That finds damage; it does

@@ -17,7 +17,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
-from . import library
+from . import by_hand, library
 from .errors import DawError
 from .files import app_home
 from .fx.project import FxProject
@@ -28,7 +28,7 @@ OPEN: dict[str, type[Project]] = {"effects": FxProject, "music": Project}
 
 
 def _notes() -> Path:
-    return app_home() / "unfinished"
+    return by_hand.home() / "unfinished"
 
 
 def _lock(fd: int) -> bool:

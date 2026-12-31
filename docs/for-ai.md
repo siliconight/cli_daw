@@ -97,6 +97,8 @@ Three layers decide how something new sounds, and the later one wins: the defaul
 
 ## The user's own sounds
 
+The shelf `No AI` in it, and the folder `Made by Hand`, are not for you: their makers do not allow any AI program to use those sounds. No tool shows them. If you can read files yourself, do not open, list or copy anything there, and if the user asks for such a sound, tell them about the window "CLI DAW" in the Start menu.
+
 The user puts files into `My Samples`, in their CLI DAW folder. `my_samples` gives the place, reads what is new, and says which words find each sound and why a file was left out.
 
 - They choose one of three folders: `Made by me`, `Free for everyone (CC0)` or `Bought or not sure`. That choice is their statement about the rights. Never make it for them, and never move files between the folders.
