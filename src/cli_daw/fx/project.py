@@ -155,6 +155,8 @@ def shape_source(source: np.ndarray, layer: dict[str, Any]) -> np.ndarray:
     if "envelope" in layer:
         audio = audio * shape.envelope(len(audio), layer["envelope"])[:, None]
     audio = shape.fade(audio, layer.get("fade_in", 0), layer.get("fade_out", 0))
+    if layer.get("flip"):
+        audio = -audio
     return shape.pan(audio, layer.get("pan", 0), layer.get("pan_to"))
 
 
@@ -229,7 +231,7 @@ def mix(sound: Sound, shaped: Callable[[dict[str, Any]], np.ndarray]) -> tuple[n
         loud = np.abs(mixed).max(1)
         if loud.max() < 1e-6:
             raise DawError("sound_empty", "The two sides of this sound cancel out in mono.", "Make it stereo, or change a layer.")
-    lead = 0 if loop else max(0, int(np.argmax(loud > loud.max() * QUIET)) - RATE // 2000)
+    lead = 0 if loop or "hit" in sound else max(0, int(np.argmax(loud > loud.max() * QUIET)) - RATE // 2000)
     mixed = mixed[lead:]
     length = round(sound["seconds"] * RATE) if "seconds" in sound else len(mixed)
     cut = len(mixed) > length
@@ -243,7 +245,7 @@ def mix(sound: Sound, shaped: Callable[[dict[str, Any]], np.ndarray]) -> tuple[n
     if lowered:
         mixed *= 10 ** (-(lowered + 0.02) / 20)
     return mixed, {"seconds": round(seconds, 6), "frames": length, "channels": sound.get("channels", 2),
-                   "loudness": round((meter.loudness if loop else meter.momentary)(mixed), 1), "peak_db": round(peak - lowered, 2), "lowered_db": round(lowered, 1), "loop": loop}
+                   "loudness": round((meter.loudness if loop else meter.momentary)(mixed), 1), "peak_db": round(peak - lowered, 2), "lowered_db": round(lowered, 1), "loop": loop, **({"hit_seconds": sound["hit"]} if "hit" in sound else {})}
 
 
 def render(project: FxProject, name: str, read: Callable[[str], np.ndarray] | None = None) -> tuple[np.ndarray, dict[str, Any]]:

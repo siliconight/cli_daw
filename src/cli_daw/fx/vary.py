@@ -15,7 +15,7 @@ from .. import meter, quality
 from ..errors import DawError
 from ..wavefile import decode
 from . import project as fx
-from . import basics, invent, layered, repeats, samples
+from . import basics, invent, layered, repeats, samples, staging
 from .make import make
 from .recipes import RECIPES, TONE, Bench, flavor, put_in, season, understand
 
@@ -74,7 +74,7 @@ def _onset(audio: np.ndarray) -> int:
     return max(0, int(np.argmax(loud > loud.max() * 0.5)) - RATE // 2000)
 
 
-def settle(sound: dict[str, Any], shelf: Shelf) -> tuple[dict[str, Any], dict[str, np.ndarray]]:
+def settle(sound: dict[str, Any], shelf: Shelf, meet: bool = True) -> tuple[dict[str, Any], dict[str, np.ndarray]]:
     """Turn a recipe into exact settings: blows line up, and each layer gets the level that was asked for.
 
     The shaped layers come back too, so that they need not be made twice.
@@ -102,6 +102,9 @@ def settle(sound: dict[str, Any], shelf: Shelf) -> tuple[dict[str, Any], dict[st
         audio = ready[layer["id"]] = fx.shape_source(source, layer)
         peak = float(np.abs(audio).max(initial=0))
         layer["gain_db"] = round(max(-90, min(40, layer.pop("db") - 20 * np.log10(max(peak, 1e-6)))), 2)
+    if meet:
+        staging.together(sound, ready)
+    for layer in sound["layers"]:
         for name in [k for k, v in layer.items() if v == 0 and k not in ("make",)]:
             del layer[name]
     return sound, ready
@@ -162,7 +165,7 @@ def plan(family: dict[str, Any], library: dict[str, samples.Item], number: int, 
     """One candidate for a family. Only the family's words, its seed and the number decide what it is."""
     asked = asked_for(family, library)
     if family["kind"] == basics.KIND:
-        return settle(_basic(family, asked, number), shelf)
+        return settle(_basic(family, asked, number), shelf, meet=False)  # people have judged these, and they stay as they are
     if family["kind"] == layered.KIND:
         return settle(_layered(family, asked, number, library), shelf)
     rs = np.random.RandomState([family["seed"], zlib.crc32(family["kind"].encode()), number])
@@ -176,7 +179,7 @@ def plan(family: dict[str, Any], library: dict[str, samples.Item], number: int, 
             for layer in sound["layers"]:
                 if layer.get("loop") and "make" in layer:
                     layer["make"]["seconds"] = min(120, family["seconds"] + 2)
-    sound = season(bench, sound, family["kind"])
+    sound = staging.stage(bench, season(bench, sound, family["kind"]), family["kind"], asked["events"], family, number)
     if asked["place"]:
         sound = put_in(sound, asked["place"], family["kind"])
     return settle(_echoed(flavor(sound, bench.traits, family["kind"]), asked, family), shelf)

@@ -18,7 +18,7 @@ from typing import Any
 
 import numpy as np
 
-from . import bones, ranged, samples, shooter
+from . import bones, events, ranged, samples, shooter
 from .basics import Layer, _lasts, _varied, clatter, fall, grains, move, noise, struck, tone
 from .recipes import Bench, high, low
 
@@ -604,6 +604,8 @@ def asked(text: str, other: bool = False) -> tuple[Layered, str] | None:
     """The sound that these words mean, with the words that say more about it. The longest name that fits wins, and the first of equals.
 
     When the words also name something `other`, a single word is not enough: a bone dragon that roars is a dragon."""
+    if events.marked(text):
+        return None  # a shot or a blow, with more around it
     if found := bones.asked(text) or ranged.asked(text) or shooter.asked(text):
         return LAYERED[found[0]], found[1]
     text = " ".join(text.lower().split())

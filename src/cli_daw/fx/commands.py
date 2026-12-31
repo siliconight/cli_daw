@@ -10,7 +10,7 @@ from typing import Any
 
 from .. import delivery
 from ..errors import DawError
-from . import basics, bones, godot, invent, layered, places, ranged, repeats, samples, shooter, vary, words
+from . import basics, bones, events, godot, invent, layered, places, ranged, repeats, samples, shooter, vary, words
 from . import project as fx
 from .recipes import _KNOWN, FILLER, RECIPES, STEADY, UNNAMED, _leads, _root, own_words, requests, understand
 
@@ -208,6 +208,7 @@ def cmd_new(args: argparse.Namespace) -> Any:
 def make(args: argparse.Namespace, most: int = 500) -> tuple[fx.FxProject, dict[str, Any], list[str]]:
     """Design every sound that a sentence asks for, and save them in the project. Nothing is exported yet."""
     args = _whose(args)
+    args = argparse.Namespace(**{**vars(args), "text": events.mark(args.text)})
     root, library = Path(args.project), samples.allowed(samples.load(), args.mine)
     named = re.search(r"\bbasic\b", args.text.lower()) is not None
     if not named and (found_own := _with_own(args, library, most)):
@@ -262,6 +263,8 @@ def make(args: argparse.Namespace, most: int = 500) -> tuple[fx.FxProject, dict[
         lines.append(f"{name}: {facts['count']} made" + (" without recordings" if not facts["recordings"] else ""))
         if facts["count"] < count:
             lines.append(f"  Only {facts['count']} of {count} were different enough to keep. More recordings would give more.")
+        if first := events.BEFORE.get(asked["kind"], "") in asked["events"] and data["sounds"][facts["sounds"][0]].get("hit"):
+            lines.append(f"  The {'shot' if asked['kind'] == 'gunshot' else 'blow'} lands {round(first * 1000)} ms after each file starts. For a sound that must answer a button at once, leave out what comes before.")
         if also := [k for k in asked["also"] if k not in RECIPES[asked["kind"]][1]]:
             lines.append(f"  Not made, ask for it on its own: {', '.join(also)}.")
     unknown = list(dict.fromkeys(w for _, asked in found for w in asked["unknown"]))
@@ -529,8 +532,9 @@ def change(args: argparse.Namespace) -> tuple[fx.FxProject, dict[str, Any], list
     if before["kind"] == layered.KIND and invent.of(before).wet:
         how, more = layered.stuff(args.text.lower())
         said = any(how.values())
+    args = argparse.Namespace(**{**vars(args), "text": events.mark(args.text, before["kind"])})
     asked = understand(more if said else args.text, samples.allowed(samples.load(), before.get("mine", False)))
-    if not said and not any(asked["traits"].values()) and not asked["details"] and not asked["place"] and not asked["echo"] and not args.count:
+    if not said and not any(asked["traits"].values()) and not asked["details"] and not asked["place"] and not asked["echo"] and not events.marked(args.text) and not args.count:
         raise DawError("not_understood", f"'{args.text}' does not say what to change.", "Try heavier, lighter, further away, closer, darker, brighter, drier, or a place such as 'in a small room'.")
     family = {**before, "words": f"{before['words']}, {args.text}"[:1000], "count": _count(args.count, before["count"])}
     return project, *_family(project, args.name, family, f"Change {args.name}: {args.text}"[:200])

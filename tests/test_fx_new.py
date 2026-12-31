@@ -130,7 +130,8 @@ def test_sounds_are_not_dull_or_boomy(kind):
 def test_words_change_the_sound_in_the_right_direction():
     plain = finished("impact")
     dark, far, heavy = (finished("impact", f"impact {w}") for w in ("dark", "far away", "heavy"))
-    assert meter.bands(dark[1])[3] < meter.bands(plain[1])[3] - 4
+    highs = [np.mean([meter.bands(finished("impact", w, number=n)[1])[3] for n in range(6)]) for w in ("impact", "impact dark")]  # one version alone may differ by 4 dB
+    assert highs[1] < highs[0] - 4 and meter.bands(dark[1])[3] < meter.bands(plain[1])[3] - 3
     assert meter.bands(far[1])[3] < meter.bands(plain[1])[3] - 4 and far[2]["seconds"] > plain[2]["seconds"]
     assert meter.bands(heavy[1])[0] > meter.bands(plain[1])[0] + 1 and heavy[2]["seconds"] > plain[2]["seconds"]
     assert "room" in plain[0] and "room" not in finished("impact", "dry impact")[0]

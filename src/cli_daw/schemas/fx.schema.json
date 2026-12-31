@@ -151,6 +151,7 @@
       "required": ["layers"],
       "properties": {
         "seconds": {"type": "number", "minimum": 0.01, "maximum": 600},
+        "hit": {"type": "number", "minimum": 0, "maximum": 5},
         "channels": {"enum": [1, 2]},
         "gain_db": {"$ref": "#/$defs/gain"},
         "family": {"$ref": "#/$defs/name"},
@@ -173,7 +174,7 @@
                          "before": {"type": "number", "minimum": 0, "maximum": 0.5},
                          "place": {"enum": ["car", "small_room", "bathroom", "corridor", "hall", "cathedral", "warehouse", "cave", "tunnel", "field", "forest", "street", "canyon"]}}
         },
-        "layers": {"type": "array", "maxItems": 24, "items": {"$ref": "#/$defs/layer"}}
+        "layers": {"type": "array", "maxItems": 40, "items": {"$ref": "#/$defs/layer"}}
       }
     },
     "layer": {
@@ -189,6 +190,7 @@
         "at": {"$ref": "#/$defs/seconds"},
         "from": {"$ref": "#/$defs/seconds"},
         "side": {"enum": ["left", "right"]},
+        "flip": {"type": "boolean"},
         "length": {"type": "number", "minimum": 0.001, "maximum": 1800},
         "reverse": {"type": "boolean"},
         "speed": {"type": "number", "minimum": 0.1, "maximum": 10},

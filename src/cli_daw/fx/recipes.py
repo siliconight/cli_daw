@@ -13,12 +13,13 @@ from typing import Any
 import numpy as np
 
 from ..errors import DawError
-from . import repeats
+from . import events, repeats
 from .places import PLACES, find
 from .samples import FREE, TERMS, Item, search, slug_words
 from .shape import smear_seconds
 
 Sound = dict[str, Any]
+FRAME = 1 / 24  # of a film. Two sounds this far apart are heard as two, see events.py
 MAKE = {"hz", "hz_end", "decay", "glide", "density", "color", "rough", "material"}
 
 
@@ -108,7 +109,7 @@ def gunshot(b: Bench) -> Sound:
                           envelope=fall(hold * 1.3, 0.03), drive=b.u(0.05, 0.35), fade_out=0.05, align=True),
                    b.take("overload", second, b.u(4, 8), speed=b.u(0.95, 1.3), length=0.3, filters=[high(b.u(1500, 2600))], drive=b.u(0.8, 1),
                           envelope=fall(b.u(0.2, 0.34), b.u(0.03, 0.06)), fade_out=0.05, align=True),
-                   b.take("tail", third, b.u(-19, -10), at=0.03, speed=b.u(0.8, 1.1), length=2.2, filters=[low(b.u(5000, 9000), b.u(900, 1800), 1.2), high(90)],
+                   b.take("tail", third, b.u(-19, -10), at=round(FRAME, 4), speed=b.u(0.8, 1.1), length=2.2, filters=[low(b.u(5000, 9000), b.u(900, 1800), 1.2), high(90)],
                           fade_in=0.03, fade_out=1.0, align=True, skip=0.05)]
     else:
         layers += [b.made("attack", "noise", 0, 0.12, color=b.u(-1, 2), envelope=fall(b.u(0.03, 0.07)), filters=[high(b.u(700, 1800))], drive=0.4),
@@ -348,6 +349,15 @@ def door(b: Bench) -> Sound:
     return {"seconds": 2.4 if metal else 1.3, "channels": 1, "drive": 0.25, "room": {"seconds": 1.6 if metal else 0.7, "level_db": -15}, "layers": layers}
 
 
+def crunched(b: Bench, at: float, db: float, name: str = "bone") -> list[dict[str, Any]]:
+    """What a blow breaks: a sliver of a dry crunch, low and squashed until it is as loud as the ear expects. It has the moment for itself."""
+    long = b.u(0.07, 0.12)
+    if found := b.pick("twig crunch|twig snap", shorter=0.7):
+        speed = b.u(0.5, 0.68)
+        return [b.take(name, found, db, at=round(at, 4), speed=speed, length=round(long * speed, 4), filters=[high(170), low(b.u(3200, 4600))], drive=b.u(0.6, 0.85), fade_out=0.045, align=True)]
+    return [b.made(name, "drops", db - 2, long, hz=b.u(800, 1500), density=b.u(120, 220), decay=0.006, rough=0.8, at=round(at, 4), drive=0.7, filters=[high(170), low(4500)], envelope=fall(long * 1.6, 0.02))]
+
+
 def impact(b: Bench) -> Sound:
     material = next((m for m in ("metal", "glass", "wood", "stone", "plastic", "crystal") if m in b.words), None)
     layers = [b.made("punch", "thump", b.u(-5, -1), 0.5, hz=b.u(130, 210), hz_end=b.u(45, 75), decay=b.u(0.05, 0.12)),
@@ -355,7 +365,12 @@ def impact(b: Bench) -> Sound:
               b.made("texture", "drops", b.u(-20, -13), 0.5, hz=b.u(1500, 4000), density=b.u(80, 200), decay=0.004, rough=0.8, at=0.02, envelope=[[0, 0], [0.5, -30]])]
     metal = b.pick("anvil|brake|metal", shorter=8) if material == "metal" or b.source else None
     struck = {"glass": "glass break", "wood": "wood hit", "stone": "rubble debris"}.get(material or "body", "body hit") if material != "metal" else None
-    if found := metal or (struck and b.pick(struck)):
+    if not material and not b.source and b.has("punch", "fist") and (first := b.pick("body hit")):  # one blow in three heights, and then what it did
+        layers = [layers[0], b.take("body", first, 0, speed=b.u(0.6, 0.95), drive=b.u(0.2, 0.45), length=0.4, filters=[low(b.u(5000, 8000), 900, 0.05)], envelope=fall(0.34, 0.03), fade_out=0.05, align=True),
+                  b.take("slap", b.pick("body hit") or first, b.u(-5, -1), speed=b.u(1.05, 1.45), length=0.13, filters=[high(b.u(900, 1500))], drive=0.3, fade_out=0.06, align=True)]
+        if b.traits.get("size", 0) > -1 and b.traits.get("crunch", 0) > -1:
+            layers += crunched(b, FRAME * b.u(1.1, 1.7), b.u(-7, -4))
+    elif found := metal or (struck and b.pick(struck)):
         layers.append(b.take("body", found, 0, speed=b.u(0.6, 1.1), drive=b.u(0.1, 0.4), length=1.8, fade_out=0.4))
         second = b.pick("metal hit" if metal else struck or "body hit") or found
         layers.append(b.take("detail", second, b.u(-8, -3), speed=b.u(0.8, 1.3), at=b.u(0.002, 0.02), filters=[high(500)], fade_out=0.2))
@@ -855,6 +870,7 @@ def understand(text: str, library: dict[str, Item]) -> dict[str, Any]:
     tags = {t for i in library.values() if i["origin"]["license"] in FREE or i["origin"]["license"] == TERMS for t in i["tags"]}
     text = re.sub(r"\bshields? (?=blocks?\b|bash|hits?\b)", "armor ", text.lower().replace("engine room", "ship"))
     text = re.sub(r"\bdryer doors?(?: slam\w*)?", "dryer", text)
+    wanted, text = events.read(text)
     echo, text = repeats.find(text)
     place, rest = find(text)
     if place and place not in ("cave", "forest") and not any(_root(w, set(_KINDS)) for w in slug_words(rest)) and any(_root(w, set(_KINDS)) for w in slug_words(text)):
@@ -898,7 +914,7 @@ def understand(text: str, library: dict[str, Item]) -> dict[str, Any]:
     if kind == "city" and place == "street":
         place = None
     details = [d for d in details if _KINDS.get(d, kind) not in also or d in _MATERIALS]
-    return {"kind": kind, "also": list(dict.fromkeys(also)), "count": count, "details": list(dict.fromkeys(details)), "traits": traits, "place": place, "echo": echo, "unknown": unknown,
+    return {"kind": kind, "also": list(dict.fromkeys(also)), "count": count, "details": list(dict.fromkeys(details)), "traits": traits, "place": place, "echo": echo, "events": wanted, "unknown": unknown,
             "many": bool(kind) and kind not in STEADY and any(_root(w, set(_KINDS)) and w.endswith("s") and w not in _KINDS and _KINDS.get(_root(w, set(_KINDS)) or "") == kind for p in parts for w in p)}
 
 
@@ -933,7 +949,7 @@ def season(b: Bench, sound: Sound, kind: str) -> Sound:
     if kind not in CHARACTER and not (crunch or juice or squelch):
         return sound
     add, step = [], kind == "footstep"
-    if crunch > -1:  # many tiny breaks right behind the blow, pushed until they bite
+    if crunch > -1 and not (crunch == 0 and any(x["id"] == "bone" for x in sound["layers"])):  # many tiny breaks right behind the blow, pushed until they bite
         length = b.u(0.07, 0.14) * (1 + 0.5 * max(0, crunch))
         add.append(b.made("crunch", "drops", b.u(-17, -12) + 6 * crunch + 4 * (kind == "gunshot"), length, hz=b.u(1500, 3600), density=b.u(350, 900), decay=b.u(0.0012, 0.003), rough=0.7,
                           at=b.u(0.002, 0.008), envelope=[[0, 0], [round(length, 4), -32]], drive=b.u(0.5, 0.8), filters=[high(700)]))

@@ -123,7 +123,7 @@ def _new_effects(project: str, text: str, count: int | None, seconds: float | No
     new = [f["family"] for f in facts["families"]]
     fresh = {f["family"]: f["invented"] for f in facts["families"] if "invented" in f}
     return {**result, "new": new, **({"newly_designed": fresh} if fresh else {}), "checked": _checked(facts["families"]), "your_taste": facts["taste"], "not_understood": facts["unknown"], 
-            "notes": [*(n.strip() for n in lines if "different enough" in n or "Not made" in n), *_mine(facts["families"], samples.asks_mine(how or text)[1], trouble)]}
+            "notes": [*(n.strip() for n in lines if "different enough" in n or "Not made" in n or " lands " in n), *_mine(facts["families"], samples.asks_mine(how or text)[1], trouble)]}
 
 
 def _mine(families: list[dict[str, Any]], asked: bool, trouble: str = "") -> list[str]:
@@ -375,7 +375,7 @@ def all_settings() -> dict[str, Any]:
 
 
 def help_effects() -> dict[str, Any]:
-    from .fx import invent
+    from .fx import events, invent
     from .fx.places import PLACES
     from .fx.repeats import SAYS
     return {"songs": ("Describe the scene and mood in a sentence, such as 'tense battle music that turns into a quiet camp theme'. To change one, name a part and a direction: 'softer drums', "
@@ -386,6 +386,6 @@ def help_effects() -> dict[str, Any]:
             "character": {"more": [a.split()[0] for a, _ in TRAITS.values() if a], "less": [b.split()[0] for _, b in TRAITS.values() if b]},
             "materials": ["metal", "wood", "stone", "glass", "gravel", "snow", "mud", "grass", "leather"],
             "design_sound": {"does": {k: a.about for k, a in invent.ACTS.items()}, "of": list(invent.STUFF), "size": list(invent.SIZES)},
-            "places": [p.replace("_", " ") for p in PLACES], "echoes": list(SAYS.values()),
+            "places": [p.replace("_", " ") for p in PLACES], "echoes": list(SAYS.values()), "before_and_after": {k: [events.SAYS[n] for n in events.SAYS if n in names] for k, names in {"gunshot": events.FITS["gunshot"], "punch": events.FITS["impact"]}.items()},
             "examples": ["sword clashes and bow shots for a medieval fight in a cave", "8 heavy footsteps on gravel", "distant explosion",
-                         "large creature roar, wet and scary", "loopable rain on a metal roof", "laser with a tape echo"]}
+                         "large creature roar, wet and scary", "loopable rain on a metal roof", "laser with a tape echo", "gunshot with a trigger click, then the bullet hits metal", "punch with a whoosh, then he falls"]}

@@ -64,6 +64,9 @@ More to read, when you need it:
 ## How to get good results
 
 - Write one short sentence with the thing, its material, its character and its place: "heavy footsteps on gravel, close".
+- What comes before and after a shot or a blow: "gunshot with a trigger click, then the bullet hits metal", "punch with a whoosh and a bone crunch, then he falls", or
+  "cinematic gunshot". A plain gunshot or punch starts at once, which is right when a player presses a button. A click or a whoosh in front delays the hit. The answer
+  says by how much, and so does `hit_seconds` in `sources.json`. Tell the user, because the game or the film has to start the sound that much earlier.
 - Several sounds may share a sentence: "gunshots, explosions and footsteps in a bunker".
 - Ask for 4 to 8 versions of anything that a game repeats, such as steps, hits and shots.
 - Places change a sound a lot: cave, cathedral, tunnel, small room, forest, field, canyon and more.
