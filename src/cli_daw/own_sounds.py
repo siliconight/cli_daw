@@ -40,8 +40,9 @@ MAKERS = {MINE: "you", FREE: "a maker that you know", OTHER: "a maker that you k
 AUDIO = {".wav", ".flac"}
 OTHER_AUDIO = {".mp3", ".ogg", ".m4a", ".aac", ".wma", ".aif", ".aiff", ".opus", ".caf"}
 INSTRUMENT, PACKED = {".sfz", ".dspreset"}, {".zip", ".dslibrary"}
-MOST_FILES, MOST_BYTES = 3000, 300_000_000  # in the whole folder, and in one recording
+MOST_FILES, MOST_BYTES = 20000, 300_000_000  # in the whole folder, and in one recording
 WHOLE = "whole"  # a folder with this name keeps its recordings in one piece
+SERIES = 5  # so many files "door slam 01", "door slam 02" are sounds that somebody has cut already, so they stay in one piece too
 AT_ONCE = 25  # files between two saves, so that a long import can be stopped and goes on later
 SPARE = 1_000_000_000  # bytes that stay free on the disk
 
@@ -76,6 +77,7 @@ To see what was found, and why a file was left out:   daw samples
 Good to know
   - Sound effects: WAV (16-bit, 24-bit or 32-bit float) or FLAC, mono or stereo. Convert MP3 and others to WAV first.
   - A recording of many hits is cut into one sound for each. Put it into a folder called "Whole" to keep it in one piece.
+    A pack with numbered files, such as "door slam 01.wav" to "door slam 05.wav", is cut already and stays as it is.
   - Instruments for songs: a folder, .zip or .dslibrary with SFZ or Decent Sampler files. Or a folder of single notes with the note in
     each name, such as "Kalimba C4.wav", "Kalimba E4.wav", "Kalimba G4.wav".
   - To stop using a sound, take it out of here. What you made with it keeps working.
@@ -224,6 +226,15 @@ def _in_zip(path: Path) -> bool:
         return False
 
 
+def _series(files: list[Path]) -> set[Path]:
+    """The recordings that are one of a numbered row, as in every bought pack. A pause inside of one belongs to the sound."""
+    rows: dict[tuple[Path, str], list[Path]] = {}
+    for path in files:
+        if path.suffix.lower() in AUDIO and (row := re.fullmatch(r"(.*?\D)\d{1,4}", path.stem)):
+            rows.setdefault((path.parent, row[1].lower()), []).append(path)
+    return {p for row in rows.values() if len(row) >= SERIES for p in row}
+
+
 def look() -> tuple[dict[str, dict[str, Any]], dict[str, str]]:
     """What is in the folder now: each sound or instrument by its place in it, and why other files are left out."""
     where = folder()
@@ -233,7 +244,7 @@ def look() -> tuple[dict[str, dict[str, Any]], dict[str, str]]:
         return found, left
     count = 0
 
-    def one(path: Path, shelf: str) -> None:
+    def one(path: Path, shelf: str, cut: bool = False) -> None:
         nonlocal count
         name, end = path.relative_to(where).as_posix(), path.suffix.lower()
         if end in AUDIO:
@@ -243,7 +254,7 @@ def look() -> tuple[dict[str, dict[str, Any]], dict[str, str]]:
             elif path.stat().st_size > MOST_BYTES:
                 left[name] = f"It is larger than {MOST_BYTES // 1_000_000} MB."
             else:
-                found[name] = {"shelf": shelf, "kind": "sound", "files": [path], "mark": _mark([path])}
+                found[name] = {"shelf": shelf, "kind": "sound", "files": [path], "mark": _mark([path]) + (" cut" if cut else ""), "cut": cut}
         elif end in PACKED and _in_zip(path):
             found[name] = {"shelf": shelf, "kind": "instrument", "files": [path], "mark": _mark([path])}
         elif end in PACKED:
@@ -261,8 +272,9 @@ def look() -> tuple[dict[str, dict[str, Any]], dict[str, str]]:
             if item.is_dir() and _is_instrument(files):
                 found[item.relative_to(where).as_posix()] = {"shelf": shelf, "kind": "instrument", "files": files, "mark": _mark(files)}
             else:
+                rows = _series(files)
                 for path in files:
-                    one(path, shelf)
+                    one(path, shelf, path in rows)
     return found, left
 
 
@@ -282,7 +294,7 @@ def _add_sounds(shelf: str, items: dict[str, dict[str, Any]], state: State, say:
         say(f"Reading your own sounds, {done} of {total}")
         part = names[at:at + AT_ONCE]
         for whole in (False, True):
-            chosen = {str(items[n]["files"][0]): n for n in part if (WHOLE in [p.lower() for p in Path(n).parts[:-1]]) == whole}
+            chosen = {str(items[n]["files"][0]): n for n in part if (items[n]["cut"] or WHOLE in [p.lower() for p in Path(n).parts[:-1]]) == whole}
             if not chosen:
                 continue
             result = samples.add(folder() / shelf if shelf != OTHER else folder(), license=shelves()[shelf], maker=MAKERS[shelf], split=not whole,

@@ -232,6 +232,14 @@ def test_a_whole_folder_is_not_cut(drop):
     assert sorted(i["seconds"] > 2 for i in mine().values()) == [False, False, False, True]
 
 
+def test_a_pack_that_is_cut_already_stays_as_it_is(drop):
+    two = np.concatenate([knock(1), np.zeros((RATE, 2)), knock(2)])
+    for i in range(1, own_sounds.SERIES + 1):
+        drop(f"Pack/bone_crunch_{i:02}.wav", own_sounds.OTHER, np.concatenate([two, knock(i + 10)]))
+    drop("Pack/dog bark.wav", own_sounds.OTHER, two)
+    assert sorted(round(i["seconds"]) for i in mine().values()) == [0, 0] + [2] * own_sounds.SERIES if own_sounds.sync() else False
+
+
 def test_a_damaged_note_only_means_looking_again(drop, home):
     drop("dog bark.wav")
     own_sounds.sync()
