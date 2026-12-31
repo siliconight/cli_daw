@@ -51,7 +51,7 @@ def _song_license(license: str) -> tuple[bool, str]:
 
 def _said(used: list[dict[str, Any]], ours: bool) -> list[dict[str, Any]]:
     """The sources that need a license. One without any stated license says so, unless this program is its only maker."""
-    own = ("Settings chosen by name", "Recorded from the track ")
+    own = ("Settings chosen by name", "Recorded from the track ", "This song's own drums, ")  # the drums themselves are on the list too
     return [{**u, "license": u.get("license") or "not stated"} for u in used
             if u["kind"] != "pattern" and (u.get("license") or not ours or not str(u.get("source", "")).startswith(own))]
 

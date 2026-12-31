@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from cli_daw import breaks, brief, compose
+from cli_daw import breaks, brief, compose, rights
 from cli_daw.fx import shape
 
 RATE = 48000
@@ -131,3 +131,11 @@ def test_words_find_the_beat(text, groove, bpm):
 @pytest.mark.parametrize("text", ["a battle in the jungle", "jungle music", "jungle drums", "a beat that breaks my heart"])
 def test_other_meanings_are_left_alone(text):
     assert brief.read(text)[0].get("groove") not in breaks.BREAKS
+
+
+def test_the_break_is_as_free_as_the_drums_it_is_made_of():
+    drums = {"kind": "recorded instrument", "source": "Versilian Community Sample Library, Snare Drum", "license": "CC0-1.0"}
+    sampled = {"kind": "audio", "source": "This song's own drums, resampled by CLI DAW"}
+    assert rights.song_clear([drums, sampled], True) and "NOT FULLY CLEAR" not in rights.song("S", [drums, sampled], True)
+    assert not rights.song_clear([{**drums, "license": None}, sampled], True)
+    assert not rights.song_clear([drums, sampled], False)
