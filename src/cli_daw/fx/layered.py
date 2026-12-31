@@ -565,8 +565,10 @@ def build(name: str | Layered, seed: int, number: int, library: dict[str, sample
     pace, pitch, bright, force = (1.0 if thing.loop else u(0.88, 1.14)), 2 ** (u(-1.2, 1.2) / 12), u(0.88, 1.13), u(-1, 1)
     made: list[tuple[str, float, dict[str, Any]]] = []
     back: dict[str, float] = {}
+    left: set[str] = set()  # stand-ins, once the thing itself is there
     for x in (x for x in layers if "real" in x):
-        if found := _recorded(x, bench):
+        if x["id"] not in left and (found := _recorded(x, bench)):
+            left.update(x.get("leave", ()))
             for key, db in x["instead"].items():
                 back[key] = max(back.get(key, -90), db)
             at = x["at"] * pace + (u(-14, 14) if x.get("loose") else 0)
@@ -612,4 +614,5 @@ def asked(text: str, other: bool = False) -> tuple[Layered, str] | None:
     return x, " ".join(f"{text[:m.start()]} {text[m.end():]}".split())
 
 
-from . import shooter_sounds  # noqa: E402, F401  (it adds its sounds to LAYERED, and is built from the parts above)
+from . import shooter_sounds  # noqa: E402, F401, I001  (it adds its sounds to LAYERED, and is built from the parts above)
+from . import takes  # noqa: E402, F401  (and this one gives some of them better recordings)

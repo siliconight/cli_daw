@@ -85,8 +85,8 @@ separate qualities: "stickier" strengthens the pull and the release, not the who
 mace, skull, splinter, spine, severed limb, grinding blade, smear and finisher. The long ones are a break followed by many overlapping, softer ones and by wet weight that is dragged along.
 
 **Ranged weapons.** `daw make "bow and arrow sounds"` or "medieval ranged weapon sounds" gives twenty kinds: drawing, loosing and nocking, a crossbow that is wound and one that shoots, arrows
-that pass, fly in a volley or rain down, hits on flesh, wood, shield, armor and ground, a ballista, a catapult, thrown blades and a sling. There is no free recording of a bow, so wood, cloth and
-metal lead, and the string and the flight are synthesized. A plain "bow shot" is the new release too, also in a fight scene and in the sounds of a whole game.
+that pass, fly in a volley or rain down, hits on flesh, wood, shield, armor and ground, a ballista, a catapult, thrown blades and a sling. Since 2026-12-30 real bows and crossbows lead:
+the string that is drawn, nocked and let go, and arrows that fly past. Without those recordings, wood, cloth and metal stand in, and the string is synthesized. A plain "bow shot" is the new release too, also in a fight scene and in the sounds of a whole game.
 
 **Around a gun fight.** `daw make "bullet impact sounds"`, "reload sounds", "weapon handling sounds" or "fps sound effects" gives a whole set, and one thing at a time works too: "a bullet hits concrete", "racking the slide",
 "a flashbang", "kicking a door in". [`shooter_sounds.py`](../src/cli_daw/fx/shooter_sounds.py) has 46 sounds: where a bullet lands, what hands do with a weapon, gas and steam, blasts, doors and breaking things, and the player's own body and gear.
@@ -170,7 +170,8 @@ combinations before any other change. The same tool gives footsteps, crunches an
 Checked 2026-12-22. Two packs were downloaded on 2026-12-24 with the owner's OK: the firearm library, and
 [42 Snow and Gravel Footsteps](https://opengameart.org/content/42-snow-and-gravel-footsteps) by Corsica_S (CC0 on its page and in its own text
 file). The owner then approved 19 more, all CC0 on their pages when downloaded; they are listed in
-[evidence/fx.md](evidence/fx.md#recordings). Each further download needs the owner's OK.
+[evidence/fx.md](evidence/fx.md#recordings). On 2026-12-30 eleven more followed, with bows, blades, steel, doors and stone. [`takes.py`](../src/cli_daw/fx/takes.py)
+says which sounds they lead, which stand-ins leave, and how far the synthesized layers step back. Each further download needs the owner's OK.
 
 | Source | License | Use |
 |---|---|---|

@@ -31,9 +31,9 @@ five pages that say CC0 but not who made the recordings.
 
 ## Proof
 
-[proof.json](../src/cli_daw/packs/proof.json) says, for each source of the effects, who made it and what its page says about that. Of the 1,091
-recordings, 826 have the maker's own statement or permission behind them. For 44 more, the page states CC0, and the same maker says of an earlier pack
-that they recorded it themselves. The other 221 are foley and nature by deadrobotmusic, cut from 128 files whose Freesound pages all state CC0; the maker
+[proof.json](../src/cli_daw/packs/proof.json) says, for each source of the effects, who made it and what its page says about that. Of the 2,008
+recordings, 1,426 have the maker's own statement or permission behind them. For 361 more, the page states CC0 and does not say in so many words who recorded
+them; `proof.json` says for each what we do know. The other 221 are foley and nature by deadrobotmusic, cut from 128 files whose Freesound pages all state CC0; the maker
 writes "all cc0 license" on their profile, but does not say of each file who recorded it. We left out their loops, voices, and everything named as sampled. We looked at that maker's public record on 2026-12-24: years of published work, thousands of downloads, and we found no dispute. The rights
 sheets repeat this. `python scripts/license_proof.py FOLDER` keeps dated copies of every license page and reports any that changed. Run it
 before each release. On 2026-12-24, every page said what we rely on.

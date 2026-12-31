@@ -86,6 +86,28 @@ repository. The first 16 characters of each file's SHA-256 are listed.
 | [RPG Sound Pack](https://opengameart.org/content/rpg-sound-pack) | artisticdude | 12.5 MB | `f80754a9c04854e3` |
 | [Sound Effects Pack](https://opengameart.org/content/sound-effects-pack) | OwlishMedia | 142.4 MB | `57d7059fe2c0ea5f` |
 
+### Bows, blades, steel, doors and stone
+
+Downloaded on 2026-12-30, with the owner's OK. Nineteen packs were fetched, and all stated CC0 that day. Two virus scanners found nothing in the archives or in what was
+in them. Of each original file at most six takes were kept, and three were dropped for noise. That gives 917 recordings.
+
+| Pack | By | Kept | Size | SHA-256 |
+|---|---|---|---|---|
+| [100 CC0 metal and wood SFX](https://opengameart.org/content/100-cc0-metal-and-wood-sfx) | rubberduck | 81 | 2.0 MB | `be6eba63b03409ac` |
+| [27 Metal Audio Samples](https://opengameart.org/content/27-metal-audio-samples-sfx) | blacklodgegames | 27 | 2.8 MB | `479e85403898c2ff` |
+| [75 CC0 breaking, falling and hit SFX](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | rubberduck | 54 | 1.6 MB | `e6ee04d91c5f4d30` |
+| [Creaky door hinge](https://opengameart.org/content/creaky-door-hinge-spooky) | w.forster | 5 | 0.8 MB | `8322ae01dd97c6cb` |
+| [Door open, door close set](https://opengameart.org/content/door-open-door-close-set) | qubodup | 22 | 3.3 MB | `88502c82451a646f` |
+| [Fantasy sound effects](https://opengameart.org/content/fantasy-sound-effects-tinysized-sfx) | Vehicle | 91 | 13.2 MB | `7f00e2b1dae15e68` |
+| [Fantasy weapons and apparel](https://opengameart.org/content/fantasy-weapons-and-apparel-sfx-library) | Vehicle | 117 | 12.6 MB | `81cc6317f21b68f8` |
+| [Medieval weapon impacts](https://opengameart.org/content/medieval-sound-effects-weapon-impacts) | Ben Jaszczak and Brian Nelson | 287 | 155.9 MB | `27a854442ecfc511`, `cdc209e2edd45110` |
+| [Medieval weapon textures](https://opengameart.org/content/medieval-sound-effects-weapon-textures) | Ben Jaszczak and Brian Nelson | 208 | 176.0 MB | `b5e2b2c86d811d98`, `5181e1ea63714cd9` |
+| [Metal interactions](https://opengameart.org/content/metal-interactions) | qubodup | 6 | 0.2 MB | `f9443ead6d1346d8` |
+| [Scrapes](https://opengameart.org/content/scrapes) | AntumDeluge | 19 | 1.0 MB | `9598070ddd77ed99` |
+
+Eight of the nineteen are not used. The maker of the chain winch sounds says that they are synthesized. For seven others (two of breaking bones, two of fire, steam, ice and
+mechanical sounds) the page states CC0 but gives us too little about who recorded them.
+
 ## Reverb and distance
 
 The owner sent a guide to reverb on 2026-12-24. Normal sounds already had 8 to 18 dB less reverb than sound, except those that are meant to ring, such as

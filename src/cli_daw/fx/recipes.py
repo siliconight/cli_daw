@@ -152,7 +152,7 @@ def sword(b: Bench) -> Sound:
             layers += [b.made("body", "whoosh", 0, 0.4, hz=2500, hz_end=b.u(7000, 10000), glide=0.8, rough=0.9, filters=[high(1500)]),
                        b.made("leather", "drops", -9, 0.35, hz=4200, density=900, decay=0.0015, rough=0.7)]
         return {"seconds": 1.3, "channels": 1, "room": {"seconds": 0.5, "level_db": -17}, "layers": layers}
-    late, metal = b.u(0.003, 0.012), "metal hit"
+    late, metal = b.u(0.003, 0.012), "blade on blade" if b.pool("blade on blade") else "metal hit"
     layers = [steel(b, "body", b.u(-6, -2)), steel(b, "ring", b.u(-9, -5), at=late), b.made("punch", "thump", b.u(-13, -9), 0.2, hz=b.u(140, 220), hz_end=b.u(50, 80), decay=b.u(0.025, 0.045))]
     if first := b.pick(metal, sharp=True):
         second = b.pick(metal, sharp=True) or first
