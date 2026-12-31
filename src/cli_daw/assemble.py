@@ -11,12 +11,13 @@ from typing import Any
 
 import numpy as np
 
-from . import airwindows, bassist, bounce, character, compose, drummer, edit, engine, guitar, intent, machine, meter, orchestra, originality, perform, players, production, progress, pulse, restraint, riffs, sounds, tune
+from . import airwindows, bassist, bounce, breaks, character, compose, drummer, edit, engine, guitar, intent, machine, meter, orchestra, originality, perform, players, production, progress, pulse, restraint, riffs, sounds, tune
 from .errors import BLOCKED, DawError
 from .files import sha256
 from .project import Project
 from .song import Song
 from .timeline import Timeline
+from .wavefile import encode
 
 ROLE_OF = {"counter": "lead"}  # which kind of sound a part uses, when the names differ
 STRIP_OF = {"horns": "pad", "winds": "pad", "timpani": "piano", "counter": "keys", "hat": "hats", "perc": "hats"}
@@ -629,6 +630,8 @@ def build(root: Path, wishes: compose.Spec, *, balance: bool = True,
         say(progress.BALANCE)
         _even(project, song, score, chosen, sub)
         _drive(project, song, score, chosen)
+        if breaks.plays(spec):  # a quick draft that is not balanced goes without
+            _resample(project, song, score)
         _balance(project, song, score)
         _weave(project, song, score)
         if picked:  # after everything that wants the tune in front
@@ -765,6 +768,9 @@ def _excerpt(song: Song, section: compose.Section, bars: int) -> Song:
     for track in short["tracks"]:
         kept = []
         for clip in track["clips"]:
+            if "asset" in clip:
+                kept += _part_of(clip, clock, begin, end)
+                continue
             a, b = max(begin, clip["start_tick"]), min(end, clip["start_tick"] + clip["length_ticks"])
             if a < b:
                 kept.append({**clip, "start_tick": a - begin, "length_ticks": b - a, "offset_ticks": a - clip["start_tick"]})
@@ -780,12 +786,81 @@ def _excerpt(song: Song, section: compose.Section, bars: int) -> Song:
     return short
 
 
+def _part_of(clip: dict[str, Any], clock: Timeline, begin: int, end: int) -> list[dict[str, Any]]:
+    """What is left of an audio clip between two ticks, as a list of one clip or none."""
+    at, first, last = (clock.sample(t) for t in (clip["start_tick"], begin, end))
+    a, b = max(at, first), min(at + clip["frames"], last)
+    return [{**clip, "start_tick": max(0, clip["start_tick"] - begin), "offset_frames": clip.get("offset_frames", 0) + a - at, "frames": b - a}] if a < b else []
+
+
+def _resample(project: Project, song: Song, score: compose.Score) -> None:
+    """The kit plays two bars, these become a sample, and the sample plays below the kit. See breaks.py."""
+    kit = [d for d in ("kick", "snare", "hat") if d in score.parts and any(t["id"] == f"{d}-1" for t in song["tracks"])]
+    track, bus = (next((n for n in song[kind] if n["id"] == name), None) for kind, name in (("tracks", f"{breaks.PART}-1"), ("buses", f"{breaks.PART}-bus")))
+    if track:  # made before: everything about it stays, except what it plays
+        for asset in {c["asset"] for c in track["clips"]}:
+            del song["assets"][asset]
+        track["clips"] = []
+    if "snare" not in kit:
+        return
+    beat, clock, rate = breaks.BREAKS[score.spec["groove"]], Timeline(song), song["sample_rate"]
+    section = max((s for s in score.sections if s.id in score.parts["snare"]), key=lambda s: (s.energy, s.bars >= 4, -s.start))
+    late = max(section.enters.get(d, 0) for d in kit)
+    first = next((b for b in range(late + late % 2, section.bars - 2, 2) if b % 8 != 6), 0)
+    short = _excerpt(song, section, min(section.bars, first + 3))
+    short["tracks"] = [t for t in short["tracks"] if t["id"].rpartition("-")[0] in kit]
+    for b in short["buses"]:
+        b["gain_db"] = -12
+        b.pop("sends", None)
+    heard = {n.removesuffix("-bus"): x for n, x in _listen(project, short, stems=True).items()}
+    levels = score.base["levels"]
+    whole = np.sum([heard[d] * 10 ** ((levels[d] - max(-60, meter.loudness(heard[d]))) / 20) for d in kit if d in heard], axis=0)
+    step = 60 / song["tempo_map"][0]["bpm"] / 4 * rate
+    ahead = round((score.base.get("headroom", players.HEADROOM) if score.spec.get("band", players.LAYERED) != players.LAYERED else 0) * rate / 1000 - 0.012 * rate)  # just before a stroke, wherever a hand puts it
+    starts = [(s + score.spec["performance"]["swing"] * (s % 2)) * step for s in range(33)]
+    begin, size = round(first * 16 * step) + ahead, round(32 * step)
+    phrase = np.pad(whole, ((max(0, -begin), size + rate), (0, 0)))[max(0, begin):][:size]
+    aged = breaks.aged(np.tile(phrase, (2, 1)), beat, rate)[size:]  # played twice, so that the compressor is already at work when it begins
+    aged = aged * breaks.polarity(aged, phrase)
+    slices = breaks.cuts([(round(n.step) - first * 16, n.accent) for d in kit for n in score.parts[d].get(section.id, []) if n.step == int(n.step) and 0 <= n.step - first * 16 < 32])
+    plan = breaks.plan(score)
+    loops = {edit: breaks.rebuilt(aged, starts, slices, "plain" if edit == "muffled" else edit, beat.speed, rate) for edit in dict.fromkeys(e for _, _, e, _ in plan)}
+    if not loops:
+        return
+    loops = {k: breaks.muffled(x) if k == "muffled" else x for k, x in loops.items()}
+    level = 10 ** ((-17 - meter.loudness(next((x for k, x in loops.items() if k == "plain"), next(iter(loops.values()))))) / 20)
+    loops = {k: breaks.held_back(x * level) for k, x in loops.items()}
+    if not track:
+        track = {"id": f"{breaks.PART}-1", "name": "break: the kit, resampled", "type": "audio", "output": f"{breaks.PART}-bus", "clips": [], "gain_db": 0, "pan": 0}
+        song["tracks"].append(track)
+    if not bus:
+        snare = next(b for b in song["buses"] if b["id"] == "snare-bus")
+        bus = {"id": f"{breaks.PART}-bus", "name": "Break group", "output": "master", "gain_db": round(levels[breaks.PART] + 17.0, 1), "inserts": []}
+        if room := [s for s in snare.get("sends", []) if s["bus"] == "space"]:
+            bus["sends"] = [{**room[0], "level_db": round(room[0]["level_db"] - 6, 1)}]
+        if "gain_automation" in snare:
+            bus["gain_automation"] = copy.deepcopy(snare["gain_automation"])
+        song["buses"].insert(song["buses"].index(snare) + 1, bus)
+    names = {}
+    for edit, audio in loops.items():
+        file, digest = project.add_file("assets", encode(audio, rate), ".wav")
+        names[edit] = asset = f"{breaks.PART}-{edit}"
+        song["assets"][asset] = {"file": file, "sha256": digest, "name": f"Break, {edit}", "frames": len(audio), "sample_rate": rate, "channels": 2,
+                                 "origin": {"category": "generated", "source": "This song's own drums, resampled by CLI DAW"}}
+    shift = round(ahead / rate * song["tempo_map"][0]["bpm"] / 60 * song["timebase"]["ppq"])
+    end = clock.sample(song["length_ticks"])
+    for i, (where, bar, edit, until) in enumerate(plan):
+        tick = max(0, clock.tick(where.start + 1 + bar) + shift)
+        track["clips"].append({"id": f"{breaks.PART}-clip-{i + 1}", "start_tick": tick, "asset": names[edit], "frames": min(len(loops[edit]), round(until * step), end - clock.sample(tick)), "fade_in_frames": 24, "fade_out_frames": 96})
+
+
 def _listen(project: Project, short: Song, *, stems: bool) -> dict[str, Any]:
     """Render an excerpt outside the project. Gives the audio of the master, or of each stem."""
     with engine.work_folder() as folder:
         trial = Project.create(Path(folder) / "trial", {**short, "tracks": [], "patterns": {},
                                                         "buses": [{"id": "master", "name": "Master"}]})
-        shutil.copytree(project.root / "plugin-state", trial.root / "plugin-state", dirs_exist_ok=True)
+        for kept in ("plugin-state", *(["assets"] if short.get("assets") else [])):
+            shutil.copytree(project.root / kept, trial.root / kept, dirs_exist_ok=True)
         trial.commit(short, "Balance")
         done = Path(bounce.run(trial, stems=stems, sample_format="float32")["folder"])
         if stems:
@@ -888,7 +963,7 @@ def _balance(project: Project, song: Song, score: compose.Score) -> None:
         heard = _listen(project, short, stems=True)
         for name, audio in heard.items():
             part, loud = name.removesuffix("-bus"), meter.loudness(audio)
-            if part not in here and not (section is fullest and part == "space") or loud < -60:
+            if part not in here and not (section is fullest and part in ("space", breaks.PART)) or loud < -60:
                 continue
             change = levels[part] - loud
             if part == "kick":  # loudness hardly counts the deepest kicks, but speakers have to play them
@@ -966,7 +1041,7 @@ def _weave(project: Project, song: Song, score: compose.Score) -> None:
     whole.pop("composition", None)
     whole["buses"][-1]["gain_db"] = -24
     heard = {n.removesuffix("-bus"): x for n, x in _listen(project, whole, stems=True).items()}
-    ground = {n: x for n, x in heard.items() if n not in (*compose.DRUMS, "space", "far", "echo", "plate")}
+    ground = {n: x for n, x in heard.items() if n not in (*compose.DRUMS, breaks.PART, "space", "far", "echo", "plate")}
     core, eased = "keys" if score.base["keys"] in ("hands", "guitar") else "", {n: [0.0] * len(score.sections) for n in ground}
     for i, s in enumerate(score.sections):
         a, b = (round(clock.sample(clock.tick(s.start + 1 + n))) for n in (0, s.bars))
@@ -1202,6 +1277,8 @@ def vary(project: Project, layer: str, seed: int | None = None) -> dict[str, Any
                     _pick_softly(new)
                 song["patterns"][clip["pattern"]] = new
                 count += 1
+    if breaks.plays(score.spec) and layer in ("drums", "groove") and any(t["id"] == f"{breaks.PART}-1" for t in song["tracks"]):
+        _resample(project, song, score)  # it is made of the drums that just changed
     plan = plan_of(score, {})
     plan["sounds"] = made["plan"]["sounds"]
     song["composition"] = {**made, "spec": score.spec, "plan": plan, "originality": originality.private(report)}

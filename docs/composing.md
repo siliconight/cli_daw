@@ -85,7 +85,7 @@ In a CompositionSpec the same wish is `sounds.cast`, such as `{"keys": ["Harpsic
 | Key | `D minor`, `F# dorian` |
 | Shape | verse and chorus, slow build, aaba, through-composed, game loop, `key change` |
 | Chords | two-chord vamp, held bass note, 12-bar blues, descending bass, eight-chord progression |
-| Drum feel | boom-bap, half-time, one-drop, funk, two-step, backbeat, four on the floor (4/4 only), `floor tom beat` (4/4 or 6/8), `no cymbals` |
+| Drum feel | boom-bap, half-time, one-drop, funk, two-step, backbeat, four on the floor (4/4 only), `breakbeat`, `big beat`, `jungle beats`, `drum and bass`, `trip-hop beat` or `dusty drums` (4/4 only, see [Breakbeats](#breakbeats)), `floor tom beat` (4/4 or 6/8), `no cymbals` |
 | Instruments | `with real instruments`, acoustic, orchestral, electronic |
 | Keys | piano, `earthy piano`, electric piano, rhodes, wurly (all three give the nearest electric piano that is CC0) |
 | Bass | `sub bass`, `deep bass` |
@@ -484,3 +484,25 @@ Every melody is compared, in any key and at any speed, with a short list of publ
 and with your own earlier songs. If it resembles one of the tunes, a new melody is written.
 A likeness to your own songs is only reported. Other music is not compared, so this is
 not a legal clearance. `daw originality PROJECT` runs the check again.
+
+## Breakbeats
+
+Five drum feels of the late 1990s, each with its own tempo unless you give one:
+
+| Say | Tempo | What the drums do |
+|---|---|---|
+| `breakbeat` | 125 | Syncopated kicks around a clear backbeat |
+| `big beat` | 115 | Few strokes, heavy and repeated, with a tambourine |
+| `jungle beats` | 162 | Chopped phrases with restless quiet strokes. "A jungle" alone is still a place with trees |
+| `drum and bass` | 170 | A firm two-step with a rolling break below it |
+| `trip-hop beat`, `dusty drums` | 82 | Slow, heavy and dragging |
+
+The strong strokes on two and four stay where they are. The kicks, the quiet strokes and the ends of phrases move around them, and what is hard or soft is
+written, not random.
+
+Below the clean kit plays a second layer, `break-1`. CLI DAW lets the song's own kit play two bars, presses and roughens them as a whole, plays them at another speed
+like an old record, cuts them at every stroke and puts them together again. So the sample comes from your song and from nobody's record. It needs no rights, and its
+origin in the project is `generated`. It is muffled at the start and in calm sections, and it is silent wherever the drummer is.
+`daw revise SONG "softer break"` or "darker break" changes this layer alone, and "louder drums" the whole kit with it. New drums from `daw vary` make a new sample too.
+
+The patterns and the sound of each beat are in [`breaks.py`](../src/cli_daw/breaks.py).

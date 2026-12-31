@@ -34,7 +34,7 @@ def test_notes_end_before_a_kick_that_falls_inside_them(band, monkeypatch):
 
 def test_quiet_sections_sing_higher_and_all_lines_stay_basses():
     lifted = 0
-    for seed in range(1, 13):
+    for seed in (*range(1, 13), 28):  # few songs have a quiet section with a low bass, and 28 is one
         made, deep = score(seed=seed, band="layered"), score(seed=seed, band="layered", sounds={"bass": "sub"})
         for s in made.sections:
             for a, b in zip(made.parts["bass"].get(s.id, []), deep.parts["bass"].get(s.id, [])):

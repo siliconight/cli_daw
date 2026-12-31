@@ -12,18 +12,18 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
-from . import airwindows, assemble, bounce, compose, edit, evidence, meter, production, thesaurus
+from . import airwindows, assemble, bounce, breaks, compose, edit, evidence, meter, production, thesaurus
 from .errors import DawError
 from .project import Project
 from .song import MASTER, Song, find
 from .timeline import Timeline
 
-ROLES = {"drums": (compose.DRUMS + ("timpani",), "drums?|drum ?kit|beats?|percussion"), "kick": (("kick",), "kick drums?|bass drums?|kicks?"),
-         "snare": (("snare",), "snare drums?|snares?|claps?"), "hat": (("hat",), "(?:hi-?)?hats?|hi hats?|cymbals?"), "perc": (("perc",), "shakers?|perc"),
+ROLES = {"drums": (compose.DRUMS + ("timpani", breaks.PART), "drums?|drum ?kit|beats?|percussion"), "kick": (("kick",), "kick drums?|bass drums?|kicks?"),
+         "break": ((breaks.PART,), "(?:sampled )?break ?beats?|(?:drum )?breaks?|sampled drums?"), "snare": (("snare",), "snare drums?|snares?|claps?"), "hat": (("hat",), "(?:hi-?)?hats?|hi hats?|cymbals?"), "perc": (("perc",), "shakers?|perc"),
          "bass": (("bass",), "bass(?:line)?|low end"), "lead": (("lead",), "melody|melodies|lead|leads|tune"), "counter": (("counter",), "counter ?melody|second melody"),
          "keys": (("keys",), "keys|keyboards?"), "pad": (("pad",), "pads?|chords"), "texture": (("texture",), "textures?|atmosphere|ambience|background"),
          "horns": (("horns",), "horns?|brass"), "winds": (("winds",), "winds|woodwinds?")}
-LAYER = {"drums": "drums", "kick": "drums", "snare": "drums", "hat": "drums", "bass": "bass", "lead": "melody", "keys": "keys", "pad": "harmony", "texture": "texture"}
+LAYER = {"drums": "drums", "break": "drums", "kick": "drums", "snare": "drums", "hat": "drums", "bass": "bass", "lead": "melody", "keys": "keys", "pad": "harmony", "texture": "texture"}
 # What each wish does: the kind of change and its size. The first word list makes it larger, the second smaller.
 WISHES = {"level": (3.0, "loud(?:er)?|up|strong(?:er)?|forward|prominent|present", "soft(?:er)?|quiet(?:er)?|down|gentl(?:e|er)|subtle|subtler|calm(?:er)?|back"),
           "bright": (3.5, "bright(?:er)?|clear(?:er)?|crisp(?:er)?|sharp(?:er)?|air(?:y|ier)|treble|harsh|shrill", "dark(?:er)?|dull(?:er)?|mellow(?:er)?|muffled|warm(?:er)?"),

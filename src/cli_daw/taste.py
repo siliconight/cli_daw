@@ -272,7 +272,7 @@ def notice(kind: str, where: str, request: str, about: str = "") -> list[str]:
         found = []
         for c in revise.read(request, _ANY_SONG)[0]:
             roles = _roles(c)
-            part = "drums" if len(roles) > 1 and roles <= {*compose.DRUMS, "timpani"} else roles.pop() if len(roles) == 1 else "" if not roles else None
+            part = "drums" if len(roles) > 1 and roles <= {*revise.ROLES["drums"][0]} else roles.pop() if len(roles) == 1 else "" if not roles else None
             if c.kind in SAID and part is not None:
                 found.append((c.kind, 1 if c.amount > 0 else -1, part))
     else:

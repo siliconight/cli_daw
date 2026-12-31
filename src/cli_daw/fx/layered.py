@@ -18,7 +18,7 @@ from typing import Any
 
 import numpy as np
 
-from . import bones, ranged, samples
+from . import bones, ranged, samples, shooter
 from .basics import Layer, _lasts, _varied, clatter, fall, grains, move, noise, struck, tone
 from .recipes import Bench, high, low
 
@@ -38,6 +38,7 @@ class Layered:
     level: float = ONCE
     tone: tuple[float, float] = (-9, -13)  # the most that may lie below 120 Hz, and the least between 2 and 6 kHz, in dB of the whole
     longest: float = 4.0  # seconds, before what rings on is cut
+    drive: float = 0.12  # how firmly the layers are pressed into one another. A blow in which everything lands at once needs more
     design: dict[str, Any] | None = None  # for one that was newly designed, see invent.py
 
     @property
@@ -594,14 +595,14 @@ def build(name: str | Layered, seed: int, number: int, library: dict[str, sample
         ends.append(begins + lasts)
     if thing.loop:
         return {"seconds": thing.seconds, "channels": 1, "loop": True, "layers": result}
-    return {"seconds": round(min(thing.longest, max(ends)) + 0.25, 4), "channels": 1, "drive": 0.12, "layers": result, "room": {"seconds": 0.35, "level_db": -23, "before": 0.008}}  # nothing is presented bare
+    return {"seconds": round(min(thing.longest, max(ends)) + 0.25, 4), "channels": 1, "drive": thing.drive, "layers": result, "room": {"seconds": 0.35, "level_db": -23, "before": 0.008}}  # nothing is presented bare
 
 
 def asked(text: str, other: bool = False) -> tuple[Layered, str] | None:
     """The sound that these words mean, with the words that say more about it. The longest name that fits wins, and the first of equals.
 
     When the words also name something `other`, a single word is not enough: a bone dragon that roars is a dragon."""
-    if found := bones.asked(text) or ranged.asked(text):
+    if found := bones.asked(text) or ranged.asked(text) or shooter.asked(text):
         return LAYERED[found[0]], found[1]
     text = " ".join(text.lower().split())
     hits = [(m, x) for x in LAYERED.values() for m in x.says.finditer(text) if not other or " " in m[0]]
@@ -609,3 +610,6 @@ def asked(text: str, other: bool = False) -> tuple[Layered, str] | None:
         return None
     m, x = max(hits, key=lambda h: len(h[0][0]))
     return x, " ".join(f"{text[:m.start()]} {text[m.end():]}".split())
+
+
+from . import shooter_sounds  # noqa: E402, F401  (it adds its sounds to LAYERED, and is built from the parts above)

@@ -10,7 +10,7 @@ from typing import Any
 
 from .. import delivery
 from ..errors import DawError
-from . import basics, bones, godot, invent, layered, places, ranged, repeats, samples, vary, words
+from . import basics, bones, godot, invent, layered, places, ranged, repeats, samples, shooter, vary, words
 from . import project as fx
 from .recipes import _KNOWN, FILLER, RECIPES, STEADY, UNNAMED, _leads, _root, own_words, requests, understand
 
@@ -396,8 +396,9 @@ def _only_how(text: str, library: dict[str, samples.Item]) -> bool:
 
 def _both(args: argparse.Namespace, library: dict[str, samples.Item], most: int) -> tuple[fx.FxProject, dict[str, Any], list[str]] | None:
     """A sentence that asks for sounds of both sorts: some have a recipe, and others are basic sounds."""
-    for whole_set, names in ((bones.whole_set, bones.BREAKS), (ranged.whole_set, ranged.WEAPONS)):
-        if (more := whole_set(args.text)) is None or understand(words.plain(more), library)["kind"]:
+    sets = [(bones.whole_set(args.text), bones.BREAKS), (ranged.whole_set(args.text), ranged.WEAPONS), shooter.whole_set(args.text) or (None, [])]
+    for more, names in sets:
+        if more is None or understand(words.plain(more), library)["kind"]:
             continue
         many = understand(more, library)["count"]
         if many and many < len(names):  # fewer than there are kinds: spread over all of them

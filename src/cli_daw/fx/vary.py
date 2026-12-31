@@ -271,7 +271,7 @@ def grow(family: dict[str, Any], library: dict[str, samples.Item], shelf: Shelf 
         tried += size
         if aim is None:
             loop = made[0][0].get("loop")
-            aim = min(plain.level if plain else built.level if built else AMBIENT if loop else LOUDEST, float(np.percentile([m[3] for m in made], 10 if len(made) > 3 else 0)))
+            aim = min(plain.level if plain else built.level if built else AMBIENT if loop else LOUDEST, float(np.percentile([m[3] for m in made], 0 if len(made) <= 3 else 45 if built else 10)))  # a few that are all spike are replaced, and never make the others quiet
         for sound, print_, loud, reach, faults in made:
             if len(chosen) == count:
                 break

@@ -88,6 +88,10 @@ mace, skull, splinter, spine, severed limb, grinding blade, smear and finisher. 
 that pass, fly in a volley or rain down, hits on flesh, wood, shield, armor and ground, a ballista, a catapult, thrown blades and a sling. There is no free recording of a bow, so wood, cloth and
 metal lead, and the string and the flight are synthesized. A plain "bow shot" is the new release too, also in a fight scene and in the sounds of a whole game.
 
+**Around a gun fight.** `daw make "bullet impact sounds"`, "reload sounds", "weapon handling sounds" or "fps sound effects" gives a whole set, and one thing at a time works too: "a bullet hits concrete", "racking the slide",
+"a flashbang", "kicking a door in". [`shooter_sounds.py`](../src/cli_daw/fx/shooter_sounds.py) has 46 sounds: where a bullet lands, what hands do with a weapon, gas and steam, blasts, doors and breaking things, and the player's own body and gear.
+The shots, the grenade and the steps on gravel and concrete keep their own recipes, which are led by recordings. [`shooter.py`](../src/cli_daw/fx/shooter.py) reads the words.
+
 **Many ways to say it.** [`bones.py`](../src/cli_daw/fx/bones.py) and [`ranged.py`](../src/cli_daw/fx/ranged.py) read a sentence in parts: what it is about, what happens to it, and with what. "Chop his arm off" and "a sword
 takes off an arm" are then the same. Their tests hold hundreds of phrases, also ones that only look alike, such as a violin bow or a table leg.
 

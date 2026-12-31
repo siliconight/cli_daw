@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from . import bass, bassist, character, drummer, guitar, intent, kit, machine, orchestra, players, restraint, tune, voices
+from . import bass, bassist, breaks, character, drummer, guitar, intent, kit, machine, orchestra, players, restraint, tune, voices
 from .errors import DawError
 from .song import check_shape
 from .theory import Chord, Key, chord_at, chord_scale, nearest, parse_chord, parse_key, step_from
@@ -53,6 +53,9 @@ GROOVES = {
 }
 
 
+GROOVES |= {name: Groove(b.kick, ghosts=0.3) for name, b in breaks.BREAKS.items()}  # their drums are written in breaks.py, and the bass follows these kicks
+
+
 def template(name: str) -> dict[str, Any]:
     known = sorted(p.stem for p in TEMPLATES.glob("*.json"))
     if name not in known:
@@ -73,6 +76,8 @@ def base_of(spec: Spec) -> dict[str, Any]:
     players.invite(base, spec)
     if kit.floor(spec):
         base.update(kit.settings(base))
+    if breaks.plays(spec):
+        base.update(breaks.settings(base, spec["groove"]))
     return base
 
 
@@ -116,7 +121,7 @@ def complete(wishes: Spec) -> Spec:
         spec["purpose"] = purposed
     options = base["grooves"] if spec["meter"] == "4/4" else {base["groove"]: 1}
     if spec.get("purpose") == "dance":  # a pulse that feet can find
-        options = {g: w for g, w in options.items() if g in ("four", "backbeat", "two-step", "funk", "boom-bap")} or options
+        options = {g: w for g, w in options.items() if g in ("four", "backbeat", "two-step", "funk", "boom-bap", *breaks.BREAKS)} or options
     spec.setdefault("groove", chance(spec, "groove", "style").choices(list(options), list(options.values()))[0])
     if spec["groove"] in GROOVES and spec["meter"] != "4/4":
         raise DawError("invalid_music", f"The {spec['groove']} groove needs 4/4.", "Leave out the groove or the meter.")
@@ -1039,6 +1044,7 @@ def write(spec: Spec) -> Score:
     write_drums(score, groove)
     if spec.get("band", players.LAYERED) != players.LAYERED:
         players.write(score)
+    breaks.write(score)  # before it is decided who rests
     if spec.get("band", players.LAYERED) != players.LAYERED:
         players.arrange(score)
     kit.write(score)

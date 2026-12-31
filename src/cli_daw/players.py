@@ -666,6 +666,7 @@ def perform(score: Score, part: str, section: Section, size: int, ahead: float =
     from .compose import STEP
     from .perform import _finish
     low, high, place, loose = PLAYERS["guitar" if part == "keys" and score.base["keys"] == "guitar" else "electric bass" if part == "bass" and score.base["bass"] == "rock" else "rock hat" if part == "hat" and score.base["bass"] == "rock" else part]
+    place, loose = score.base.get("places", {}).get(part, place), loose * score.base.get("tight", 1)
     room = score.base.get("headroom", HEADROOM)
     steps, ms, how = score.meter.steps, 960 * score.spec["bpm"] / 60_000, score.spec["performance"]
     human = how["humanize"] * 2
@@ -694,7 +695,7 @@ def perform(score: Score, part: str, section: Section, size: int, ahead: float =
         at = step * STEP + (how["swing"] * STEP if int(step) % 2 and step == int(step) and part not in ("pad", "texture") else 0)
         if part == "snare" and step != int(step):  # the strokes of a roll stay even inside a swung beat
             at += how["swing"] * STEP * (1 - abs(step % 2 - 1))
-        shared = 0 if machine else _wander(score, section.start + bar)
+        shared = 0 if machine else _wander(score, section.start + bar) * score.base.get("tight", 1)
         slower = 0 if machine else ease(score, section, bar) * min(1.0, human)
         at += (room - ahead + slower + place + (drift + shared) * human * free * (2.2 if solo else 1)) * ms
         at += 40 * great.get(step, 0) ** 2 * min(1.0, human) * ms  # a breath before the note that matters

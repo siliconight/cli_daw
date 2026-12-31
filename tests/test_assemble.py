@@ -467,3 +467,34 @@ def test_a_driving_bass_leads_with_the_layer_that_can_be_heard():
     assert not assemble._deep(score) and "engine-bass" in production.ROLES  # nothing cuts its body away
     layers = [{"name": "tone"}, {"name": "sub"}]
     assert assemble._drop(layers, 0, 1) < assemble._drop(layers, 1, 1)
+
+
+def test_a_breakbeat_is_sampled_from_the_songs_own_kit(studio, tmp_path):
+    from cli_daw import breaks, revise
+    from cli_daw.wavefile import decode
+    project, _ = assemble.build(tmp_path / "song", {**WISHES, "groove": "breakbeat", "bpm": 125})
+
+    def sample():
+        song = project.song
+        track = next(t for t in song["tracks"] if t["id"] == "break-1")
+        assert {c["asset"] for c in track["clips"]} == {k for k in song["assets"]}  # nothing is left over
+        clips = sorted((c["start_tick"], c["frames"]) for c in track["clips"])
+        ticks = 960 * song["tempo_map"][0]["bpm"] / 60 / song["sample_rate"]
+        assert clips and all(a + n * ticks <= b + 1 for (a, n), (b, _) in zip(clips, clips[1:]))  # and none lies on another
+        for a in song["assets"].values():
+            audio = decode((project.root / a["file"]).read_bytes()).samples
+            assert a["origin"]["category"] == "generated" and 0.01 < abs(audio).max() < 1
+        return {k: a["sha256"] for k, a in song["assets"].items()}
+    first = sample()
+    done = bounce.run(project, stems=True, sample_format="float32")
+    assert done["stem_residual_dbfs"] < -100
+    gain = next(b["gain_db"] for b in project.song["buses"] if b["id"] == "break-bus")
+    kick = next(b["gain_db"] for b in project.song["buses"] if b["id"] == "kick-bus")
+    revise.run(project, "softer break")
+    project = Project.open(project.root)
+    after = {b["id"]: b["gain_db"] for b in project.song["buses"]}
+    assert after[f"{breaks.PART}-bus"] < gain and after["kick-bus"] == pytest.approx(kick, abs=0.6)
+    assemble.vary(project, "drums", 9)
+    project = Project.open(project.root)
+    assert sample() and first
+    assert next(b["gain_db"] for b in project.song["buses"] if b["id"] == "break-bus") == after["break-bus"]  # what was asked for stays

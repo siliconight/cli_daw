@@ -25,6 +25,8 @@ MOODS = {
     "warm": "warm|cozy|soulful|romantic|intimate|earthy|embracing|compassionate|heartfelt", "bright": "bright|sunny|brilliant|lively|optimism", "cold": "cold|icy|frozen|detached|sterile|clinical|mechanical", "gritty": "gritty|dirty|raw|industrial|abrasive|grainy|rebellious",
     "dreamy": "dreamy|dream|floating|hazy|ethereal|celestial|magical|mystical|wondrous|enchant\\w+|weightless|surreal|mysterious|dreamlike|otherworldly", "energetic": "energetic|driving|upbeat|exhilarating|adventurous|infectious|rhythmic|funky|athletic", "aggressive": "aggressive|angry|harsh|furious|relentless|defiant|hostile|confrontational|explosive|destructive|dangerous"}
 GROOVES = {"boom-bap": "boom[ -]?bap", "half-time": "half[ -]?time", "one-drop": "one[ -]?drop|reggae|dub", "funk": "funk|funky|groovy",
+           "breakbeat": "break ?beats?(?: drums?)?|(?:chopped|sampled) (?:breaks?|drums?)", "big-beat": "big[ -]?beats?", "drum-and-bass": "drum (?:and|n|'n'|&) bass|dnb",
+           "jungle": "jungle (?:beats?|breaks?|drums? (?:and|n|'n'|&) bass)", "dusty": "dusty(?= (?:beats?|drums?|breaks?|grooves?|(?:trip|hip)[ -]?hop))",
            "two-step": "two[ -]?step|2[ -]?step", "four": "four[ -]on[ -]the[ -]floor", "backbeat": "back ?beat"}
 SHAPES = {"seamless": "(?:seamless|game|looping|looped|endless)(?: loops?)?|loops? (?:seamlessly|forever)",
           "verse-chorus": "verses?(?:,? and |[ /-]+)(?:a )?chorus(?:es)?|(?:with a )?(?:big )?chorus|pop song", "aaba": "aaba",

@@ -128,12 +128,12 @@ def judge(song: Song, master: np.ndarray, parts: dict[str, np.ndarray], rate: in
             margin = meter.margin(cut(parts["lead"], a, b), sum(cut(x, a, b) for p, x in parts.items() if p != "lead"), rate)
             leads.append(margin)
             if margin < -4:
-                rivals = {p: meter.presence(cut(x, a, b), 250, 4000, rate) for p, x in parts.items() if p not in ("lead", "space", "far", "echo", *DRUMS)}
+                rivals = {p: meter.presence(cut(x, a, b), 250, 4000, rate) for p, x in parts.items() if p not in ("lead", "space", "far", "echo", "break", *DRUMS)}
                 rival = max(rivals, key=rivals.__getitem__) if rivals else "loudest part"
                 find("focus", a, b, f"The melody is {-margin:.1f} dB under everything else in its range.",
                      "It is meant to lead here.", f"Lower the {rival} by 2 dB, and compare.")
     # Does it read as one thing? Nobody should stand far above all the others while they play together.
-    ground = {p: x for p, x in parts.items() if p not in ("space", "far", "echo", "plate", *DRUMS)}
+    ground = {p: x for p, x in parts.items() if p not in ("space", "far", "echo", "plate", "break", *DRUMS)}
     sits = [meter.apart({p: cut(x, a, b) for p, x in ground.items()}, rate) for a, b in times]
     for (a, b), here in zip(times, sits):
         for part, s in here.items():

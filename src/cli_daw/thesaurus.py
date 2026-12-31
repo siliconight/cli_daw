@@ -96,7 +96,7 @@ PERIODS: dict[str, tuple[str, Wishes]] = {
     "1970s": (r"1970s|seventies|'?70s|bell[ -]?bottoms?|shag carpet|muscle cars?|car chase (?:movie|film)s?|wah[ -]?wah",
               {"template": "trip-hop", "band": "electric", "groove": "funk", "bpm": 104, "key": "E dorian", "mood": ["warm", "energetic"], "sounds": {"recorded": "all", "cast": {"keys": ["FM clavinet"], "perc": ["Conga"]}}}),
     "1980s": (r"1980s|eighties|vhs era|shoulder pads|mall era", {"template": "synthwave", "mood": ["nostalgic", "energetic"]}),
-    "1990s": (r"1990s|nineties|'?90s|dial[ -]?up|slackers?|gen[ -]?x", {"template": "trip-hop", "band": "electric", "groove": "boom-bap", "bpm": 88, "mood": ["nostalgic", "gritty"]}),
+    "1990s": (r"1990s|nineties|'?90s|dial[ -]?up|slackers?|gen[ -]?x", {"template": "trip-hop", "band": "electric", "groove": "dusty", "bpm": 88, "mood": ["nostalgic", "gritty"]}),
     "2000s": (r"2000s|two[ -]thousands|noughties|y2k|millennium|flip phones?", {"template": "synthwave", "band": "machines", "groove": "two-step", "bpm": 126, "mood": ["bright", "energetic"]}),
     "2010s": (r"2010s|twenty[ -]tens|modern day|contemporary|present[ -]day", {"band": "layered"}),
     "dieselpunk": (r"diesel ?punk|industrial revolution|interwar|smokestacks?|foundr(?:y|ies)|steel ?works", {"template": "synthwave", "band": "orchestra", "bpm": 104, "key": "C minor", "chords": "pedal", "mood": ["gritty", "tense"], "sounds": {"cast": {"perc": ["Anvil", "Brake drum"]}}}),

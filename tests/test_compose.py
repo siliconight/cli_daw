@@ -4,7 +4,7 @@ import copy
 
 import pytest
 
-from cli_daw import assemble, brief, compose, originality, perform, players, voices
+from cli_daw import assemble, breaks, brief, compose, originality, perform, players, voices
 from cli_daw.compose import STEP, chance, complete, write, write_harmony
 from cli_daw.errors import DawError
 from cli_daw.theory import chord_scale, parse_chord, parse_key
@@ -84,10 +84,10 @@ def test_grooves_are_different_and_chosen_by_seed():
         s = score(groove=name, seed=2)
         section = next(x for x in s.sections if x.kind == "peak")
         return tuple(tuple(sorted(n.step for n in s.parts[d][section.id] if n.step < 16 and n.accent > 0.4)) for d in ("kick", "snare"))
-    named = {name: pattern(name) for name in (*compose.GROOVES, "lazy")}
+    named = {name: pattern(name) for name in (*compose.GROOVES, "lazy") if name not in breaks.BREAKS}  # those differ in their quiet strokes, see test_breaks.py
     assert len(set(named.values())) == len(named)
     assert named["one-drop"][0] == (8,)  # nothing on the first beat
-    assert len({score(seed=n).spec["groove"] for n in range(1, 30)}) == 5
+    assert len({score(seed=n).spec["groove"] for n in range(1, 30)}) == 6
     with pytest.raises(DawError):
         complete({"template": "trip-hop", "meter": "7/8", "groove": "funk"})
 
