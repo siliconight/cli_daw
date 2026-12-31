@@ -205,9 +205,28 @@ your computer and are never committed to this repository.
 | F8 | Godot export: a folder to drop into a project, as described below | A new Godot 4 project imports it without edits or warnings; loops loop and families vary, checked by running Godot |
 | F9 | Film: place effects against picture by timecode at 23.976 to 30 fps | A hit lands within one sample of its intended time after 10 minutes |
 | F10 | Gate: a 100-gunshot pack, a 30-sound foley pack and a 30-second film scene | Listening scores recorded; blind preference over the raw source sounds |
+| F11, later | A whole game's sound list, worked through family by family: see [below](#later-a-whole-games-sound-list) | Every family on the list is made, marked as not needed, or named as a gap; a listener accepts the first six signature sounds before the rest are made |
 
 F1 to F7 build on what exists today; audio clips already play in the engine. F8's loudness
 targets need the meters from 4.2. OGG export needs an encoder, a separate license review.
+
+## Later: a whole game's sound list
+
+On the roadmap since 2026-12-31, not started. A game needs a few hundred kinds of sound that belong together, not
+single effects. The owner's written brief for a shooter lists 200 of them. What it asks of the tool:
+
+1. **Compare the list with what exists.** For each family: a recipe is there, a recipe is close, or nothing fits.
+   Voices need actors and stay outside.
+2. **Signature sounds first.** Six sounds set the palette: a heavy shotgun, a body hit through clothing, a boot on
+   concrete, a steel door, a drill under load, and a small explosion. The rest follows once a listener accepts them.
+3. **Separate events stay separate.** A shot, its pump and its falling case are files of their own, so animation can trigger each.
+4. **Machines with states.** Start, idle, load, jam and stop as files that join without a seam.
+5. **Near and far.** The player's own weapon with close detail, everyone else's with a place in the world.
+6. **Checks by measurement:** weight without deep bass, body that survives mono, comparison at matched loudness, and no
+   take that repeats at once.
+7. **A coverage list with the export:** family, trigger, material, variations, loop states, source and license.
+
+Order: one complete fight, then one complete mission, then more materials and characters, then rare events.
 
 ## Godot first
 
