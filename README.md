@@ -10,9 +10,9 @@ real instruments, mixes it and hands you finished files, ready for Godot.
 
 > Make all of the sounds and music for a game about war in medieval, modern and futuristic worlds.
 
-https://github.com/user-attachments/assets/72a142e7-38df-4ffe-8b13-65c9074bea37
+[![Watch the demo: one kicked door, built from 14 layers](docs/media/cli-daw-demo.jpg)](https://github.com/siliconight/cli_daw/blob/main/docs/media/cli-daw-demo.mp4)
 
-*Thirty seconds, with sound. CLI DAW made all of the music and sounds in it. ([Download the video](https://github.com/siliconight/cli_daw/raw/main/docs/media/cli-daw-in-30-seconds.mp4))*
+*Click to watch: 83 seconds, with sound. CLI DAW made all of the music and sounds in it, from the sentences you see. ([Download the video](https://github.com/siliconight/cli_daw/raw/main/docs/media/cli-daw-demo.mp4))*
 
 There is no account, key or fee. It costs nothing, and once it is set up, it works without the internet. Only your AI app may need that.
 
