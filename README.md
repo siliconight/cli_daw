@@ -18,7 +18,7 @@ There is no account, key or fee. It costs nothing, and once it is set up, it wor
 
 **Are you an AI, or setting one up?** Start with [Using CLI DAW as an AI](docs/for-ai.md): every tool and command, sorted by what you want to do.
 
-**[Download the newest version](https://github.com/siliconight/cli_daw/releases/latest)** for Windows 10 or 11: `CLI-DAW-0.7.1-windows.zip`, about 345 MB.
+**[Download the newest version](https://github.com/siliconight/cli_daw/releases/latest)** for Windows 10 or 11: `CLI-DAW-0.8.0-windows.zip`, about 413 MB.
 
 ## What it is
 
